@@ -59,7 +59,7 @@ GMM.Maps = {
     Pavel   = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_pavel_pis_tv"),
     f5099cd = GMM.Func.ThatMap("gmm_garrymod_0_f5099cd"),
     
-    WoowzCoreLevel0 = GMM.Func.ThatMap("woowzcore_level_0"),
+    WoowzCoreUnityLevel0 = GMM.Func.ThatMap("woowzcore_unity_level_0"),
 
     SToilet = GMM.Func.ThatMap("toiletmap")
 }
@@ -77,7 +77,7 @@ GMM.NoValidExtra = function()
 end
 
 GMM.WaterPostEffectWork = function()
-    return GMM.Valid or GMM.Maps.WoowzCoreLevel0
+    return GMM.Valid or GMM.Maps.WoowzCoreUnityLevel0
 end
 
 GMM.Func.DoAnomalies = function()
@@ -219,8 +219,8 @@ if GMM.Maps.f5099cd then
     IncludeBoth("gmm/shared/map_f5099cd.lua")
 end
 
-if GMM.Maps.WoowzCoreLevel0 then
-    IncludeBoth("gmm/shared/map_woowzcore_level_0.lua")
+if GMM.Maps.WoowzCoreUnityLevel0 then
+    IncludeBoth("gmm/shared/map_woowzcore_unity.lua")
 end
 
 if SERVER then

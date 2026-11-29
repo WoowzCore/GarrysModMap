@@ -13,8 +13,8 @@ end)
 
 do
     if CLIENT then
-        local MatPath       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/textmeshpro"
-        local TargetMat     = Material(MatPath)
+        local TargetMat     = Material("woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/textmeshpro")
+        local TargetMat2    = Material("woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/textmeshpro_vertex")
 
         local TileScale     = 0.5
         local DistortPower  = 1
@@ -96,7 +96,8 @@ do
             TexMatrix:SetField(2, 2, M22)
             TexMatrix:SetField(2, 4, TransY)
 
-            TargetMat:SetMatrix("$basetexturetransform", TexMatrix)
+            TargetMat :SetMatrix("$basetexturetransform", TexMatrix)
+            TargetMat2:SetMatrix("$basetexturetransform", TexMatrix)
         end)
     end
 end

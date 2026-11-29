@@ -362,7 +362,7 @@ local TunnelRadiusSqr = 400 * 400
 local FallSpeed       = 600
 local FallGrace       = 2
 local RadioLoud       = 1
-local RadioDistSqr    = 500 * 500
+local RadioDistSqr    = 1500 * 1500
 
 local MazePassFile = "gmm_exit_pass.txt"
 
@@ -2275,13 +2275,25 @@ local function CreateActions(Banner)
 
     local Door = CreateButton(Grid, "▒▒▒▒▒", function()
         if ArgState.Unlocked < #Pages then
-            Say("Закрыто.")
+            Say(math.random() > 0.9 and "Чемодан. Вокзал. Нахуй!" or "BLOCKED.")
             surface.PlaySound("buttons/button10.wav")
             return
         end
 
-        Flash("ДВЕРИ НЕТ", 3)
-        Say("Ты не первый здесь.")
+        if GMM.Maps.WoowzCoreUnityLevel0 then
+            Flash("ОШИБКА 404", 3)
+            Say("РЕКУРСИЯ")
+            surface.PlaySound("buttons/button10.wav")
+            return
+        end
+
+        Flash("ВХОД В ДВЕРЬ №0", 3)
+        Say("Перемещение на Уровень 0...")
+        surface.PlaySound("ambient/machines/teleport4.wav")
+
+        timer.Simple(2, function()
+            RunConsoleCommand("changelevel", "woowzcore_unity_level_0")
+        end)
     end)
 
     Door.Think = function(self)

@@ -1,0 +1,22 @@
+"VertexLitGeneric" {
+	"$basetexture" "vgui/white"
+	"$bumpmap" "dev/flat_normal"
+	"$surfaceprop" "metal"
+	"$halflambert" "1"
+
+	"$phong" "1"
+	"$phongboost" "14"
+	"$phongexponent" "512"
+	"$phongfresnelranges" "[0.2 0.6 1]"
+	"$phongtint" "[0.35 0.35 0.35]"
+
+	"$rimlight" "1"
+	"$rimlightexponent" "5"
+	"$rimlightboost" "1.5"
+
+	"$envmap" "env_cubemap"
+	"$envmapfresnel" "1"
+	"$envmaptint" "[0.08 0.08 0.08]"
+
+	"$color2" "[0.02 0.02 0.02]"
+}

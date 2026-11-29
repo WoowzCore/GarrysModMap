@@ -9,6 +9,7 @@ $bodygroup "studio" {
 $surfaceprop "metal"
 $contents "solid"
 $staticprop
+$autocenter
 $opaque
 
 $cdmaterials "woowz_map\gm_garrymod_map_by_woowz_map_garry_game\woowzcore\"
@@ -31,8 +32,7 @@ $sequence "idle" {
 
 $collisionmodel "sphere.smd" {
 	$mass 500
-	$inertia 1
-	$damping 0.2
-	$rotdamping 0.5
-	$concave
+	$inertia 1.0
+	$damping 0.01
+	$rotdamping 0.02
 }

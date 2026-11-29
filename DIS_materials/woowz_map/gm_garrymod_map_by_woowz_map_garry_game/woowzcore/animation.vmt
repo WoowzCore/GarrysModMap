@@ -1,0 +1,11 @@
+"UnlitGeneric" {
+	"$basetexture" "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/animation"
+	"$surfaceprop" "default"
+	"Proxies" {
+		"AnimatedTexture" {
+			"animatedTextureVar" "$basetexture"
+			"animatedTextureFrameNumVar" "$frame"
+			"animatedTextureFrameRate" "33"
+		}
+	}
+}

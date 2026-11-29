@@ -2,7 +2,7 @@ versioninfo
 {
 	"editorversion" "400"
 	"editorbuild" "8873"
-	"mapversion" "55"
+	"mapversion" "78"
 	"formatversion" "100"
 	"prefab" "0"
 }
@@ -14,7 +14,7 @@ viewsettings
 	"bSnapToGrid" "1"
 	"bShowGrid" "1"
 	"bShowLogicalGrid" "0"
-	"nGridSpacing" "32"
+	"nGridSpacing" "128"
 }
 palette_plus
 {
@@ -89,7 +89,7 @@ bgimages_plus
 world
 {
 	"id" "1"
-	"mapversion" "55"
+	"mapversion" "78"
 	"classname" "worldspawn"
 	"detailmaterial" "detail/detailsprites"
 	"detailvbsp" "detail.vbsp"
@@ -110,8 +110,8 @@ world
 				"v" "5984 4896 3504"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WATER_SILENT"
-			"uaxis" "[1 0 0 0] 0.25"
-			"vaxis" "[0 -1 0 0] 0.25"
+			"uaxis" "[1 0 0 0] 1"
+			"vaxis" "[0 -1 0 0] 1"
 			"rotation" "0"
 			"lightmapscale" "256"
 			"smoothing_groups" "0"
@@ -1444,124 +1444,6 @@ entity
 	}
 	solid
 	{
-		"id" "6820"
-		side
-		{
-			"id" "4374"
-			"plane" "(4903.64 4081 3730.79) (4903.64 5098.12 3143.56) (5659.98 5098.12 3143.56)"
-			vertices_plus
-			{
-				"v" "4903.64 4081 3730.79"
-				"v" "4903.64 5098.12 3143.56"
-				"v" "5659.98 5098.12 3143.56"
-				"v" "5659.98 4081 3730.79"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 214.689] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4373"
-			"plane" "(4903.64 4901.27 2802.6) (4903.64 4081 3276.19) (5659.98 4081 3276.19)"
-			vertices_plus
-			{
-				"v" "4903.64 4901.27 2802.6"
-				"v" "4903.64 4081 3276.19"
-				"v" "5659.98 4081 3276.19"
-				"v" "5659.98 4901.28 2802.6"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 214.689] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4372"
-			"plane" "(4903.64 4081 3276.18) (4903.64 4901.28 2802.6) (4903.64 5098.12 3143.56)"
-			vertices_plus
-			{
-				"v" "4903.64 4081 3276.18"
-				"v" "4903.64 4901.28 2802.6"
-				"v" "4903.64 5098.12 3143.56"
-				"v" "4903.64 4081 3730.79"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[0 1 0 -214.689] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4371"
-			"plane" "(5659.98 4901.27 2802.6) (5659.98 4081 3276.19) (5659.98 4081 3730.79)"
-			vertices_plus
-			{
-				"v" "5659.98 4901.27 2802.6"
-				"v" "5659.98 4081 3276.19"
-				"v" "5659.98 4081 3730.79"
-				"v" "5659.98 5098.13 3143.56"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[0 1 0 -214.689] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4370"
-			"plane" "(4903.64 4901.27 2802.6) (5659.98 4901.27 2802.6) (5659.98 5098.12 3143.56)"
-			vertices_plus
-			{
-				"v" "4903.64 4901.27 2802.6"
-				"v" "5659.98 4901.27 2802.6"
-				"v" "5659.98 5098.12 3143.56"
-				"v" "4903.64 5098.12 3143.56"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4369"
-			"plane" "(5659.98 4081 3276.19) (4903.64 4081 3276.19) (4903.64 4081 3730.79)"
-			vertices_plus
-			{
-				"v" "5659.98 4081 3276.19"
-				"v" "4903.64 4081 3276.19"
-				"v" "4903.64 4081 3730.79"
-				"v" "5659.98 4081 3730.79"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 0] 0.25"
-			"vaxis" "[0 0 -1 384] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		editor
-		{
-			"color" "0 180 0"
-			"visgroupshown" "1"
-			"visgroupautoshown" "1"
-		}
-	}
-	solid
-	{
 		"id" "6821"
 		side
 		{
@@ -1684,31 +1566,31 @@ entity
 		side
 		{
 			"id" "4386"
-			"plane" "(4725.88 4846.62 3525.63) (5785.75 4846.62 3525.63) (5785.75 4081 3730.75)"
+			"plane" "(5785.75 4846.62 3525.62) (5785.75 4081 3730.75) (4725.88 4081 3730.75)"
 			vertices_plus
 			{
-				"v" "4725.88 4846.62 3525.63"
-				"v" "5785.75 4846.62 3525.63"
+				"v" "5785.75 4846.62 3525.62"
 				"v" "5785.75 4081 3730.75"
 				"v" "4725.88 4081 3730.75"
+				"v" "4725.88 4846.62 3525.62"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 80.541] 0.25"
 			"vaxis" "[0 -1 0 214.707] 0.25"
 			"rotation" "0"
 			"lightmapscale" "16"
-			"smoothing_groups" "1"
+			"smoothing_groups" "0"
 		}
 		side
 		{
 			"id" "4385"
-			"plane" "(4725.88 4081 3323.21) (5785.75 4081 3323.21) (5785.75 4846.62 3118.06)"
+			"plane" "(5785.75 4081 3323.21) (5785.75 4846.62 3118.06) (4725.88 4846.62 3118.06)"
 			vertices_plus
 			{
-				"v" "4725.88 4081 3323.21"
 				"v" "5785.75 4081 3323.21"
 				"v" "5785.75 4846.62 3118.06"
 				"v" "4725.88 4846.62 3118.06"
+				"v" "4725.88 4081 3323.21"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 80.541] 0.25"
@@ -1720,13 +1602,13 @@ entity
 		side
 		{
 			"id" "4384"
-			"plane" "(4725.88 4846.62 3118.06) (4725.88 4846.62 3525.63) (4725.88 4081 3730.75)"
+			"plane" "(4725.88 4846.62 3525.62) (4725.88 4081 3730.75) (4725.88 4081 3323.21)"
 			vertices_plus
 			{
-				"v" "4725.88 4846.62 3118.06"
-				"v" "4725.88 4846.62 3525.63"
+				"v" "4725.88 4846.62 3525.62"
 				"v" "4725.88 4081 3730.75"
 				"v" "4725.88 4081 3323.21"
+				"v" "4725.88 4846.62 3118.06"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[0 1 0 -214.707] 0.25"
@@ -1738,13 +1620,13 @@ entity
 		side
 		{
 			"id" "4383"
-			"plane" "(5785.75 4081 3323.21) (5785.75 4081 3730.75) (5785.75 4846.62 3525.63)"
+			"plane" "(5785.75 4081 3730.75) (5785.75 4846.62 3525.62) (5785.75 4846.62 3118.06)"
 			vertices_plus
 			{
-				"v" "5785.75 4081 3323.21"
 				"v" "5785.75 4081 3730.75"
-				"v" "5785.75 4846.62 3525.63"
+				"v" "5785.75 4846.62 3525.62"
 				"v" "5785.75 4846.62 3118.06"
+				"v" "5785.75 4081 3323.21"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[0 1 0 -214.707] 0.25"
@@ -1756,13 +1638,13 @@ entity
 		side
 		{
 			"id" "4382"
-			"plane" "(5785.75 4846.62 3118.06) (5785.75 4846.62 3525.63) (4725.88 4846.62 3525.63)"
+			"plane" "(5785.75 4846.62 3525.62) (4725.88 4846.62 3525.62) (4725.88 4846.62 3118.06)"
 			vertices_plus
 			{
-				"v" "5785.75 4846.62 3118.06"
-				"v" "5785.75 4846.62 3525.63"
-				"v" "4725.88 4846.62 3525.63"
+				"v" "5785.75 4846.62 3525.62"
+				"v" "4725.88 4846.62 3525.62"
 				"v" "4725.88 4846.62 3118.06"
+				"v" "5785.75 4846.62 3118.06"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 0] 0.25"
@@ -1774,13 +1656,13 @@ entity
 		side
 		{
 			"id" "4381"
-			"plane" "(4725.88 4081 3323.21) (4725.88 4081 3730.75) (5785.75 4081 3730.75)"
+			"plane" "(4725.88 4081 3730.75) (5785.75 4081 3730.75) (5785.75 4081 3323.21)"
 			vertices_plus
 			{
-				"v" "4725.88 4081 3323.21"
 				"v" "4725.88 4081 3730.75"
 				"v" "5785.75 4081 3730.75"
 				"v" "5785.75 4081 3323.21"
+				"v" "4725.88 4081 3323.21"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 0] 0.25"
@@ -1802,254 +1684,6 @@ entity
 		"visgroupshown" "1"
 		"visgroupautoshown" "1"
 		"logicalpos" "[1500 -9768]"
-	}
-}
-entity
-{
-	"id" "5546"
-	"classname" "func_detail"
-	solid
-	{
-		"id" "248"
-		side
-		{
-			"id" "3138"
-			"plane" "(5259.26 2616.34 3660.6) (5259.26 2892.96 3660.6) (5535.88 2892.96 3660.6)"
-			vertices_plus
-			{
-				"v" "5259.26 2616.34 3660.6"
-				"v" "5259.26 2892.96 3660.6"
-				"v" "5535.88 2892.96 3660.6"
-				"v" "5535.88 2616.34 3660.6"
-			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 86.6895] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3137"
-			"plane" "(5259.26 2892.96 3383.97) (5259.26 2616.34 3383.97) (5535.88 2616.34 3383.97)"
-			vertices_plus
-			{
-				"v" "5259.26 2892.96 3383.97"
-				"v" "5259.26 2616.34 3383.97"
-				"v" "5535.88 2616.34 3383.97"
-				"v" "5535.88 2892.96 3383.97"
-			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 86.6895] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3136"
-			"plane" "(5535.88 2892.96 3383.97) (5535.88 2616.34 3383.97) (5535.88 2616.34 3660.6)"
-			vertices_plus
-			{
-				"v" "5535.88 2892.96 3383.97"
-				"v" "5535.88 2616.34 3383.97"
-				"v" "5535.88 2616.34 3660.6"
-				"v" "5535.88 2892.96 3660.6"
-			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[0 1 0 -86.6895] 0.25"
-			"vaxis" "[0 0 -1 43.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3135"
-			"plane" "(5259.26 2616.34 3383.97) (5259.26 2892.96 3383.97) (5259.26 2892.96 3660.6)"
-			vertices_plus
-			{
-				"v" "5259.26 2616.34 3383.97"
-				"v" "5259.26 2892.96 3383.97"
-				"v" "5259.26 2892.96 3660.6"
-				"v" "5259.26 2616.34 3660.6"
-			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[0 1 0 -86.6895] 0.25"
-			"vaxis" "[0 0 -1 43.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3134"
-			"plane" "(5535.88 2616.34 3383.97) (5259.26 2616.34 3383.97) (5259.26 2616.34 3660.6)"
-			vertices_plus
-			{
-				"v" "5535.88 2616.34 3383.97"
-				"v" "5259.26 2616.34 3383.97"
-				"v" "5259.26 2616.34 3660.6"
-				"v" "5535.88 2616.34 3660.6"
-			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 43.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3133"
-			"plane" "(5259.26 2892.96 3383.97) (5535.88 2892.96 3383.97) (5535.88 2892.96 3660.6)"
-			vertices_plus
-			{
-				"v" "5259.26 2892.96 3383.97"
-				"v" "5535.88 2892.96 3383.97"
-				"v" "5535.88 2892.96 3660.6"
-				"v" "5259.26 2892.96 3660.6"
-			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 43.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		editor
-		{
-			"color" "0 180 0"
-			"visgroupshown" "1"
-			"visgroupautoshown" "1"
-		}
-	}
-	solid
-	{
-		"id" "244"
-		side
-		{
-			"id" "3144"
-			"plane" "(5447.45 2669.09 3660.6) (5447.45 2945.72 3660.6) (5724.07 2945.72 3660.6)"
-			vertices_plus
-			{
-				"v" "5447.45 2669.09 3660.6"
-				"v" "5447.45 2945.72 3660.6"
-				"v" "5724.07 2945.72 3660.6"
-				"v" "5724.07 2669.09 3660.6"
-			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 86.6895] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3143"
-			"plane" "(5447.45 2945.72 3383.97) (5447.45 2669.09 3383.97) (5724.07 2669.09 3383.97)"
-			vertices_plus
-			{
-				"v" "5447.45 2945.72 3383.97"
-				"v" "5447.45 2669.09 3383.97"
-				"v" "5724.07 2669.09 3383.97"
-				"v" "5724.07 2945.72 3383.97"
-			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 86.6895] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3142"
-			"plane" "(5724.07 2945.72 3383.97) (5724.07 2669.09 3383.97) (5724.07 2669.09 3660.6)"
-			vertices_plus
-			{
-				"v" "5724.07 2945.72 3383.97"
-				"v" "5724.07 2669.09 3383.97"
-				"v" "5724.07 2669.09 3660.6"
-				"v" "5724.07 2945.72 3660.6"
-			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[0 1 0 -86.6895] 0.25"
-			"vaxis" "[0 0 -1 43.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3141"
-			"plane" "(5447.45 2669.09 3383.97) (5447.45 2945.72 3383.97) (5447.45 2945.72 3660.6)"
-			vertices_plus
-			{
-				"v" "5447.45 2669.09 3383.97"
-				"v" "5447.45 2945.72 3383.97"
-				"v" "5447.45 2945.72 3660.6"
-				"v" "5447.45 2669.09 3660.6"
-			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[0 1 0 -86.6895] 0.25"
-			"vaxis" "[0 0 -1 43.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3140"
-			"plane" "(5724.07 2669.09 3383.97) (5447.45 2669.09 3383.97) (5447.45 2669.09 3660.6)"
-			vertices_plus
-			{
-				"v" "5724.07 2669.09 3383.97"
-				"v" "5447.45 2669.09 3383.97"
-				"v" "5447.45 2669.09 3660.6"
-				"v" "5724.07 2669.09 3660.6"
-			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 43.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3139"
-			"plane" "(5447.45 2945.72 3383.97) (5724.07 2945.72 3383.97) (5724.07 2945.72 3660.6)"
-			vertices_plus
-			{
-				"v" "5447.45 2945.72 3383.97"
-				"v" "5724.07 2945.72 3383.97"
-				"v" "5724.07 2945.72 3660.6"
-				"v" "5447.45 2945.72 3660.6"
-			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 43.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		editor
-		{
-			"color" "0 180 0"
-			"visgroupshown" "1"
-			"visgroupautoshown" "1"
-		}
-	}
-	editor
-	{
-		"color" "0 180 0"
-		"visgroupshown" "1"
-		"visgroupautoshown" "1"
-		"logicalpos" "[1500 -9268]"
 	}
 }
 entity
@@ -2879,242 +2513,6 @@ entity
 				"v" "8706.22 4581.57 4490.9"
 				"v" "8706.22 4534.23 4667.58"
 				"v" "7728.17 4534.23 4667.58"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		editor
-		{
-			"color" "0 180 0"
-			"visgroupshown" "1"
-			"visgroupautoshown" "1"
-		}
-	}
-	solid
-	{
-		"id" "368"
-		side
-		{
-			"id" "3204"
-			"plane" "(7560.17 2573.53 4136.07) (7560.17 4818.08 3534.65) (8538.22 4818.08 3534.65)"
-			vertices_plus
-			{
-				"v" "7560.17 2573.53 4136.07"
-				"v" "7560.17 4818.08 3534.65"
-				"v" "8538.22 4818.08 3534.65"
-				"v" "8538.22 2573.53 4136.07"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 214.689] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3203"
-			"plane" "(7560.17 4770.74 3357.97) (7560.17 2526.19 3959.39) (8538.22 2526.19 3959.39)"
-			vertices_plus
-			{
-				"v" "7560.17 4770.74 3357.97"
-				"v" "7560.17 2526.19 3959.39"
-				"v" "8538.22 2526.19 3959.39"
-				"v" "8538.22 4770.74 3357.97"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 214.689] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3202"
-			"plane" "(7560.17 2526.19 3959.39) (7560.17 4770.74 3357.97) (7560.17 4818.08 3534.65)"
-			vertices_plus
-			{
-				"v" "7560.17 2526.19 3959.39"
-				"v" "7560.17 4770.74 3357.97"
-				"v" "7560.17 4818.08 3534.65"
-				"v" "7560.17 2573.53 4136.07"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[0 1 0 -214.689] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3201"
-			"plane" "(8538.22 4770.74 3357.97) (8538.22 2526.19 3959.39) (8538.22 2573.53 4136.07)"
-			vertices_plus
-			{
-				"v" "8538.22 4770.74 3357.97"
-				"v" "8538.22 2526.19 3959.39"
-				"v" "8538.22 2573.53 4136.07"
-				"v" "8538.22 4818.08 3534.65"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[0 1 0 -214.689] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3200"
-			"plane" "(7560.17 4770.74 3357.97) (8538.22 4770.74 3357.97) (8538.22 4818.08 3534.65)"
-			vertices_plus
-			{
-				"v" "7560.17 4770.74 3357.97"
-				"v" "8538.22 4770.74 3357.97"
-				"v" "8538.22 4818.08 3534.65"
-				"v" "7560.17 4818.08 3534.65"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3199"
-			"plane" "(8538.22 2526.19 3959.39) (7560.17 2526.19 3959.39) (7560.17 2573.53 4136.07)"
-			vertices_plus
-			{
-				"v" "8538.22 2526.19 3959.39"
-				"v" "7560.17 2526.19 3959.39"
-				"v" "7560.17 2573.53 4136.07"
-				"v" "8538.22 2573.53 4136.07"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		editor
-		{
-			"color" "0 180 0"
-			"visgroupshown" "1"
-			"visgroupautoshown" "1"
-		}
-	}
-	solid
-	{
-		"id" "293"
-		side
-		{
-			"id" "3210"
-			"plane" "(7560.18 4533.86 3604.92) (7560.18 4842.39 3604.92) (8705.48 4842.39 3604.92)"
-			vertices_plus
-			{
-				"v" "7560.18 4533.86 3604.92"
-				"v" "7560.18 4842.39 3604.92"
-				"v" "8705.48 4842.39 3604.92"
-				"v" "8705.48 4533.86 3604.92"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 214.689] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3209"
-			"plane" "(7560.18 4842.39 3481.45) (7560.18 4533.86 3481.45) (8705.48 4533.86 3481.45)"
-			vertices_plus
-			{
-				"v" "7560.18 4842.39 3481.45"
-				"v" "7560.18 4533.86 3481.45"
-				"v" "8705.48 4533.86 3481.45"
-				"v" "8705.48 4842.39 3481.45"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 214.689] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3208"
-			"plane" "(7560.18 4533.86 3481.45) (7560.18 4842.39 3481.45) (7560.18 4842.39 3604.92)"
-			vertices_plus
-			{
-				"v" "7560.18 4533.86 3481.45"
-				"v" "7560.18 4842.39 3481.45"
-				"v" "7560.18 4842.39 3604.92"
-				"v" "7560.18 4533.86 3604.92"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[0 1 0 -214.689] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3207"
-			"plane" "(8705.48 4842.39 3481.45) (8705.48 4533.86 3481.45) (8705.48 4533.86 3604.92)"
-			vertices_plus
-			{
-				"v" "8705.48 4842.39 3481.45"
-				"v" "8705.48 4533.86 3481.45"
-				"v" "8705.48 4533.86 3604.92"
-				"v" "8705.48 4842.39 3604.92"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[0 1 0 -214.689] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3206"
-			"plane" "(7560.18 4842.39 3481.45) (8705.48 4842.39 3481.45) (8705.48 4842.39 3604.92)"
-			vertices_plus
-			{
-				"v" "7560.18 4842.39 3481.45"
-				"v" "8705.48 4842.39 3481.45"
-				"v" "8705.48 4842.39 3604.92"
-				"v" "7560.18 4842.39 3604.92"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3205"
-			"plane" "(8705.48 4533.86 3481.45) (7560.18 4533.86 3481.45) (7560.18 4533.86 3604.92)"
-			vertices_plus
-			{
-				"v" "8705.48 4533.86 3481.45"
-				"v" "7560.18 4533.86 3481.45"
-				"v" "7560.18 4533.86 3604.92"
-				"v" "8705.48 4533.86 3604.92"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 80.7207] 0.25"
@@ -7144,124 +6542,6 @@ entity
 	}
 	solid
 	{
-		"id" "295"
-		side
-		{
-			"id" "3426"
-			"plane" "(8519.71 4237.84 3525.45) (8519.71 4535.85 3605.31) (8705.48 4535.85 3605.31)"
-			vertices_plus
-			{
-				"v" "8519.71 4237.84 3525.45"
-				"v" "8519.71 4535.85 3605.31"
-				"v" "8705.48 4535.85 3605.31"
-				"v" "8705.48 4237.84 3525.45"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 214.689] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3425"
-			"plane" "(8519.71 4567.8 3486.05) (8519.71 4269.79 3406.2) (8705.48 4269.79 3406.2)"
-			vertices_plus
-			{
-				"v" "8519.71 4567.8 3486.05"
-				"v" "8519.71 4269.79 3406.2"
-				"v" "8705.48 4269.79 3406.2"
-				"v" "8705.48 4567.8 3486.05"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 214.689] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3424"
-			"plane" "(8519.71 4269.79 3406.2) (8519.71 4567.8 3486.05) (8519.71 4535.86 3605.31)"
-			vertices_plus
-			{
-				"v" "8519.71 4269.79 3406.2"
-				"v" "8519.71 4567.8 3486.05"
-				"v" "8519.71 4535.86 3605.31"
-				"v" "8519.71 4237.84 3525.45"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[0 1 0 -214.689] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3423"
-			"plane" "(8705.48 4567.8 3486.05) (8705.48 4269.79 3406.2) (8705.48 4237.84 3525.45)"
-			vertices_plus
-			{
-				"v" "8705.48 4567.8 3486.05"
-				"v" "8705.48 4269.79 3406.2"
-				"v" "8705.48 4237.84 3525.45"
-				"v" "8705.48 4535.85 3605.31"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[0 1 0 -214.689] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3422"
-			"plane" "(8519.71 4567.8 3486.05) (8705.48 4567.8 3486.05) (8705.48 4535.85 3605.31)"
-			vertices_plus
-			{
-				"v" "8519.71 4567.8 3486.05"
-				"v" "8705.48 4567.8 3486.05"
-				"v" "8705.48 4535.85 3605.31"
-				"v" "8519.71 4535.85 3605.31"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3421"
-			"plane" "(8705.48 4269.79 3406.2) (8519.71 4269.79 3406.2) (8519.71 4237.84 3525.45)"
-			vertices_plus
-			{
-				"v" "8705.48 4269.79 3406.2"
-				"v" "8519.71 4269.79 3406.2"
-				"v" "8519.71 4237.84 3525.45"
-				"v" "8705.48 4237.84 3525.45"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		editor
-		{
-			"color" "0 180 0"
-			"visgroupshown" "1"
-			"visgroupautoshown" "1"
-		}
-	}
-	solid
-	{
 		"id" "6700"
 		side
 		{
@@ -7496,288 +6776,602 @@ entity
 			"visgroupautoshown" "1"
 		}
 	}
+	solid
+	{
+		"id" "295"
+		side
+		{
+			"id" "4838"
+			"plane" "(8519.71 4535.85 3605.31) (8705.48 4535.85 3605.31) (8705.48 4238.62 3525.62)"
+			vertices_plus
+			{
+				"v" "8519.71 4535.85 3605.31"
+				"v" "8705.48 4535.85 3605.31"
+				"v" "8705.48 4238.62 3525.62"
+				"v" "8519.71 4238.62 3525.62"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "1"
+		}
+		side
+		{
+			"id" "4837"
+			"plane" "(8519.71 4269.79 3406.2) (8705.48 4269.79 3406.2) (8705.48 4567.8 3486.05)"
+			vertices_plus
+			{
+				"v" "8519.71 4269.79 3406.2"
+				"v" "8705.48 4269.79 3406.2"
+				"v" "8705.48 4567.8 3486.05"
+				"v" "8519.71 4567.8 3486.05"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4836"
+			"plane" "(8519.71 4567.8 3486.05) (8519.71 4535.85 3605.31) (8519.71 4238.62 3525.62)"
+			vertices_plus
+			{
+				"v" "8519.71 4567.8 3486.05"
+				"v" "8519.71 4535.85 3605.31"
+				"v" "8519.71 4238.62 3525.62"
+				"v" "8519.71 4269.79 3406.2"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -214.689] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4835"
+			"plane" "(8705.48 4269.79 3406.2) (8705.48 4238.62 3525.62) (8705.48 4535.85 3605.31)"
+			vertices_plus
+			{
+				"v" "8705.48 4269.79 3406.2"
+				"v" "8705.48 4238.62 3525.62"
+				"v" "8705.48 4535.85 3605.31"
+				"v" "8705.48 4567.8 3486.05"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -214.689] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4834"
+			"plane" "(8705.48 4567.8 3486.05) (8705.48 4535.85 3605.31) (8519.71 4535.85 3605.31)"
+			vertices_plus
+			{
+				"v" "8705.48 4567.8 3486.05"
+				"v" "8705.48 4535.85 3605.31"
+				"v" "8519.71 4535.85 3605.31"
+				"v" "8519.71 4567.8 3486.05"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4833"
+			"plane" "(8519.71 4269.79 3406.2) (8519.71 4238.62 3525.62) (8705.48 4238.62 3525.62)"
+			vertices_plus
+			{
+				"v" "8519.71 4269.79 3406.2"
+				"v" "8519.71 4238.62 3525.62"
+				"v" "8705.48 4238.62 3525.62"
+				"v" "8705.48 4269.79 3406.2"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "0 180 0"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
+	solid
+	{
+		"id" "8658"
+		side
+		{
+			"id" "4898"
+			"plane" "(7560.17 4556.12 3604.88) (8538.22 4556.12 3604.87) (8538.22 2573.53 4136.07)"
+			vertices_plus
+			{
+				"v" "7560.17 4556.12 3604.88"
+				"v" "8538.22 4556.12 3604.87"
+				"v" "8538.22 2573.53 4136.07"
+				"v" "7560.17 2573.53 4136.07"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "1"
+		}
+		side
+		{
+			"id" "4897"
+			"plane" "(7560.17 2526.19 3959.39) (8538.22 2526.19 3959.39) (8538.22 4556.12 3415.48)"
+			vertices_plus
+			{
+				"v" "7560.17 2526.19 3959.39"
+				"v" "8538.22 2526.19 3959.39"
+				"v" "8538.22 4556.12 3415.48"
+				"v" "7560.17 4556.12 3415.48"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4896"
+			"plane" "(7560.17 4556.12 3415.48) (7560.17 4556.12 3604.88) (7560.17 2573.53 4136.07)"
+			vertices_plus
+			{
+				"v" "7560.17 4556.12 3415.48"
+				"v" "7560.17 4556.12 3604.88"
+				"v" "7560.17 2573.53 4136.07"
+				"v" "7560.17 2526.19 3959.39"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -214.689] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4895"
+			"plane" "(8538.22 2526.19 3959.39) (8538.22 2573.53 4136.07) (8538.22 4556.12 3604.87)"
+			vertices_plus
+			{
+				"v" "8538.22 2526.19 3959.39"
+				"v" "8538.22 2573.53 4136.07"
+				"v" "8538.22 4556.12 3604.87"
+				"v" "8538.22 4556.12 3415.48"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -214.689] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4894"
+			"plane" "(7560.17 2526.19 3959.39) (7560.17 2573.53 4136.07) (8538.22 2573.53 4136.07)"
+			vertices_plus
+			{
+				"v" "7560.17 2526.19 3959.39"
+				"v" "7560.17 2573.53 4136.07"
+				"v" "8538.22 2573.53 4136.07"
+				"v" "8538.22 2526.19 3959.39"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4893"
+			"plane" "(8538.22 4556.12 3415.48) (8538.22 4556.12 3604.87) (7560.17 4556.12 3604.88)"
+			vertices_plus
+			{
+				"v" "8538.22 4556.12 3415.48"
+				"v" "8538.22 4556.12 3604.87"
+				"v" "7560.17 4556.12 3604.88"
+				"v" "7560.17 4556.12 3415.48"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "256"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "0 180 0"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
+	solid
+	{
+		"id" "8659"
+		side
+		{
+			"id" "4904"
+			"plane" "(7560.17 4818.08 3534.65) (8538.22 4818.08 3534.65) (8538.22 4556.12 3604.88)"
+			vertices_plus
+			{
+				"v" "7560.17 4818.08 3534.65"
+				"v" "8538.22 4818.08 3534.65"
+				"v" "8538.22 4556.12 3604.88"
+				"v" "7560.17 4556.12 3604.88"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4903"
+			"plane" "(7560.17 4556.12 3415.48) (8538.22 4556.12 3415.48) (8538.22 4770.74 3357.97)"
+			vertices_plus
+			{
+				"v" "7560.17 4556.12 3415.48"
+				"v" "8538.22 4556.12 3415.48"
+				"v" "8538.22 4770.74 3357.97"
+				"v" "7560.17 4770.74 3357.97"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4902"
+			"plane" "(7560.17 4770.74 3357.97) (7560.17 4818.08 3534.65) (7560.17 4556.12 3604.88)"
+			vertices_plus
+			{
+				"v" "7560.17 4770.74 3357.97"
+				"v" "7560.17 4818.08 3534.65"
+				"v" "7560.17 4556.12 3604.88"
+				"v" "7560.17 4556.12 3415.48"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -214.689] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4901"
+			"plane" "(8538.22 4556.12 3415.48) (8538.22 4556.12 3604.88) (8538.22 4818.08 3534.65)"
+			vertices_plus
+			{
+				"v" "8538.22 4556.12 3415.48"
+				"v" "8538.22 4556.12 3604.88"
+				"v" "8538.22 4818.08 3534.65"
+				"v" "8538.22 4770.74 3357.97"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -214.689] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4900"
+			"plane" "(8538.22 4770.74 3357.97) (8538.22 4818.08 3534.65) (7560.17 4818.08 3534.65)"
+			vertices_plus
+			{
+				"v" "8538.22 4770.74 3357.97"
+				"v" "8538.22 4818.08 3534.65"
+				"v" "7560.17 4818.08 3534.65"
+				"v" "7560.17 4770.74 3357.97"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4899"
+			"plane" "(7560.17 4556.12 3415.48) (7560.17 4556.12 3604.88) (8538.22 4556.12 3604.88)"
+			vertices_plus
+			{
+				"v" "7560.17 4556.12 3415.48"
+				"v" "7560.17 4556.12 3604.88"
+				"v" "8538.22 4556.12 3604.88"
+				"v" "8538.22 4556.12 3415.48"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "256"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "0 180 0"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
+	solid
+	{
+		"id" "8660"
+		side
+		{
+			"id" "4910"
+			"plane" "(7560.18 4556.12 3604.88) (8705.48 4556.12 3604.88) (8705.48 4533.86 3604.92)"
+			vertices_plus
+			{
+				"v" "7560.18 4556.12 3604.88"
+				"v" "8705.48 4556.12 3604.88"
+				"v" "8705.48 4533.86 3604.92"
+				"v" "7560.18 4533.86 3604.92"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4909"
+			"plane" "(7560.18 4533.86 3481.45) (8705.48 4533.86 3481.45) (8705.48 4556.12 3481.45)"
+			vertices_plus
+			{
+				"v" "7560.18 4533.86 3481.45"
+				"v" "8705.48 4533.86 3481.45"
+				"v" "8705.48 4556.12 3481.45"
+				"v" "7560.18 4556.12 3481.45"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4908"
+			"plane" "(7560.18 4556.12 3481.45) (7560.18 4556.12 3604.88) (7560.18 4533.86 3604.92)"
+			vertices_plus
+			{
+				"v" "7560.18 4556.12 3481.45"
+				"v" "7560.18 4556.12 3604.88"
+				"v" "7560.18 4533.86 3604.92"
+				"v" "7560.18 4533.86 3481.45"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -214.689] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4907"
+			"plane" "(8705.48 4533.86 3481.45) (8705.48 4533.86 3604.92) (8705.48 4556.12 3604.88)"
+			vertices_plus
+			{
+				"v" "8705.48 4533.86 3481.45"
+				"v" "8705.48 4533.86 3604.92"
+				"v" "8705.48 4556.12 3604.88"
+				"v" "8705.48 4556.12 3481.45"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -214.689] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4906"
+			"plane" "(7560.18 4533.86 3481.45) (7560.18 4533.86 3604.92) (8705.48 4533.86 3604.92)"
+			vertices_plus
+			{
+				"v" "7560.18 4533.86 3481.45"
+				"v" "7560.18 4533.86 3604.92"
+				"v" "8705.48 4533.86 3604.92"
+				"v" "8705.48 4533.86 3481.45"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4905"
+			"plane" "(8705.48 4556.12 3481.45) (8705.48 4556.12 3604.88) (7560.18 4556.12 3604.88)"
+			vertices_plus
+			{
+				"v" "8705.48 4556.12 3481.45"
+				"v" "8705.48 4556.12 3604.88"
+				"v" "7560.18 4556.12 3604.88"
+				"v" "7560.18 4556.12 3481.45"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "256"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "0 180 0"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
+	solid
+	{
+		"id" "8661"
+		side
+		{
+			"id" "4916"
+			"plane" "(7560.18 4842.39 3604.92) (8705.48 4842.39 3604.92) (8705.48 4556.12 3604.88)"
+			vertices_plus
+			{
+				"v" "7560.18 4842.39 3604.92"
+				"v" "8705.48 4842.39 3604.92"
+				"v" "8705.48 4556.12 3604.88"
+				"v" "7560.18 4556.12 3604.88"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "1"
+		}
+		side
+		{
+			"id" "4915"
+			"plane" "(7560.18 4556.12 3481.45) (8705.48 4556.12 3481.45) (8705.48 4842.39 3481.45)"
+			vertices_plus
+			{
+				"v" "7560.18 4556.12 3481.45"
+				"v" "8705.48 4556.12 3481.45"
+				"v" "8705.48 4842.39 3481.45"
+				"v" "7560.18 4842.39 3481.45"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4914"
+			"plane" "(7560.18 4842.39 3481.45) (7560.18 4842.39 3604.92) (7560.18 4556.12 3604.88)"
+			vertices_plus
+			{
+				"v" "7560.18 4842.39 3481.45"
+				"v" "7560.18 4842.39 3604.92"
+				"v" "7560.18 4556.12 3604.88"
+				"v" "7560.18 4556.12 3481.45"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -214.689] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4913"
+			"plane" "(8705.48 4556.12 3481.45) (8705.48 4556.12 3604.88) (8705.48 4842.39 3604.92)"
+			vertices_plus
+			{
+				"v" "8705.48 4556.12 3481.45"
+				"v" "8705.48 4556.12 3604.88"
+				"v" "8705.48 4842.39 3604.92"
+				"v" "8705.48 4842.39 3481.45"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -214.689] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4912"
+			"plane" "(8705.48 4842.39 3481.45) (8705.48 4842.39 3604.92) (7560.18 4842.39 3604.92)"
+			vertices_plus
+			{
+				"v" "8705.48 4842.39 3481.45"
+				"v" "8705.48 4842.39 3604.92"
+				"v" "7560.18 4842.39 3604.92"
+				"v" "7560.18 4842.39 3481.45"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4911"
+			"plane" "(7560.18 4556.12 3481.45) (7560.18 4556.12 3604.88) (8705.48 4556.12 3604.88)"
+			vertices_plus
+			{
+				"v" "7560.18 4556.12 3481.45"
+				"v" "7560.18 4556.12 3604.88"
+				"v" "8705.48 4556.12 3604.88"
+				"v" "8705.48 4556.12 3481.45"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "256"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "0 180 0"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
 	editor
 	{
 		"color" "0 180 0"
 		"visgroupshown" "1"
 		"visgroupautoshown" "1"
 		"logicalpos" "[1500 -10768]"
-	}
-}
-entity
-{
-	"id" "5621"
-	"classname" "func_physbox"
-	"damagetoenablemotion" "0"
-	"Damagetype" "0"
-	"disableflashlight" "0"
-	"disablereceiveshadows" "0"
-	"disableshadows" "0"
-	"ExplodeDamage" "0"
-	"explodemagnitude" "0"
-	"ExplodeRadius" "0"
-	"explosion" "0"
-	"forcetoenablemotion" "0"
-	"gibdir" "0 0 0"
-	"gmod_allowphysgun" "0"
-	"health" "0"
-	"massScale" "0"
-	"material" "3"
-	"nodamageforces" "0"
-	"notsolid" "0"
-	"origin" "8265.28 4956.2 3536.38"
-	"PerformanceMode" "0"
-	"preferredcarryangles" "0 0 0"
-	"pressuredelay" "0"
-	"propdata" "0"
-	"renderamt" "255"
-	"rendercolor" "255 255 255"
-	"renderfx" "0"
-	"rendermode" "0"
-	"spawnflags" "528384"
-	"spawnobject" "0"
-	solid
-	{
-		"id" "203"
-		side
-		{
-			"id" "3432"
-			"plane" "(8128.71 4950.65 3541.17) (8128.71 4960.22 3541.17) (8401.85 4960.22 3541.17)"
-			vertices_plus
-			{
-				"v" "8128.71 4950.65 3541.17"
-				"v" "8128.71 4960.22 3541.17"
-				"v" "8401.85 4960.22 3541.17"
-				"v" "8401.85 4950.65 3541.17"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL"
-			"uaxis" "[1 0 0 0.720703] 0.25"
-			"vaxis" "[0 -1 0 0.689453] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3431"
-			"plane" "(8128.71 4960.22 3531.6) (8128.71 4950.65 3531.6) (8401.85 4950.65 3531.6)"
-			vertices_plus
-			{
-				"v" "8128.71 4960.22 3531.6"
-				"v" "8128.71 4950.65 3531.6"
-				"v" "8401.85 4950.65 3531.6"
-				"v" "8401.85 4960.22 3531.6"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL"
-			"uaxis" "[1 0 0 0.720703] 0.25"
-			"vaxis" "[0 -1 0 0.689453] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3430"
-			"plane" "(8128.71 4950.65 3531.6) (8128.71 4960.22 3531.6) (8128.71 4960.22 3541.17)"
-			vertices_plus
-			{
-				"v" "8128.71 4950.65 3531.6"
-				"v" "8128.71 4960.22 3531.6"
-				"v" "8128.71 4960.22 3541.17"
-				"v" "8128.71 4950.65 3541.17"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL"
-			"uaxis" "[0 1 0 -0.689453] 0.25"
-			"vaxis" "[0 0 -1 0.0429688] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3429"
-			"plane" "(8401.85 4960.22 3531.6) (8401.85 4950.65 3531.6) (8401.85 4950.65 3541.17)"
-			vertices_plus
-			{
-				"v" "8401.85 4960.22 3531.6"
-				"v" "8401.85 4950.65 3531.6"
-				"v" "8401.85 4950.65 3541.17"
-				"v" "8401.85 4960.22 3541.17"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL"
-			"uaxis" "[0 1 0 -0.689453] 0.25"
-			"vaxis" "[0 0 -1 0.0429688] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3428"
-			"plane" "(8128.71 4960.22 3531.6) (8401.85 4960.22 3531.6) (8401.85 4960.22 3541.17)"
-			vertices_plus
-			{
-				"v" "8128.71 4960.22 3531.6"
-				"v" "8401.85 4960.22 3531.6"
-				"v" "8401.85 4960.22 3541.17"
-				"v" "8128.71 4960.22 3541.17"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL"
-			"uaxis" "[1 0 0 0.720703] 0.25"
-			"vaxis" "[0 0 -1 0.0429688] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3427"
-			"plane" "(8401.85 4950.65 3531.6) (8128.71 4950.65 3531.6) (8128.71 4950.65 3541.17)"
-			vertices_plus
-			{
-				"v" "8401.85 4950.65 3531.6"
-				"v" "8128.71 4950.65 3531.6"
-				"v" "8128.71 4950.65 3541.17"
-				"v" "8401.85 4950.65 3541.17"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL"
-			"uaxis" "[1 0 0 0.720703] 0.25"
-			"vaxis" "[0 0 -1 0.0429688] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		editor
-		{
-			"color" "220 30 220"
-			"visgroupshown" "1"
-			"visgroupautoshown" "1"
-		}
-	}
-	solid
-	{
-		"id" "320"
-		side
-		{
-			"id" "3438"
-			"plane" "(8135.56 4919.09 3549.17) (8135.56 4993.3 3549.17) (8207.08 4993.3 3549.17)"
-			vertices_plus
-			{
-				"v" "8135.56 4919.09 3549.17"
-				"v" "8135.56 4993.3 3549.17"
-				"v" "8207.08 4993.3 3549.17"
-				"v" "8207.08 4919.09 3549.17"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL2"
-			"uaxis" "[1 0 0 0.720703] 0.25"
-			"vaxis" "[0 -1 0 0.689453] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3437"
-			"plane" "(8135.56 4993.3 3523.59) (8135.56 4919.09 3523.59) (8207.08 4919.09 3523.59)"
-			vertices_plus
-			{
-				"v" "8135.56 4993.3 3523.59"
-				"v" "8135.56 4919.09 3523.59"
-				"v" "8207.08 4919.09 3523.59"
-				"v" "8207.08 4993.3 3523.59"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL2"
-			"uaxis" "[1 0 0 0.720703] 0.25"
-			"vaxis" "[0 -1 0 0.689453] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3436"
-			"plane" "(8135.56 4919.09 3523.59) (8135.56 4993.3 3523.59) (8135.56 4993.3 3549.17)"
-			vertices_plus
-			{
-				"v" "8135.56 4919.09 3523.59"
-				"v" "8135.56 4993.3 3523.59"
-				"v" "8135.56 4993.3 3549.17"
-				"v" "8135.56 4919.09 3549.17"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL2"
-			"uaxis" "[0 1 0 -0.689453] 0.25"
-			"vaxis" "[0 0 -1 0.0429688] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3435"
-			"plane" "(8207.08 4993.3 3523.59) (8207.08 4919.09 3523.59) (8207.08 4919.09 3549.17)"
-			vertices_plus
-			{
-				"v" "8207.08 4993.3 3523.59"
-				"v" "8207.08 4919.09 3523.59"
-				"v" "8207.08 4919.09 3549.17"
-				"v" "8207.08 4993.3 3549.17"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL2"
-			"uaxis" "[0 1 0 -0.689453] 0.25"
-			"vaxis" "[0 0 -1 0.0429688] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3434"
-			"plane" "(8135.56 4993.3 3523.59) (8207.08 4993.3 3523.59) (8207.08 4993.3 3549.17)"
-			vertices_plus
-			{
-				"v" "8135.56 4993.3 3523.59"
-				"v" "8207.08 4993.3 3523.59"
-				"v" "8207.08 4993.3 3549.17"
-				"v" "8135.56 4993.3 3549.17"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL2"
-			"uaxis" "[1 0 0 0.720703] 0.25"
-			"vaxis" "[0 0 -1 0.0429688] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "3433"
-			"plane" "(8207.08 4919.09 3523.59) (8135.56 4919.09 3523.59) (8135.56 4919.09 3549.17)"
-			vertices_plus
-			{
-				"v" "8207.08 4919.09 3523.59"
-				"v" "8135.56 4919.09 3523.59"
-				"v" "8135.56 4919.09 3549.17"
-				"v" "8207.08 4919.09 3549.17"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL2"
-			"uaxis" "[1 0 0 0.720703] 0.25"
-			"vaxis" "[0 0 -1 0.0429688] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		editor
-		{
-			"color" "220 30 220"
-			"visgroupshown" "1"
-			"visgroupautoshown" "1"
-		}
-	}
-	editor
-	{
-		"color" "220 30 220"
-		"visgroupshown" "1"
-		"visgroupautoshown" "1"
-		"logicalpos" "[1500 -7268]"
 	}
 }
 entity
@@ -21177,7 +20771,15 @@ entity
 entity
 {
 	"id" "6016"
-	"classname" "func_detail"
+	"classname" "func_illusionary"
+	"disableflashlight" "0"
+	"disablereceiveshadows" "0"
+	"disableshadows" "0"
+	"origin" "8681.43 6179.84 4917.09"
+	"renderamt" "255"
+	"rendercolor" "255 255 255"
+	"renderfx" "0"
+	"rendermode" "0"
 	solid
 	{
 		"id" "353"
@@ -21192,9 +20794,9 @@ entity
 				"v" "8680.44 6376.69 4746.26"
 				"v" "8680.44 6376.69 5087.92"
 			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[0 1 0 -86.6895] 0.25"
-			"vaxis" "[0 0 -1 43.043] 0.25"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/ANIMATION"
+			"uaxis" "[0 -1 0 50.4932] 1.53785"
+			"vaxis" "[0 0 -1 228.29] 1.33461"
 			"rotation" "0"
 			"lightmapscale" "16"
 			"smoothing_groups" "0"
@@ -21210,8 +20812,8 @@ entity
 				"v" "8682.41 5983 4746.26"
 				"v" "8682.41 5983 5087.92"
 			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[0 1 0 -86.6895] 0.25"
+			"material" "TOOLS/TOOLSNODRAW"
+			"uaxis" "[0 1 0 -22.6895] 0.25"
 			"vaxis" "[0 0 -1 43.043] 0.25"
 			"rotation" "0"
 			"lightmapscale" "16"
@@ -21228,8 +20830,8 @@ entity
 				"v" "8680.44 5983 4746.26"
 				"v" "8680.44 5983 5087.92"
 			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[1 0 0 80.7207] 0.25"
+			"material" "TOOLS/TOOLSNODRAW"
+			"uaxis" "[1 0 0 16.7207] 0.25"
 			"vaxis" "[0 0 -1 43.043] 0.25"
 			"rotation" "0"
 			"lightmapscale" "16"
@@ -21246,8 +20848,8 @@ entity
 				"v" "8682.41 6376.69 4746.26"
 				"v" "8682.41 6376.69 5087.92"
 			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[1 0 0 80.7207] 0.25"
+			"material" "TOOLS/TOOLSNODRAW"
+			"uaxis" "[1 0 0 16.7207] 0.25"
 			"vaxis" "[0 0 -1 43.043] 0.25"
 			"rotation" "0"
 			"lightmapscale" "16"
@@ -21264,9 +20866,9 @@ entity
 				"v" "8682.41 5983 4746.26"
 				"v" "8682.41 6376.69 4746.26"
 			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 86.6895] 0.25"
+			"material" "TOOLS/TOOLSNODRAW"
+			"uaxis" "[1 0 0 16.7207] 0.25"
+			"vaxis" "[0 -1 0 22.6895] 0.25"
 			"rotation" "0"
 			"lightmapscale" "16"
 			"smoothing_groups" "0"
@@ -21282,23 +20884,23 @@ entity
 				"v" "8682.41 6376.69 5087.92"
 				"v" "8682.41 5983 5087.92"
 			}
-			"material" "DEV/DEV_MEASUREGENERIC01B"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 86.6895] 0.25"
+			"material" "TOOLS/TOOLSNODRAW"
+			"uaxis" "[1 0 0 16.7207] 0.25"
+			"vaxis" "[0 -1 0 22.6895] 0.25"
 			"rotation" "0"
 			"lightmapscale" "16"
 			"smoothing_groups" "0"
 		}
 		editor
 		{
-			"color" "0 180 0"
+			"color" "220 30 220"
 			"visgroupshown" "1"
 			"visgroupautoshown" "1"
 		}
 	}
 	editor
 	{
-		"color" "0 180 0"
+		"color" "220 30 220"
 		"visgroupshown" "1"
 		"visgroupautoshown" "1"
 		"logicalpos" "[1500 -2768]"
@@ -21665,124 +21267,6 @@ entity
 			"vaxis" "[0 0 -1 299.043] 0.25"
 			"rotation" "0"
 			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		editor
-		{
-			"color" "0 180 0"
-			"visgroupshown" "1"
-			"visgroupautoshown" "1"
-		}
-	}
-	solid
-	{
-		"id" "6661"
-		side
-		{
-			"id" "4278"
-			"plane" "(7561 6540.22 3525.65) (8700.33 6540.22 3525.65) (8700.33 2603.22 3525.65)"
-			vertices_plus
-			{
-				"v" "7561 6540.22 3525.65"
-				"v" "8700.33 6540.22 3525.65"
-				"v" "8700.33 2603.22 3525.65"
-				"v" "7561 2603.22 3525.65"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 214.689] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4277"
-			"plane" "(7561 2603.22 2040.58) (8700.33 2603.22 2040.58) (8700.33 6540.22 2040.58)"
-			vertices_plus
-			{
-				"v" "7561 2603.22 2040.58"
-				"v" "8700.33 2603.22 2040.58"
-				"v" "8700.33 6540.22 2040.58"
-				"v" "7561 6540.22 2040.58"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 -1 0 214.689] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4276"
-			"plane" "(8700.33 6540.22 2040.58) (8700.33 2603.22 2040.58) (8700.33 2603.22 3525.65)"
-			vertices_plus
-			{
-				"v" "8700.33 6540.22 2040.58"
-				"v" "8700.33 2603.22 2040.58"
-				"v" "8700.33 2603.22 3525.65"
-				"v" "8700.33 6540.22 3525.65"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[0 1 0 -214.689] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4275"
-			"plane" "(7561 6540.22 2040.58) (8700.33 6540.22 2040.58) (8700.33 6540.22 3525.65)"
-			vertices_plus
-			{
-				"v" "7561 6540.22 2040.58"
-				"v" "8700.33 6540.22 2040.58"
-				"v" "8700.33 6540.22 3525.65"
-				"v" "7561 6540.22 3525.65"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4274"
-			"plane" "(8700.33 2603.22 2040.58) (7561 2603.22 2040.58) (7561 2603.22 3525.65)"
-			vertices_plus
-			{
-				"v" "8700.33 2603.22 2040.58"
-				"v" "7561 2603.22 2040.58"
-				"v" "7561 2603.22 3525.65"
-				"v" "8700.33 2603.22 3525.65"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[1 0 0 80.7207] 0.25"
-			"vaxis" "[0 0 -1 299.043] 0.25"
-			"rotation" "0"
-			"lightmapscale" "16"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4273"
-			"plane" "(7561 2603.22 2040.58) (7561 6540.22 2040.58) (7561 6540.22 3525.65)"
-			vertices_plus
-			{
-				"v" "7561 2603.22 2040.58"
-				"v" "7561 6540.22 2040.58"
-				"v" "7561 6540.22 3525.65"
-				"v" "7561 2603.22 3525.65"
-			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
-			"uaxis" "[0 1 0 -256] 0.25"
-			"vaxis" "[0 0 -1 384] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
 			"smoothing_groups" "0"
 		}
 		editor
@@ -22270,13 +21754,13 @@ entity
 		side
 		{
 			"id" "4344"
-			"plane" "(5785.75 2603.22 3525.65) (4763.36 2603.22 3525.65) (4763.36 4846.62 3525.65)"
+			"plane" "(4763.36 2603.22 3525.65) (4763.36 4846.62 3525.62) (5785.75 4846.62 3525.62)"
 			vertices_plus
 			{
-				"v" "5785.75 2603.22 3525.65"
 				"v" "4763.36 2603.22 3525.65"
-				"v" "4763.36 4846.62 3525.65"
-				"v" "5785.75 4846.62 3525.65"
+				"v" "4763.36 4846.62 3525.62"
+				"v" "5785.75 4846.62 3525.62"
+				"v" "5785.75 2603.22 3525.65"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 80.7207] 0.25"
@@ -22288,13 +21772,13 @@ entity
 		side
 		{
 			"id" "4343"
-			"plane" "(4763.36 4846.62 2040.58) (4763.36 2603.22 2040.58) (5785.75 2603.22 2040.58)"
+			"plane" "(4763.36 2603.22 2040.58) (5785.75 2603.22 2040.58) (5785.75 4846.62 2040.58)"
 			vertices_plus
 			{
-				"v" "4763.36 4846.62 2040.58"
 				"v" "4763.36 2603.22 2040.58"
 				"v" "5785.75 2603.22 2040.58"
 				"v" "5785.75 4846.62 2040.58"
+				"v" "4763.36 4846.62 2040.58"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 80.7207] 0.25"
@@ -22306,13 +21790,13 @@ entity
 		side
 		{
 			"id" "4342"
-			"plane" "(4763.36 2603.22 2040.58) (4763.36 4846.62 2040.58) (4763.36 4846.62 3525.65)"
+			"plane" "(4763.36 4846.62 2040.58) (4763.36 4846.62 3525.62) (4763.36 2603.22 3525.65)"
 			vertices_plus
 			{
-				"v" "4763.36 2603.22 2040.58"
 				"v" "4763.36 4846.62 2040.58"
-				"v" "4763.36 4846.62 3525.65"
+				"v" "4763.36 4846.62 3525.62"
 				"v" "4763.36 2603.22 3525.65"
+				"v" "4763.36 2603.22 2040.58"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[0 1 0 -214.689] 0.25"
@@ -22324,13 +21808,13 @@ entity
 		side
 		{
 			"id" "4341"
-			"plane" "(5785.75 2603.22 2040.58) (4763.36 2603.22 2040.58) (4763.36 2603.22 3525.65)"
+			"plane" "(4763.36 2603.22 2040.58) (4763.36 2603.22 3525.65) (5785.75 2603.22 3525.65)"
 			vertices_plus
 			{
-				"v" "5785.75 2603.22 2040.58"
 				"v" "4763.36 2603.22 2040.58"
 				"v" "4763.36 2603.22 3525.65"
 				"v" "5785.75 2603.22 3525.65"
+				"v" "5785.75 2603.22 2040.58"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 80.7207] 0.25"
@@ -22342,13 +21826,13 @@ entity
 		side
 		{
 			"id" "4340"
-			"plane" "(5785.75 4846.62 2040.58) (5785.75 2603.22 2040.58) (5785.75 2603.22 3525.65)"
+			"plane" "(5785.75 2603.22 2040.58) (5785.75 2603.22 3525.65) (5785.75 4846.62 3525.62)"
 			vertices_plus
 			{
-				"v" "5785.75 4846.62 2040.58"
 				"v" "5785.75 2603.22 2040.58"
 				"v" "5785.75 2603.22 3525.65"
-				"v" "5785.75 4846.62 3525.65"
+				"v" "5785.75 4846.62 3525.62"
+				"v" "5785.75 4846.62 2040.58"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[0 1 0 -256] 0.25"
@@ -22360,13 +21844,13 @@ entity
 		side
 		{
 			"id" "4339"
-			"plane" "(4763.36 4846.62 2040.58) (5785.75 4846.62 2040.58) (5785.75 4846.62 3525.65)"
+			"plane" "(5785.75 4846.62 2040.58) (5785.75 4846.62 3525.62) (4763.36 4846.62 3525.62)"
 			vertices_plus
 			{
-				"v" "4763.36 4846.62 2040.58"
 				"v" "5785.75 4846.62 2040.58"
-				"v" "5785.75 4846.62 3525.65"
-				"v" "4763.36 4846.62 3525.65"
+				"v" "5785.75 4846.62 3525.62"
+				"v" "4763.36 4846.62 3525.62"
+				"v" "4763.36 4846.62 2040.58"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 0] 0.25"
@@ -22388,31 +21872,31 @@ entity
 		side
 		{
 			"id" "4350"
-			"plane" "(4763.36 6540.22 3525.65) (5785.75 6540.22 3525.65) (5785.75 4846.62 3525.62)"
+			"plane" "(5785.75 6540.22 3525.65) (5785.75 4846.62 3525.62) (4763.36 4846.62 3525.62)"
 			vertices_plus
 			{
-				"v" "4763.36 6540.22 3525.65"
 				"v" "5785.75 6540.22 3525.65"
 				"v" "5785.75 4846.62 3525.62"
 				"v" "4763.36 4846.62 3525.62"
+				"v" "4763.36 6540.22 3525.65"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 80.7207] 0.25"
 			"vaxis" "[0 -1 0 214.689] 0.25"
 			"rotation" "0"
 			"lightmapscale" "16"
-			"smoothing_groups" "1"
+			"smoothing_groups" "0"
 		}
 		side
 		{
 			"id" "4349"
-			"plane" "(4763.36 6540.22 2040.58) (4763.36 4846.62 2040.58) (5785.75 4846.62 2040.58)"
+			"plane" "(4763.36 4846.62 2040.58) (5785.75 4846.62 2040.58) (5785.75 6540.22 2040.58)"
 			vertices_plus
 			{
-				"v" "4763.36 6540.22 2040.58"
 				"v" "4763.36 4846.62 2040.58"
 				"v" "5785.75 4846.62 2040.58"
 				"v" "5785.75 6540.22 2040.58"
+				"v" "4763.36 6540.22 2040.58"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 80.7207] 0.25"
@@ -22424,13 +21908,13 @@ entity
 		side
 		{
 			"id" "4348"
-			"plane" "(4763.36 6540.22 2040.58) (4763.36 6540.22 3525.65) (4763.36 4846.62 3525.62)"
+			"plane" "(4763.36 6540.22 3525.65) (4763.36 4846.62 3525.62) (4763.36 4846.62 2040.58)"
 			vertices_plus
 			{
-				"v" "4763.36 6540.22 2040.58"
 				"v" "4763.36 6540.22 3525.65"
 				"v" "4763.36 4846.62 3525.62"
 				"v" "4763.36 4846.62 2040.58"
+				"v" "4763.36 6540.22 2040.58"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[0 1 0 -214.689] 0.25"
@@ -22442,13 +21926,13 @@ entity
 		side
 		{
 			"id" "4347"
-			"plane" "(5785.75 6540.22 2040.58) (5785.75 6540.22 3525.65) (4763.36 6540.22 3525.65)"
+			"plane" "(5785.75 6540.22 3525.65) (4763.36 6540.22 3525.65) (4763.36 6540.22 2040.58)"
 			vertices_plus
 			{
-				"v" "5785.75 6540.22 2040.58"
 				"v" "5785.75 6540.22 3525.65"
 				"v" "4763.36 6540.22 3525.65"
 				"v" "4763.36 6540.22 2040.58"
+				"v" "5785.75 6540.22 2040.58"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 80.7207] 0.25"
@@ -22460,13 +21944,13 @@ entity
 		side
 		{
 			"id" "4346"
-			"plane" "(5785.75 4846.62 2040.58) (5785.75 4846.62 3525.62) (5785.75 6540.22 3525.65)"
+			"plane" "(5785.75 4846.62 3525.62) (5785.75 6540.22 3525.65) (5785.75 6540.22 2040.58)"
 			vertices_plus
 			{
-				"v" "5785.75 4846.62 2040.58"
 				"v" "5785.75 4846.62 3525.62"
 				"v" "5785.75 6540.22 3525.65"
 				"v" "5785.75 6540.22 2040.58"
+				"v" "5785.75 4846.62 2040.58"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[0 1 0 -256] 0.25"
@@ -22478,13 +21962,13 @@ entity
 		side
 		{
 			"id" "4345"
-			"plane" "(4763.36 4846.62 2040.58) (4763.36 4846.62 3525.62) (5785.75 4846.62 3525.62)"
+			"plane" "(4763.36 4846.62 3525.62) (5785.75 4846.62 3525.62) (5785.75 4846.62 2040.58)"
 			vertices_plus
 			{
-				"v" "4763.36 4846.62 2040.58"
 				"v" "4763.36 4846.62 3525.62"
 				"v" "5785.75 4846.62 3525.62"
 				"v" "5785.75 4846.62 2040.58"
+				"v" "4763.36 4846.62 2040.58"
 			}
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[1 0 0 0] 0.25"
@@ -22607,6 +22091,360 @@ entity
 			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
 			"uaxis" "[0 1 0 -256] 0.25"
 			"vaxis" "[0 0 -1 384] 0.25"
+			"rotation" "0"
+			"lightmapscale" "256"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "0 180 0"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
+	solid
+	{
+		"id" "8061"
+		side
+		{
+			"id" "4850"
+			"plane" "(7561 6540.22 3525.65) (8538.12 6540.22 3525.65) (8538.12 2603.22 3525.65)"
+			vertices_plus
+			{
+				"v" "7561 6540.22 3525.65"
+				"v" "8538.12 6540.22 3525.65"
+				"v" "8538.12 2603.22 3525.65"
+				"v" "7561 2603.22 3525.65"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4849"
+			"plane" "(7561 2603.22 2040.58) (8538.12 2603.22 2040.58) (8538.12 6540.22 2040.58)"
+			vertices_plus
+			{
+				"v" "7561 2603.22 2040.58"
+				"v" "8538.12 2603.22 2040.58"
+				"v" "8538.12 6540.22 2040.58"
+				"v" "7561 6540.22 2040.58"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4848"
+			"plane" "(7561 6540.22 2040.58) (8538.12 6540.22 2040.58) (8538.12 6540.22 3525.65)"
+			vertices_plus
+			{
+				"v" "7561 6540.22 2040.58"
+				"v" "8538.12 6540.22 2040.58"
+				"v" "8538.12 6540.22 3525.65"
+				"v" "7561 6540.22 3525.65"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4847"
+			"plane" "(8538.12 2603.22 2040.58) (7561 2603.22 2040.58) (7561 2603.22 3525.65)"
+			vertices_plus
+			{
+				"v" "8538.12 2603.22 2040.58"
+				"v" "7561 2603.22 2040.58"
+				"v" "7561 2603.22 3525.65"
+				"v" "8538.12 2603.22 3525.65"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4846"
+			"plane" "(7561 2603.22 2040.58) (7561 6540.22 2040.58) (7561 6540.22 3525.65)"
+			vertices_plus
+			{
+				"v" "7561 2603.22 2040.58"
+				"v" "7561 6540.22 2040.58"
+				"v" "7561 6540.22 3525.65"
+				"v" "7561 2603.22 3525.65"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -256] 0.25"
+			"vaxis" "[0 0 -1 384] 0.25"
+			"rotation" "0"
+			"lightmapscale" "256"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4845"
+			"plane" "(8538.12 6540.22 2040.58) (8538.12 2603.22 2040.58) (8538.12 2603.22 3525.65)"
+			vertices_plus
+			{
+				"v" "8538.12 6540.22 2040.58"
+				"v" "8538.12 2603.22 2040.58"
+				"v" "8538.12 2603.22 3525.65"
+				"v" "8538.12 6540.22 3525.65"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "256"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "0 180 0"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
+	solid
+	{
+		"id" "8064"
+		side
+		{
+			"id" "4856"
+			"plane" "(8700.33 2603.22 3525.65) (8538.12 2603.22 3525.65) (8538.12 4238.62 3525.62)"
+			vertices_plus
+			{
+				"v" "8700.33 2603.22 3525.65"
+				"v" "8538.12 2603.22 3525.65"
+				"v" "8538.12 4238.62 3525.62"
+				"v" "8700.33 4238.62 3525.62"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "1"
+		}
+		side
+		{
+			"id" "4855"
+			"plane" "(8700.33 2603.22 2040.58) (8700.33 4238.62 2040.58) (8538.12 4238.62 2040.58)"
+			vertices_plus
+			{
+				"v" "8700.33 2603.22 2040.58"
+				"v" "8700.33 4238.62 2040.58"
+				"v" "8538.12 4238.62 2040.58"
+				"v" "8538.12 2603.22 2040.58"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4854"
+			"plane" "(8700.33 2603.22 2040.58) (8700.33 2603.22 3525.65) (8700.33 4238.62 3525.62)"
+			vertices_plus
+			{
+				"v" "8700.33 2603.22 2040.58"
+				"v" "8700.33 2603.22 3525.65"
+				"v" "8700.33 4238.62 3525.62"
+				"v" "8700.33 4238.62 2040.58"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -214.689] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4853"
+			"plane" "(8538.12 2603.22 2040.58) (8538.12 2603.22 3525.65) (8700.33 2603.22 3525.65)"
+			vertices_plus
+			{
+				"v" "8538.12 2603.22 2040.58"
+				"v" "8538.12 2603.22 3525.65"
+				"v" "8700.33 2603.22 3525.65"
+				"v" "8700.33 2603.22 2040.58"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4852"
+			"plane" "(8538.12 4238.62 2040.58) (8538.12 4238.62 3525.62) (8538.12 2603.22 3525.65)"
+			vertices_plus
+			{
+				"v" "8538.12 4238.62 2040.58"
+				"v" "8538.12 4238.62 3525.62"
+				"v" "8538.12 2603.22 3525.65"
+				"v" "8538.12 2603.22 2040.58"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "256"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4851"
+			"plane" "(8700.33 4238.62 2040.58) (8700.33 4238.62 3525.62) (8538.12 4238.62 3525.62)"
+			vertices_plus
+			{
+				"v" "8700.33 4238.62 2040.58"
+				"v" "8700.33 4238.62 3525.62"
+				"v" "8538.12 4238.62 3525.62"
+				"v" "8538.12 4238.62 2040.58"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "256"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "0 180 0"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
+	solid
+	{
+		"id" "8065"
+		side
+		{
+			"id" "4862"
+			"plane" "(8700.33 6540.22 3525.65) (8700.33 4238.62 3525.62) (8538.12 4238.62 3525.62)"
+			vertices_plus
+			{
+				"v" "8700.33 6540.22 3525.65"
+				"v" "8700.33 4238.62 3525.62"
+				"v" "8538.12 4238.62 3525.62"
+				"v" "8538.12 6540.22 3525.65"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4861"
+			"plane" "(8700.33 6540.22 2040.58) (8538.12 6540.22 2040.58) (8538.12 4238.62 2040.58)"
+			vertices_plus
+			{
+				"v" "8700.33 6540.22 2040.58"
+				"v" "8538.12 6540.22 2040.58"
+				"v" "8538.12 4238.62 2040.58"
+				"v" "8700.33 4238.62 2040.58"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 -1 0 214.689] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4860"
+			"plane" "(8700.33 4238.62 2040.58) (8700.33 4238.62 3525.62) (8700.33 6540.22 3525.65)"
+			vertices_plus
+			{
+				"v" "8700.33 4238.62 2040.58"
+				"v" "8700.33 4238.62 3525.62"
+				"v" "8700.33 6540.22 3525.65"
+				"v" "8700.33 6540.22 2040.58"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 -214.689] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4859"
+			"plane" "(8700.33 6540.22 2040.58) (8700.33 6540.22 3525.65) (8538.12 6540.22 3525.65)"
+			vertices_plus
+			{
+				"v" "8700.33 6540.22 2040.58"
+				"v" "8700.33 6540.22 3525.65"
+				"v" "8538.12 6540.22 3525.65"
+				"v" "8538.12 6540.22 2040.58"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 80.7207] 0.25"
+			"vaxis" "[0 0 -1 299.043] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4858"
+			"plane" "(8538.12 6540.22 2040.58) (8538.12 6540.22 3525.65) (8538.12 4238.62 3525.62)"
+			vertices_plus
+			{
+				"v" "8538.12 6540.22 2040.58"
+				"v" "8538.12 6540.22 3525.65"
+				"v" "8538.12 4238.62 3525.62"
+				"v" "8538.12 4238.62 2040.58"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[0 1 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "256"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4857"
+			"plane" "(8538.12 4238.62 2040.58) (8538.12 4238.62 3525.62) (8700.33 4238.62 3525.62)"
+			vertices_plus
+			{
+				"v" "8538.12 4238.62 2040.58"
+				"v" "8538.12 4238.62 3525.62"
+				"v" "8700.33 4238.62 3525.62"
+				"v" "8700.33 4238.62 2040.58"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CONCRETE"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
 			"rotation" "0"
 			"lightmapscale" "256"
 			"smoothing_groups" "0"
@@ -24481,7 +24319,7 @@ entity
 				"v" "7022.96 4739.09 3543.23"
 				"v" "7022.96 4721.38 3543.23"
 			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/TEXTMESHPRO"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/TEXTMESHPRO_VERTEX"
 			"uaxis" "[1 0 0 80.7207] 0.25"
 			"vaxis" "[0 -1 0 214.689] 0.25"
 			"rotation" "0"
@@ -24499,7 +24337,7 @@ entity
 				"v" "7022.96 4721.38 3525.52"
 				"v" "7022.96 4739.09 3525.52"
 			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/TEXTMESHPRO"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/TEXTMESHPRO_VERTEX"
 			"uaxis" "[1 0 0 80.7207] 0.25"
 			"vaxis" "[0 -1 0 214.689] 0.25"
 			"rotation" "0"
@@ -24517,7 +24355,7 @@ entity
 				"v" "7005.25 4739.09 3543.23"
 				"v" "7005.25 4721.38 3543.23"
 			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/TEXTMESHPRO"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/TEXTMESHPRO_VERTEX"
 			"uaxis" "[0 1 0 -214.689] 0.25"
 			"vaxis" "[0 0 -1 299.043] 0.25"
 			"rotation" "0"
@@ -24535,7 +24373,7 @@ entity
 				"v" "7022.96 4721.38 3543.23"
 				"v" "7022.96 4739.09 3543.23"
 			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/TEXTMESHPRO"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/TEXTMESHPRO_VERTEX"
 			"uaxis" "[0 1 0 -214.689] 0.25"
 			"vaxis" "[0 0 -1 299.043] 0.25"
 			"rotation" "0"
@@ -24553,7 +24391,7 @@ entity
 				"v" "7022.96 4739.09 3543.23"
 				"v" "7005.25 4739.09 3543.23"
 			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/TEXTMESHPRO"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/TEXTMESHPRO_VERTEX"
 			"uaxis" "[1 0 0 80.7207] 0.25"
 			"vaxis" "[0 0 -1 299.043] 0.25"
 			"rotation" "0"
@@ -24571,7 +24409,7 @@ entity
 				"v" "7005.25 4721.38 3543.23"
 				"v" "7022.96 4721.38 3543.23"
 			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/TEXTMESHPRO"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/TEXTMESHPRO_VERTEX"
 			"uaxis" "[1 0 0 80.7207] 0.25"
 			"vaxis" "[0 0 -1 299.043] 0.25"
 			"rotation" "0"
@@ -25246,7 +25084,7 @@ entity
 	"material" "3"
 	"nodamageforces" "0"
 	"notsolid" "0"
-	"origin" "6929.04 4731.78 3535.05"
+	"origin" "6918.97 4732.68 3535.05"
 	"PerformanceMode" "0"
 	"preferredcarryangles" "0 0 0"
 	"pressuredelay" "0"
@@ -25263,17 +25101,17 @@ entity
 		side
 		{
 			"id" "4586"
-			"plane" "(6920.18 4722.92 3543.9) (6920.18 4740.63 3543.9) (6937.89 4740.63 3543.9)"
+			"plane" "(6906.58 4734.53 3526.19) (6920.82 4745.06 3526.19) (6920.82 4745.06 3543.9)"
 			vertices_plus
 			{
-				"v" "6920.18 4722.92 3543.9"
-				"v" "6920.18 4740.63 3543.9"
-				"v" "6937.89 4740.63 3543.9"
-				"v" "6937.89 4722.92 3543.9"
+				"v" "6906.58 4734.53 3526.19"
+				"v" "6920.82 4745.06 3526.19"
+				"v" "6920.82 4745.06 3543.9"
+				"v" "6906.58 4734.53 3543.9"
 			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/UV"
-			"uaxis" "[0 -1 0 1.50525] 6"
-			"vaxis" "[-1 0 -0 -2.36863] 6"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/LOCAL_POSITION/POS_TOP"
+			"uaxis" "[0 0 1 114.209] 0.138359"
+			"vaxis" "[-0.803857 -0.594823 0 65.1106] 0.138359"
 			"rotation" "0"
 			"lightmapscale" "16"
 			"smoothing_groups" "0"
@@ -25281,17 +25119,17 @@ entity
 		side
 		{
 			"id" "4585"
-			"plane" "(6920.18 4740.63 3526.19) (6920.18 4722.92 3526.19) (6937.89 4722.92 3526.19)"
+			"plane" "(6931.35 4730.82 3526.19) (6917.12 4720.29 3526.19) (6917.12 4720.29 3543.9)"
 			vertices_plus
 			{
-				"v" "6920.18 4740.63 3526.19"
-				"v" "6920.18 4722.92 3526.19"
-				"v" "6937.89 4722.92 3526.19"
-				"v" "6937.89 4740.63 3526.19"
+				"v" "6931.35 4730.82 3526.19"
+				"v" "6917.12 4720.29 3526.19"
+				"v" "6917.12 4720.29 3543.9"
+				"v" "6931.35 4730.82 3543.9"
 			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/UV"
-			"uaxis" "[-1 0 -0 -6.18821] 6"
-			"vaxis" "[-0 -1 0 2.37317] 6"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/LOCAL_POSITION/POS_BOTTOM"
+			"uaxis" "[0 0 1 114.196] 0.138359"
+			"vaxis" "[-0.803857 -0.594823 0 65.1048] 0.138359"
 			"rotation" "0"
 			"lightmapscale" "16"
 			"smoothing_groups" "0"
@@ -25299,17 +25137,17 @@ entity
 		side
 		{
 			"id" "4584"
-			"plane" "(6920.18 4722.92 3526.19) (6920.18 4740.63 3526.19) (6920.18 4740.63 3543.9)"
+			"plane" "(6917.12 4720.29 3526.19) (6931.35 4730.82 3526.19) (6920.82 4745.06 3526.19)"
 			vertices_plus
 			{
-				"v" "6920.18 4722.92 3526.19"
-				"v" "6920.18 4740.63 3526.19"
-				"v" "6920.18 4740.63 3543.9"
-				"v" "6920.18 4722.92 3543.9"
+				"v" "6917.12 4720.29 3526.19"
+				"v" "6931.35 4730.82 3526.19"
+				"v" "6920.82 4745.06 3526.19"
+				"v" "6906.58 4734.53 3526.19"
 			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/UV"
-			"uaxis" "[0 0 1 -3.24943] 6"
-			"vaxis" "[0 -1 0 2.37317] 6"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/LOCAL_POSITION/POS_WEST"
+			"uaxis" "[0.803857 0.594823 0 -65.1048] 0.138359"
+			"vaxis" "[0.594823 -0.803857 0 -8.96296] 0.138359"
 			"rotation" "0"
 			"lightmapscale" "16"
 			"smoothing_groups" "0"
@@ -25317,17 +25155,17 @@ entity
 		side
 		{
 			"id" "4583"
-			"plane" "(6937.89 4740.63 3526.19) (6937.89 4722.92 3526.19) (6937.89 4722.92 3543.9)"
+			"plane" "(6931.35 4730.82 3543.9) (6917.12 4720.29 3543.9) (6906.58 4734.53 3543.9)"
 			vertices_plus
 			{
-				"v" "6937.89 4740.63 3526.19"
-				"v" "6937.89 4722.92 3526.19"
-				"v" "6937.89 4722.92 3543.9"
-				"v" "6937.89 4740.63 3543.9"
+				"v" "6931.35 4730.82 3543.9"
+				"v" "6917.12 4720.29 3543.9"
+				"v" "6906.58 4734.53 3543.9"
+				"v" "6920.82 4745.06 3543.9"
 			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/UV"
-			"uaxis" "[0 -1 0 1.50525] 6"
-			"vaxis" "[0 0 1 -5.33329] 6"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/LOCAL_POSITION/POS_EAST"
+			"uaxis" "[0.803857 0.594823 0 -65.1048] 0.138359"
+			"vaxis" "[0.594823 -0.803857 0 -8.96296] 0.138359"
 			"rotation" "0"
 			"lightmapscale" "16"
 			"smoothing_groups" "0"
@@ -25335,17 +25173,17 @@ entity
 		side
 		{
 			"id" "4582"
-			"plane" "(6920.18 4740.63 3526.19) (6937.89 4740.63 3526.19) (6937.89 4740.63 3543.9)"
+			"plane" "(6931.35 4730.82 3526.19) (6931.35 4730.82 3543.9) (6920.82 4745.06 3543.9)"
 			vertices_plus
 			{
-				"v" "6920.18 4740.63 3526.19"
-				"v" "6937.89 4740.63 3526.19"
-				"v" "6937.89 4740.63 3543.9"
-				"v" "6920.18 4740.63 3543.9"
+				"v" "6931.35 4730.82 3526.19"
+				"v" "6931.35 4730.82 3543.9"
+				"v" "6920.82 4745.06 3543.9"
+				"v" "6920.82 4745.06 3526.19"
 			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/UV"
-			"uaxis" "[0 0 1 -3.24943] 6"
-			"vaxis" "[-1 0 0 -2.36863] 6"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/LOCAL_POSITION/POS_NORTH"
+			"uaxis" "[0 0 1 114.196] 0.138359"
+			"vaxis" "[0.594823 -0.803857 0 -8.96296] 0.138359"
 			"rotation" "0"
 			"lightmapscale" "16"
 			"smoothing_groups" "0"
@@ -25353,17 +25191,17 @@ entity
 		side
 		{
 			"id" "4581"
-			"plane" "(6937.89 4722.92 3526.19) (6920.18 4722.92 3526.19) (6920.18 4722.92 3543.9)"
+			"plane" "(6917.12 4720.29 3543.9) (6917.12 4720.29 3526.19) (6906.58 4734.53 3526.19)"
 			vertices_plus
 			{
-				"v" "6937.89 4722.92 3526.19"
-				"v" "6920.18 4722.92 3526.19"
-				"v" "6920.18 4722.92 3543.9"
-				"v" "6937.89 4722.92 3543.9"
+				"v" "6917.12 4720.29 3543.9"
+				"v" "6917.12 4720.29 3526.19"
+				"v" "6906.58 4734.53 3526.19"
+				"v" "6906.58 4734.53 3543.9"
 			}
-			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/UV"
-			"uaxis" "[-1 0 0 -5.33334] 6"
-			"vaxis" "[0 -0 1 -5.33329] 6"
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/LOCAL_POSITION/POS_SOUTH"
+			"uaxis" "[0 0 1 114.196] 0.138359"
+			"vaxis" "[0.594823 -0.803857 0 -8.96296] 0.138359"
 			"rotation" "0"
 			"lightmapscale" "16"
 			"smoothing_groups" "0"
@@ -25435,7 +25273,7 @@ entity
 	"_distance" "0"
 	"_fifty_percent_distance" "0"
 	"_hardfalloff" "0"
-	"_light" "36 255 255 200"
+	"_light" "36 185 255 200"
 	"_lightHDR" "-1 -1 -1 1"
 	"_lightscaleHDR" "1"
 	"_linear_attn" "0"
@@ -25453,1168 +25291,11 @@ entity
 }
 entity
 {
-	"id" "7927"
-	"classname" "func_detail"
-	solid
-	{
-		"id" "7925"
-		side
-		{
-			"id" "4738"
-			"plane" "(6376.6 7717.89 2369.01) (7564.91 7635.7 1892.15) (6909.22 7729.66 1183.47)"
-			vertices_plus
-			{
-				"v" "6376.6 7717.89 2369.01"
-				"v" "7564.91 7635.7 1892.15"
-				"v" "6909.22 7729.66 1183.47"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4737"
-			"plane" "(6376.6 7717.89 2369.01) (6909.22 7729.66 1183.47) (5976.81 7956.5 1155.09)"
-			vertices_plus
-			{
-				"v" "6376.6 7717.89 2369.01"
-				"v" "6909.22 7729.66 1183.47"
-				"v" "5976.81 7956.5 1155.09"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4736"
-			"plane" "(6376.6 7717.89 2369.01) (5976.81 7956.5 1155.09) (5313.89 8183.34 1823.66)"
-			vertices_plus
-			{
-				"v" "6376.6 7717.89 2369.01"
-				"v" "5976.81 7956.5 1155.09"
-				"v" "5313.89 8183.34 1823.66"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4735"
-			"plane" "(6376.6 7717.89 2369.01) (5313.89 8183.34 1823.66) (5308.78 8277.3 2797.52)"
-			vertices_plus
-			{
-				"v" "6376.6 7717.89 2369.01"
-				"v" "5313.89 8183.34 1823.66"
-				"v" "5308.78 8277.3 2797.52"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4734"
-			"plane" "(6376.6 7717.89 2369.01) (5308.78 8277.3 2797.52) (5964.47 8183.34 3506.21)"
-			vertices_plus
-			{
-				"v" "6376.6 7717.89 2369.01"
-				"v" "5308.78 8277.3 2797.52"
-				"v" "5964.47 8183.34 3506.21"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4733"
-			"plane" "(6376.6 7717.89 2369.01) (5964.47 8183.34 3506.21) (6896.88 7956.5 3534.58)"
-			vertices_plus
-			{
-				"v" "6376.6 7717.89 2369.01"
-				"v" "5964.47 8183.34 3506.21"
-				"v" "6896.88 7956.5 3534.58"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4732"
-			"plane" "(6376.6 7717.89 2369.01) (6896.88 7956.5 3534.58) (7559.8 7729.66 2866.02)"
-			vertices_plus
-			{
-				"v" "6376.6 7717.89 2369.01"
-				"v" "6896.88 7956.5 3534.58"
-				"v" "7559.8 7729.66 2866.02"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4731"
-			"plane" "(6376.6 7717.89 2369.01) (7559.8 7729.66 2866.02) (7564.91 7635.7 1892.15)"
-			vertices_plus
-			{
-				"v" "6376.6 7717.89 2369.01"
-				"v" "7559.8 7729.66 2866.02"
-				"v" "7564.91 7635.7 1892.15"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4730"
-			"plane" "(6909.22 7729.66 1183.47) (7564.91 7635.7 1892.15) (8692.79 8043.25 1439.54)"
-			vertices_plus
-			{
-				"v" "6909.22 7729.66 1183.47"
-				"v" "7564.91 7635.7 1892.15"
-				"v" "8692.79 8043.25 1439.54"
-				"v" "7481.23 8216.87 130.059"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4729"
-			"plane" "(5976.81 7956.5 1155.09) (6909.22 7729.66 1183.47) (7481.23 8216.87 130.059)"
-			vertices_plus
-			{
-				"v" "5976.81 7956.5 1155.09"
-				"v" "6909.22 7729.66 1183.47"
-				"v" "7481.23 8216.87 130.059"
-				"v" "5758.37 8636 77.6341"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4728"
-			"plane" "(5313.89 8183.34 1823.66) (5976.81 7956.5 1155.09) (5758.37 8636.01 77.6341)"
-			vertices_plus
-			{
-				"v" "5313.89 8183.34 1823.66"
-				"v" "5976.81 7956.5 1155.09"
-				"v" "5758.37 8636 77.6341"
-				"v" "4533.44 9055.16 1312.98"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4727"
-			"plane" "(5308.78 8277.3 2797.52) (5313.89 8183.34 1823.66) (4533.44 9055.16 1312.98)"
-			vertices_plus
-			{
-				"v" "5308.78 8277.3 2797.52"
-				"v" "5313.89 8183.34 1823.66"
-				"v" "4533.44 9055.16 1312.98"
-				"v" "4524 9228.77 3112.45"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4726"
-			"plane" "(5964.47 8183.34 3506.21) (5308.78 8277.3 2797.52) (4524 9228.77 3112.45)"
-			vertices_plus
-			{
-				"v" "5964.47 8183.34 3506.21"
-				"v" "5308.78 8277.3 2797.52"
-				"v" "4524 9228.77 3112.45"
-				"v" "5735.57 9055.16 4421.93"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4725"
-			"plane" "(6896.88 7956.5 3534.58) (5964.47 8183.34 3506.21) (5735.57 9055.16 4421.93)"
-			vertices_plus
-			{
-				"v" "6896.88 7956.5 3534.58"
-				"v" "5964.47 8183.34 3506.21"
-				"v" "5735.57 9055.16 4421.93"
-				"v" "7458.43 8636 4474.36"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4724"
-			"plane" "(7559.8 7729.66 2866.02) (6896.88 7956.5 3534.58) (7458.43 8636.01 4474.36)"
-			vertices_plus
-			{
-				"v" "7559.8 7729.66 2866.02"
-				"v" "6896.88 7956.5 3534.58"
-				"v" "7458.43 8636 4474.36"
-				"v" "8683.35 8216.87 3239.01"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4723"
-			"plane" "(7564.91 7635.7 1892.15) (7559.8 7729.66 2866.02) (8683.35 8216.87 3239.01)"
-			vertices_plus
-			{
-				"v" "7564.91 7635.7 1892.15"
-				"v" "7559.8 7729.66 2866.02"
-				"v" "8683.35 8216.87 3239.01"
-				"v" "8692.79 8043.25 1439.54"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4722"
-			"plane" "(7481.23 8216.87 130.059) (8692.79 8043.25 1439.54) (9588.54 8878.49 1080.09)"
-			vertices_plus
-			{
-				"v" "7481.23 8216.87 130.059"
-				"v" "8692.79 8043.25 1439.54"
-				"v" "9588.54 8878.49 1080.09"
-				"v" "8005.55 9105.33 -630.836"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4721"
-			"plane" "(5758.37 8636.01 77.6341) (7481.23 8216.87 130.059) (8005.55 9105.33 -630.836)"
-			vertices_plus
-			{
-				"v" "5758.37 8636 77.6341"
-				"v" "7481.23 8216.87 130.059"
-				"v" "8005.55 9105.33 -630.836"
-				"v" "5754.53 9652.96 -699.332"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4720"
-			"plane" "(4533.44 9055.16 1312.98) (5758.37 8636.01 77.6341) (5754.53 9652.96 -699.332)"
-			vertices_plus
-			{
-				"v" "4533.44 9055.16 1312.98"
-				"v" "5758.37 8636 77.6341"
-				"v" "5754.53 9652.96 -699.332"
-				"v" "4154.09 10200.6 914.724"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4719"
-			"plane" "(4524 9228.77 3112.45) (4533.44 9055.16 1312.98) (4154.09 10200.6 914.724)"
-			vertices_plus
-			{
-				"v" "4524 9228.77 3112.45"
-				"v" "4533.44 9055.16 1312.98"
-				"v" "4154.09 10200.6 914.724"
-				"v" "4141.75 10427.4 3265.84"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4718"
-			"plane" "(5735.57 9055.16 4421.93) (4524 9228.77 3112.45) (4141.75 10427.4 3265.84)"
-			vertices_plus
-			{
-				"v" "5735.57 9055.16 4421.93"
-				"v" "4524 9228.77 3112.45"
-				"v" "4141.75 10427.4 3265.84"
-				"v" "5724.74 10200.6 4976.76"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4717"
-			"plane" "(7458.43 8636.01 4474.36) (5735.57 9055.16 4421.93) (5724.74 10200.6 4976.76)"
-			vertices_plus
-			{
-				"v" "7458.43 8636 4474.36"
-				"v" "5735.57 9055.16 4421.93"
-				"v" "5724.74 10200.6 4976.76"
-				"v" "7975.76 9652.96 5045.26"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4716"
-			"plane" "(8683.35 8216.87 3239.01) (7458.43 8636.01 4474.36) (7975.76 9652.96 5045.26)"
-			vertices_plus
-			{
-				"v" "8683.35 8216.87 3239.01"
-				"v" "7458.43 8636 4474.36"
-				"v" "7975.76 9652.96 5045.26"
-				"v" "9576.2 9105.32 3431.21"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4715"
-			"plane" "(8692.79 8043.25 1439.54) (8683.35 8216.87 3239.01) (9576.2 9105.32 3431.21)"
-			vertices_plus
-			{
-				"v" "8692.79 8043.25 1439.54"
-				"v" "8683.35 8216.87 3239.01"
-				"v" "9576.2 9105.32 3431.21"
-				"v" "9588.54 8878.49 1080.09"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4714"
-			"plane" "(8005.55 9105.33 -630.836) (9588.54 8878.49 1080.09) (10115.8 10014.3 868.511)"
-			vertices_plus
-			{
-				"v" "8005.55 9105.33 -630.836"
-				"v" "9588.54 8878.49 1080.09"
-				"v" "10115.8 10014.3 868.511"
-				"v" "8402.37 10259.8 -983.381"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4713"
-			"plane" "(5754.53 9652.96 -699.332) (8005.55 9105.33 -630.836) (8402.37 10259.8 -983.381)"
-			vertices_plus
-			{
-				"v" "5754.53 9652.96 -699.332"
-				"v" "8005.55 9105.33 -630.836"
-				"v" "8402.37 10259.8 -983.381"
-				"v" "5965.88 10852.5 -1057.52"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4712"
-			"plane" "(4154.09 10200.6 914.724) (5754.53 9652.96 -699.332) (5965.88 10852.5 -1057.52)"
-			vertices_plus
-			{
-				"v" "4154.09 10200.6 914.724"
-				"v" "5754.53 9652.96 -699.332"
-				"v" "5965.88 10852.5 -1057.52"
-				"v" "4233.57 11445.3 689.521"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4711"
-			"plane" "(4141.75 10427.4 3265.84) (4154.09 10200.6 914.724) (4233.57 11445.3 689.521)"
-			vertices_plus
-			{
-				"v" "4141.75 10427.4 3265.84"
-				"v" "4154.09 10200.6 914.724"
-				"v" "4233.57 11445.3 689.521"
-				"v" "4220.22 11690.8 3234.35"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4710"
-			"plane" "(5724.74 10200.6 4976.76) (4141.75 10427.4 3265.84) (4220.22 11690.8 3234.35)"
-			vertices_plus
-			{
-				"v" "5724.74 10200.6 4976.76"
-				"v" "4141.75 10427.4 3265.84"
-				"v" "4220.22 11690.8 3234.35"
-				"v" "5933.63 11445.3 5086.24"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4709"
-			"plane" "(7975.76 9652.96 5045.26) (5724.74 10200.6 4976.76) (5933.63 11445.3 5086.24)"
-			vertices_plus
-			{
-				"v" "7975.76 9652.96 5045.26"
-				"v" "5724.74 10200.6 4976.76"
-				"v" "5933.63 11445.3 5086.24"
-				"v" "8370.12 10852.5 5160.38"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4708"
-			"plane" "(9576.2 9105.32 3431.21) (7975.76 9652.96 5045.26) (8370.12 10852.5 5160.38)"
-			vertices_plus
-			{
-				"v" "9576.2 9105.32 3431.21"
-				"v" "7975.76 9652.96 5045.26"
-				"v" "8370.12 10852.5 5160.38"
-				"v" "10102.4 10259.8 3413.34"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4707"
-			"plane" "(9588.54 8878.49 1080.09) (9576.2 9105.32 3431.21) (10102.4 10259.8 3413.34)"
-			vertices_plus
-			{
-				"v" "9588.54 8878.49 1080.09"
-				"v" "9576.2 9105.32 3431.21"
-				"v" "10102.4 10259.8 3413.34"
-				"v" "10115.8 10014.3 868.511"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4706"
-			"plane" "(8402.37 10259.8 -983.381) (10115.8 10014.3 868.511) (10194.2 11277.6 837.023)"
-			vertices_plus
-			{
-				"v" "8402.37 10259.8 -983.381"
-				"v" "10115.8 10014.3 868.511"
-				"v" "10194.2 11277.6 837.023"
-				"v" "8611.26 11504.5 -873.903"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4705"
-			"plane" "(5965.88 10852.5 -1057.52) (8402.37 10259.8 -983.381) (8611.26 11504.5 -873.903)"
-			vertices_plus
-			{
-				"v" "5965.88 10852.5 -1057.52"
-				"v" "8402.37 10259.8 -983.381"
-				"v" "8611.26 11504.5 -873.903"
-				"v" "6360.24 12052.1 -942.399"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4704"
-			"plane" "(4233.57 11445.3 689.521) (5965.88 10852.5 -1057.52) (6360.24 12052.1 -942.399)"
-			vertices_plus
-			{
-				"v" "4233.57 11445.3 689.521"
-				"v" "5965.88 10852.5 -1057.52"
-				"v" "6360.24 12052.1 -942.399"
-				"v" "4759.8 12599.8 671.657"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4703"
-			"plane" "(4220.22 11690.8 3234.35) (4233.57 11445.3 689.521) (4759.8 12599.8 671.657)"
-			vertices_plus
-			{
-				"v" "4220.22 11690.8 3234.35"
-				"v" "4233.57 11445.3 689.521"
-				"v" "4759.8 12599.8 671.657"
-				"v" "4747.46 12826.6 3022.77"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4702"
-			"plane" "(5933.63 11445.3 5086.24) (4220.22 11690.8 3234.35) (4747.46 12826.6 3022.77)"
-			vertices_plus
-			{
-				"v" "5933.63 11445.3 5086.24"
-				"v" "4220.22 11690.8 3234.35"
-				"v" "4747.46 12826.6 3022.77"
-				"v" "6330.45 12599.8 4733.7"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4701"
-			"plane" "(8370.12 10852.5 5160.38) (5933.63 11445.3 5086.24) (6330.45 12599.8 4733.7)"
-			vertices_plus
-			{
-				"v" "8370.12 10852.5 5160.38"
-				"v" "5933.63 11445.3 5086.24"
-				"v" "6330.45 12599.8 4733.7"
-				"v" "8581.47 12052.1 4802.2"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4700"
-			"plane" "(10102.4 10259.8 3413.34) (8370.12 10852.5 5160.38) (8581.47 12052.1 4802.2)"
-			vertices_plus
-			{
-				"v" "10102.4 10259.8 3413.34"
-				"v" "8370.12 10852.5 5160.38"
-				"v" "8581.47 12052.1 4802.2"
-				"v" "10181.9 11504.5 3188.14"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4699"
-			"plane" "(10115.8 10014.3 868.511) (10102.4 10259.8 3413.34) (10181.9 11504.5 3188.14)"
-			vertices_plus
-			{
-				"v" "10115.8 10014.3 868.511"
-				"v" "10102.4 10259.8 3413.34"
-				"v" "10181.9 11504.5 3188.14"
-				"v" "10194.2 11277.6 837.023"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4698"
-			"plane" "(8611.26 11504.5 -873.903) (10194.2 11277.6 837.023) (9812 12476.3 990.416)"
-			vertices_plus
-			{
-				"v" "8611.26 11504.5 -873.903"
-				"v" "10194.2 11277.6 837.023"
-				"v" "9812 12476.3 990.416"
-				"v" "8600.43 12649.9 -319.068"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4697"
-			"plane" "(6360.24 12052.1 -942.399) (8611.26 11504.5 -873.903) (8600.43 12649.9 -319.068)"
-			vertices_plus
-			{
-				"v" "6360.24 12052.1 -942.399"
-				"v" "8611.26 11504.5 -873.903"
-				"v" "8600.43 12649.9 -319.068"
-				"v" "6877.57 13069.1 -371.494"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4696"
-			"plane" "(4759.8 12599.8 671.657) (6360.24 12052.1 -942.399) (6877.57 13069.1 -371.494)"
-			vertices_plus
-			{
-				"v" "4759.8 12599.8 671.657"
-				"v" "6360.24 12052.1 -942.399"
-				"v" "6877.57 13069.1 -371.494"
-				"v" "5652.65 13488.2 863.852"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4695"
-			"plane" "(4747.46 12826.6 3022.77) (4759.8 12599.8 671.657) (5652.65 13488.2 863.852)"
-			vertices_plus
-			{
-				"v" "4747.46 12826.6 3022.77"
-				"v" "4759.8 12599.8 671.657"
-				"v" "5652.65 13488.2 863.852"
-				"v" "5643.21 13661.8 2663.32"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4694"
-			"plane" "(6330.45 12599.8 4733.7) (4747.46 12826.6 3022.77) (5643.21 13661.8 2663.32)"
-			vertices_plus
-			{
-				"v" "6330.45 12599.8 4733.7"
-				"v" "4747.46 12826.6 3022.77"
-				"v" "5643.21 13661.8 2663.32"
-				"v" "6854.77 13488.2 3972.8"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4693"
-			"plane" "(8581.47 12052.1 4802.2) (6330.45 12599.8 4733.7) (6854.77 13488.2 3972.8)"
-			vertices_plus
-			{
-				"v" "8581.47 12052.1 4802.2"
-				"v" "6330.45 12599.8 4733.7"
-				"v" "6854.77 13488.2 3972.8"
-				"v" "8577.63 13069.1 4025.23"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4692"
-			"plane" "(10181.9 11504.5 3188.14) (8581.47 12052.1 4802.2) (8577.63 13069.1 4025.23)"
-			vertices_plus
-			{
-				"v" "10181.9 11504.5 3188.14"
-				"v" "8581.47 12052.1 4802.2"
-				"v" "8577.63 13069.1 4025.23"
-				"v" "9802.56 12649.9 2789.88"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[0.896592 -0.258208 -0.359795 25.1436] 0.25"
-			"vaxis" "[0.240769 0.965761 -0.0966184 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4691"
-			"plane" "(10194.2 11277.6 837.023) (10181.9 11504.5 3188.14) (9802.56 12649.9 2789.88)"
-			vertices_plus
-			{
-				"v" "10194.2 11277.6 837.023"
-				"v" "10181.9 11504.5 3188.14"
-				"v" "9802.56 12649.9 2789.88"
-				"v" "9812 12476.3 990.416"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[0.243657 0.965101 -0.0959789 37.8547] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4690"
-			"plane" "(8600.43 12649.9 -319.068) (9812 12476.3 990.416) (9027.22 13427.8 1305.34)"
-			vertices_plus
-			{
-				"v" "8600.43 12649.9 -319.068"
-				"v" "9812 12476.3 990.416"
-				"v" "9027.22 13427.8 1305.34"
-				"v" "8371.53 13521.7 596.652"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4689"
-			"plane" "(6877.57 13069.1 -371.494) (8600.43 12649.9 -319.068) (8371.53 13521.7 596.652)"
-			vertices_plus
-			{
-				"v" "6877.57 13069.1 -371.494"
-				"v" "8600.43 12649.9 -319.068"
-				"v" "8371.53 13521.7 596.652"
-				"v" "7439.12 13748.6 568.28"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4688"
-			"plane" "(5652.65 13488.2 863.852) (6877.57 13069.1 -371.494) (7439.12 13748.6 568.28)"
-			vertices_plus
-			{
-				"v" "5652.65 13488.2 863.852"
-				"v" "6877.57 13069.1 -371.494"
-				"v" "7439.12 13748.6 568.28"
-				"v" "6776.2 13975.4 1236.84"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4687"
-			"plane" "(5643.21 13661.8 2663.32) (5652.65 13488.2 863.852) (6776.2 13975.4 1236.84)"
-			vertices_plus
-			{
-				"v" "5643.21 13661.8 2663.32"
-				"v" "5652.65 13488.2 863.852"
-				"v" "6776.2 13975.4 1236.84"
-				"v" "6771.09 14069.4 2210.71"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4686"
-			"plane" "(6854.77 13488.2 3972.8) (5643.21 13661.8 2663.32) (6771.09 14069.4 2210.71)"
-			vertices_plus
-			{
-				"v" "6854.77 13488.2 3972.8"
-				"v" "5643.21 13661.8 2663.32"
-				"v" "6771.09 14069.4 2210.71"
-				"v" "7426.79 13975.4 2919.4"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4685"
-			"plane" "(8577.63 13069.1 4025.23) (6854.77 13488.2 3972.8) (7426.79 13975.4 2919.4)"
-			vertices_plus
-			{
-				"v" "8577.63 13069.1 4025.23"
-				"v" "6854.77 13488.2 3972.8"
-				"v" "7426.79 13975.4 2919.4"
-				"v" "8359.19 13748.6 2947.77"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4684"
-			"plane" "(9802.56 12649.9 2789.88) (8577.63 13069.1 4025.23) (8359.19 13748.6 2947.77)"
-			vertices_plus
-			{
-				"v" "9802.56 12649.9 2789.88"
-				"v" "8577.63 13069.1 4025.23"
-				"v" "8359.19 13748.6 2947.77"
-				"v" "9022.11 13521.7 2279.2"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4683"
-			"plane" "(9812 12476.3 990.416) (9802.56 12649.9 2789.88) (9022.11 13521.7 2279.2)"
-			vertices_plus
-			{
-				"v" "9812 12476.3 990.416"
-				"v" "9802.56 12649.9 2789.88"
-				"v" "9022.11 13521.7 2279.2"
-				"v" "9027.22 13427.8 1305.34"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4682"
-			"plane" "(8371.53 13521.7 596.652) (9027.22 13427.8 1305.34) (7959.4 13987.2 1733.85)"
-			vertices_plus
-			{
-				"v" "8371.53 13521.7 596.652"
-				"v" "9027.22 13427.8 1305.34"
-				"v" "7959.4 13987.2 1733.85"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4681"
-			"plane" "(7439.12 13748.6 568.28) (8371.53 13521.7 596.652) (7959.4 13987.2 1733.85)"
-			vertices_plus
-			{
-				"v" "7439.12 13748.6 568.28"
-				"v" "8371.53 13521.7 596.652"
-				"v" "7959.4 13987.2 1733.85"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4680"
-			"plane" "(6776.2 13975.4 1236.84) (7439.12 13748.6 568.28) (7959.4 13987.2 1733.85)"
-			vertices_plus
-			{
-				"v" "6776.2 13975.4 1236.84"
-				"v" "7439.12 13748.6 568.28"
-				"v" "7959.4 13987.2 1733.85"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4679"
-			"plane" "(6771.09 14069.4 2210.71) (6776.2 13975.4 1236.84) (7959.4 13987.2 1733.85)"
-			vertices_plus
-			{
-				"v" "6771.09 14069.4 2210.71"
-				"v" "6776.2 13975.4 1236.84"
-				"v" "7959.4 13987.2 1733.85"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4678"
-			"plane" "(7426.79 13975.4 2919.4) (6771.09 14069.4 2210.71) (7959.4 13987.2 1733.85)"
-			vertices_plus
-			{
-				"v" "7426.79 13975.4 2919.4"
-				"v" "6771.09 14069.4 2210.71"
-				"v" "7959.4 13987.2 1733.85"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4677"
-			"plane" "(8359.19 13748.6 2947.77) (7426.79 13975.4 2919.4) (7959.4 13987.2 1733.85)"
-			vertices_plus
-			{
-				"v" "8359.19 13748.6 2947.77"
-				"v" "7426.79 13975.4 2919.4"
-				"v" "7959.4 13987.2 1733.85"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4676"
-			"plane" "(9022.11 13521.7 2279.2) (8359.19 13748.6 2947.77) (7959.4 13987.2 1733.85)"
-			vertices_plus
-			{
-				"v" "9022.11 13521.7 2279.2"
-				"v" "8359.19 13748.6 2947.77"
-				"v" "7959.4 13987.2 1733.85"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		side
-		{
-			"id" "4675"
-			"plane" "(9027.22 13427.8 1305.34) (9022.11 13521.7 2279.2) (7959.4 13987.2 1733.85)"
-			vertices_plus
-			{
-				"v" "9027.22 13427.8 1305.34"
-				"v" "9022.11 13521.7 2279.2"
-				"v" "7959.4 13987.2 1733.85"
-			}
-			"material" "TOOLS/TOOLSNODRAW"
-			"uaxis" "[-0.366501 0 -0.930418 10.2578] 0.25"
-			"vaxis" "[-0.899465 0.25579 0.354309 -25.1436] 0.25"
-			"rotation" "0"
-			"lightmapscale" "256"
-			"smoothing_groups" "0"
-		}
-		editor
-		{
-			"color" "0 180 0"
-			"visgroupshown" "1"
-			"visgroupautoshown" "1"
-		}
-	}
-	editor
-	{
-		"color" "0 180 0"
-		"visgroupshown" "1"
-		"visgroupautoshown" "1"
-		"logicalpos" "[0 2500]"
-	}
-}
-entity
-{
 	"id" "7942"
-	"classname" "prop_dynamic"
+	"classname" "prop_physics"
 	"angles" "0 0 0"
-	"DisableBoneFollowers" "0"
+	"damagetoenablemotion" "0"
+	"Damagetype" "0"
 	"disableflashlight" "0"
 	"disablereceiveshadows" "0"
 	"disableshadows" "0"
@@ -26623,26 +25304,26 @@ entity
 	"fademaxdist" "0"
 	"fademindist" "-1"
 	"fadescale" "1"
+	"forcetoenablemotion" "0"
 	"gmod_allowphysgun" "0"
-	"HoldAnimation" "0"
-	"MaxAnimTime" "10"
+	"inertiaScale" "1.0"
+	"massScale" "0"
 	"maxdxlevel" "0"
-	"MinAnimTime" "5"
 	"mindxlevel" "0"
+	"minhealthdmg" "0"
 	"model" "models/woowz11/other/sphere.mdl"
 	"modelscale" "25"
+	"nodamageforces" "0"
 	"PerformanceMode" "0"
+	"physdamagescale" "0.1"
 	"pressuredelay" "0"
-	"RandomAnimation" "0"
 	"renderamt" "255"
 	"rendercolor" "255 255 255"
 	"renderfx" "0"
 	"rendermode" "0"
-	"SetBodyGroup" "0"
+	"shadowcastdist" "0"
 	"skin" "5"
-	"solid" "0"
-	"spawnflags" "0"
-	"StartDisabled" "0"
+	"spawnflags" "265"
 	"origin" "7155.61 10801.7 1994.25"
 	editor
 	{
@@ -26650,6 +25331,428 @@ entity
 		"visgroupshown" "1"
 		"visgroupautoshown" "1"
 		"logicalpos" "[2000 14000]"
+	}
+}
+entity
+{
+	"id" "8413"
+	"classname" "func_physbox"
+	"damagetoenablemotion" "0"
+	"Damagetype" "0"
+	"disableflashlight" "0"
+	"disablereceiveshadows" "0"
+	"disableshadows" "0"
+	"ExplodeDamage" "0"
+	"explodemagnitude" "0"
+	"ExplodeRadius" "0"
+	"explosion" "0"
+	"forcetoenablemotion" "0"
+	"gibdir" "0 0 0"
+	"gmod_allowphysgun" "0"
+	"health" "0"
+	"massScale" "0"
+	"material" "3"
+	"nodamageforces" "0"
+	"notsolid" "0"
+	"origin" "8263.89 4955.83 3538.44"
+	"PerformanceMode" "0"
+	"preferredcarryangles" "0 0 0"
+	"pressuredelay" "0"
+	"propdata" "0"
+	"renderamt" "255"
+	"rendercolor" "255 255 255"
+	"renderfx" "0"
+	"rendermode" "0"
+	"spawnflags" "528384"
+	"spawnobject" "0"
+	solid
+	{
+		"id" "8414"
+		side
+		{
+			"id" "4886"
+			"plane" "(8127.32 4950.28 3543.23) (8127.32 4959.85 3543.23) (8400.46 4959.85 3543.23)"
+			vertices_plus
+			{
+				"v" "8127.32 4950.28 3543.23"
+				"v" "8127.32 4959.85 3543.23"
+				"v" "8400.46 4959.85 3543.23"
+				"v" "8400.46 4950.28 3543.23"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL"
+			"uaxis" "[1 0 0 0.283203] 0.25"
+			"vaxis" "[0 -1 0 -0.779297] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4885"
+			"plane" "(8127.32 4959.85 3533.66) (8127.32 4950.28 3533.66) (8400.46 4950.28 3533.66)"
+			vertices_plus
+			{
+				"v" "8127.32 4959.85 3533.66"
+				"v" "8127.32 4950.28 3533.66"
+				"v" "8400.46 4950.28 3533.66"
+				"v" "8400.46 4959.85 3533.66"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL"
+			"uaxis" "[1 0 0 0.283203] 0.25"
+			"vaxis" "[0 -1 0 -0.779297] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4884"
+			"plane" "(8127.32 4950.28 3533.66) (8127.32 4959.85 3533.66) (8127.32 4959.85 3543.23)"
+			vertices_plus
+			{
+				"v" "8127.32 4950.28 3533.66"
+				"v" "8127.32 4959.85 3533.66"
+				"v" "8127.32 4959.85 3543.23"
+				"v" "8127.32 4950.28 3543.23"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL"
+			"uaxis" "[0 1 0 0.779297] 0.25"
+			"vaxis" "[0 0 -1 0.283203] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4883"
+			"plane" "(8400.46 4959.85 3533.66) (8400.46 4950.28 3533.66) (8400.46 4950.28 3543.23)"
+			vertices_plus
+			{
+				"v" "8400.46 4959.85 3533.66"
+				"v" "8400.46 4950.28 3533.66"
+				"v" "8400.46 4950.28 3543.23"
+				"v" "8400.46 4959.85 3543.23"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL"
+			"uaxis" "[0 1 0 0.779297] 0.25"
+			"vaxis" "[0 0 -1 0.283203] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4882"
+			"plane" "(8127.32 4959.85 3533.66) (8400.46 4959.85 3533.66) (8400.46 4959.85 3543.23)"
+			vertices_plus
+			{
+				"v" "8127.32 4959.85 3533.66"
+				"v" "8400.46 4959.85 3533.66"
+				"v" "8400.46 4959.85 3543.23"
+				"v" "8127.32 4959.85 3543.23"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL"
+			"uaxis" "[1 0 0 0.283203] 0.25"
+			"vaxis" "[0 0 -1 0.283203] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4881"
+			"plane" "(8400.46 4950.28 3533.66) (8127.32 4950.28 3533.66) (8127.32 4950.28 3543.23)"
+			vertices_plus
+			{
+				"v" "8400.46 4950.28 3533.66"
+				"v" "8127.32 4950.28 3533.66"
+				"v" "8127.32 4950.28 3543.23"
+				"v" "8400.46 4950.28 3543.23"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL"
+			"uaxis" "[1 0 0 0.283203] 0.25"
+			"vaxis" "[0 0 -1 0.283203] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "220 30 220"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
+	solid
+	{
+		"id" "8415"
+		side
+		{
+			"id" "4892"
+			"plane" "(8134.17 4918.72 3551.23) (8134.17 4992.93 3551.23) (8205.69 4992.93 3551.23)"
+			vertices_plus
+			{
+				"v" "8134.17 4918.72 3551.23"
+				"v" "8134.17 4992.93 3551.23"
+				"v" "8205.69 4992.93 3551.23"
+				"v" "8205.69 4918.72 3551.23"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL2"
+			"uaxis" "[1 0 0 0.283203] 0.25"
+			"vaxis" "[0 -1 0 -0.779297] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4891"
+			"plane" "(8134.17 4992.93 3525.65) (8134.17 4918.72 3525.65) (8205.69 4918.72 3525.65)"
+			vertices_plus
+			{
+				"v" "8134.17 4992.93 3525.65"
+				"v" "8134.17 4918.72 3525.65"
+				"v" "8205.69 4918.72 3525.65"
+				"v" "8205.69 4992.93 3525.65"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL2"
+			"uaxis" "[1 0 0 0.283203] 0.25"
+			"vaxis" "[0 -1 0 -0.779297] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4890"
+			"plane" "(8134.17 4918.72 3525.65) (8134.17 4992.93 3525.65) (8134.17 4992.93 3551.23)"
+			vertices_plus
+			{
+				"v" "8134.17 4918.72 3525.65"
+				"v" "8134.17 4992.93 3525.65"
+				"v" "8134.17 4992.93 3551.23"
+				"v" "8134.17 4918.72 3551.23"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL2"
+			"uaxis" "[0 1 0 0.779297] 0.25"
+			"vaxis" "[0 0 -1 0.283203] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4889"
+			"plane" "(8205.69 4992.93 3525.65) (8205.69 4918.72 3525.65) (8205.69 4918.72 3551.23)"
+			vertices_plus
+			{
+				"v" "8205.69 4992.93 3525.65"
+				"v" "8205.69 4918.72 3525.65"
+				"v" "8205.69 4918.72 3551.23"
+				"v" "8205.69 4992.93 3551.23"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL2"
+			"uaxis" "[0 1 0 0.779297] 0.25"
+			"vaxis" "[0 0 -1 0.283203] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4888"
+			"plane" "(8134.17 4992.93 3525.65) (8205.69 4992.93 3525.65) (8205.69 4992.93 3551.23)"
+			vertices_plus
+			{
+				"v" "8134.17 4992.93 3525.65"
+				"v" "8205.69 4992.93 3525.65"
+				"v" "8205.69 4992.93 3551.23"
+				"v" "8134.17 4992.93 3551.23"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL2"
+			"uaxis" "[1 0 0 0.283203] 0.25"
+			"vaxis" "[0 0 -1 0.283203] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "4887"
+			"plane" "(8205.69 4918.72 3525.65) (8134.17 4918.72 3525.65) (8134.17 4918.72 3551.23)"
+			vertices_plus
+			{
+				"v" "8205.69 4918.72 3525.65"
+				"v" "8134.17 4918.72 3525.65"
+				"v" "8134.17 4918.72 3551.23"
+				"v" "8205.69 4918.72 3551.23"
+			}
+			"material" "WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/WOOWZCORE/CRYSTAL2"
+			"uaxis" "[1 0 0 0.283203] 0.25"
+			"vaxis" "[0 0 -1 0.283203] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "220 30 220"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
+	editor
+	{
+		"color" "220 30 220"
+		"visgroupshown" "1"
+		"visgroupautoshown" "1"
+		"logicalpos" "[1500 -7268]"
+	}
+}
+entity
+{
+	"id" "8564"
+	"classname" "prop_physics"
+	"angles" "-19 90 0"
+	"damagetoenablemotion" "0"
+	"Damagetype" "0"
+	"disableflashlight" "0"
+	"disablereceiveshadows" "0"
+	"disableshadows" "0"
+	"ExplodeDamage" "0"
+	"ExplodeRadius" "0"
+	"fademaxdist" "0"
+	"fademindist" "-1"
+	"fadescale" "1"
+	"forcetoenablemotion" "0"
+	"gmod_allowphysgun" "0"
+	"inertiaScale" "1.0"
+	"massScale" "0"
+	"maxdxlevel" "0"
+	"mindxlevel" "0"
+	"minhealthdmg" "0"
+	"model" "models/woowz11/other/woowzcore_statue.mdl"
+	"modelscale" "5"
+	"nodamageforces" "0"
+	"PerformanceMode" "0"
+	"physdamagescale" "0.1"
+	"pressuredelay" "0"
+	"renderamt" "255"
+	"rendercolor" "255 255 255"
+	"renderfx" "0"
+	"rendermode" "0"
+	"shadowcastdist" "0"
+	"skin" "1"
+	"spawnflags" "256"
+	"origin" "5452.7 2695.63 3709.54"
+	editor
+	{
+		"color" "220 30 220"
+		"visgroupshown" "1"
+		"visgroupautoshown" "1"
+		"logicalpos" "[2000 14000]"
+	}
+}
+entity
+{
+	"id" "8579"
+	"classname" "prop_physics"
+	"angles" "-26.5 90 0"
+	"damagetoenablemotion" "0"
+	"Damagetype" "0"
+	"disableflashlight" "0"
+	"disablereceiveshadows" "0"
+	"disableshadows" "0"
+	"ExplodeDamage" "0"
+	"ExplodeRadius" "0"
+	"fademaxdist" "0"
+	"fademindist" "-1"
+	"fadescale" "1"
+	"forcetoenablemotion" "0"
+	"gmod_allowphysgun" "0"
+	"inertiaScale" "1.0"
+	"massScale" "0"
+	"maxdxlevel" "0"
+	"mindxlevel" "0"
+	"minhealthdmg" "0"
+	"model" "models/woowz11/other/woowzcore_statue.mdl"
+	"modelscale" "5"
+	"nodamageforces" "0"
+	"PerformanceMode" "0"
+	"physdamagescale" "0.1"
+	"pressuredelay" "0"
+	"renderamt" "255"
+	"rendercolor" "255 255 255"
+	"renderfx" "0"
+	"rendermode" "0"
+	"shadowcastdist" "0"
+	"skin" "0"
+	"spawnflags" "256"
+	"origin" "5596.28 2716.06 3710.93"
+	editor
+	{
+		"color" "220 30 220"
+		"visgroupshown" "1"
+		"visgroupautoshown" "1"
+		"logicalpos" "[2000 14000]"
+	}
+}
+entity
+{
+	"id" "8611"
+	"classname" "prop_physics"
+	"angles" "0 0 0"
+	"damagetoenablemotion" "0"
+	"Damagetype" "0"
+	"disableflashlight" "0"
+	"disablereceiveshadows" "0"
+	"disableshadows" "0"
+	"ExplodeDamage" "0"
+	"ExplodeRadius" "0"
+	"fademaxdist" "0"
+	"fademindist" "-1"
+	"fadescale" "1"
+	"forcetoenablemotion" "0"
+	"gmod_allowphysgun" "0"
+	"inertiaScale" "1.0"
+	"massScale" "0"
+	"maxdxlevel" "0"
+	"mindxlevel" "0"
+	"minhealthdmg" "0"
+	"model" "models/woowz11/other/woowzcore_statue.mdl"
+	"modelscale" "70"
+	"nodamageforces" "0"
+	"PerformanceMode" "0"
+	"physdamagescale" "0.1"
+	"pressuredelay" "0"
+	"renderamt" "255"
+	"rendercolor" "255 255 255"
+	"renderfx" "0"
+	"rendermode" "0"
+	"shadowcastdist" "0"
+	"skin" "4"
+	"spawnflags" "264"
+	"origin" "-3961.42 3248.29 2761.06"
+	editor
+	{
+		"color" "220 30 220"
+		"visgroupshown" "1"
+		"visgroupautoshown" "1"
+		"logicalpos" "[2000 14000]"
+	}
+}
+entity
+{
+	"id" "8636"
+	"classname" "env_cubemap"
+	"cubemapsize" "0"
+	"origin" "6944 4800 3968"
+	editor
+	{
+		"color" "0 0 255"
+		"visgroupshown" "1"
+		"visgroupautoshown" "1"
+		"logicalpos" "[0 -14768]"
 	}
 }
 cameras

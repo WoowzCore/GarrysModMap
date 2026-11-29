@@ -2,7 +2,7 @@ ENT.Type      = "anim"
 ENT.Base      = "base_anim"
 ENT.PrintName = "DOWNLOAD MAP"
 ENT.Author    = "Woowz11"
-ENT.Spawnable = (GMM and GMM.Func.DoEntitiesUnlock()) or game.GetMap() == "gmm_garrymod_map_by_woowz_help_me"
+ENT.Spawnable = GMMHELPMEUNLOCKEDENTITIES
 ENT.Category  = "GMM"
 
 local RandomPhrases = {
@@ -167,8 +167,8 @@ if SERVER then
             self:SetImageIndex(math.random(1, #RandomImages))
         end
         
-        if GMM and not GMM.Valid then
-            self:SetDisplayText("T H A T   N O T   G M M")
+        if not GMMHELPMEUNLOCKEDENTITIES then
+            self:SetDisplayText("!!! T H A T   N O T   G M M !!!")
             self:SetImageIndex(0)
         end
 
@@ -310,7 +310,7 @@ if SERVER then
         local HasGMM = self:GetGMM()
         local Rarity = self:GetRarity()
 
-        if GMM and not GMM.Valid then
+        if not GMMHELPMEUNLOCKEDENTITIES then
             ply:EmitSound("music/hl2_song23_suitsong3.mp3", 100)
             ply:Kill()
 
@@ -508,7 +508,7 @@ if CLIENT then
 				local hue = (CurTime() * 2000) % 360
 				MainColor = HSVToColor(hue, 0.7, 1)
 			end
-			if GMM and not GMM.Valid then
+			if not GMMHELPMEUNLOCKEDENTITIES then
 				MainColor = Color(Wave, Wave, 0, Alpha)
 			end
 

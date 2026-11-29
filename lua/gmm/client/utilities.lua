@@ -690,10 +690,7 @@ local function FillConVarPanel(Panel, Server)
 end
 -- ----------------------------------------------------------------------
 local IsAnomaliesUnlocked = function()
-    if GMM_C ~= nil and GMM_C.CoreTab ~= nil and GMM_C.CoreTab.IsCompleted ~= nil then
-        return GMM_C.CoreTab.IsCompleted()
-    end
-    return cookie.GetNumber("gmm_core_arg", 1) >= 6
+    return GMM_C.Func.CoreCompleted()
 end
 local AnomalyStatusInfo = {
     Locked   = {Tag = "LOCKED"       , Warn = true , Timer = false, Text = "Доступ закрыт. Пройдите квест в вкладке CORE до конца."},

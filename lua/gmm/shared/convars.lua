@@ -16,15 +16,7 @@ local GlitchChars = {
 }
 
 GMM.ConVars.IsDoorFound = function()
-    if CLIENT then
-        if GMM_C ~= nil and GMM_C.CoreTab ~= nil and GMM_C.CoreTab.IsCompleted ~= nil then
-            return GMM_C.CoreTab.IsCompleted()
-        end
-
-        return cookie.GetNumber("gmm_core_arg", 1) >= 6
-    end
-
-    return true
+    return GMM_C.Func.CoreCompleted()
 end
 
 GMM.ConVars.CanUse = function(Def)

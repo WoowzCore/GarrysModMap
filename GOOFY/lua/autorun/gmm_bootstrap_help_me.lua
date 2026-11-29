@@ -2,6 +2,8 @@ AddCSLuaFile()
 
 local CorrectMap = game.GetMap() == "gmm_garrymod_map_by_woowz_help_me"
 
+GMMHELPMEUNLOCKEDENTITIES = (GMM and GMM.Func.DoEntitiesUnlock()) or CorrectMap
+
 if SERVER then
     local ExitPassFile = "gmm_exit_pass.txt"
 

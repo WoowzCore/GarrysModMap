@@ -17,6 +17,14 @@ GMM_C.Func.VoidPower = function()
     return Power
 end
 
+GMM_C.Func.CoreCompleted = function()
+    return GMM_C.CoreTab.IsCompleted()
+end
+
+GMM_C.Func.MazeCompleted = function()
+    return file.Exists("gmm_exit_pass.txt", "DATA")
+end
+
 local Start = function()
     if GMM.Valid then
         print("[GMM] CLIENT LOADED")

@@ -67,7 +67,7 @@ function ENT:Initialize()
 end
 
 if SERVER then
-    concommand.Add("gmm_spawn_rare_tablet", function(Ply)
+    concommand.Add("gmm_help_me_with_document_4", function(Ply)
         if not IsValid(Ply) then return end
 
         local Trace = Ply:GetEyeTrace()

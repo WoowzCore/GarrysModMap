@@ -841,104 +841,11 @@
 
         -- ----------------------------------------------------------------------
 
-        local function ReadBones(Ply)
-            local Bones = {}
-            if not IsValid(Ply) then return Bones end
-
-            for i = 0, Ply:GetBoneCount() - 1 do
-                local Pos, Ang = Ply:GetBonePosition(i)
-
-                if Pos ~= nil and Ang ~= nil then
-                    Bones[i] = {Pos = Pos, Ang = Ang}
-                end
-            end
-
-            return Bones
-        end
-
-        local function TakeSnapshot(Ply)
-            local Rag   = Ply:GetRagdollEntity()
-            local Model = Ply:GetModel() or ""
-
-            if not util.IsValidModel(Model) and IsValid(Rag) then Model = Rag:GetModel() or "" end
-
-            local Groups = {}
-
-            for i = 0, Ply:GetNumBodyGroups() - 1 do
-                Groups[i] = Ply:GetBodygroup(i)
-            end
-
-            return {
-                Model  = Model,
-                Skin   = Ply:GetSkin(),
-                Groups = Groups,
-                Pos    = Ply:GetPos(),
-                Ang    = Angle(0, Ply:GetAngles().y, 0),
-                Bones  = ReadBones(Ply),
-                Vel    = Ply:GetVelocity(),
-                Color  = Ply:GetPlayerColor()
-            }
-        end
-
-        local function ApplyBones(Statue, Snapshot)
-            local Bones = Snapshot.Bones
-            local Vel   = Snapshot.Vel
-
-            for i = 0, Statue:GetPhysicsObjectCount() - 1 do
-                local Phys = Statue:GetPhysicsObjectNum(i)
-                local Data = Bones[Statue:TranslatePhysBoneToBone(i)]
-
-                if IsValid(Phys) and Data ~= nil then
-                    Phys:Wake()
-                    Phys:SetPos(Data.Pos, true)
-                    Phys:SetAngles(Data.Ang)
-                    Phys:SetVelocity(Vel)
-                end
-            end
-        end
-
-        local function CreateStatue(Snapshot)
-            if not util.IsValidModel(Snapshot.Model) then
-                print("[GMM] FREEZE STATUE CREATE FAILED! MODEL: " .. tostring(Snapshot.Model))
-                return nil
-            end
-
-            local Statue = ents.Create("prop_ragdoll")
-
-            if not IsValid(Statue) then
-                print("[GMM] FREEZE STATUE CREATE FAILED! CLASS: prop_ragdoll, MODEL: " .. Snapshot.Model)
-                return nil
-            end
-
-            Statue:SetModel(Snapshot.Model)
-            Statue:SetPos(Snapshot.Pos)
-            Statue:SetAngles(Snapshot.Ang)
-            Statue:SetSkin(Snapshot.Skin)
-
-            for Id, Value in pairs(Snapshot.Groups) do
-                Statue:SetBodygroup(Id, Value)
-            end
-
-            Statue:Spawn()
-            Statue:Activate()
+        local function MakeStatue(Ply, Snapshot)
+            local Statue = GMM.Func.CreatePlayerRagdoll(Snapshot)
+            if not IsValid(Statue) then return end
 
             Statue.GMMStatue = true
-
-            Statue:SetNWBool("gmm_HasColor", Snapshot.Color ~= nil)
-            if Snapshot.Color ~= nil then Statue:SetNWVector("gmm_PlayerColor", Snapshot.Color) end
-
-            ApplyBones(Statue, Snapshot)
-
-            return Statue
-        end
-
-        local function MakeStatue(Ply, Snapshot)
-            if next(Snapshot.Bones) == nil then
-                print("[GMM] FREEZE STATUE BONES NOT FOUND! MODEL: " .. tostring(Snapshot.Model) .. ", BONE COUNT: " .. tostring(IsValid(Ply) and Ply:GetBoneCount() or -1))
-            end
-
-            local Statue = CreateStatue(Snapshot)
-            if Statue == nil then return end
 
             local function RemoveDeathRagdoll()
                 if not IsValid(Ply) then return end
@@ -948,12 +855,7 @@
             end
 
             RemoveDeathRagdoll()
-
-            timer.Simple(0, function()
-                if IsValid(Statue) then ApplyBones(Statue, Snapshot) end
-
-                RemoveDeathRagdoll()
-            end)
+            timer.Simple(0, RemoveDeathRagdoll)
 
             FreezeEntity(Statue)
         end
@@ -963,14 +865,16 @@
 
             if not ShouldStatue(Ply) then return end
 
-            Ply.GMMStatueSnapshot = TakeSnapshot(Ply)
+            Ply.GMMStatueSnapshot = GMM.Func.TakePlayerSnapshot(Ply)
         end)
 
         hook.Add("PostPlayerDeath", "gmm_Freeze_PlayerDeath", function(Ply)
             local Snapshot = Ply.GMMStatueSnapshot
             Ply.GMMStatueSnapshot = nil
 
-            if Snapshot == nil and ShouldStatue(Ply) then Snapshot = TakeSnapshot(Ply) end
+            if Snapshot == nil and ShouldStatue(Ply) then
+                Snapshot = GMM.Func.TakePlayerSnapshot(Ply)
+            end
             if Snapshot == nil then return end
 
             RunSafe("STATUE", MakeStatue, Ply, Snapshot)
@@ -986,7 +890,7 @@
         end)
 
         hook.Add("PlayerSpawn", "gmm_Freeze_PlayerSpawn", function(Ply)
-            Ply.GMMFreezeDeath = nil
+            Ply.GMMFreezeDeath    = nil
             Ply.GMMStatueSnapshot = nil
             ClearCold(Ply)
         end)
@@ -1222,27 +1126,6 @@
             pcall(ScanFrozen)
         end)
 
-        local PlayerColorKey = "gmm_PlayerColor"
-        local DefaultColor   = Vector(0.24, 0.34, 0.41)
-
-        local function ApplyPlayerColor(Ent)
-            if Ent.GMMColorApplied then return end
-            if not Ent:GetNWBool("gmm_HasColor", false) then return end
-
-            Ent.GMMColorApplied = true
-            Ent.GetPlayerColor  = function(Self)
-                return Self:GetNWVector(PlayerColorKey, DefaultColor)
-            end
-        end
-
-        timer.Create("gmm_Freeze_Color", 0.3, 0, function()
-            local List = ents.FindByClass("prop_ragdoll")
-
-            for i = 1, #List do
-                ApplyPlayerColor(List[i])
-            end
-        end)
-
         killicon.Add("gmm_freeze", "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/killicon_freeze")
 
         GMM_C.Freeze.Kills = GMM_C.Freeze.Kills or {}
@@ -1278,7 +1161,7 @@
 
         hook.Add("InitPostEntity", "gmm_Freeze_Notice", WrapDeathNotice)
         WrapDeathNotice()
-        
+
         net.Receive("gmm_Freeze_Ice", function()
             local Ent     = net.ReadEntity()
             local On      = net.ReadBool()
@@ -1434,7 +1317,6 @@
 
         Freeze.Cleanup = function()
             timer.Remove("gmm_Freeze_Scan")
-            timer.Remove("gmm_Freeze_Color")
 
             hook.Remove("Think", "gmm_Freeze_Fade")
             hook.Remove("PostDrawTranslucentRenderables", "gmm_Freeze_Draw")

@@ -986,11 +986,7 @@ do
         end
 
         local IsCoreCompleted = function()
-            if GMM_C and GMM_C.CoreTab and GMM_C.CoreTab.IsCompleted then
-                return GMM_C.CoreTab.IsCompleted()
-            end
-
-            return cookie.GetNumber(CookieArgName, 1) >= RequiredArgPage
+            return GMM_C.Func.CoreCompleted()
         end
 
         hook.Add("InitPostEntity", "gmm_CoreLock_Ready", function()

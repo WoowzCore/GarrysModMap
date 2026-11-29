@@ -364,8 +364,6 @@ local FallGrace       = 2
 local RadioLoud       = 1
 local RadioDistSqr    = 1500 * 1500
 
-local MazePassFile = "gmm_exit_pass.txt"
-
 local Pad       = 12
 local BannerH   = 140
 local CanvasH   = 88
@@ -1530,7 +1528,7 @@ Conditions[2] = function(Ply)
 end
 
 Conditions[3] = function(Ply)
-    return file.Exists(MazePassFile, "DATA")
+    return GMM_C.Func.MazeCompleted()
 end
 
 Conditions[4] = function(Ply)

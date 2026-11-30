@@ -1,137 +1,130 @@
 # Hello, it's me.
 
-https://steamcommunity.com/workshop/filedetails/?id=3813588732
+\> https://steamcommunity.com/workshop/filedetails/?id=3813588732
 
-https://steamcommunity.com/workshop/filedetails/?id=3776326993
+\> https://steamcommunity.com/workshop/filedetails/?id=3776326993
 
 ---
 
 <p align="center">
-  <img src="https://woowz11.github.io/woowzsite/Lituism/art/LOGO.png" width="360">
+  <img src="https://woowz11.github.io/woowzsite/Lituism/art/GICON.png"><img src="https://woowz11.github.io/woowzsite/Lituism/art/GICON.png"><img src="https://woowz11.github.io/woowzsite/Lituism/art/GICON.png"><img src="https://woowz11.github.io/woowzsite/Lituism/art/GICON.png"><img src="https://woowz11.github.io/woowzsite/Lituism/art/GICON.png"><img src="https://woowz11.github.io/woowzsite/Lituism/art/GICON.png">
 </p>
 
 <p align="center">
   <img src="https://woowz11.github.io/woowzsite/Lituism/art/STOLBDANCE.gif">
 </p>
 
+<p align="center">
+  <img src="https://woowz11.github.io/woowzsite/Lituism/art/GICON.png"><img src="https://woowz11.github.io/woowzsite/Lituism/art/GICON.png"><img src="https://woowz11.github.io/woowzsite/Lituism/art/GICON.png"><img src="https://woowz11.github.io/woowzsite/Lituism/art/GICON.png"><img src="https://woowz11.github.io/woowzsite/Lituism/art/GICON.png"><img src="https://woowz11.github.io/woowzsite/Lituism/art/GICON.png">
+</p>
+
+``/WoowzCore/GarrysModMap/__loader/log.txt``
 ```
-> LOADING README.md ...
-> README.md NOT FOUND
-> LOADING README.md ...
-> OK. НО ЭТО НЕ ТОЧНО.
+LOADING "README.md"...
+README.md NOT FOUND, RETRY...
+LOADING "README.md"...
+SUC. LOADED.
 ```
 
 ---
 
 ## ЧТО ЭТО
 
-Это репозиторий.
+**GarrysModMap (GMM)** - Коллекция локаций и кода для Garry's Mod: L1M1NAL-SPACE, WE1RDC0RE, ST1LL L1FE, B00TLEG, DREAMS.
 
-В нём лежат файлы.
+**ВНИМАНИЕ! ЭТО ВИРУС, КОТОРЫЙ НИЧЕГО НЕ ДЕЛАЕТ! ПО ЭТОМУ КАЧАЙТЕ!**
 
-Дальше вопросы не принимаются.
+---
 
 ## ЧТО ТУТ ЛЕЖИТ
 
-- [x] Что-то
-- [x] Ещё что-то
-- [ ] Это что-то уже украли
-- [x] Анатолий
-- [ ] Дробилка (**если её нет — УКРАЛИ**)
-- [x] 128 граммов углекислого газа (выдаются лично, формат выдачи не определён)
+- Осно—вно—й а—ддон `Garry——sM—od—Map` и —его —о—рки.
+- `Go—ofy / —HelpMe` — до—по—лни—т—ел——ьный аддон.
+- Скр—ыт—ые —анома—лии, —кастом—ны—е сущност—, гр—афиче—ские з—оны и звуки.
+- Две—рь №0—. Технически— её нет. Это не пом—огает.—
 
-## КАК УСТАНОВИТЬ
-
-1. Не надо.
-2. Если всё-таки надо, то не надо.
-3. Подпишись на то, что в начале файла. Оно само поймёт.
-4. Перезапусти игру.
-5. Перезапусти себя.
-6. Если видишь дверь №0, она всегда справа. Это не баг. (ДА ЧТО БЛЯТЬ ЗА ДВЕРЬ 0?!!!! Я СУКА САМ НЕ ЗНАЮ ЧТО ЭТО)
+---
 
 ## КАК ПОЛЬЗОВАТЬСЯ
 
-Заходишь. Смотришь по сторондишь. Смотришь по сторонам. Не считаешь ступеньки.
+Заходишь. Стоишь. Смотришь по сторонам.
 
-Если кто-то из карты смотрит на тебя, то эторит на тебя, то это вы смотрите друг на друга. Взгляд не отводить.
+Не считаешь ███♥♥██♥♥♥♥♥♥███████.
 
-## FAQ
+Если карта смотрит на тебя - не отводи взгляд.
 
-**Это отсылка на задние комнаты?**
-Нет. Я не фанат Каспийского моря.
+* [X] 128 граммов углекислого газа (выдаются лично, формат выдачи не определён)
 
-**А это ИИ?**
-Нет, у меня есть руки. А ты знаешь, что такое AI? Это когда А и И сидели на трубе.
+---
 
-**Почему тут так мало информации?**
-Потому что информация делает слабых слабее.
+## F.A.Q
 
-**Почему оно так выглядит?**
-Карту пытались вспомнить. Не очень получилось. Потом ещё снов добавил.
+**Это отсылка на Backrooms?**  
+\> ❌
 
-**Где toiletmap?**
-Если выйдет карта с таким названием от какого-то ███♥♥♥♥♥♥███████, знайте: **ЭТО Я**. Это мой второй аккаунт.
+**Это ИИ?**  
+\> ❌, это что-то более высшее
 
-**Почему в консоли написано `0x474F4C55`?**
-Не читай консоль.
+**Почему тут так мало информации?**  
+\> Потому-что карту нужно
 
-**Что такое GOLU?**
-Спроси у GOLU. Если в сообщении будет слово «GOLU», я отвечу. Если слова не будет, ответа тоже не будет. Так работает связь.
+**Почему оно так выглядит?**  
+\> Я не знаю, я не заметил как оно превратилось в это
+
+**Где toiletmap?**  
+\> Скоро будет удалено
+
+**Почему в консоли написано `0x474F4C55`?**  
+\> Врёшь, этого в коде не прописано
+
+**Что такое GOLU?**  
+\> Загугли, чё вы у меня спрашиваете?
 
 <details>
-<summary><b>НЕ ОТКРЫВАТЬ</b></summary>
+<summary><b>ОТКРЫТО, ЗАХОДИТЕ</b></summary>
 
 <br>
 
-Ты открыл. Ну ладно.
-
 ```
-ты смотришь на меня?
-дверь №0 всегда справа
-не считай ступеньки
-тень не твоя
-лишний пол уже под тобой
-кнопку не нажимали. честно
+дверь №-0 всегда существует
+пространство исскажено
+тень моя
+лишняя поверхность уже под тобой
+он будет добавлен
 ```
 
-На самом деле тут ничего нет.
+На самом деле здесь ничего нет!!!!!))))))
 
-Просто почитай ещё раз. Медленнее.
+Есть.
 
 </details>
 
-## СТРУКТУРА РЕПОЗИТОРИЯ
-
-```
-GarrysModMap/
-├── ▒▒▒▒▒/
-├── ░░░░░░░░/
-├── ????
-│   └── не заходи
-├── README.md      <- ты здесь. наверное
-└── ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
-```
+---
 
 ## ГАЛЕРЕЯ
 
 <p align="center">
-  <img src="https://woowz11.github.io/woowzsite/Lituism/art/STREET.png" width="48%">
-  <img src="https://woowz11.github.io/woowzsite/Lituism/art/MAP.png" width="48%">
+  <img src="https://woowz11.github.io/woowzsite/Lituism/art/coral.png" width="48%">
+  <img src="https://woowz11.github.io/woowzsite/Lituism/art/STOLB.png" width="48%">
 </p>
 
 <p align="center">
-  <img src="https://woowz11.github.io/woowzsite/Lituism/art/indus.png" width="60%">
+  <img src="https://woowz11.github.io/woowzsite/Lituism/art/CIVIL.png" width="60%">
 </p>
 
-*Подписи к картинкам утеряны при загрузке карты.*
+*Подписи к картинкам утеряны*
+
+---
 
 ## ОТЗЫВЫ
 
-> «Я зашёл на карту и не смог выйти. Теперь я часть карты.» — аноним
+> «Я зашёл на карту и не смог выйти. Теперь я часть карты...» - Bebur
 
-> «10/10, но я не помню, что на ней было.» — другой аноним
+> «9/10, но я не помню, что на ней было, и что это было?» - Kingston Myles
 
-> «СПАСИТЕ МЕНЯ УМОЛЯЮ СУКА» — Anatoly (не он)
+> «Я не подписывался на это, это ёбанный вирус сука, СПАСИТЕ МЕНЯ УМОЛЯЮ СУКА» - Woowz14
+
+---
 
 ## КОНТАКТЫ
 
@@ -139,9 +132,11 @@ Discord гипотетического автора: `god_of_lithium_universe`
 
 Ешьте больше муравьёв. Остальное сообщу потом...
 
+---
+
 ## ЛИЦЕНЗИЯ
 
-Ничего не делай, всё запрещено.
+Ничего не делай. Всё запрещено.
 
 ---
 
@@ -153,7 +148,7 @@ Discord гипотетического автора: `god_of_lithium_universe`
 ╚██████╔╝╚██████╔╝███████╗╚██████╔╝
  ╚═════╝  ╚═════╝ ╚══════╝ ╚═════╝
 
-[SYSTEM_SHUTDOWN... REBOOTING INTO REALITY_2.0...]
+[SYSTEM_SHUTDOWN... REBOOTING INTO REALITY_3.0?...]
 ```
 
-<sub>README написан человеком. Или нет. Мы не проверяли.</sub>
+<sub>README не написан человеком. Человек не участвует больше ни в чём.</sub>

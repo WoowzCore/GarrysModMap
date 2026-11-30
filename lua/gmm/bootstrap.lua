@@ -57,6 +57,7 @@ GMM.Maps = {
     Dark    = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_dark_horror_night"),
     Goofy   = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_help_me"),
     Pavel   = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_pavel_pis_tv"),
+    Nastol  = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_pre_memories_nastolgic"),
     f5099cd = GMM.Func.ThatMap("gmm_garrymod_0_f5099cd"),
     
     WoowzCoreUnityLevel0 = GMM.Func.ThatMap("woowzcore_unity_level_0"),

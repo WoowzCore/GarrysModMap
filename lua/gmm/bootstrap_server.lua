@@ -46,6 +46,8 @@ local Start = function()
 
     include("gmm/server/anomaly_core.lua")
     include("gmm/server/network_anomaly.lua")
+
+    include("gmm/server/prikols.lua")
 end
 
 hook.Add("InitPostEntity", "gmm_MapLoad", function()

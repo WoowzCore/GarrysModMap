@@ -1061,6 +1061,8 @@ local function FillAnomalyPanel(Panel)
     end
 end
 hook.Add("PopulateToolMenu", "gmm_PopulateTools", function()
+    if not GMM.DoSettingsUnlock() then return end
+    
     spawnmenu.AddToolMenuOption("Utilities", "GMM", "gmm_Menu_Main", "CORE", "", "", function(Panel)
         if GMM_C.CoreTab == nil then
             Panel:Help("CORE TAB FAILED TO LOAD!")

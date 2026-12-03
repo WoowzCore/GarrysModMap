@@ -12,3 +12,4 @@ AddPlayerModel("Pavel Pisechnik TV", "models/woowz11/player/pavelpistv.mdl", "mo
 AddPlayerModel("Sranspong", "models/woowz_map/prikol/le_sponge_rag_player.mdl", "models/weapons/c_arms_citizen.mdl", 2)
 AddPlayerModel("Pisechnik", "models/woowz11/player/pisechnik.mdl", "models/woowz11/player/pisechnik_arms.mdl")
 AddPlayerModel("Pisechnik Still Life", "models/woowz11/player/pisechnik_stilllife.mdl", "models/woowz11/player/pisechnik_arms.mdl")
+AddPlayerModel("WoowzCore Player", "models/woowz11/player/woowzcore_player.mdl", "models/woowz11/player/pisechnik_arms.mdl")

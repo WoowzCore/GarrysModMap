@@ -74,6 +74,9 @@ SUC. LOADED.
 **Где toiletmap?**  
 \> Скоро будет удалено
 
+**Что от меня хочет светящийся человек?**  
+\> Он хочет от тебя слово: ``_tH/t_FUCk1NG_W00wzC0Re_Pr0JECt_1_DoNT_TH1nK_ITLL_EVeR_C0Me_0UT._ITs_L1KE_1TS_cURSeD._P1EASE,_HeLP_ME_WITH_1T!_1_waNT_T0_RELEASE_1T,_BUT_SOMETH1NG_KEePS_GETTInG_IN_THe_WaY-1_D0Nt_EVEN_KN0W_WHaT_iT_iS._``
+
 **Почему в консоли написано `0x474F4C55`?**  
 \> Врёшь, этого в коде не прописано
 

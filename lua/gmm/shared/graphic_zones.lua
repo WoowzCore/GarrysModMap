@@ -126,7 +126,7 @@
 end
 
 do
-    local Active = GMM.Maps.Default or GMM.Maps.Old or GMM.Maps.Dark
+    local Active = GMM.Maps.Default or GMM.Maps.Old or GMM.Maps.Dark or GMM.Maps.Nastol
 
     local OldTrip = GMM_PisechnikTrip
     if OldTrip ~= nil and OldTrip.Cleanup ~= nil then pcall(OldTrip.Cleanup) end

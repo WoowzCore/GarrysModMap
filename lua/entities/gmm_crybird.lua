@@ -262,6 +262,8 @@ if SERVER then
         self.VisitTalked = false
         self.VisitParted = false
         self.IdleSaid    = false
+
+        self.HasMetPlayer = false
     end
 
     function ENT:GetMemoryOrNew(Ply)
@@ -403,6 +405,7 @@ if SERVER then
     end
 
     function ENT:TakeVisitor(Ply)
+        self.HasMetPlayer = true
         if self.Visitor == Ply then return end
 
         self.Visitor     = Ply
@@ -412,6 +415,7 @@ if SERVER then
     end
 
     function ENT:BeginVisit(Ply, Now)
+        self.HasMetPlayer = true
         local Mem = self:GetMemoryOrNew(Ply)
 
         self.Visitor     = Ply
@@ -694,6 +698,7 @@ if SERVER then
     -- ----------------------------------------------------------------------
 
     function ENT:UseTalk(Activator, Caller, Pet)
+        self.HasMetPlayer = true
         if not IsValid(Activator) or not Activator:IsPlayer() then return end
         if IsAiDisabled() then return end
         if self.Memory == nil then self:InitState() end
@@ -748,6 +753,7 @@ if SERVER then
 
     function ENT:Heard(Ply, Text)
         if IsAiDisabled() then return end
+        self.HasMetPlayer = true
         if self.Memory == nil then self:InitState() end
         if not Ply:Alive() then return end
 
@@ -834,6 +840,7 @@ if SERVER then
     end
 
     function ENT:Offend(Ply, Kind)
+        self.HasMetPlayer = true
         local Offence = Offences[Kind]
         if Offence == nil then
             print("[GMM] CRYBIRD OFFENCE NOT FOUND! KIND: " .. tostring(Kind))
@@ -853,6 +860,7 @@ if SERVER then
     end
 
     function ENT:OnTakeDamage(Dmg)
+        self.HasMetPlayer = true
         if self.Memory == nil then self:InitState() end
 
         local Amount = Dmg:GetDamage()
@@ -1077,6 +1085,7 @@ if SERVER then
         if Wrathful then return end
         if self.Memory == nil then return end
         if IsAiDisabled() then return end
+        if not self.HasMetPlayer then return end
 
         self:SayFarewell()
     end

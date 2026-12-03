@@ -17,9 +17,9 @@ surface.CreateFont("gmm_Core_Small", {font = "Consolas", size = 13, weight = 400
 -- ----------------------------------------------------------------------
 
 local Links = {
-    {Name = "\"Адекватная\" версия", Note = "Лучше скачать этот аддон для полный картины", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3776326993", Image = "vgui/gmm/adekvat.png"},
-    {Name = "TOILETMAP", Note = "КАРТА МОЕГО ДРУГА, КАЧАЙТЕ", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3816052042", Image = "vgui/gmm/toilet.png"},
-    {Name = "Evangelium", Note = "h3ИR0sло||", Url = "https://woowz11.github.io/woowzsite/Lituism/Lituism-manifest", Image = "vgui/gmm/manifest.png"},
+    {Name = "\"Адекватная\" версия", Note = "Лучше скачать этот аддон для полный картины", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3776326993", Image = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/adekvat.png"},
+    {Name = "TOILETMAP", Note = "КАРТА МОЕГО ДРУГА, КАЧАЙТЕ", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3816052042", Image = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/toilet.png"},
+    {Name = "Evangelium", Note = "h3ИR0sло||", Url = "https://woowz11.github.io/woowzsite/Lituism/Lituism-manifest", Image = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/manifest.png"},
 }
 
 local MapList = {

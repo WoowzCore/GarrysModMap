@@ -1,8 +1,18 @@
-@PointClass base(Targetname, Angles) studio("models/woowz11/box_cardboard.mdl") = gmm_bombbox : "Коробка с бомбой"
+@BaseClass = PhysgunBase
 [
-    skin(integer) : "Skin" : 1 : "Скин для превью в редакторе"
+    gmod_allowphysgun(choices) : "Allow Physgun" : 0 : "Whether or not players can pick this entity up with the Physics Gun" =
+    [
+        0 : "No (Disabled)"
+        1 : "Yes (Enabled)"
+    ]
 ]
 
-@PointClass base(Targetname, Angles) studio("models/props/cs_office/radio.mdl") = gmm_radio : "Радио"
+@PointClass base(Targetname, Angles, PhysgunBase) studio() = gmm_bombbox : "Bomb Box"
+[
+    model(studio) : "World Model" : "models/woowz11/box_cardboard.mdl" : "Model for this entity. Can be changed per-map."
+    skin(integer) : "Skin" : 1 : "Skin index for editor preview"
+]
+
+@PointClass base(Targetname, Angles, PhysgunBase) studio("models/props/cs_office/radio.mdl") = gmm_radio : "Radio"
 [
 ]

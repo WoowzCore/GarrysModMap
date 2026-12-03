@@ -62,7 +62,9 @@ GMM.Maps = {
     
     WoowzCoreUnityLevel0 = GMM.Func.ThatMap("woowzcore_unity_level_0"),
 
-    SToilet = GMM.Func.ThatMap("toiletmap")
+    SToilet = GMM.Func.ThatMap("toiletmap"),
+    
+    NeverSee = GMM.Func.ThatMap("i_will_never_see_it_again")
 }
 GMM.Func.GetMapKeyOrNil = function()
     for Key, IsThisMap in pairs(GMM.Maps) do
@@ -71,10 +73,19 @@ GMM.Func.GetMapKeyOrNil = function()
     return nil
 end
 
-GMM.Valid = (string.match(GMM.CurrentMap, "^gmm_") ~= nil) or GMM.Maps.SToilet
+GMM.Func.IsKnownMap = function()
+    return GMM.Func.GetMapKeyOrNil() ~= nil
+end
+
+GMM.Func.IsUnknownGMMMap = function()
+    local IsGMM = string.match(GMM.CurrentMap, "^gmm_") ~= nil
+    return IsGMM and (not GMM.Func.IsKnownMap())
+end
+
+GMM.Valid = GMM.Func.IsKnownMap()
 
 GMM.NoValidExtra = function()
-    return not GMM.Valid or GMM.Maps.Real or GMM.Maps.f5099cd
+    return not GMM.Valid or GMM.Maps.Real or GMM.Maps.f5099cd or GMM.Maps.WoowzCoreUnityLevel0
 end
 
 GMM.WaterPostEffectWork = function()
@@ -94,6 +105,10 @@ end
 
 GMM.Func.DoEntitiesUnlock = function()
     return GMM.Valid or GMM.ConVars.GetBool("entities_unlock")
+end
+
+GMM.DoSettingsUnlock = function()
+    return GMM.Valid or GMM.ConVars.GetBool("settings_unlock")
 end
 
 GMM.Func.DoVoid = function()
@@ -203,6 +218,8 @@ GMM.Extra = {
 
 Woowz11 = "STEAM_0:0:158204257"
 
+Woowz11_Discord = "god_of_lithium_universe"
+
 ErrorPosition = Vector(-100000, -100000, -100000)
 
 -- ----------------------------------------------------------------------
@@ -216,13 +233,9 @@ IncludeBoth("gmm/shared/convars.lua")
 IncludeBoth("gmm/shared/playermodels.lua")
 IncludeBoth("gmm/shared/graphic_zones.lua")
 
-if GMM.Maps.f5099cd then
-    IncludeBoth("gmm/shared/map_f5099cd.lua")
-end
-
-if GMM.Maps.WoowzCoreUnityLevel0 then
-    IncludeBoth("gmm/shared/map_woowzcore_unity.lua")
-end
+if GMM.Maps.f5099cd then IncludeBoth("gmm/shared/map_f5099cd.lua") end
+if GMM.Maps.WoowzCoreUnityLevel0 then IncludeBoth("gmm/shared/map_woowzcore_unity.lua") end
+if GMM.Maps.NeverSee then IncludeBoth("gmm/shared/map_never_see.lua") end
 
 if SERVER then
     for _, ScriptName in ipairs(file.Find("gmm/client/*.lua", "LUA")) do

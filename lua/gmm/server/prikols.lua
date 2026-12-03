@@ -9,7 +9,6 @@ if GMM.Maps.Default then
 
     local IgnorePlayersCvar = GetConVar("ai_ignoreplayers")
 
-    -- Массив координат спавна { X, Y }
     local ZombieSpawnPoints = {
         { 2144, 781 },
         { 1335, 786 },

@@ -253,7 +253,9 @@ local RareModels = {
 	"models/zombie/poison.mdl",
 	"models/gman_high.mdl",
     "models/woowz11/player/pavelpistv.mdl",
-    "models/woowz_map/prikol/le_sponge_rag_player.mdl"
+    "models/woowz_map/prikol/le_sponge_rag_player.mdl",
+    "models/woowz11/player/woowzcore_player.mdl",
+    "models/woowz11/player/pisechnik_stilllife.mdl"
 }
 
 function ENT:SetupDataTables()

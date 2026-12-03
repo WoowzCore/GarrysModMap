@@ -3,6 +3,6 @@ $body "studio" "ref.smd"
 $cdmaterials "models/"
 $surfaceprop "flesh"
 $sequence "dance_hiphop" "dance_hiphop.smd" {
-	fps 24
+	fps 30
 	loop
 }

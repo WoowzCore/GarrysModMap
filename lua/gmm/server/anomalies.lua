@@ -1,12 +1,14 @@
 GMM_S.Anomaly = {}
 
 GMM_S.Anomaly.List = {
-    {20, "Shake"       , "Shakigravitosion"},
-    {20, "PlaySound"   , "Weirdambientsion"},
-    {20, "Interact"    , "Interaction"},
+    {20, "Shake"       , "Shak1Gravitos10n"},
+    {20, "PlaySound"   , "WE1ЯDamBIEnts10n"},
+    {20, "Interact"    , "INT_Eraction?"},
     {10, "SpawnEntity" , "Spawnion"},
-    {2 , "Vanish"      , "Deletions"},
-    {1 , "RenderGlitch", "Glitchesion"},
+    {12, "Modify"      , "Mod1F1cation"},
+    {1 , "Magnet"      , "GraV1-TOP-horesis"},
+    {4 , "Vanish"      , "DEL;TE-tions"},
+    {1 , "RenderGlitch", "GlLiCHtceesi1on"},
 }
 
 GMM_S.Anomaly.Spawned = {}
@@ -1026,4 +1028,588 @@ GMM_S.Anomaly.RenderGlitch = function()
     net.WriteUInt(Seed, 31)
     net.WriteVector(Origin)
     net.Broadcast()
+end
+
+-- ----------------------------------------------------------------------
+-- Модификатор сущностей (Modify)
+-- ----------------------------------------------------------------------
+
+local RegisteredModels          = {}
+local RegisteredMaterials       = {}
+local RegisteredModelsLookup    = {}
+local RegisteredMaterialsLookup = {}
+local HarvestCompleted          = false
+
+local function RegisterModel(ModelPath)
+    if ModelPath == nil or ModelPath == "" then return end
+    if not isstring(ModelPath) then return end
+
+    local CleanPath = string.lower(string.gsub(ModelPath, "\\", "/"))
+    if not string.find(CleanPath, "%.mdl$") then return end
+
+    if not RegisteredModelsLookup[CleanPath] then
+        RegisteredModelsLookup[CleanPath] = true
+        RegisteredModels[#RegisteredModels + 1] = CleanPath
+    end
+end
+
+local function RegisterMaterial(MatPath)
+    if MatPath == nil or MatPath == "" then return end
+    if not isstring(MatPath) then return end
+
+    local CleanPath = string.lower(string.gsub(MatPath, "\\", "/"))
+    CleanPath = string.gsub(CleanPath, "^materials/", "")
+    CleanPath = string.gsub(CleanPath, "%.vmt$", "")
+
+    if not RegisteredMaterialsLookup[CleanPath] then
+        RegisteredMaterialsLookup[CleanPath] = true
+        RegisteredMaterials[#RegisteredMaterials + 1] = CleanPath
+    end
+end
+
+local function HarvestRegisteredAssets()
+    if HarvestCompleted then return end
+
+    -- 1. Сбор с уже существующих сущностей карты
+    local Entities = ents.GetAll()
+    for i = 1, #Entities do
+        local Ent = Entities[i]
+        if IsValid(Ent) then
+            RegisterModel(Ent:GetModel())
+
+            local Materials = Ent:GetMaterials()
+            if Materials ~= nil then
+                for j = 1, #Materials do
+                    RegisterMaterial(Materials[j])
+                end
+            end
+
+            RegisterMaterial(Ent:GetMaterial())
+        end
+    end
+
+    -- 2. Сбор материалов геометрии карты
+    local World = game.GetWorld()
+    if IsValid(World) then
+        local WorldMaterials = World:GetMaterials()
+        if WorldMaterials ~= nil then
+            for i = 1, #WorldMaterials do
+                RegisterMaterial(WorldMaterials[i])
+            end
+        end
+    end
+
+    -- 3. Сбор из оружия и энтити
+    local WeaponList = weapons.GetList()
+    for i = 1, #WeaponList do
+        local Wep = WeaponList[i]
+        RegisterModel(Wep.WorldModel)
+        RegisterModel(Wep.ViewModel)
+    end
+
+    local ScriptedList = scripted_ents.GetList()
+    for _, Sent in pairs(ScriptedList) do
+        if Sent.t and Sent.t.Model then
+            RegisterModel(Sent.t.Model)
+        end
+    end
+
+    -- 4. Сбор моделей из всех спавн-листов игры
+    local SpawnlistFiles = file.Find("settings/spawnlist/*.txt", "GAME")
+    if SpawnlistFiles ~= nil then
+        for i = 1, #SpawnlistFiles do
+            local Content = file.Read("settings/spawnlist/" .. SpawnlistFiles[i], "GAME")
+            if Content ~= nil then
+                for FoundModel in string.gmatch(Content, 'models/[%w_/%-]+%.mdl') do
+                    RegisterModel(FoundModel)
+                end
+            end
+        end
+    end
+
+    -- 5. Динамический поисковик по корневым папкам
+    local function DynamicCrawl(StartDir, Extension, Limit, AddFunction)
+        local Queue = { StartDir }
+        local FoundCount = 0
+
+        while #Queue > 0 and FoundCount < Limit do
+            local CurrentDir = table.remove(Queue, 1)
+            local Files, Dirs = file.Find(CurrentDir .. "/*", "GAME")
+
+            if Files ~= nil then
+                local ExtLen = #Extension
+                for i = 1, #Files do
+                    local FileName = Files[i]
+                    if string.sub(FileName, -ExtLen) == Extension then
+                        AddFunction(CurrentDir .. "/" .. FileName)
+                        FoundCount = FoundCount + 1
+                        if FoundCount >= Limit then break end
+                    end
+                end
+            end
+
+            if Dirs ~= nil and FoundCount < Limit then
+                for i = 1, #Dirs do
+                    Queue[#Queue + 1] = CurrentDir .. "/" .. Dirs[i]
+                end
+            end
+        end
+    end
+
+    DynamicCrawl("models", ".mdl", 1500, RegisterModel)
+    DynamicCrawl("materials", ".vmt", 1500, RegisterMaterial)
+
+    HarvestCompleted = true
+end
+
+hook.Add("OnEntityCreated", "gmm_Anomaly_HarvestLiveAssets", function(Ent)
+    timer.Simple(0, function()
+        if IsValid(Ent) then
+            RegisterModel(Ent:GetModel())
+
+            local Materials = Ent:GetMaterials()
+            if Materials ~= nil then
+                for i = 1, #Materials do
+                    RegisterMaterial(Materials[i])
+                end
+            end
+
+            RegisterMaterial(Ent:GetMaterial())
+        end
+    end)
+end)
+
+local ModifyPhysMaterials = {
+    "super_slippery_slime",
+    "rubber",
+    "glass",
+    "guts",
+    "metal_bouncy",
+    "ice",
+    "slipperymetal",
+    "jeeptire"
+}
+
+local ModifyAreaRadius = 800
+local ModifyAreaChance = 0.35
+local SizeMinRatio     = 0.45
+local SizeMaxRatio     = 1.75
+
+local function LerpNumber(Fraction, From, To)
+    return From + (To - From) * Fraction
+end
+
+-- Безопасная смена модели с фильтром размера и 5 попытками
+local function TryApplyModel(Prop, MaxAttempts)
+    if #RegisteredModels == 0 then return end
+
+    local OriginalModel = Prop:GetModel()
+
+    local OrigMins, OrigMaxs = Prop:GetModelBounds()
+    if OrigMins == nil or OrigMaxs == nil then
+        OrigMins = Prop:OBBMins()
+        OrigMaxs = Prop:OBBMaxs()
+    end
+
+    local OrigSize = (OrigMaxs - OrigMins):Length()
+    if OrigSize < 4 then OrigSize = 16 end
+
+    local MinAllowedSize = OrigSize * SizeMinRatio
+    local MaxAllowedSize = OrigSize * SizeMaxRatio
+    local PropPos        = Prop:GetPos()
+    local Success        = false
+
+    for Attempt = 1, MaxAttempts do
+        local CandidateModel = RegisteredModels[math.random(#RegisteredModels)]
+
+        if CandidateModel ~= OriginalModel and util.IsValidModel(CandidateModel) then
+            util.PrecacheModel(CandidateModel)
+            Prop:SetModel(CandidateModel)
+
+            local CandMins, CandMaxs = Prop:GetModelBounds()
+            if CandMins ~= nil and CandMaxs ~= nil then
+                local CandSize = (CandMaxs - CandMins):Length()
+
+                if CandSize >= MinAllowedSize and CandSize <= MaxAllowedSize then
+                    local HullTrace = util.TraceHull({
+                        start  = PropPos,
+                        endpos = PropPos,
+                        mins   = CandMins,
+                        maxs   = CandMaxs,
+                        mask   = MASK_SOLID_BRUSHONLY,
+                        filter = Prop
+                    })
+
+                    if not HullTrace.StartSolid then
+                        Prop:PhysicsInit(SOLID_VPHYSICS)
+                        Prop:SetMoveType(MOVETYPE_VPHYSICS)
+                        Prop:SetSolid(SOLID_VPHYSICS)
+
+                        local Phys = Prop:GetPhysicsObject()
+                        if IsValid(Phys) then
+                            Phys:Wake()
+                            Success = true
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    if not Success then
+        if OriginalModel ~= nil and OriginalModel ~= "" then
+            Prop:SetModel(OriginalModel)
+            Prop:PhysicsInit(SOLID_VPHYSICS)
+            Prop:SetMoveType(MOVETYPE_VPHYSICS)
+            Prop:SetSolid(SOLID_VPHYSICS)
+
+            local Phys = Prop:GetPhysicsObject()
+            if IsValid(Phys) then Phys:Wake() end
+        end
+    end
+end
+
+-- Применение материала с 5 попытками
+local function TryApplyMaterial(Prop, MaxAttempts)
+    if #RegisteredMaterials == 0 then return end
+
+    local OriginalMaterial = Prop:GetMaterial()
+
+    for Attempt = 1, MaxAttempts do
+        local CandidateMaterial = RegisteredMaterials[math.random(#RegisteredMaterials)]
+
+        if CandidateMaterial ~= OriginalMaterial then
+            local Mat = Material(CandidateMaterial)
+            if not Mat:IsError() then
+                Prop:SetMaterial(CandidateMaterial)
+                return
+            end
+        end
+    end
+end
+
+-- Расчет безопасного масштаба по осям в зависимости от размера модели
+local function CalculateSafeScaleVector(Prop, ScaleMode)
+    local Mins, Maxs = Prop:GetModelBounds()
+    if Mins == nil or Maxs == nil then
+        Mins = Prop:OBBMins()
+        Maxs = Prop:OBBMaxs()
+    end
+
+    local Size = 45
+    if Mins ~= nil and Maxs ~= nil then
+        Size = (Maxs - Mins):Length()
+    end
+
+    -- Вычисление максимального потолка увеличения
+    local MaxScale = 1.10
+    if Size <= 25 then
+        -- Маленькие модельки: масштаб может быть большим (2.0 - 3.2)
+        MaxScale = math.Rand(2.0, 3.2)
+    elseif Size <= 60 then
+        -- Небольшие модельки: масштаб плавно падает (1.45 - 2.0)
+        local Fraction = (Size - 25) / 35
+        MaxScale = LerpNumber(Fraction, 2.0, 1.45)
+    elseif Size <= 140 then
+        -- Средние модельки: масштаб умеренный (1.12 - 1.45)
+        local Fraction = (Size - 60) / 80
+        MaxScale = LerpNumber(Fraction, 1.45, 1.12)
+    else
+        -- Большие модельки: максимум 1.10
+        MaxScale = math.Rand(1.02, 1.10)
+    end
+
+    -- Генерация вектора по осям X, Y, Z с учетом вычисленного потолка
+    if ScaleMode == 1 then
+        -- Сплющивание в блин
+        return Vector(MaxScale, MaxScale, math.Rand(0.15, 0.35))
+    elseif ScaleMode == 2 then
+        -- Игла / Столб
+        return Vector(math.Rand(0.2, 0.45), math.Rand(0.2, 0.45), MaxScale)
+    elseif ScaleMode == 3 then
+        -- Хаос по отдельным осям
+        return Vector(math.Rand(0.3, MaxScale), math.Rand(0.3, MaxScale), math.Rand(0.3, MaxScale))
+    elseif ScaleMode == 4 then
+        -- Лезвие / Стена
+        return Vector(MaxScale, math.Rand(0.2, 0.4), math.Rand(0.5, MaxScale))
+    else
+        -- Пропорциональный масштаб
+        local UniformScale = math.Rand(0.35, MaxScale)
+        return Vector(UniformScale, UniformScale, UniformScale)
+    end
+end
+
+local function GenerateModifyRecipe()
+    HarvestRegisteredAssets()
+
+    local Recipe = {}
+
+    Recipe.ChangeModel    = (math.random() < 0.35)
+    Recipe.ChangeMaterial = (math.random() < 0.75)
+    Recipe.ChangeScale    = (math.random() < 0.75)
+    Recipe.ScaleMode      = math.random(1, 5)
+
+    -- Цвет и прозрачность
+    if math.random() < 0.85 then
+        local Alpha = 255
+        if math.random() < 0.35 then
+            Alpha = math.random(50, 200)
+        end
+        Recipe.Color = Color(math.random(0, 255), math.random(0, 255), math.random(0, 255), Alpha)
+    end
+
+    -- Физические параметры
+    if math.random() < 0.65 then
+        Recipe.PhysMat = ModifyPhysMaterials[math.random(#ModifyPhysMaterials)]
+    end
+
+    if math.random() < 0.4 then
+        Recipe.ZeroGravity = (math.random() < 0.7)
+    end
+
+    if math.random() < 0.45 then
+        Recipe.Mass = math.Rand(2, 20000)
+    end
+
+    -- Поджог
+    if math.random() < 0.15 then
+        Recipe.Ignite = math.Rand(4, 12)
+    end
+
+    return Recipe
+end
+
+local function ApplyRecipeToProp(Prop, Recipe)
+    if not IsValid(Prop) then return end
+    if Prop:IsPlayerHolding() then return end
+
+    -- 1. Смена модели (с 5 попытками и защитой от застревания)
+    if Recipe.ChangeModel then
+        TryApplyModel(Prop, 5)
+    end
+
+    -- 2. Смена материала (с 5 попытками)
+    if Recipe.ChangeMaterial then
+        TryApplyMaterial(Prop, 5)
+    end
+
+    -- 3. Масштабирование по осям с динамическим лимитом по размеру
+    if Recipe.ChangeScale then
+        local SafeScale = CalculateSafeScaleVector(Prop, Recipe.ScaleMode)
+
+        local BoneCount = Prop:GetBoneCount()
+        if BoneCount ~= nil and BoneCount > 0 then
+            for BoneIndex = 0, BoneCount - 1 do
+                Prop:ManipulateBoneScale(BoneIndex, SafeScale)
+            end
+        else
+            Prop:ManipulateBoneScale(0, SafeScale)
+        end
+    end
+
+    -- 4. Цвет и прозрачность
+    if Recipe.Color ~= nil then
+        Prop:SetColor(Recipe.Color)
+        if Recipe.Color.a < 255 then
+            Prop:SetRenderMode(RENDERMODE_TRANSCOLOR)
+        end
+    end
+
+    -- 5. Физические свойства (Vector угловой скорости)
+    local Phys = Prop:GetPhysicsObject()
+    if IsValid(Phys) then
+        if Recipe.PhysMat ~= nil then
+            Phys:SetMaterial(Recipe.PhysMat)
+        end
+
+        if Recipe.ZeroGravity ~= nil then
+            Phys:EnableGravity(not Recipe.ZeroGravity)
+        end
+
+        if Recipe.Mass ~= nil then
+            Phys:SetMass(Recipe.Mass)
+        end
+
+        Phys:Wake()
+        Phys:AddAngleVelocity(Vector(math.Rand(-140, 140), math.Rand(-140, 140), math.Rand(-140, 140)))
+    end
+
+    -- 6. Поджог
+    if Recipe.Ignite ~= nil then
+        Prop:Ignite(Recipe.Ignite)
+    end
+
+    -- Эффекты
+    local Center = Prop:WorldSpaceCenter()
+    sound.Play("weapons/physcannon/energy_sing_explosion2.wav", Center, 75, math.random(110, 160), 0.8)
+
+    local Effect = EffectData()
+    Effect:SetOrigin(Center)
+    Effect:SetMagnitude(2)
+    Effect:SetScale(1)
+    Effect:SetRadius(4)
+    util.Effect("Sparks", Effect, true, true)
+end
+
+GMM_S.Anomaly.Modify = function()
+    local Target = GetRandomPlayerOrNil()
+    if Target == nil then return end
+
+    local Center = Target:GetPos()
+    local Recipe = GenerateModifyRecipe()
+
+    if math.random() < ModifyAreaChance then
+        -- Режим 1: Одинаковая модификация всех пропов в области
+        local Props = GetPropsNear(Center, ModifyAreaRadius, 30)
+        if #Props == 0 then return end
+
+        for i = 1, #Props do
+            local StepProp = Props[i]
+            timer.Simple((i - 1) * 0.08, function()
+                if IsValid(StepProp) then
+                    ApplyRecipeToProp(StepProp, Recipe)
+                end
+            end)
+        end
+    else
+        -- Режим 2: Модификация одного случайного пропа
+        local Props = GetPropsNear(Center, ModifyAreaRadius * 1.5, 15)
+        if #Props == 0 then return end
+
+        local PickedProp = Props[math.random(#Props)]
+        ApplyRecipeToProp(PickedProp, Recipe)
+    end
+end
+
+-- ----------------------------------------------------------------------
+-- Магнит (Сингулярность)
+-- ----------------------------------------------------------------------
+
+local NetMagnet = "gmm_Anomaly_Magnet"
+
+if SERVER then
+    util.AddNetworkString(NetMagnet)
+end
+
+local MagnetNextId = 1
+
+local MagnetRadiusMin   = 600
+local MagnetRadiusMax   = 1400
+local MagnetDurationMin = 8.0
+local MagnetDurationMax = 15.0
+local MagnetTickRate    = 0.05
+local MagnetPushPropMul = 2.0
+local MagnetPushPlyMul  = 0.55
+
+local function GetMagnetSpawnPosOrNil(Center)
+    for i = 1, 16 do
+        local Offset = Vector(math.Rand(-400, 400), math.Rand(-400, 400), math.Rand(40, 160))
+        local TestPos = Center + Offset
+
+        local Trace = util.TraceLine({
+            start  = Center + Vector(0, 0, 40),
+            endpos = TestPos,
+            mask   = MASK_SOLID_BRUSHONLY
+        })
+
+        if not Trace.Hit and not IsInSolid(TestPos) and util.IsInWorld(TestPos) then
+            return TestPos
+        end
+    end
+
+    return nil
+end
+
+GMM_S.Anomaly.Magnet = function()
+    local Target = GetRandomPlayerOrNil()
+    if Target == nil then return end
+
+    local Pos = GetMagnetSpawnPosOrNil(Target:GetPos())
+    if Pos == nil then return end
+
+    local MagnetId   = MagnetNextId
+    MagnetNextId     = MagnetNextId + 1
+
+    local IsAttract  = (math.random() < 0.65)
+    local Radius     = math.Rand(MagnetRadiusMin, MagnetRadiusMax)
+    local Duration   = math.Rand(MagnetDurationMin, MagnetDurationMax)
+    local Strength   = math.Rand(500, 1400)
+    local RadiusSqr  = Radius * Radius
+    local TimerName  = "gmm_Anomaly_Magnet_" .. MagnetId
+
+    -- Сетевое уведомление для клиентского рендера
+    net.Start(NetMagnet)
+    net.WriteUInt(MagnetId, 32)
+    net.WriteBool(true)
+    net.WriteVector(Pos)
+    net.WriteFloat(Radius)
+    net.WriteFloat(Duration)
+    net.WriteBool(IsAttract)
+    net.WriteFloat(Strength)
+    net.Broadcast()
+
+    sound.Play("ambient/machines/teleport1.wav", Pos, 95, IsAttract and 80 or 120, 1)
+
+    timer.Create(TimerName, MagnetTickRate, math.floor(Duration / MagnetTickRate), function()
+        -- Физическое воздействие на пропы
+        local Props = GMM_S.Func.GetPhysicsProps()
+        for i = 1, #Props do
+            local Prop = Props[i]
+            if IsValid(Prop) then
+                local PropPos = Prop:GetPos()
+                local DistSqr = PropPos:DistToSqr(Pos)
+
+                if DistSqr < RadiusSqr and DistSqr > 64 then
+                    local Phys = GetMovablePhysOrNil(Prop)
+                    if Phys ~= nil then
+                        local Dist = math.sqrt(DistSqr)
+                        local Factor = 1.0 - (Dist / Radius)
+                        local Dir = (Pos - PropPos):GetNormalized()
+
+                        if not IsAttract then
+                            Dir = Dir * -1
+                        end
+
+                        Phys:Wake()
+                        Phys:AddVelocity(Dir * (Strength * Factor * MagnetPushPropMul * MagnetTickRate * 20))
+                    end
+                end
+            end
+        end
+
+        -- Воздействие на игроков
+        local Players = player.GetAll()
+        for i = 1, #Players do
+            local Ply = Players[i]
+            if IsValid(Ply) and Ply:Alive() and Ply:GetMoveType() == MOVETYPE_WALK then
+                local PlyPos = Ply:GetPos() + Vector(0, 0, 32)
+                local DistSqr = PlyPos:DistToSqr(Pos)
+
+                if DistSqr < RadiusSqr and DistSqr > 64 then
+                    local Dist = math.sqrt(DistSqr)
+                    local Factor = 1.0 - (Dist / Radius)
+                    local Dir = (Pos - PlyPos):GetNormalized()
+
+                    if not IsAttract then
+                        Dir = Dir * -1
+                    end
+
+                    Ply:SetVelocity(Dir * (Strength * Factor * MagnetPushPlyMul * MagnetTickRate * 25))
+                end
+            end
+        end
+    end)
+
+    -- Удаление магнита по окончанию действия
+    timer.Simple(Duration, function()
+        timer.Remove(TimerName)
+
+        sound.Play("ambient/levels/labs/electric_explosion1.wav", Pos, 90, math.random(85, 115), 1)
+
+        net.Start(NetMagnet)
+        net.WriteUInt(MagnetId, 32)
+        net.WriteBool(false)
+        net.Broadcast()
+    end)
 end

@@ -18,7 +18,7 @@ end
 -- ----------------------------------------------------------------------
 
 local ClosedModel = GMM.Maps.Old and "models/props_c17/BriefCase001a.mdl" or "models/woowz11/box_cardboard.mdl"
-local OpenModel   = GMM.Maps.Old and "models/props_c17/BriefCase001a.mdl" or "models/woowz11/box_cardboard_open.mdl"
+local OpenModel   = GMM.Maps.Old and "models/woowz11/other/source/briefcase001a_exploded.mdl" or "models/woowz11/box_cardboard_open.mdl"
 local BoxSkin     = 1
 
 local BeepSound  = "buttons/blip2.wav"
@@ -242,13 +242,15 @@ if SERVER then
             return nil
         end
 
-        local Tint = Source:GetColor()
+        local Tint            = Source:GetColor()
+        local PhysgunDisabled = Source.PhysgunDisabled
 
         Box:SetModel(OpenModel)
         Box:SetSkin(BoxSkin)
         Box:SetPos(Source:GetPos())
         Box:SetAngles(Source:GetAngles())
         Box:SetColor(Color(Tint.r * BurnFactor, Tint.g * BurnFactor, Tint.b * BurnFactor, 255))
+        Box.PhysgunDisabled = PhysgunDisabled
         Box:Spawn()
         Box:Activate()
 
@@ -412,6 +414,18 @@ if SERVER then
         return math.min((Strength - Min) / (Full - Min), 1) * HitChance
     end
 
+    function ENT:KeyValue(Key, Value)
+        if (Key == "gmod_allowphysgun") then
+            local Allowed = (tonumber(Value) == 1)
+            self.m_bAllowPhysgun = Allowed
+            self.PhysgunDisabled = not Allowed
+        elseif (Key == "model" and Value ~= "") then
+            self.ModelPath = Value
+        elseif (Key == "skin") then
+            self.DesiredSkin = tonumber(Value)
+        end
+    end
+
     function ENT:Initialize()
         self.Exploded = false
         self.Armed    = false
@@ -439,6 +453,12 @@ if SERVER then
         self:SetVariant(RollVariant())
         self:ApplyVariant()
         self:NextThink(CurTime() + math.Rand(0, BeepDelay))
+
+        if (self.PhysgunDisabled == nil) then
+            local Allowed = (self.m_PlayerCreator ~= nil)
+            self.m_bAllowPhysgun = Allowed
+            self.PhysgunDisabled = not Allowed
+        end
     end
 
     function ENT:ApplyVariant()

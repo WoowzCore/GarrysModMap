@@ -156,7 +156,7 @@ if CLIENT then
     local DrawShadowText = function(Text, Font, X, Y, Col, AlignX, AlignY)
         draw.SimpleText(Text, Font, X + 0.1, Y + 0.1, ColorShadow, AlignX, AlignY)
         draw.SimpleText(Text, Font, X - 0.1, Y - 0.1, ColorShadow, AlignX, AlignY)
-        
+
         return draw.SimpleText(Text, Font, X, Y, Col, AlignX, AlignY)
     end
 
@@ -556,11 +556,11 @@ end
 
 if CLIENT then
     local FlashlightMat    = "effects/flashlight/soft"
-    local FlashlightFOV    = 120     -- Ширина луча
-    local FlashlightFarZ   = 4000   -- Дальность света
-    local FlashlightNearZ  = 18     -- Отступ начала луча
-    local FlashlightBright = 4.5    -- Яркость
-    local FlashlightSmooth = 20     -- Плавность поворота за камерой (меньше = плавнее)
+    local FlashlightFOV    = 120
+    local FlashlightFarZ   = 4000
+    local FlashlightNearZ  = 18
+    local FlashlightBright = 4.5
+    local FlashlightSmooth = 10
     local FlashlightColor  = Color(255, 255, 255)
 
     local PlayerFlashlights = {}
@@ -720,14 +720,12 @@ end
 -- ----------------------------------------------------------------------
 
 if CLIENT then
-    -- ================= НАСТРОЙКИ ОКНА SEEDTEST =================
-    local SeedTestPos     = Vector(7771.7, 6507.4, 5895.5) -- Мировая позиция центра окна
+    local SeedTestPos     = Vector(7771.7, 6507.4, 5895.5)
     local SeedTestAng     = Angle(0, 0, 90)
-    local SeedTestScale   = 0.6                            -- Общий масштаб 3D2D
-    local SeedTestW       = 600                            -- Ширина окна (в пикселях холста)
-    local SeedTestH       = 512                            -- Высота окна (в пикселях холста)
-    local SeedTestIgnoreZ = false                          -- true = видно сквозь браш при настройке (потом поставь false)
-    -- ===========================================================
+    local SeedTestScale   = 0.6
+    local SeedTestW       = 600
+    local SeedTestH       = 512
+    local SeedTestIgnoreZ = false
 
     surface.CreateFont("gmm_WC2_SeedTitle", {
         font      = "Arial",
@@ -841,24 +839,15 @@ hook.Add("SetupMove", "gmm_WoowzCoreUnityLevel0_AutoJump", function(Ply, Mv)
 end)
 
 -- ----------------------------------------------------------------------
+-- ПРОВЕРКА ПРОХОЖДЕНИЯ CORE (ИСПРАВЛЕНО: НЕ ИСПОЛЬЗУЕТСЯ RETURN В do...end)
+-- ----------------------------------------------------------------------
 
-do
+if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
     local KickDelay      = 9
     local ReadyWait      = 15
-    local WarningBgImage = "vgui/gmm/woowzcore.png"
+    local WarningBgImage = "gm_garrymod_map_by_woowz_map_garry_game/png/woowzcore.png"
     local WarningSound   = "ambient/alarms/klaxon1.wav"
-    local KickReason     = "[GMM // KERNEL] ДОСТУП ЗАПРЕЩЁН: ||ПРОЙДИТЕ ВСЕ ЗАДАНИЯ|| в вкладке CORE!"
-
-    -- ----------------------------------------------------------------------
-
-    if not GMM.Maps.WoowzCoreUnityLevel0 then return end
-
-    local RequiredArgPage = 6
-    local CookieArgName   = "gmm_core_arg"
-
-    -- ----------------------------------------------------------------------
-    -- СЕРВЕРНАЯ ЧАСТЬ
-    -- ----------------------------------------------------------------------
+    local KickReason     = "[GMM || KERNEL] ДОСТУП ЗАПРЕЩЁН: ||ПРОЙДИТЕ ВСЕ ЗАДАНИЯ|| в вкладке CORE!"
 
     if SERVER then
         util.AddNetworkString("gmm_CoreLock_Ready")
@@ -899,10 +888,6 @@ do
             end)
         end)
     end
-
-    -- ----------------------------------------------------------------------
-    -- КЛИЕНТСКАЯ ЧАСТЬ
-    -- ----------------------------------------------------------------------
 
     if CLIENT then
         surface.CreateFont("gmm_Lock_Huge",  {font = "Consolas", size = 52, weight = 800, antialias = true, extended = true})
@@ -986,7 +971,10 @@ do
         end
 
         local IsCoreCompleted = function()
-            return GMM_C.Func.CoreCompleted()
+            if GMM_C and GMM_C.Func and GMM_C.Func.CoreCompleted then
+                return GMM_C.Func.CoreCompleted()
+            end
+            return true
         end
 
         hook.Add("InitPostEntity", "gmm_CoreLock_Ready", function()
@@ -1034,7 +1022,6 @@ do
             surface.SetDrawColor(ColorBack)
             surface.DrawRect(0, 0, W, H)
 
-            -- Задний фон картинкой с глитч-смещением
             if BgMat then
                 local JitterX = 0
                 local JitterY = 0
@@ -1057,12 +1044,10 @@ do
                 surface.SetDrawColor(255, 255, 255, 180)
                 surface.DrawTexturedRect(JitterX, JitterY, W, H)
 
-                -- Затемнение поверх картинки для читаемости текста
                 surface.SetDrawColor(5, 5, 8, 185)
                 surface.DrawRect(0, 0, W, H)
             end
 
-            -- Случайные глитч-полосы по экрану
             for i = 1, 7 do
                 if Hash(Slot + i * 4.3) < 0.45 then
                     local StripY = Hash(Slot * 1.7 + i * 9.1) * H
@@ -1078,13 +1063,11 @@ do
                 end
             end
 
-            -- Сканлайны
             surface.SetDrawColor(0, 0, 0, 90)
             for Y = 0, H, 3 do
                 surface.DrawRect(0, Y, W, 1)
             end
 
-            -- Центральное окно предупреждения
             local BoxW = math.min(760, W - 60)
             local BoxH = 420
             local BoxX = math.floor((W - BoxW) * 0.5)
@@ -1099,21 +1082,18 @@ do
 
             DrawFrame(BoxX, BoxY, BoxW, BoxH, ColorRed)
 
-            -- Верхняя плашка
             surface.SetDrawColor(45, 8, 14, 220)
             surface.DrawRect(BoxX + 2, BoxY + 2, BoxW - 4, 32)
 
             draw.SimpleText("(KERNEL // SECURITY_PROTOCOL_0) JoinInfo:\"NoAccess\"", "gmm_Lock_Small", BoxX + 14, BoxY + 18, ColorBone, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             draw.SimpleText(ScrambleString(10), "gmm_Lock_Small", BoxX + BoxW - 14, BoxY + 18, ColorRed, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 
-            -- Заголовки
             DrawGlitchText("ACCESS DENIED", "gmm_Lock_Huge", BoxX + BoxW * 0.5, BoxY + 76, ColorRed, Power, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             DrawGlitchText("TASKS NOT COMPLETED", "gmm_Lock_Big", BoxX + BoxW * 0.5, BoxY + 122, ColorBone, Power * 0.6, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
             surface.SetDrawColor(ColorRed)
             surface.DrawRect(BoxX + 40, BoxY + 148, BoxW - 80, 1)
 
-            -- Основной текст предупреждения
             local StartY = BoxY + 172
             for i = 1, #WarningLines do
                 local Line = WarningLines[i]
@@ -1127,7 +1107,6 @@ do
                 end
             end
 
-            -- Полоса обратного отсчёта до кика
             local BarW = BoxW - 80
             local BarH = 18
             local BarX = BoxX + 40
@@ -1145,7 +1124,6 @@ do
             local TimerText = string.format("ПРИНУДИТЕЛЬНОЕ ОТКЛЮЧЕНИЕ ЧЕРЕЗ: %.1f СЕК.", LeftTime)
             DrawGlitchText(TimerText, "gmm_Lock_Small", BoxX + BoxW * 0.5, BarY + BarH + 18, ColorDim, Power * 0.5, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-            -- Периодические звуковые щелчки/глитчи во время отсчёта
             if Now >= NextBeepAt then
                 NextBeepAt = Now + 1.0
                 surface.PlaySound("buttons/blip1.wav")
@@ -1154,6 +1132,8 @@ do
     end
 end
 
+-- ----------------------------------------------------------------------
+-- МАТРИЦА МАТЕРИАЛОВ
 -- ----------------------------------------------------------------------
 
 do
@@ -1232,8 +1212,6 @@ do
         return Pos
     end
 
-    -- ----------------------------------------------------------------------
-
     if SERVER then
         local SpawnGridProp = function(ModelPath, Pos, Scale, Mat)
             local Ent = ents.Create("prop_dynamic_override")
@@ -1297,8 +1275,6 @@ do
         hook.Add("PostCleanupMap", "gmm_WoowzCoreUnityLevel0_CleanupMaterialGrid", SpawnMaterialGrid)
     end
 
-    -- ----------------------------------------------------------------------
-
     if CLIENT then
         surface.CreateFont("gmm_WC2_MatTitle", {font = "Arial", size = 42, weight = 500, antialias = true, extended = true})
         surface.CreateFont("gmm_WC2_MatSub"  , {font = "Arial", size = 33, weight = 500, antialias = true, extended = true})
@@ -1350,6 +1326,658 @@ do
                     draw.SimpleText(SubText  , "gmm_WC2_MatSub"  , 0, SubY      , ColorSub   , TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
 
                     cam.End3D2D()
+                end
+            end
+        end)
+    end
+end
+
+-- ----------------------------------------------------------------------
+-- БЕСКОНЕЧНЫЕ ТАНЦУЮЩИЕ РЭГДОЛЛЫ
+-- ----------------------------------------------------------------------
+
+if SERVER then
+    local DancerConfigs = {
+        { Pos = Vector(6117, 6009, 3560), Ang = Angle(0, 90, 0) },
+        { Pos = Vector(6065, 6005, 3545), Ang = Angle(0, 90, 0) }
+    }
+
+    local AnimModel      = "models/woowz11/other/anims.mdl"
+    local AnimSequence   = "dance_hiphop"
+    local PlaybackRate   = 1.0
+    local RagdollModel   = "models/woowz11/player/woowzcore_player.mdl"
+    local ControlMethod  = "shadow"
+    local ActiveDancers  = {}
+
+    local function ClearExistingDancers()
+        for i = #ActiveDancers, 1, -1 do
+            local Dancer = ActiveDancers[i]
+
+            if IsValid(Dancer.Ragdoll) then
+                Dancer.Ragdoll:Remove()
+            end
+
+            if IsValid(Dancer.Helper) then
+                Dancer.Helper:Remove()
+            end
+
+            ActiveDancers[i] = nil
+        end
+    end
+
+    local function SpawnSingleDancer(Config)
+        local SpawnPos   = Config.Pos
+        local SpawnAngle = Config.Ang
+
+        local Helper = ents.Create("prop_dynamic")
+        if not IsValid(Helper) then return nil end
+
+        Helper:SetModel(AnimModel)
+        Helper:SetPos(SpawnPos)
+        Helper:SetAngles(SpawnAngle)
+        Helper:Spawn()
+        Helper:Activate()
+        Helper:SetNotSolid(true)
+        Helper:SetNoDraw(true)
+        Helper:DrawShadow(false)
+
+        local SeqIndex = Helper:LookupSequence(AnimSequence)
+        if not SeqIndex or SeqIndex < 0 then
+            Helper:Remove()
+            return nil
+        end
+
+        Helper:ResetSequence(SeqIndex)
+        Helper:SetCycle(0)
+        Helper:SetPlaybackRate(0)
+
+        local Duration = Helper:SequenceDuration(SeqIndex)
+        if Duration <= 0 then
+            Duration = 1.0
+        end
+
+        local Ragdoll = ents.Create("prop_ragdoll")
+        if not IsValid(Ragdoll) then
+            Helper:Remove()
+            return nil
+        end
+
+        Ragdoll:SetModel(RagdollModel)
+        Ragdoll:SetSkin(2)
+        Ragdoll:SetPos(SpawnPos)
+        Ragdoll:SetAngles(SpawnAngle)
+        Ragdoll:Spawn()
+        Ragdoll:Activate()
+
+        Ragdoll.IsDancingRagdoll = true
+        Ragdoll.PhysgunDisabled  = true
+        Ragdoll.m_bAllowPhysgun  = false
+        Ragdoll:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
+
+        local Map = {}
+        local PhysBoneCount = Ragdoll:GetPhysicsObjectCount()
+
+        for PhysIdx = 0, PhysBoneCount - 1 do
+            local BoneIdx = Ragdoll:TranslatePhysBoneToBone(PhysIdx)
+
+            if BoneIdx and BoneIdx >= 0 then
+                local BoneName = Ragdoll:GetBoneName(BoneIdx)
+                local HelperBone = Helper:LookupBone(BoneName)
+
+                if HelperBone and HelperBone >= 0 then
+                    Map[PhysIdx] = HelperBone
+                end
+            end
+
+            local Phys = Ragdoll:GetPhysicsObjectNum(PhysIdx)
+            if IsValid(Phys) then
+                Phys:EnableGravity(false)
+                Phys:Wake()
+            end
+        end
+
+        return {
+            Helper       = Helper,
+            Ragdoll      = Ragdoll,
+            BoneMap      = Map,
+            AnimDuration = Duration,
+            CurrentCycle = 0
+        }
+    end
+
+    local function SpawnAllDancers()
+        ClearExistingDancers()
+
+        if not util.IsValidModel(AnimModel) or not util.IsValidModel(RagdollModel) then
+            return
+        end
+
+        util.PrecacheModel(AnimModel)
+        util.PrecacheModel(RagdollModel)
+
+        for i = 1, #DancerConfigs do
+            local DancerData = SpawnSingleDancer(DancerConfigs[i])
+            if DancerData ~= nil then
+                ActiveDancers[#ActiveDancers + 1] = DancerData
+            end
+        end
+    end
+
+    hook.Add("Think", "GMM_DancingRagdoll_Think", function()
+        local DeltaTime = FrameTime()
+        if DeltaTime <= 0 then return end
+
+        for i = 1, #ActiveDancers do
+            local Dancer  = ActiveDancers[i]
+            local Helper  = Dancer.Helper
+            local Ragdoll = Dancer.Ragdoll
+
+            if IsValid(Helper) and IsValid(Ragdoll) then
+                Dancer.CurrentCycle = (Dancer.CurrentCycle + DeltaTime * PlaybackRate / Dancer.AnimDuration) % 1.0
+                Helper:SetCycle(Dancer.CurrentCycle)
+
+                for PhysIdx, HelperBone in pairs(Dancer.BoneMap) do
+                    local Phys = Ragdoll:GetPhysicsObjectNum(PhysIdx)
+
+                    if IsValid(Phys) then
+                        local TargetPos, TargetAng = Helper:GetBonePosition(HelperBone)
+
+                        if TargetPos and TargetAng then
+                            Phys:Wake()
+
+                            if ControlMethod == "shadow" then
+                                Phys:ComputeShadowControl({
+                                    secondstoarrive  = 0.02,
+                                    pos              = TargetPos,
+                                    angle            = TargetAng,
+                                    maxangular       = 8000,
+                                    maxangulardamp   = 5000,
+                                    maxspeed         = 100000,
+                                    maxspeeddamp     = 10000,
+                                    dampfactor       = 0.85,
+                                    teleportdistance = 0,
+                                    deltatime        = DeltaTime
+                                })
+                            else
+                                Phys:EnableMotion(true)
+                                Phys:SetPos(TargetPos)
+                                Phys:SetAngles(TargetAng)
+                                Phys:SetVelocity(Vector(0, 0, 0))
+                                Phys:AddAngleVelocity(-Phys:GetAngleVelocity())
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end)
+
+    hook.Add("PhysgunPickup", "GMM_DancingRagdoll_BlockPhysgun", function(Ply, Ent)
+        if IsValid(Ent) and Ent.IsDancingRagdoll then
+            return false
+        end
+    end)
+
+    hook.Add("CanTool", "GMM_DancingRagdoll_BlockTool", function(Ply, Trace, Tool)
+        if IsValid(Trace.Entity) and Trace.Entity.IsDancingRagdoll then
+            return false
+        end
+    end)
+
+    hook.Add("EntityTakeDamage", "GMM_DancingRagdoll_BlockDamage", function(Target, DamageInfo)
+        if IsValid(Target) and Target.IsDancingRagdoll then
+            DamageInfo:ScaleDamage(0)
+            DamageInfo:SetDamage(0)
+            return true
+        end
+    end)
+
+    hook.Add("PostCleanupMap", "GMM_DancingRagdoll_OnCleanup", function()
+        timer.Simple(0.1, function()
+            SpawnAllDancers()
+        end)
+    end)
+
+    hook.Add("InitPostEntity", "GMM_DancingRagdoll_OnInit", function()
+        timer.Simple(1.0, function()
+            SpawnAllDancers()
+        end)
+    end)
+
+    timer.Simple(0.5, function()
+        SpawnAllDancers()
+    end)
+end
+
+-- ----------------------------------------------------------------------
+-- ПРИНУДИТЕЛЬНАЯ МОДЕЛЬ ИГРОКА
+-- ----------------------------------------------------------------------
+
+if SERVER then
+    local ForcedPlayerModel = "models/woowz11/player/woowzcore_player.mdl"
+
+    util.PrecacheModel(ForcedPlayerModel)
+
+    local EnforcePlayerModel = function(Ply)
+        if not IsValid(Ply) then return end
+
+        if Ply:GetModel() ~= ForcedPlayerModel then
+            Ply:SetModel(ForcedPlayerModel)
+            Ply:SetupHands()
+        end
+    end
+
+    hook.Add("PlayerSetModel", "gmm_WoowzCoreUnityLevel0_PlayerSetModel", function(Ply)
+        EnforcePlayerModel(Ply)
+        return true
+    end)
+
+    hook.Add("PlayerSpawn", "gmm_WoowzCoreUnityLevel0_PlayerSpawnModel", function(Ply)
+        EnforcePlayerModel(Ply)
+
+        timer.Simple(0, function()
+            EnforcePlayerModel(Ply)
+        end)
+    end)
+
+    hook.Add("PostPlayerThink", "gmm_WoowzCoreUnityLevel0_LockModelThink", function(Ply)
+        if not IsValid(Ply) or not Ply:Alive() then return end
+
+        if Ply:GetModel() ~= ForcedPlayerModel then
+            EnforcePlayerModel(Ply)
+        end
+    end)
+
+    local Players = player.GetAll()
+    for i = 1, #Players do
+        EnforcePlayerModel(Players[i])
+    end
+end
+
+-- ----------------------------------------------------------------------
+-- Автономный шлюзовой терминал допуска (GMM)
+-- ----------------------------------------------------------------------
+
+do
+    local TriggerPos       = Vector(-3074, 3259, 3589)
+    local TriggerRadius    = 500
+    local MasterKey        = "_tH/t_FUCk1NG_W00wzC0Re_Pr0JECt_1_DoNT_TH1nK_ITLL_EVeR_C0Me_0UT._ITs_L1KE_1TS_cURSeD._P1EASE,_HeLP_ME_WITH_1T!_1_waNT_T0_RELEASE_1T,_BUT_SOMETH1NG_KEePS_GETTInG_IN_THe_WaY-1_D0Nt_EVEN_KN0W_WHaT_iT_iS._"
+    local VerificationHint = "see GitHub repository///"
+    local SaveFileName     = "gmm_terminal_access.txt"
+
+    -- ----------------------------------------------------------------------
+    -- СЕРВЕРНАЯ ЧАСТЬ: ЛИКВИДАЦИЯ ПРИ СПАМЕ И ПЕРЕГРУЗКЕ
+    -- ----------------------------------------------------------------------
+
+    if SERVER then
+        util.AddNetworkString("gmm_Term_SecurityOverload")
+
+        net.Receive("gmm_Term_SecurityOverload", function(Len, Ply)
+            if not IsValid(Ply) or not Ply:Alive() then return end
+
+            if Ply:WorldSpaceCenter():DistToSqr(TriggerPos) > (800 * 800) then return end
+
+            local ExplPos = Ply:WorldSpaceCenter()
+
+            local Expl = ents.Create("env_explosion")
+            if IsValid(Expl) then
+                Expl:SetPos(ExplPos)
+                Expl:SetOwner(Ply)
+                Expl:SetKeyValue("iMagnitude", "350")
+                Expl:SetKeyValue("iRadiusOverride", "250")
+                Expl:Spawn()
+                Expl:Activate()
+                Expl:Fire("Explode", "", 0)
+            end
+
+            util.BlastDamage(Ply, Ply, ExplPos, 260, 600)
+
+            if Ply:Alive() then
+                Ply:Kill()
+            end
+        end)
+    end
+
+    -- ----------------------------------------------------------------------
+    -- КЛИЕНТСКАЯ ЧАСТЬ: ИНТЕРФЕЙС, ПРОВЕРКА ПРОХОЖДЕНИЯ И ЧАТ
+    -- ----------------------------------------------------------------------
+
+    if CLIENT then
+        local OpenDelay        = 0.5
+        local TriggerRadiusSqr = TriggerRadius * TriggerRadius
+
+        local SpamThreshold    = 0.5
+        local MaxSpamStreak    = 3
+
+        local LastFailedTime   = 0
+        local RapidSpamStreak  = 0
+
+        local IsPlayerInZone      = false
+        local FailedAttempts      = 0
+        local TerminalState       = "Normal" -- "Normal", "Wrong", "Success", "Overload"
+        local ShakeEndTime        = 0
+        local StatusText          = ""
+
+        local TerminalFrame       = nil
+        local BackgroundCapture   = nil
+        local PendingCallTimer    = "gmm_Terminal_PendingActivationTimer"
+
+        surface.CreateFont("gmm_Term_Title", {font = "Consolas", size = 18, weight = 700, antialias = true, extended = true})
+        surface.CreateFont("gmm_Term_Text" , {font = "Consolas", size = 15, weight = 500, antialias = true, extended = true})
+        surface.CreateFont("gmm_Term_Small", {font = "Consolas", size = 13, weight = 400, antialias = true, extended = true})
+        surface.CreateFont("gmm_Term_Input", {font = "Consolas", size = 18, weight = 600, antialias = true, extended = true})
+        surface.CreateFont("gmm_Term_Close", {font = "Arial"   , size = 16, weight = 700, antialias = true, extended = true})
+
+        local ColorCyanNeon       = Color(0  , 230, 255, 255)
+        local ColorCyanDim        = Color(0  , 160, 210, 180)
+        local ColorNormalFill     = Color(8  , 18 , 30 , 245)
+        local ColorWrongBorder    = Color(255, 55 , 65 , 255)
+        local ColorWrongFill      = Color(32 , 10 , 16 , 245)
+        local ColorSuccessBorder  = Color(40 , 255, 130, 255)
+        local ColorSuccessFill    = Color(10 , 34 , 20 , 245)
+
+        local ColorWhite          = Color(240, 250, 255, 255)
+        local ColorDim            = Color(130, 165, 195, 255)
+        local ColorRed            = Color(255, 75 , 85 , 255)
+        local ColorGreen          = Color(80 , 255, 140, 255)
+        local ColorYellow         = Color(255, 225, 50 , 255)
+
+        local OnAccessGranted = function()
+            file.Write(SaveFileName, "1")
+
+            chat.AddText(ColorCyanNeon, "[ТЕРМИНАЛ] ", ColorWhite, "Dосtvпvt е оtклу'с'ен: i_will_never_see_it_again.bsp")
+
+            print("[GMM Terminal] Проверкаtа е завvрs\\ена успеs\\но. Сtаtусvt е запазен.")
+        end
+
+        local CloseTerminal = function()
+            if IsValid(TerminalFrame) then
+                TerminalFrame:Remove()
+                TerminalFrame = nil
+            end
+
+            if IsValid(BackgroundCapture) then
+                BackgroundCapture:Remove()
+                BackgroundCapture = nil
+            end
+
+            gui.EnableScreenClicker(false)
+
+            FailedAttempts   = 0
+            RapidSpamStreak  = 0
+            LastFailedTime   = 0
+            TerminalState    = "Normal"
+            StatusText       = ""
+        end
+
+        local TriggerDetonation = function()
+            TerminalState = "Overload"
+            surface.PlaySound("ambient/alarms/warningbell1.wav")
+
+            CloseTerminal()
+
+            net.Start("gmm_Term_SecurityOverload")
+            net.SendToServer()
+        end
+
+        local RegisterFailedAttempt = function(TargetEntry)
+            local Now       = CurTime()
+            local TimeDelta = Now - LastFailedTime
+            LastFailedTime  = Now
+
+            if TimeDelta < SpamThreshold then
+                RapidSpamStreak = RapidSpamStreak + 1
+            else
+                RapidSpamStreak = 1
+            end
+
+            if RapidSpamStreak >= MaxSpamStreak then
+                TriggerDetonation()
+                return
+            end
+
+            TerminalState  = "Wrong"
+            FailedAttempts = FailedAttempts + 1
+            ShakeEndTime   = Now + 0.4
+            StatusText     = "[ GРЕS\\КА: НЕВАЛИDЕН ИDЕНTИВ'ИКАК'ИОНЕН НОМЕР ]"
+
+            surface.PlaySound("buttons/button10.wav")
+
+            if IsValid(TargetEntry) then
+                TargetEntry:SetText("")
+                TargetEntry:RequestFocus()
+            end
+        end
+
+        local VerifyCode = function(RawInput, TargetEntry)
+            if TerminalState == "Success" or TerminalState == "Overload" then return end
+
+            local CleanCode = string.Trim(RawInput or "")
+            if CleanCode == "" then return end
+
+            if CleanCode == MasterKey then
+                TerminalState = "Success"
+                StatusText    = "[ СИСTЕМА: DОСTVПVT Е ПРЕDОСTАВЕН ]"
+                surface.PlaySound("buttons/bell1.wav")
+
+                OnAccessGranted()
+
+                timer.Simple(1.3, function()
+                    CloseTerminal()
+                end)
+            else
+                RegisterFailedAttempt(TargetEntry)
+            end
+        end
+
+        local OpenTerminal = function()
+            if IsValid(TerminalFrame) or IsValid(BackgroundCapture) then return end
+
+            FailedAttempts   = 0
+            RapidSpamStreak  = 0
+            LastFailedTime   = 0
+            TerminalState    = "Normal"
+            StatusText       = ""
+
+            local ScreenW = ScrW()
+            local ScreenH = ScrH()
+
+            BackgroundCapture = vgui.Create("DPanel")
+            BackgroundCapture:SetSize(ScreenW, ScreenH)
+            BackgroundCapture:SetPos(0, 0)
+            BackgroundCapture:SetPaintBackground(false)
+            BackgroundCapture.Paint = function() end
+
+            BackgroundCapture.OnMousePressed = function(self, MouseCode)
+                if MouseCode == MOUSE_LEFT then
+                    CloseTerminal()
+                end
+            end
+
+            local FrameW = 590
+            local FrameH = 180
+            local BaseX  = math.floor((ScreenW - FrameW) * 0.5)
+            local BaseY  = ScreenH - FrameH - 130
+
+            TerminalFrame = vgui.Create("DFrame")
+            TerminalFrame:SetSize(FrameW, FrameH)
+            TerminalFrame:SetPos(BaseX, BaseY)
+            TerminalFrame:SetTitle("")
+            TerminalFrame:ShowCloseButton(false)
+            TerminalFrame:SetDraggable(false)
+            TerminalFrame:MakePopup()
+
+            TerminalFrame.Think = function(self)
+                local OffsetX = 0
+                local OffsetY = 0
+
+                if CurTime() < ShakeEndTime then
+                    local Progress = (ShakeEndTime - CurTime()) / 0.4
+                    OffsetX = math.sin(CurTime() * 50) * 10 * Progress
+                    OffsetY = math.cos(CurTime() * 45) * 3 * Progress
+                end
+
+                self:SetPos(BaseX + OffsetX, BaseY + OffsetY)
+            end
+
+            TerminalFrame.Paint = function(self, W, H)
+                local BorderColor = ColorCyanNeon
+                local FillColor   = ColorNormalFill
+
+                if TerminalState == "Wrong" then
+                    BorderColor = ColorWrongBorder
+                    FillColor   = ColorWrongFill
+                elseif TerminalState == "Success" then
+                    BorderColor = ColorSuccessBorder
+                    FillColor   = ColorSuccessFill
+                end
+
+                local GlowPulse = math.sin(RealTime() * 4) * 15
+                surface.SetDrawColor(BorderColor.r, BorderColor.g, BorderColor.b, math.Clamp(25 + GlowPulse, 10, 50))
+                surface.DrawOutlinedRect(-3, -3, W + 6, H + 6, 2)
+                surface.SetDrawColor(BorderColor.r, BorderColor.g, BorderColor.b, math.Clamp(60 + GlowPulse, 25, 90))
+                surface.DrawOutlinedRect(-1, -1, W + 2, H + 2, 1)
+
+                draw.RoundedBox(4, 0, 0, W, H, BorderColor)
+                draw.RoundedBox(3, 1, 1, W - 2, H - 2, FillColor)
+
+                surface.SetDrawColor(BorderColor)
+                surface.DrawRect(0        , 0        , 14, 3)
+                surface.DrawRect(0        , 0        , 3 , 14)
+                surface.DrawRect(W - 14   , 0        , 14, 3)
+                surface.DrawRect(W - 3    , 0        , 3 , 14)
+                surface.DrawRect(0        , H - 3    , 14, 3)
+                surface.DrawRect(0        , H - 14   , 3 , 14)
+                surface.DrawRect(W - 14   , H - 3    , 14, 3)
+                surface.DrawRect(W - 3    , H - 14   , 3 , 14)
+
+                surface.SetDrawColor(BorderColor.r, BorderColor.g, BorderColor.b, 100)
+                surface.DrawLine(26, 40, W - 26, 40)
+
+                draw.SimpleText("TЕРМИНАЛ ЗА DОСTVП | level ZЭR0", "gmm_Term_Title", 26, 16, ColorWhite, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+                draw.SimpleText("\"Вvвеdеtе лис'ния си иdенtив'икак'ионен номер, за dа dеакtивираtе проtокола.\"", "gmm_Term_Text", 26, 49, ColorDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+
+                if StatusText ~= "" then
+                    local StatusColor = (TerminalState == "Wrong") and ColorRed or ColorGreen
+                    draw.SimpleText(StatusText, "gmm_Term_Text", 26, 134, StatusColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+                else
+                    draw.SimpleText("WAITING F0R VALUE INPUT...", "gmm_Term_Small", 26, 135, ColorCyanDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+                end
+
+                if FailedAttempts >= 5 and TerminalState ~= "Success" then
+                    draw.SimpleText(VerificationHint, "gmm_Term_Small", 26, 164, ColorYellow, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+                end
+            end
+
+            local CloseBtn = vgui.Create("DButton", TerminalFrame)
+            CloseBtn:SetSize(28, 24)
+            CloseBtn:SetPos(FrameW - 38, 10)
+            CloseBtn:SetText("")
+
+            CloseBtn.Paint = function(self, W, H)
+                local IsHov   = self:IsHovered()
+                local ColText = IsHov and ColorRed or ColorDim
+
+                if IsHov then
+                    draw.RoundedBox(3, 0, 0, W, H, Color(60, 15, 20, 220))
+                    surface.SetDrawColor(ColorRed)
+                    surface.DrawOutlinedRect(0, 0, W, H, 1)
+                end
+
+                draw.SimpleText("✕", "gmm_Term_Close", W * 0.5, H * 0.5 - 1, ColText, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            end
+
+            CloseBtn.DoClick = function()
+                CloseTerminal()
+            end
+
+            local CodeEntry = vgui.Create("DTextEntry", TerminalFrame)
+            CodeEntry:SetSize(380, 40)
+            CodeEntry:SetPos(26, 78)
+            CodeEntry:SetFont("gmm_Term_Input")
+            CodeEntry:SetMouseInputEnabled(true)
+            CodeEntry:SetKeyboardInputEnabled(true)
+            CodeEntry:RequestFocus()
+
+            CodeEntry.Paint = function(self, W, H)
+                local BorderCol = self:HasFocus() and ColorCyanNeon or Color(30, 80, 120, 200)
+
+                draw.RoundedBox(3, 0, 0, W, H, BorderCol)
+                draw.RoundedBox(2, 1, 1, W - 2, H - 2, Color(12, 22, 36, 255))
+
+                self:DrawTextEntryText(ColorWhite, ColorCyanNeon, ColorWhite)
+            end
+
+            CodeEntry.OnEnter = function(self)
+                local Str = string.Trim(self:GetValue() or "")
+                if Str ~= "" then
+                    VerifyCode(Str, self)
+                end
+            end
+
+            local SubmitBtn = vgui.Create("DButton", TerminalFrame)
+            SubmitBtn:SetSize(145, 40)
+            SubmitBtn:SetPos(FrameW - 145 - 26, 78)
+            SubmitBtn:SetText("")
+
+            SubmitBtn.Paint = function(self, W, H)
+                local HasText = string.Trim(CodeEntry:GetValue() or "") ~= ""
+                local IsHov   = self:IsHovered() and HasText
+
+                local BtnFill = HasText and (IsHov and Color(0, 160, 220, 240) or Color(0, 100, 150, 200)) or Color(20, 40, 60, 140)
+                local BtnGlow = HasText and (IsHov and ColorCyanNeon or Color(0, 190, 240, 200)) or Color(40, 70, 95, 120)
+                local ColText = HasText and ColorWhite or Color(110, 130, 150, 160)
+
+                draw.RoundedBox(3, 0, 0, W, H, BtnGlow)
+                draw.RoundedBox(2, 1, 1, W - 2, H - 2, BtnFill)
+
+                draw.SimpleText("↵", "gmm_Term_Title", W * 0.5, H * 0.5, ColText, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            end
+
+            SubmitBtn.DoClick = function()
+                local Str = string.Trim(CodeEntry:GetValue() or "")
+                if Str == "" then
+                    CodeEntry:RequestFocus()
+                    return
+                end
+
+                VerifyCode(Str, CodeEntry)
+            end
+        end
+
+        hook.Add("CreateMove", "gmm_Terminal_FreezeMovement", function(Cmd)
+            if IsValid(TerminalFrame) then
+                Cmd:ClearMovement()
+                Cmd:ClearButtons()
+            end
+        end)
+
+        timer.Create("gmm_Terminal_ProximityCheck", 0.15, 0, function()
+            local Ply = LocalPlayer()
+            if not IsValid(Ply) or not Ply:Alive() then return end
+
+            if GMM_C.Func.Level0Completed() then return end
+
+            local PlyCenter = Ply:WorldSpaceCenter()
+            local InZone    = PlyCenter:DistToSqr(TriggerPos) <= TriggerRadiusSqr
+
+            if InZone then
+                if not IsPlayerInZone then
+                    IsPlayerInZone = true
+
+                    timer.Create(PendingCallTimer, OpenDelay, 1, function()
+                        local CurrentPly = LocalPlayer()
+                        if not IsValid(CurrentPly) or not CurrentPly:Alive() then return end
+
+                        if CurrentPly:WorldSpaceCenter():DistToSqr(TriggerPos) <= TriggerRadiusSqr then
+                            OpenTerminal()
+                        end
+                    end)
+                end
+            else
+                if IsPlayerInZone then
+                    IsPlayerInZone = false
+                    timer.Remove(PendingCallTimer)
                 end
             end
         end)

@@ -4,12 +4,14 @@ GMM_C = {
 	Debug = nil
 }
 
-list.Set("ContentCategoryIcons", "GMM", "icons16/gmm_category")
+list.Set("ContentCategoryIcons", "GMM", "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/category")
 
 include("gmm/data/map_assets.lua")
 
 include("gmm/client/utilities.lua")
 include("gmm/client/utilities_core.lua")
+
+include("gmm/client/warning.lua")
 
 GMM_C.Func.VoidPower = function()
     local Power = GMM.ConVars.GetFloat("void_power")
@@ -23,6 +25,10 @@ end
 
 GMM_C.Func.MazeCompleted = function()
     return file.Exists("gmm_exit_pass.txt", "DATA")
+end
+
+GMM_C.Func.Level0Completed = function()
+    return file.Exists("gmm_terminal_access.txt", "DATA")
 end
 
 local Start = function()
@@ -49,6 +55,7 @@ local Start = function()
     include("gmm/client/graphic.lua")
     include("gmm/client/void.lua")
     include("gmm/client/anomaly_glitch.lua")
+    include("gmm/client/anomalies.lua")
 
     -- ----------------------------------------------------------------------
     

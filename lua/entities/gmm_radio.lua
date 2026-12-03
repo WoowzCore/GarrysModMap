@@ -30,6 +30,8 @@ local ActionNext   = 3
 local ActionMode   = 4
 local ActionRandom = 5
 
+local NaturalPlayChance = 0.1
+
 local VariantMax = 6
 
 local Variants = {
@@ -236,6 +238,14 @@ function ENT:SetupDataTables()
     self:NetworkVar("Float", 1, "PauseAt")
 end
 
+function ENT:KeyValue(Key, Value)
+    if (Key == "gmod_allowphysgun") then
+        local Allowed = (tonumber(Value) == 1)
+        self.m_bAllowPhysgun = Allowed
+        self.PhysgunDisabled = not Allowed
+    end
+end
+
 function ENT:Initialize()
     self:SetModel("models/props/cs_office/radio.mdl")
 
@@ -246,7 +256,11 @@ function ENT:Initialize()
     local PhysicsObject = self:GetPhysicsObject()
     if IsValid(PhysicsObject) then PhysicsObject:Wake() end
 
-    self.PhysgunDisabled = self.m_PlayerCreator == nil
+    if (self.PhysgunDisabled == nil) then
+        local Allowed = (self.m_PlayerCreator ~= nil)
+        self.m_bAllowPhysgun = Allowed
+        self.PhysgunDisabled = not Allowed
+    end
 
     if SERVER then
         self:SetUseType(SIMPLE_USE)
@@ -263,6 +277,17 @@ function ENT:Initialize()
         end
 
         self:SetColor(GetVariantDef(self:GetVariant()).Tint)
+
+        timer.Simple(0, function()
+            if (not IsValid(self)) then return end
+
+            local IsNatural = (self.m_PlayerCreator == nil)
+
+            if (IsNatural and math.Rand(0, 1) <= NaturalPlayChance) then
+                self:PlayTrack(self:GetTrackIndex(), true)
+                self:SetPlayStart(CurTime() - math.Rand(5, 45))
+            end
+        end)
     end
 end
 

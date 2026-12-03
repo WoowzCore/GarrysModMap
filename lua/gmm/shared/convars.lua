@@ -398,9 +398,10 @@ GMM.ConVars.AddEnum(true, "anomalies", 1, "Отвечает за работу а
     {"Только на GMM", 1},
     {"Всегда"       , 2}
 }, {Secret = true})
-GMM.ConVars.Add(true, "Float", "anomalies_timer", 10, "Скорость вызова аномалий", 0.1, 240, {Secret = true})
+GMM.ConVars.Add(true, "Float", "anomalies_timer", 20, "Скорость вызова аномалий", 0.1, 240, {Secret = true})
 GMM.ConVars.Add(true, "Bool" , "anomalies_rare" , 1, "Редкие аномалии, даже если отключены аномалии", {Secret = true})
 GMM.ConVars.Add(true, "Bool" , "entities_unlock", 0, "GMM энтити можно спавнить на любой карте (нужен перезапуск что-бы появилась вкладка GMM)", {Secret = true})
+GMM.ConVars.Add(true, "Bool" , "settings_unlock", 0, "GMM настройки на любой карте (нужен перезапуск что-бы появились настройки)", {Secret = true})
 
 -- ----------------------------------------------------------------------
 

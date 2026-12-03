@@ -189,5 +189,7 @@ GMM.Data.AnomalySpawn.Models = {
     "models/woowz11/barrel_metal_open.mdl",
     "models/woowz11/other/woowzcore_statue.mdl",
     "models/woowz11/other/broken_statue.mdl",
-    "models/woowz11/other/sphere.mdl"
+    "models/woowz11/other/sphere.mdl",
+    "models/golu/skull_hud.mdl",
+    "models/woowz11/other/source/briefcase001a_exploded.mdl"
 }

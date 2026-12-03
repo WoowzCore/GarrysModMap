@@ -1,6 +1,8 @@
 AddCSLuaFile()
+
 local CorrectMap = game.GetMap() == "gmm_garrymod_map_by_woowz_help_me"
 GMMHELPMEUNLOCKEDENTITIES = (GMM and GMM.Func.DoEntitiesUnlock()) or CorrectMap
+
 if SERVER then
     local ExitPassFile = "gmm_exit_pass.txt"
     concommand.Add("gmm_maze_reset", function(Ply, Cmd, Args)
@@ -359,7 +361,7 @@ if CorrectMap then
         local FadeSeconds = 2.5
         local CrashText   = "CONNECTION... SEND DATA... PLEASE WAIT..."
 
-        local SpritePath = "icons16/gmm_category"
+        local SpritePath = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/category"
         local SpriteSize = 50
         local SpriteLift = 40
         local SpriteView = 5000
@@ -633,280 +635,387 @@ do
     local DownloadText  = "!! MOD NOT FOUND !!\n\nDownload GMM"
     local KickOnReady   = false
     local ReadyWait     = 15
-    if game.GetMap() ~= GateMap then return end
-    -- ----------------------------------------------------------------------
-    -- Сервер
-    -- ----------------------------------------------------------------------
+    if game.GetMap() == GateMap then
+
+		-- ----------------------------------------------------------------------
+		-- Сервер
+		-- ----------------------------------------------------------------------
+		if SERVER then
+			util.AddNetworkString("gmm_ExitGate_Ready")
+			util.AddNetworkString("gmm_ExitGate_Denied")
+			local function GetPassId(Ply)
+				if Ply:IsListenServerHost() then return "HOST" end
+				return Ply:SteamID64() or Ply:SteamID()
+			end
+			local function HasPass(Ply)
+				local Raw = file.Read(PassFile, "DATA")
+				if Raw == nil then return false end
+				local Data = util.JSONToTable(Raw)
+				if type(Data) ~= "table" then return false end
+				if os.time() - (Data.Time or 0) > PassSeconds then return false end
+				local Players = Data.Players or {}
+				local Id      = GetPassId(Ply)
+				for i = 1, #Players do
+					if Players[i] == Id then return true end
+				end
+				return false
+			end
+			local function IsDenied(Ply)
+				if Ply:IsBot() then return false end
+				if AllowDeveloper and GetConVar("developer"):GetInt() > 0 then return false end
+				if HasPass(Ply) then return false end
+				return true
+			end
+			hook.Add("PlayerInitialSpawn", "gmm_ExitGate", function(Ply)
+				if not IsDenied(Ply) then return end
+				if game.SinglePlayer() or Ply:IsListenServerHost() then return end
+				if KickOnReady then
+					timer.Simple(ReadyWait, function()
+						if not IsValid(Ply) or Ply.GateAnswered then return end
+						print("[GMM] EXIT GATE READY TIMEOUT! PLAYER: " .. Ply:Nick() .. ", WAIT: " .. ReadyWait)
+						Ply:Kick(HintText)
+					end)
+					return
+				end
+				print("[GMM] EXIT GATE CLOSED! PLAYER: " .. Ply:Nick() .. ", MAP: " .. GateMap)
+				Ply:Kick(HintText)
+			end)
+			net.Receive("gmm_ExitGate_Ready", function(Length, Ply)
+				if not IsValid(Ply) then return end
+				if Ply.GateAnswered then return end
+				Ply.GateAnswered = true
+				local Missing = net.ReadBool()
+				local Text    = nil
+				if Missing then
+					Text = DownloadText
+				elseif IsDenied(Ply) then
+					Text = HintText
+				else
+					return
+				end
+				print("[GMM] EXIT GATE DENIED! PLAYER: " .. Ply:Nick() .. ", MOD MISSING: " .. tostring(Missing))
+				Ply:Freeze(true)
+				net.Start("gmm_ExitGate_Denied")
+				net.WriteString(Text)
+				net.WriteFloat(DisconnectDelay)
+				net.Send(Ply)
+				if Ply:IsListenServerHost() then return end
+				timer.Simple(DisconnectDelay + 1, function()
+					if IsValid(Ply) then Ply:Kick(Text) end
+				end)
+			end)
+		end
+		-- ----------------------------------------------------------------------
+		-- Клиент
+		-- ----------------------------------------------------------------------
+		if CLIENT then
+			surface.CreateFont("gmm_ExitGate_Title", {font = "Consolas", size = 72, weight = 900, antialias = true, extended = true})
+			surface.CreateFont("gmm_ExitGate_Text",  {font = "Consolas", size = 30, weight = 800, antialias = true, extended = true})
+			surface.CreateFont("gmm_ExitGate_Small", {font = "Consolas", size = 18, weight = 800, antialias = true, extended = true})
+			surface.CreateFont("gmm_ExitGate_Icon",  {font = "Consolas", size = 64, weight = 900, antialias = true, extended = true})
+			local GradientSteps = 64
+			local ScanStep      = 5
+			local TypeSpeed     = 45
+			local LineGap       = 40
+			local BarHeight     = 44
+			local VignetteStep  = 24
+			local VignetteCount = 8
+			local Title       = nil
+			local Body        = {}
+			local ShownAt     = 0
+			local DeniedDelay = 0
+			local Triangle      = {{x = 0, y = 0}, {x = 0, y = 0}, {x = 0, y = 0}}
+			local TriangleInner = {{x = 0, y = 0}, {x = 0, y = 0}, {x = 0, y = 0}}
+			local function Hash(Value)
+				local Result = math.sin(Value * 12.9898) * 43758.5453
+				return Result - math.floor(Result)
+			end
+			local function DrawText(Text, Font, X, Y, R, G, B, A)
+				surface.SetFont(Font)
+				local Width, Height = surface.GetTextSize(Text)
+				surface.SetTextColor(R, G, B, A)
+				surface.SetTextPos(X - Width / 2, Y - Height / 2)
+				surface.DrawText(Text)
+			end
+			local function SetTriangle(Poly, Cx, Cy, Size)
+				Poly[1].x = Cx
+				Poly[1].y = Cy - Size
+				Poly[2].x = Cx + Size * 0.95
+				Poly[2].y = Cy + Size * 0.7
+				Poly[3].x = Cx - Size * 0.95
+				Poly[3].y = Cy + Size * 0.7
+			end
+			local function DrawGradient(Width, Height, Pulse, Appear)
+				for i = 0, GradientSteps - 1 do
+					local K = 1 - i / GradientSteps
+					K = K * K
+					local Y1 = math.floor(Height * i / GradientSteps)
+					local Y2 = math.floor(Height * (i + 1) / GradientSteps)
+					surface.SetDrawColor(190 * K * Pulse, 6 * K, 14 * K, 255 * Appear)
+					surface.DrawRect(0, Y1, Width, Y2 - Y1 + 1)
+				end
+			end
+			local function DrawVignette(Width, Height)
+				for i = 0, VignetteCount - 1 do
+					local Inset = i * VignetteStep
+					surface.SetDrawColor(0, 0, 0, 170 - i * 20)
+					surface.DrawOutlinedRect(Inset, Inset, Width - Inset * 2, Height - Inset * 2, VignetteStep)
+				end
+			end
+			local function DrawScan(Width, Height, Now)
+				surface.SetDrawColor(0, 0, 0, 55)
+				for Y = 0, Height, ScanStep do
+					surface.DrawRect(0, Y, Width, 1)
+				end
+				local BarY = (Now * 170) % (Height + 240) - 120
+				surface.SetDrawColor(255, 30, 30, 22)
+				surface.DrawRect(0, BarY, Width, 90)
+				surface.SetDrawColor(255, 60, 60, 40)
+				surface.DrawRect(0, BarY + 88, Width, 2)
+			end
+			local function DrawNoise(Width, Height, Tick)
+				for i = 1, 40 do
+					local X = Hash(Tick * 3 + i) * Width
+					local Y = Hash(Tick * 5 + i * 7) * Height
+					surface.SetDrawColor(255, 40, 40, 70 * Hash(Tick + i * 11))
+					surface.DrawRect(X, Y, 2 + Hash(i + Tick) * 20, 2)
+				end
+			end
+			local function DrawGlitchBlocks(Width, Height, Tick)
+				if Hash(Tick + 7) < 0.7 then return end
+				for i = 1, 4 do
+					local Y      = Hash(Tick * 13 + i) * Height
+					local Block  = 6 + Hash(Tick * 17 + i) * 40
+					local Offset = (Hash(Tick * 19 + i) - 0.5) * 200
+					if Hash(Tick + i * 3) > 0.5 then
+						surface.SetDrawColor(255, 0, 20, 110)
+					else
+						surface.SetDrawColor(0, 0, 0, 200)
+					end
+					surface.DrawRect(Offset, Y, Width, Block)
+				end
+			end
+			local function DrawCorners(Left, Top, Right, Bottom, Appear)
+				local Len   = 46
+				local Thick = 3
+				surface.SetDrawColor(255, 30, 40, 255 * Appear)
+				surface.DrawRect(Left, Top, Len, Thick)
+				surface.DrawRect(Left, Top, Thick, Len)
+				surface.DrawRect(Right - Len, Top, Len, Thick)
+				surface.DrawRect(Right - Thick, Top, Thick, Len)
+				surface.DrawRect(Left, Bottom - Thick, Len, Thick)
+				surface.DrawRect(Left, Bottom - Len, Thick, Len)
+				surface.DrawRect(Right - Len, Bottom - Thick, Len, Thick)
+				surface.DrawRect(Right - Thick, Bottom - Len, Thick, Len)
+			end
+			local function DrawIcon(Cx, Cy, Now, Tick, Glitch, Appear)
+				local Size = 74 + math.sin(Now * 5) * 5
+				local Lost = Hash(Tick + 21) > 0.93
+				if Lost then return end
+				local OffsetX = Glitch and (Hash(Tick + 5) - 0.5) * 24 or 0
+				draw.NoTexture()
+				SetTriangle(Triangle, Cx + OffsetX, Cy, Size)
+				surface.SetDrawColor(235, 20, 30, 255 * Appear)
+				surface.DrawPoly(Triangle)
+				SetTriangle(TriangleInner, Cx + OffsetX, Cy + 6, Size * 0.72)
+				surface.SetDrawColor(10, 0, 2, 255 * Appear)
+				surface.DrawPoly(TriangleInner)
+				DrawText("!", "gmm_ExitGate_Icon", Cx + OffsetX, Cy + Size * 0.22, 235, 20, 30, 255 * Appear)
+			end
+			local function DrawTitle(Cx, Cy, Tick, Glitch, Appear)
+				local Jitter = Glitch and (Hash(Tick + 3) - 0.5) * 30 or 0
+				local Split  = Glitch and 6 + Hash(Tick + 9) * 14 or 2
+				DrawText(Title, "gmm_ExitGate_Title", Cx + Jitter - Split, Cy, 0, 255, 255, 150 * Appear)
+				DrawText(Title, "gmm_ExitGate_Title", Cx + Jitter + Split, Cy, 255, 0, 0, 200 * Appear)
+				DrawText(Title, "gmm_ExitGate_Title", Cx + Jitter,         Cy, 242, 228, 218, 255 * Appear)
+			end
+			local function DrawBody(Cx, StartY, Now, Tick, Appear)
+				local Left  = math.floor((Now - ShownAt) * TypeSpeed)
+				local Blink = Hash(Tick + 31) > 0.9 and 90 or 255
+				for i = 1, #Body do
+					if Left <= 0 then return end
+					local Line  = Body[i]
+					local Count = utf8.len(Line) or #Line
+					local Part  = Line
+					if Left < Count then
+						local Cut = utf8.offset(Line, Left + 1)
+						Part = Cut and string.sub(Line, 1, Cut - 1) or Line
+					end
+					Left = Left - Count
+					DrawText(Part, "gmm_ExitGate_Text", Cx, StartY + (i - 1) * LineGap, 235, 40, 48, Blink * Appear)
+				end
+			end
+			local function DrawBars(Width, Height, Now, Tick, Appear)
+				local Left   = math.max(0, ShownAt + DeniedDelay - Now)
+				local Top    = Hash(Tick + 41) > 0.88 and "SYSTEM FAILURE // GMM" or "SYSTEM FAILURE"
+				local Bottom = "ERROR 0x474F4C55  |  CONNECTION REFUSED  |  DISCONNECT IN " .. string.format("%.1f", Left)
+				surface.SetDrawColor(200, 0, 16, 255 * Appear)
+				surface.DrawRect(0, 0, Width, BarHeight)
+				DrawText(Top, "gmm_ExitGate_Small", Width / 2, BarHeight / 2, 0, 0, 0, 255 * Appear)
+				surface.SetDrawColor(0, 0, 0, 255 * Appear)
+				surface.DrawRect(0, Height - BarHeight, Width, BarHeight)
+				surface.SetDrawColor(200, 0, 16, 255 * Appear)
+				surface.DrawRect(0, Height - BarHeight, Width, 2)
+				DrawText(Bottom, "gmm_ExitGate_Small", Width / 2, Height - BarHeight / 2 + 1, 235, 40, 48, 255 * Appear)
+			end
+			local function IsModMissing()
+				if GMM ~= nil then return false end
+				print("[GMM] EXIT GATE MOD MISSING! GLOBAL GMM IS NIL")
+				return true
+			end
+			hook.Add("InitPostEntity", "gmm_ExitGate_Ready", function()
+				net.Start("gmm_ExitGate_Ready")
+				net.WriteBool(IsModMissing())
+				net.SendToServer()
+			end)
+			net.Receive("gmm_ExitGate_Denied", function()
+				local Text  = net.ReadString()
+				local Delay = net.ReadFloat()
+				local Short = string.gsub(Text, "\n", " ")
+				local Lines = string.Explode("\n", Text)
+				Title = Lines[1] or ""
+				Body  = {}
+				for i = 2, #Lines do
+					if Lines[i] ~= "" then table.insert(Body, Lines[i]) end
+				end
+				ShownAt     = RealTime()
+				DeniedDelay = Delay
+				timer.Simple(Delay, function()
+					RunConsoleCommand("disconnect", Short)
+				end)
+			end)
+			hook.Add("DrawOverlay", "gmm_ExitGate_Overlay", function()
+				if Title == nil then return end
+				local Width  = ScrW()
+				local Height = ScrH()
+				local Now    = RealTime()
+				local Tick   = math.floor(Now * 12)
+				local Glitch = Hash(Tick) > 0.85
+				local Appear = math.Clamp((Now - ShownAt) / 0.25, 0, 1)
+				local Pulse  = 0.8 + math.sin(Now * 2.2) * 0.2
+				if Hash(Tick + 2) > 0.93 then Pulse = Pulse * 0.5 end
+				local Cx = Width / 2
+				local Cy = Height / 2
+				local BoxW = math.min(Width * 0.8, 1000)
+				local BoxH = 520
+				DrawGradient(Width, Height, Pulse, Appear)
+				DrawVignette(Width, Height)
+				DrawNoise(Width, Height, Tick)
+				DrawCorners(Cx - BoxW / 2, Cy - BoxH / 2, Cx + BoxW / 2, Cy + BoxH / 2, Appear)
+				DrawIcon(Cx, Cy - 190, Now, Tick, Glitch, Appear)
+				DrawTitle(Cx, Cy - 60, Tick, Glitch, Appear)
+				surface.SetDrawColor(235, 20, 30, 255 * Appear)
+				surface.DrawRect(Cx - BoxW * 0.3, Cy - 10, BoxW * 0.6, 3)
+				DrawBody(Cx, Cy + 40, Now, Tick, Appear)
+				DrawGlitchBlocks(Width, Height, Tick)
+				DrawScan(Width, Height, Now)
+				DrawBars(Width, Height, Now, Tick, Appear)
+			end)
+		end
+
+	end
+end
+
+do
+    local NetName         = "gmm_flashlight"
+    local FlashFOV        = 60
+    local FlashFarZ       = 3500
+    local FlashNearZ      = 8
+    local FlashBrightness = 3
+    local PulseSpeed      = 0.1
+    local ViewModelOffset = -5
+    local LagSpeed        = 16
+    local TextureSpin     = 90
+
     if SERVER then
-        util.AddNetworkString("gmm_ExitGate_Ready")
-        util.AddNetworkString("gmm_ExitGate_Denied")
-        local function GetPassId(Ply)
-            if Ply:IsListenServerHost() then return "HOST" end
-            return Ply:SteamID64() or Ply:SteamID()
-        end
-        local function HasPass(Ply)
-            local Raw = file.Read(PassFile, "DATA")
-            if Raw == nil then return false end
-            local Data = util.JSONToTable(Raw)
-            if type(Data) ~= "table" then return false end
-            if os.time() - (Data.Time or 0) > PassSeconds then return false end
-            local Players = Data.Players or {}
-            local Id      = GetPassId(Ply)
-            for i = 1, #Players do
-                if Players[i] == Id then return true end
-            end
-            return false
-        end
-        local function IsDenied(Ply)
-            if Ply:IsBot() then return false end
-            if AllowDeveloper and GetConVar("developer"):GetInt() > 0 then return false end
-            if HasPass(Ply) then return false end
-            return true
-        end
-        hook.Add("PlayerInitialSpawn", "gmm_ExitGate", function(Ply)
-            if not IsDenied(Ply) then return end
-            if game.SinglePlayer() or Ply:IsListenServerHost() then return end
-            if KickOnReady then
-                timer.Simple(ReadyWait, function()
-                    if not IsValid(Ply) or Ply.GateAnswered then return end
-                    print("[GMM] EXIT GATE READY TIMEOUT! PLAYER: " .. Ply:Nick() .. ", WAIT: " .. ReadyWait)
-                    Ply:Kick(HintText)
-                end)
-                return
-            end
-            print("[GMM] EXIT GATE CLOSED! PLAYER: " .. Ply:Nick() .. ", MAP: " .. GateMap)
-            Ply:Kick(HintText)
-        end)
-        net.Receive("gmm_ExitGate_Ready", function(Length, Ply)
+        util.AddNetworkString(NetName)
+
+        local PlayerState = {}
+
+        hook.Add("PlayerSwitchFlashlight", "GMM_CustomFlashlight", function(Ply, Enabled)
             if not IsValid(Ply) then return end
-            if Ply.GateAnswered then return end
-            Ply.GateAnswered = true
-            local Missing = net.ReadBool()
-            local Text    = nil
-            if Missing then
-                Text = DownloadText
-            elseif IsDenied(Ply) then
-                Text = HintText
-            else
-                return
-            end
-            print("[GMM] EXIT GATE DENIED! PLAYER: " .. Ply:Nick() .. ", MOD MISSING: " .. tostring(Missing))
-            Ply:Freeze(true)
-            net.Start("gmm_ExitGate_Denied")
-            net.WriteString(Text)
-            net.WriteFloat(DisconnectDelay)
+
+            PlayerState[Ply] = not PlayerState[Ply]
+
+            net.Start(NetName)
+                net.WriteBool(PlayerState[Ply])
             net.Send(Ply)
-            if Ply:IsListenServerHost() then return end
-            timer.Simple(DisconnectDelay + 1, function()
-                if IsValid(Ply) then Ply:Kick(Text) end
-            end)
+
+            return false
+        end)
+
+        hook.Add("PlayerDisconnected", "GMM_CustomFlashlight", function(Ply)
+            PlayerState[Ply] = nil
         end)
     end
-    -- ----------------------------------------------------------------------
-    -- Клиент
-    -- ----------------------------------------------------------------------
+
     if CLIENT then
-        surface.CreateFont("gmm_ExitGate_Title", {font = "Consolas", size = 72, weight = 900, antialias = true, extended = true})
-        surface.CreateFont("gmm_ExitGate_Text",  {font = "Consolas", size = 30, weight = 800, antialias = true, extended = true})
-        surface.CreateFont("gmm_ExitGate_Small", {font = "Consolas", size = 18, weight = 800, antialias = true, extended = true})
-        surface.CreateFont("gmm_ExitGate_Icon",  {font = "Consolas", size = 64, weight = 900, antialias = true, extended = true})
-        local GradientSteps = 64
-        local ScanStep      = 5
-        local TypeSpeed     = 45
-        local LineGap       = 40
-        local BarHeight     = 44
-        local VignetteStep  = 24
-        local VignetteCount = 8
-        local Title       = nil
-        local Body        = {}
-        local ShownAt     = 0
-        local DeniedDelay = 0
-        local Triangle      = {{x = 0, y = 0}, {x = 0, y = 0}, {x = 0, y = 0}}
-        local TriangleInner = {{x = 0, y = 0}, {x = 0, y = 0}, {x = 0, y = 0}}
-        local function Hash(Value)
-            local Result = math.sin(Value * 12.9898) * 43758.5453
-            return Result - math.floor(Result)
-        end
-        local function DrawText(Text, Font, X, Y, R, G, B, A)
-            surface.SetFont(Font)
-            local Width, Height = surface.GetTextSize(Text)
-            surface.SetTextColor(R, G, B, A)
-            surface.SetTextPos(X - Width / 2, Y - Height / 2)
-            surface.DrawText(Text)
-        end
-        local function SetTriangle(Poly, Cx, Cy, Size)
-            Poly[1].x = Cx
-            Poly[1].y = Cy - Size
-            Poly[2].x = Cx + Size * 0.95
-            Poly[2].y = Cy + Size * 0.7
-            Poly[3].x = Cx - Size * 0.95
-            Poly[3].y = Cy + Size * 0.7
-        end
-        local function DrawGradient(Width, Height, Pulse, Appear)
-            for i = 0, GradientSteps - 1 do
-                local K = 1 - i / GradientSteps
-                K = K * K
-                local Y1 = math.floor(Height * i / GradientSteps)
-                local Y2 = math.floor(Height * (i + 1) / GradientSteps)
-                surface.SetDrawColor(190 * K * Pulse, 6 * K, 14 * K, 255 * Appear)
-                surface.DrawRect(0, Y1, Width, Y2 - Y1 + 1)
+        local Enabled = false
+        local Light   = nil
+        local CurPos  = Vector()
+        local CurAng  = Angle()
+        local HasInit = false
+
+        local function RemoveLight()
+            if Light ~= nil and Light:IsValid() then
+                Light:Remove()
             end
+
+            Light   = nil
+            HasInit = false
         end
-        local function DrawVignette(Width, Height)
-            for i = 0, VignetteCount - 1 do
-                local Inset = i * VignetteStep
-                surface.SetDrawColor(0, 0, 0, 170 - i * 20)
-                surface.DrawOutlinedRect(Inset, Inset, Width - Inset * 2, Height - Inset * 2, VignetteStep)
-            end
-        end
-        local function DrawScan(Width, Height, Now)
-            surface.SetDrawColor(0, 0, 0, 55)
-            for Y = 0, Height, ScanStep do
-                surface.DrawRect(0, Y, Width, 1)
-            end
-            local BarY = (Now * 170) % (Height + 240) - 120
-            surface.SetDrawColor(255, 30, 30, 22)
-            surface.DrawRect(0, BarY, Width, 90)
-            surface.SetDrawColor(255, 60, 60, 40)
-            surface.DrawRect(0, BarY + 88, Width, 2)
-        end
-        local function DrawNoise(Width, Height, Tick)
-            for i = 1, 40 do
-                local X = Hash(Tick * 3 + i) * Width
-                local Y = Hash(Tick * 5 + i * 7) * Height
-                surface.SetDrawColor(255, 40, 40, 70 * Hash(Tick + i * 11))
-                surface.DrawRect(X, Y, 2 + Hash(i + Tick) * 20, 2)
-            end
-        end
-        local function DrawGlitchBlocks(Width, Height, Tick)
-            if Hash(Tick + 7) < 0.7 then return end
-            for i = 1, 4 do
-                local Y      = Hash(Tick * 13 + i) * Height
-                local Block  = 6 + Hash(Tick * 17 + i) * 40
-                local Offset = (Hash(Tick * 19 + i) - 0.5) * 200
-                if Hash(Tick + i * 3) > 0.5 then
-                    surface.SetDrawColor(255, 0, 20, 110)
-                else
-                    surface.SetDrawColor(0, 0, 0, 200)
-                end
-                surface.DrawRect(Offset, Y, Width, Block)
-            end
-        end
-        local function DrawCorners(Left, Top, Right, Bottom, Appear)
-            local Len   = 46
-            local Thick = 3
-            surface.SetDrawColor(255, 30, 40, 255 * Appear)
-            surface.DrawRect(Left, Top, Len, Thick)
-            surface.DrawRect(Left, Top, Thick, Len)
-            surface.DrawRect(Right - Len, Top, Len, Thick)
-            surface.DrawRect(Right - Thick, Top, Thick, Len)
-            surface.DrawRect(Left, Bottom - Thick, Len, Thick)
-            surface.DrawRect(Left, Bottom - Len, Thick, Len)
-            surface.DrawRect(Right - Len, Bottom - Thick, Len, Thick)
-            surface.DrawRect(Right - Thick, Bottom - Len, Thick, Len)
-        end
-        local function DrawIcon(Cx, Cy, Now, Tick, Glitch, Appear)
-            local Size = 74 + math.sin(Now * 5) * 5
-            local Lost = Hash(Tick + 21) > 0.93
-            if Lost then return end
-            local OffsetX = Glitch and (Hash(Tick + 5) - 0.5) * 24 or 0
-            draw.NoTexture()
-            SetTriangle(Triangle, Cx + OffsetX, Cy, Size)
-            surface.SetDrawColor(235, 20, 30, 255 * Appear)
-            surface.DrawPoly(Triangle)
-            SetTriangle(TriangleInner, Cx + OffsetX, Cy + 6, Size * 0.72)
-            surface.SetDrawColor(10, 0, 2, 255 * Appear)
-            surface.DrawPoly(TriangleInner)
-            DrawText("!", "gmm_ExitGate_Icon", Cx + OffsetX, Cy + Size * 0.22, 235, 20, 30, 255 * Appear)
-        end
-        local function DrawTitle(Cx, Cy, Tick, Glitch, Appear)
-            local Jitter = Glitch and (Hash(Tick + 3) - 0.5) * 30 or 0
-            local Split  = Glitch and 6 + Hash(Tick + 9) * 14 or 2
-            DrawText(Title, "gmm_ExitGate_Title", Cx + Jitter - Split, Cy, 0, 255, 255, 150 * Appear)
-            DrawText(Title, "gmm_ExitGate_Title", Cx + Jitter + Split, Cy, 255, 0, 0, 200 * Appear)
-            DrawText(Title, "gmm_ExitGate_Title", Cx + Jitter,         Cy, 242, 228, 218, 255 * Appear)
-        end
-        local function DrawBody(Cx, StartY, Now, Tick, Appear)
-            local Left  = math.floor((Now - ShownAt) * TypeSpeed)
-            local Blink = Hash(Tick + 31) > 0.9 and 90 or 255
-            for i = 1, #Body do
-                if Left <= 0 then return end
-                local Line  = Body[i]
-                local Count = utf8.len(Line) or #Line
-                local Part  = Line
-                if Left < Count then
-                    local Cut = utf8.offset(Line, Left + 1)
-                    Part = Cut and string.sub(Line, 1, Cut - 1) or Line
-                end
-                Left = Left - Count
-                DrawText(Part, "gmm_ExitGate_Text", Cx, StartY + (i - 1) * LineGap, 235, 40, 48, Blink * Appear)
-            end
-        end
-        local function DrawBars(Width, Height, Now, Tick, Appear)
-            local Left   = math.max(0, ShownAt + DeniedDelay - Now)
-            local Top    = Hash(Tick + 41) > 0.88 and "SYSTEM FAILURE // GMM" or "SYSTEM FAILURE"
-            local Bottom = "ERROR 0x474F4C55  |  CONNECTION REFUSED  |  DISCONNECT IN " .. string.format("%.1f", Left)
-            surface.SetDrawColor(200, 0, 16, 255 * Appear)
-            surface.DrawRect(0, 0, Width, BarHeight)
-            DrawText(Top, "gmm_ExitGate_Small", Width / 2, BarHeight / 2, 0, 0, 0, 255 * Appear)
-            surface.SetDrawColor(0, 0, 0, 255 * Appear)
-            surface.DrawRect(0, Height - BarHeight, Width, BarHeight)
-            surface.SetDrawColor(200, 0, 16, 255 * Appear)
-            surface.DrawRect(0, Height - BarHeight, Width, 2)
-            DrawText(Bottom, "gmm_ExitGate_Small", Width / 2, Height - BarHeight / 2 + 1, 235, 40, 48, 255 * Appear)
-        end
-        local function IsModMissing()
-            if GMM ~= nil then return false end
-            print("[GMM] EXIT GATE MOD MISSING! GLOBAL GMM IS NIL")
-            return true
-        end
-        hook.Add("InitPostEntity", "gmm_ExitGate_Ready", function()
-            net.Start("gmm_ExitGate_Ready")
-            net.WriteBool(IsModMissing())
-            net.SendToServer()
+
+        net.Receive(NetName, function()
+            Enabled = net.ReadBool()
         end)
-        net.Receive("gmm_ExitGate_Denied", function()
-            local Text  = net.ReadString()
-            local Delay = net.ReadFloat()
-            local Short = string.gsub(Text, "\n", " ")
-            local Lines = string.Explode("\n", Text)
-            Title = Lines[1] or ""
-            Body  = {}
-            for i = 2, #Lines do
-                if Lines[i] ~= "" then table.insert(Body, Lines[i]) end
+
+        hook.Add("Think", "GMM_CustomFlashlight", function()
+            local Ply = LocalPlayer()
+
+            if not IsValid(Ply) or not Ply:Alive() or not Enabled then
+                RemoveLight()
+                return
             end
-            ShownAt     = RealTime()
-            DeniedDelay = Delay
-            timer.Simple(Delay, function()
-                RunConsoleCommand("disconnect", Short)
-            end)
+
+            if Light == nil or not Light:IsValid() then
+                Light = ProjectedTexture()
+                Light:SetTexture("effects/flashlight001")
+                Light:SetFOV(FlashFOV)
+                Light:SetNearZ(FlashNearZ)
+                Light:SetFarZ(FlashFarZ)
+                Light:SetBrightness(FlashBrightness)
+                Light:SetColor(Color(255, 255, 255))
+                HasInit = false
+            end
+
+            local EyeAng    = Ply:EyeAngles()
+            local EyePos    = Ply:EyePos()
+            local TargetPos = EyePos + EyeAng:Forward() * ViewModelOffset
+            local TargetAng = EyeAng
+
+            if not HasInit then
+                CurPos  = TargetPos
+                CurAng  = TargetAng
+                HasInit = true
+            else
+                local Alpha = 1 - math.exp(-FrameTime() * LagSpeed)
+
+                CurPos = LerpVector(Alpha, CurPos, TargetPos)
+                CurAng = LerpAngle(Alpha, CurAng, TargetAng)
+            end
+
+            local BeamAng = Angle(CurAng.p, CurAng.y, RealTime() * TextureSpin)
+
+            Light:SetPos(CurPos)
+            Light:SetAngles(BeamAng)
+
+            local T = (math.sin(RealTime() * math.pi * 2 * PulseSpeed) + 1) * 0.5
+
+            Light:SetColor(Color(255, math.floor(255 * (1 - T)), math.floor(255 * (1 - T))))
+            Light:SetBrightness(FlashBrightness)
+            Light:Update()
         end)
-        hook.Add("DrawOverlay", "gmm_ExitGate_Overlay", function()
-            if Title == nil then return end
-            local Width  = ScrW()
-            local Height = ScrH()
-            local Now    = RealTime()
-            local Tick   = math.floor(Now * 12)
-            local Glitch = Hash(Tick) > 0.85
-            local Appear = math.Clamp((Now - ShownAt) / 0.25, 0, 1)
-            local Pulse  = 0.8 + math.sin(Now * 2.2) * 0.2
-            if Hash(Tick + 2) > 0.93 then Pulse = Pulse * 0.5 end
-            local Cx = Width / 2
-            local Cy = Height / 2
-            local BoxW = math.min(Width * 0.8, 1000)
-            local BoxH = 520
-            DrawGradient(Width, Height, Pulse, Appear)
-            DrawVignette(Width, Height)
-            DrawNoise(Width, Height, Tick)
-            DrawCorners(Cx - BoxW / 2, Cy - BoxH / 2, Cx + BoxW / 2, Cy + BoxH / 2, Appear)
-            DrawIcon(Cx, Cy - 190, Now, Tick, Glitch, Appear)
-            DrawTitle(Cx, Cy - 60, Tick, Glitch, Appear)
-            surface.SetDrawColor(235, 20, 30, 255 * Appear)
-            surface.DrawRect(Cx - BoxW * 0.3, Cy - 10, BoxW * 0.6, 3)
-            DrawBody(Cx, Cy + 40, Now, Tick, Appear)
-            DrawGlitchBlocks(Width, Height, Tick)
-            DrawScan(Width, Height, Now)
-            DrawBars(Width, Height, Now, Tick, Appear)
-        end)
+
+        hook.Add("ShutDown", "GMM_CustomFlashlight", RemoveLight)
     end
 end

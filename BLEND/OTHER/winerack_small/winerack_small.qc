@@ -23,3 +23,10 @@ $collisionmodel "winerack_small_phys.smd" {
 	$concave
 	$maxconvexpieces 50
 }
+
+$keyvalues {
+	prop_data {
+		"base" "Wooden.Medium"
+		"health" "160"
+	}
+}

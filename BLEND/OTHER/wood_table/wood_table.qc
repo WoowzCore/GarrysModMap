@@ -22,3 +22,10 @@ $collisionmodel "wood_table_physics.smd" {
 	$concave
 	$maxconvexpieces 10
 }
+
+$keyvalues {
+	prop_data {
+		"base" "Wooden.Medium"
+		"health" "80"
+	}
+}

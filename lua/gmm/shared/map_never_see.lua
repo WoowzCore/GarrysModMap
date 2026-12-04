@@ -1037,23 +1037,31 @@ GMM.Maze.Generate = function(Seed)
         Parts[i] = { X = (PCX + 0.5) * CellSize, Y = (PCY + 0.5) * CellSize, CX = PCX, CY = PCY }
     end
 
-    -- мерцающие ворота: случайные ОТКРЫТЫЕ грани, что появляются/исчезают.
-    -- Когда «закрыты» — ведут себя как стена с уникальным рендером ворот.
+    -- мерцающие ворота: ТОЛЬКО в коридорах (клетка с ровно 2 открытыми гранями),
+    -- почаще (до 22 шт, шанс 5%). Когда «закрыты» — стена с рендером ворот.
     local Flicker = {}
     local FlickerAt = {}
     local FlickerCount = 0
     for y = 0, GridH - 1 do
         for x = 0, GridW - 1 do
-            for _, D in ipairs(DirList) do
-                if FlickerCount < 14 and bit.band(Cells[y + 1][x + 1], D) == 0 and not LinkAt[LinkKey(x, y, D)] and Rand() < 0.02 then
-                    local V = DirVec[D]
-                    local NX, NY = x + V.x, y + V.y
-                    if NX >= 0 and NY >= 0 and NX < GridW and NY < GridH and bit.band(Cells[NY + 1][NX + 1], DirOpp[D]) == 0 then
-                        FlickerCount = FlickerCount + 1
-                        local F = { X = x, Y = y, D = D, Period = 3 + Rand() * 4, Phase = Rand() * 8, Duty = 0.45 }
-                        Flicker[#Flicker + 1] = F
-                        FlickerAt[LinkKey(x, y, D)] = F
-                        FlickerAt[LinkKey(NX, NY, DirOpp[D])] = F
+            local B = Cells[y + 1][x + 1]
+            local OpenCnt = 0
+            if bit.band(B, WALL_N) == 0 then OpenCnt = OpenCnt + 1 end
+            if bit.band(B, WALL_E) == 0 then OpenCnt = OpenCnt + 1 end
+            if bit.band(B, WALL_S) == 0 then OpenCnt = OpenCnt + 1 end
+            if bit.band(B, WALL_W) == 0 then OpenCnt = OpenCnt + 1 end
+            if OpenCnt == 2 then
+                for _, D in ipairs(DirList) do
+                    if FlickerCount < 22 and bit.band(B, D) == 0 and not LinkAt[LinkKey(x, y, D)] and Rand() < 0.05 then
+                        local V = DirVec[D]
+                        local NX, NY = x + V.x, y + V.y
+                        if NX >= 0 and NY >= 0 and NX < GridW and NY < GridH and bit.band(Cells[NY + 1][NX + 1], DirOpp[D]) == 0 then
+                            FlickerCount = FlickerCount + 1
+                            local F = { X = x, Y = y, D = D, Period = 2.5 + Rand() * 3, Phase = Rand() * 8, Duty = 0.5 }
+                            Flicker[#Flicker + 1] = F
+                            FlickerAt[LinkKey(x, y, D)] = F
+                            FlickerAt[LinkKey(NX, NY, DirOpp[D])] = F
+                        end
                     end
                 end
             end
@@ -1729,6 +1737,15 @@ if SERVER then
             Ply:SetEyeAngles(Angle(0, Sp[3], 0))
             Spawned[Ply] = true
             LinkCooldowns[Ply] = 0
+            GMM.Maze.GlitchLevel[Ply] = nil
+            MaxGlitchPlayers[Ply] = nil
+            PendingTurns[Ply] = nil
+            GMM.Maze.Hop[Ply] = nil
+            GMM.Maze.HopStacks[Ply] = nil
+            GMM.Maze.HopLast[Ply] = nil
+            GMM.Maze.HopWas[Ply] = nil
+            GMM.Maze.AirUntil[Ply] = nil
+            GMM.Maze.Crouching[Ply] = nil
         end
         GMM.Maze.Entities = {}
         GMM.Maze.SpawnMonsters()
@@ -2415,9 +2432,9 @@ if SERVER then
                         end
                     end
                 elseif T == ENT_SPIKES then
-                    -- шипы на полу: статичны, ранят наступившего (радиус по визуалу)
+                    -- шипы на полу: ранят наступившего; в прыжке (AirUntil) — нет
                     local Ply, D = NearestPlayer(E.X, E.Y, 75)
-                    if Ply and D < 64 and Now >= (E.NextSwipe or 0) then
+                    if Ply and D < 64 and Now >= (E.NextSwipe or 0) and Now >= (GMM.Maze.AirUntil[Ply] or 0) then
                         E.NextSwipe = Now + 0.5
                         DamagePlayer(Ply, 20)
                     end
@@ -2927,7 +2944,7 @@ if CLIENT then
             -- Рекомендуемый VMT (прозрачность + модуляция цветом для fade/глитча):
             --   "UnlitGeneric"
             --   {
-            --       "$basetexture" "gmm/maze/golu"
+            --       "$basetexture" "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/golu"
             --       "$translucent" 1
             --       "$vertexalpha" 1
             --       "$vertexcolor" 1
@@ -2935,25 +2952,33 @@ if CLIENT then
             --   }
             -- ====================================================================
             local SpritePaths = {
-                Golu       = "gmm/maze/golu",
-                Spikes     = "gmm/maze/spikes",
-                Tablet     = "gmm/maze/tablet",
-                Reset      = "gmm/maze/reset",
-                Phase      = "gmm/maze/phase",
-                GlitchPill = "gmm/maze/glitchpill",
-                Gate       = "gmm/maze/gate",
-                Gear       = "gmm/maze/gear",
-                Tube       = "gmm/maze/tube",
-                Board      = "gmm/maze/board",
-                Core       = "gmm/maze/core",
-                Coil       = "gmm/maze/coil",
+                Golu       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/golu",
+                Spikes     = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/spikes",
+                Tablet     = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/tablet",
+                Reset      = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/reset",
+                Phase      = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/phase",
+                GlitchPill = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/glitchpill",
+                Gate       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/gate",
+                Gear       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/gear",
+                Tube       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/tube",
+                Board      = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/board",
+                Core       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/core",
+                Coil       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/coil",
             }
 
+            -- если спрайт не найден (ни .vmt, ни .png) — ставим череп WOOWZCORE
+            local FallbackSprite = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/woowzcore_icon_skull"
             local Mats = {}
             for Key, Path in pairs(SpritePaths) do
                 local Mat = Material(Path, "noclamp smooth")
                 if Mat:IsError() then
                     Mat = Material(Path .. ".png", "noclamp smooth")
+                end
+                if Mat:IsError() then
+                    Mat = Material(FallbackSprite, "noclamp smooth")
+                    if Mat:IsError() then
+                        Mat = Material(FallbackSprite .. ".png", "noclamp smooth")
+                    end
                 end
                 Mats[Key] = Mat
             end
@@ -3341,6 +3366,44 @@ if CLIENT then
             MusicBooted = false
             MusicPlayed = {}
             LastReportedMax = false
+            -- ПОЛНЫЙ сброс эффектов: иначе после перегенерации остаются инверсия,
+            -- фаза, галлюцинации, следы, вспышки, прыжковые стаки и т.д.
+            GMM.Maze.Invert          = false
+            GMM.Maze.Intensity       = 0
+            GMM.Maze.InDeadEnd       = false
+            GMM.Maze.ClientHop       = { Until = 0, Stacks = 0, Last = 0 }
+            GMM.Maze.TVNextSound     = 0
+            GMM.Maze.NextGlitchSend  = 0
+            GMM.Maze.LoopPulseUntil  = 0
+            GMM.Maze.TouchFlashUntil = 0
+            GMM.Maze.GoluFlashUntil  = 0
+            PhaseUntilLocal    = 0
+            LastPredictedTurn  = 0
+            LastViewPos        = nil
+            AudioGlitch        = 0
+            HitFlashUntil      = 0
+            ShakeUntil         = 0
+            TabletFlashUntil   = 0
+            TabletFlashText    = ""
+            PartFlashUntil     = 0
+            PartFlashText      = ""
+            GateFlashUntil     = 0
+            Hallucinations     = {}
+            Footprints         = {}
+            PlayerSmooth       = {}
+            EntFade            = {}
+            ObjFade            = {}
+            SpongeSmoke        = {}
+            -- RemoteEnts алиасится в GMM.Maze.ClientEnts: чистим В ТОМ ЖЕ таблице
+            for k in pairs(RemoteEnts) do RemoteEnts[k] = nil end
+            local Me = LocalPlayer()
+            GMM.Maze.Dead[Me]      = nil
+            GMM.Maze.Hop[Me]       = nil
+            GMM.Maze.HopStacks[Me] = nil
+            GMM.Maze.HopLast[Me]   = nil
+            GMM.Maze.HopWas[Me]    = nil
+            GMM.Maze.AirUntil[Me]  = nil
+            GMM.Maze.Crouching[Me] = nil
             net.Start("GMM_Maze_MaxGlitch")
             net.WriteBool(false)
             net.SendToServer()
@@ -4241,7 +4304,7 @@ if CLIENT then
         local DrawSprite = function(Spr, WX, WY, WorldH, WorldW, Anim, Now, Seed, State, ZOff, Tears, UseBent, Fade)
             Fade = Fade or 1
             ZOff = ZOff or 0
-            if not Spr or Spr:IsError() then return end
+            local Missing = (not Spr) or Spr:IsError()
             -- UseBent = индекс узла-призрака (0 = реальный). Призрак рисуется
             -- ТОЛЬКО в колонках, где луч прошёл через его портал (LinkID)
             local GhostLink = UseBent or 0
@@ -4295,6 +4358,27 @@ if CLIENT then
                     local Fl = 0.5 + 0.3 * math.sin(Now * 1.7 + Seed)
                     CR, CG, CB = 120 * Fl, 120 * Fl, 150 * Fl
                 end
+            end
+
+            if Missing then
+                -- спрайт не найден: «missing texture» (маджента/чёрный, как в Source).
+                -- Видно, что проекция и кулинг работают — просто нет файла спрайта.
+                for ci = ci0, ci1 do
+                    if Forward < DepthArr[ci] - 2 then
+                        local X0 = (ci - 1) * ColW
+                        local ClipL = math.max(X0, Left)
+                        local ClipR = math.min(X0 + ColW, Left + Width)
+                        if ClipR > ClipL then
+                            if (ci + math.floor(TopY / 8)) % 2 == 0 then
+                                surface.SetDrawColor(255, 0, 255, 255 * Fade)
+                            else
+                                surface.SetDrawColor(20, 0, 20, 255 * Fade)
+                            end
+                            surface.DrawRect(ClipL, TopY, ClipR - ClipL, Height)
+                        end
+                    end
+                end
+                return
             end
 
             surface.SetMaterial(Spr)
@@ -5077,8 +5161,14 @@ if CLIENT then
         local RenderModelList = function(Now)
             local M = GMM.Maze.Current
             local GlitchK = GMM.Maze.Intensity
+            local DbgOn = (GMM.Maze.ModelDebugLeft or 0) > 0
+            local Dbg = GMM.Maze.ModelDebugOut or {}
             for idx = 1, #Models3DList do
                 local It  = Models3DList[idx]
+                if DbgOn then
+                    if (It.Ghost or 0) == 0 then GMM.Maze.MDRealTotal = (GMM.Maze.MDRealTotal or 0) + 1
+                    else GMM.Maze.MDGhostTotal = (GMM.Maze.MDGhostTotal or 0) + 1 end
+                end
                 local dx  = It.X - ViewX
                 local dy  = It.Y - ViewY
                 local Fwd = dx * ViewCos + dy * ViewSin
@@ -5101,6 +5191,23 @@ if CLIENT then
                                 if od > 1 and GMM.Maze.CastRay(M, ViewX, ViewY, ox / od, oy / od, nil, true) >= od - 16 then
                                     Visible = true break
                                 end
+                            end
+                        end
+                        if DbgOn then
+                            if GhostLink == 0 then
+                                -- РЕАЛЬНАЯ модель: логируем все (их мало)
+                                if #Dbg < 20 then
+                                    local DMdl = GetModel(It.MD.Path, It.MD.Scale)
+                                    local RayC = -1
+                                    if Dist > 1 then RayC = GMM.Maze.CastRay(M, ViewX, ViewY, dx / Dist, dy / Dist, nil, true) end
+                                    Dbg[#Dbg + 1] = string.format("REAL #%d %s fwd=%.0f dist=%.0f ray=%.0f need>=%.0f vis=%s mdl=%s fade=%.2f",
+                                            idx, It.MD.Path, Fwd, Dist, RayC, Dist - 16, tostring(Visible), tostring(IsValid(DMdl)), It.Fade or -1)
+                                end
+                            elseif (GMM.Maze.MDGhostLogged or 0) < 3 then
+                                -- ФАНТОМ: почему невидим (LinkID против GhostLink)
+                                GMM.Maze.MDGhostLogged = (GMM.Maze.MDGhostLogged or 0) + 1
+                                Dbg[#Dbg + 1] = string.format("GHOST #%d gh=%d fwd=%.0f CenterCi=%s LinkID=%s vis=%s",
+                                        idx, GhostLink, Fwd, tostring(CenterCi), tostring(LinkID[CenterCi]), tostring(Visible))
                             end
                         end
                         if Visible then
@@ -5166,6 +5273,9 @@ if CLIENT then
                                 local BaseZ = ModelFloorZ(MD.Path, (MD.Scale or 1) * ScaleMul, MazeZ) + Fly
                                 Mdl:SetPos(Vector(It.X + JitX, It.Y + JitY, BaseZ + Bob))
                                 Mdl:SetAngles(Angle(PitchS, (It.Yaw or 0) + (MD.YawOffset or 0), RollS))
+                                -- clientside-модель с SetNoDraw не получает авто-костей:
+                                -- без SetupBones анимированные модели не рисуются
+                                Mdl:SetupBones()
 
                                 -- дистанционное затемнение (псевдо-туман) + playercolor
                                 local Bright = 0.3 + (1 - Fwd / TraceDistance) * 0.55
@@ -5198,14 +5308,15 @@ if CLIENT then
                                 -- фантом полупрозрачный; реальный образ плавно проявляется.
                                 -- 100% непрозрачный рисуем БЕЗ SetBlend (opaque-проход),
                                 -- иначе translucency ломает буфер глубины
-                                local Blend = ((It.Ghost or 0) > 0 and 0.5 or 1) * (It.Fade or 1)
-                                if Blend < 0.999 then
-                                    render.SetBlend(Blend)
-                                    Mdl:DrawModel()
-                                    render.SetBlend(1)
-                                else
-                                    Mdl:DrawModel()
-                                end
+                                -- РЕАЛЬНЫЕ модели рисуем через ПОЛУПРОЗРАЧНЫЙ проход
+                                -- (blend 0.999). В DrawOverlay непрозрачный проход движка
+                                -- уже закрыт — opaque DrawModel молча не рисуется, поэтому
+                                -- раньше были видны ТОЛЬКО фантомы (blend 0.5). Единый
+                                -- translucent-проход чинит и реальные, и фантомные.
+                                local Blend = ((It.Ghost or 0) > 0 and 0.5 or 0.999) * (It.Fade or 1)
+                                render.SetBlend(math.Clamp(Blend, 0, 1))
+                                Mdl:DrawModel()
+                                render.SetBlend(1)
                             end
                         end
                     end
@@ -5314,11 +5425,27 @@ if CLIENT then
         end
 
         local DrawModels3D = function(Now)
-            if not UseModels then return end
+            local DbgOn = (GMM.Maze.ModelDebugLeft or 0) > 0
+            if DbgOn then
+                GMM.Maze.ModelDebugOut = {}
+                GMM.Maze.MDRealTotal = 0
+                GMM.Maze.MDGhostTotal = 0
+                GMM.Maze.MDGhostLogged = 0
+            end
+            if not UseModels then
+                if DbgOn then print("[DBG-MODELS] UseModels=false — модели выключены") GMM.Maze.ModelDebugLeft = 0 end
+                return
+            end
             local M = GMM.Maze.Current
-            if not M then return end
+            if not M then
+                if DbgOn then print("[DBG-MODELS] GMM.Maze.Current=nil — лабиринт не сгенерирован") GMM.Maze.ModelDebugLeft = 0 end
+                return
+            end
             local Ply = LocalPlayer()
-            if not IsValid(Ply) then return end
+            if not IsValid(Ply) then
+                if DbgOn then print("[DBG-MODELS] LocalPlayer невалиден") GMM.Maze.ModelDebugLeft = 0 end
+                return
+            end
 
             Models3DList = {}
             for i = 1, #M.Objects do
@@ -5342,29 +5469,69 @@ if CLIENT then
                     end
                 end
             end
-            if #Models3DList == 0 then return end
+            if #Models3DList == 0 then
+                if DbgOn then
+                    print("[DBG-MODELS] list=0 — ни одной модели в радиусе (GetPortalImages) или нет MODEL_DEFS. #Objects=" .. #M.Objects)
+                    GMM.Maze.ModelDebugLeft = 0
+                end
+                return
+            end
 
             -- 3D-камера ТОЧНО совпадает с 2D-проекцией стен/спрайтов: тот же
             -- глаз (ViewX/Y/Z), питч 0, а горизонт сдвигается вьюпортом. Это
             -- та же «shear»-проекция, что у стен — модели не съезжают при
             -- наклоне камеры и не тонут в полу на любой дистанции.
             cam.Start3D(Vector(ViewX, ViewY, ViewZ), Angle(0, math.deg(ViewYawRad), 0), Ply:GetFOV(), 0, HorizonY - ScreenH * 0.5, ScreenW, ScreenH)
-            render.SuppressEngineLighting(true)
-            render.SetBlend(1)
+            -- РЕШАЮЩИЙ ФИКС (подтверждён отладкой: vis/mdl/fade все TRUE, а пикселей
+            -- нет). 2D-стены/пол (surface.*) уже заполнили z-буфер ближними значениями,
+            -- и модели на z=-16000 НЕ ПРОХОДЯТ depth-тест -> отбрасываются.
+            -- cam.IgnoreZ(true) велит рисовать ИГНОРИРУЯ z-буфер; окклюзия стенами у нас
+            -- софтверная (vis), поэтому модели не «просвечивают» сквозь стены.
+            cam.IgnoreZ(true)
 
-            local Ok, Err = pcall(RenderModelList, Now)
+            -- Весь 3D-блок exception-safe: ЛЮБАЯ ошибка внутри гасится, а cam.End3D /
+            -- cam.IgnoreZ(false) / сброс состояния выполняются ВСЕГДА (миникарта в безопасности).
+            local Ok, Err = pcall(function()
+                pcall(render.ClearDepth)
+                pcall(render.SuppressEngineLighting, true)
+                pcall(render.ResetModelLighting, 0.6, 0.6, 0.66)
+                render.SetBlend(1)
+                RenderModelList(Now)
+            end)
 
-            -- очистка состояния даже при ошибке внутри блока
+            -- очистка состояния ВЫПОЛНЯЕТСЯ ВСЕГДА (даже при ошибке выше)
             render.SetColorModulation(1, 1, 1)
             render.SetBlend(1)
-            render.SuppressEngineLighting(false)
+            pcall(render.SuppressEngineLighting, false)
+            cam.IgnoreZ(false)
             cam.End3D()
 
             if not Ok and Models3DError ~= Err then
                 Models3DError = Err
                 print("[GMM] [ERROR] FAILED DrawModels3D: " .. tostring(Err) .. "!")
             end
+
+            if DbgOn then
+                print("[DBG-MODELS] UseModels=" .. tostring(UseModels) .. " list=" .. #Models3DList
+                        .. " REAL=" .. tostring(GMM.Maze.MDRealTotal or 0) .. " GHOST=" .. tostring(GMM.Maze.MDGhostTotal or 0)
+                        .. " fov=" .. tostring(Ply:GetFOV()) .. " camerr=" .. tostring(Err))
+                local Out = GMM.Maze.ModelDebugOut or {}
+                for i = 1, #Out do
+                    print("[DBG-MODELS] " .. Out[i])
+                end
+                if #Out == 0 then
+                    print("[DBG-MODELS] (в цикл не попала ни одна: все Fwd<=2 или >=TraceDistance или Dist<=1)")
+                end
+                GMM.Maze.ModelDebugLeft = 0
+            end
         end
+
+        -- ОТЛАДКА 3D-МОДЕЛЕЙ (временная): стань так, чтобы смотреть туда, где
+        -- должна быть модель/монстр, и введи gmm_maze_modeldebug — один снимок.
+        concommand.Add("gmm_maze_modeldebug", function()
+            GMM.Maze.ModelDebugLeft = 1
+            print("[DBG-MODELS] снимаю следующий кадр...")
+        end)
 
         -- ----------------------------------------------------------------------
         -- Сущности: 2D-спрайты для того, что без 3D-модели
@@ -5628,6 +5795,24 @@ if CLIENT then
             local M = GMM.Maze.Current
             if not M or not Explored[1] then return end
 
+            -- все линии миникарты на 1px толще: линия = квад шириной 2px
+            local MapLine = function(x1, y1, x2, y2)
+                local dx, dy = x2 - x1, y2 - y1
+                local Len = math.sqrt(dx * dx + dy * dy)
+                if Len < 0.001 then return end
+                local nx, ny = -dy / Len, dx / Len
+                MapQuad[1].x = x1 + nx MapQuad[1].y = y1 + ny
+                MapQuad[2].x = x2 + nx MapQuad[2].y = y2 + ny
+                MapQuad[3].x = x2 - nx MapQuad[3].y = y2 - ny
+                MapQuad[4].x = x1 - nx MapQuad[4].y = y1 - ny
+                surface.DrawPoly(MapQuad)
+            end
+            local MapCircle = function(cx, cy, r)
+                for i = 1, CircleSteps do
+                    MapLine(cx + CircleCos[i] * r, cy + CircleSin[i] * r, cx + CircleCos[i + 1] * r, cy + CircleSin[i + 1] * r)
+                end
+            end
+
             local R      = 132                      -- радиус круга (интерфейс x1.5)
             local Scale  = 9 / CellSize             -- мировые юниты -> пиксели (x1.5)
             local HeaderH = 20
@@ -5651,7 +5836,7 @@ if CLIENT then
             surface.SetDrawColor(5, 5, 8, 205)
             surface.DrawRect(X0, Y0, PanelW, PanelH)
             surface.SetDrawColor(120, 130, 160, 120)
-            surface.DrawOutlinedRect(X0, Y0, PanelW, PanelH, 1)
+            surface.DrawOutlinedRect(X0, Y0, PanelW, PanelH, 2)
             draw.SimpleText("ИЗУЧЕНО " .. Pct .. "%", "GMM_Maze_SeedSub", X0 + 10, Y0 + 3, Color(190, 195, 210, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 
             -- фон круга (треугольный веер)
@@ -5666,7 +5851,7 @@ if CLIENT then
                 surface.DrawPoly(MapPoly)
             end
             surface.SetDrawColor(120, 130, 160, 140)
-            DrawCircleLines(CXc, CYc, R)
+            MapCircle(CXc, CYc, R)
 
             -- поворот мира: направление взгляда игрока -> вверх экрана
             local CosY = math.cos(ViewYawRad)
@@ -5712,17 +5897,17 @@ if CLIENT then
                             -- все 4 стены клетки рисуем в НЕЙ (иначе кажется, что проход)
                             local B = M.Cells[y][x]
                             surface.SetDrawColor(150, 160, 195, 210)
-                            if bit.band(B, WALL_N) ~= 0 then surface.DrawLine(Ax, Ay, Bx, By) end
-                            if bit.band(B, WALL_E) ~= 0 then surface.DrawLine(Bx, By, Cx, Cy) end
-                            if bit.band(B, WALL_S) ~= 0 then surface.DrawLine(Dx, Dy, Cx, Cy) end
-                            if bit.band(B, WALL_W) ~= 0 then surface.DrawLine(Ax, Ay, Dx, Dy) end
+                            if bit.band(B, WALL_N) ~= 0 then MapLine(Ax, Ay, Bx, By) end
+                            if bit.band(B, WALL_E) ~= 0 then MapLine(Bx, By, Cx, Cy) end
+                            if bit.band(B, WALL_S) ~= 0 then MapLine(Dx, Dy, Cx, Cy) end
+                            if bit.band(B, WALL_W) ~= 0 then MapLine(Ax, Ay, Dx, Dy) end
 
                             -- граница тора: уникальный бирюзовый цвет (не белый)
                             surface.SetDrawColor(70, 225, 210, 240)
-                            if x == 1 then surface.DrawLine(Ax, Ay, Dx, Dy) end
-                            if x == M.W then surface.DrawLine(Bx, By, Cx, Cy) end
-                            if y == 1 then surface.DrawLine(Ax, Ay, Bx, By) end
-                            if y == M.H then surface.DrawLine(Dx, Dy, Cx, Cy) end
+                            if x == 1 then MapLine(Ax, Ay, Dx, Dy) end
+                            if x == M.W then MapLine(Bx, By, Cx, Cy) end
+                            if y == 1 then MapLine(Ax, Ay, Bx, By) end
+                            if y == M.H then MapLine(Dx, Dy, Cx, Cy) end
                         end
                     end
                 end
@@ -5745,10 +5930,10 @@ if CLIENT then
                     local Bx1, By1 = ToMap(Xw + CellSize, Yw)
                     local Cx1, Cy1 = ToMap(Xw + CellSize, Yw + CellSize)
                     local Dx1, Dy1 = ToMap(Xw, Yw + CellSize)
-                    if dir == WALL_N then surface.DrawLine(Ax1, Ay1, Bx1, By1)
-                    elseif dir == WALL_E then surface.DrawLine(Bx1, By1, Cx1, Cy1)
-                    elseif dir == WALL_S then surface.DrawLine(Dx1, Dy1, Cx1, Cy1)
-                    else surface.DrawLine(Ax1, Ay1, Dx1, Dy1) end
+                    if dir == WALL_N then MapLine(Ax1, Ay1, Bx1, By1)
+                    elseif dir == WALL_E then MapLine(Bx1, By1, Cx1, Cy1)
+                    elseif dir == WALL_S then MapLine(Dx1, Dy1, Cx1, Cy1)
+                    else MapLine(Ax1, Ay1, Dx1, Dy1) end
                 else
                     local Ex, Ey = ClampEdge(Ox, Oy)
                     surface.DrawRect(Ex - 2, Ey - 2, 5, 5)
@@ -5790,7 +5975,7 @@ if CLIENT then
                     if AOx * AOx + AOy * AOy <= R * R then ax, ay = AX, AY else ax, ay = ClampEdge(AOx, AOy) end
                     if BOx * BOx + BOy * BOy <= R * R then bx, by = BX, BY else bx, by = ClampEdge(BOx, BOy) end
                     surface.SetDrawColor(Col[1], Col[2], Col[3], 75)
-                    surface.DrawLine(ax, ay, bx, by)
+                    MapLine(ax, ay, bx, by)
                 end
             end
 
@@ -5799,7 +5984,7 @@ if CLIENT then
                 local S = 5
                 if T == 1 then
                     surface.SetDrawColor(225, 220, 210, 235)
-                    DrawCircleLines(X, Y, S)
+                    MapCircle(X, Y, S)
                 elseif T == 2 then
                     surface.SetDrawColor(120, 205, 90, 240)
                     MapPoly[1].x = X; MapPoly[1].y = Y - S
@@ -5818,15 +6003,15 @@ if CLIENT then
                     surface.DrawRect(X - S, Y - S, S * 2, S * 2)
                 elseif T == 5 then
                     surface.SetDrawColor(20, 20, 25, 245)
-                    surface.DrawLine(X - S, Y - S, X + S, Y + S)
-                    surface.DrawLine(X - S, Y + S, X + S, Y - S)
+                    MapLine(X - S, Y - S, X + S, Y + S)
+                    MapLine(X - S, Y + S, X + S, Y - S)
                 elseif T == 6 then
                     surface.SetDrawColor(255, 45, 55, 245)
                     local px, py = X + S, Y
                     for k = 1, 6 do
                         local A = k * math.pi / 3
                         local nx, ny = X + math.cos(A) * S, Y + math.sin(A) * S
-                        surface.DrawLine(px, py, nx, ny)
+                        MapLine(px, py, nx, ny)
                         px, py = nx, ny
                     end
                 elseif T == 11 then
@@ -5853,13 +6038,13 @@ if CLIENT then
                 elseif T == 15 then
                     -- таблетка: бело-красная капсула
                     surface.SetDrawColor(235, 235, 240, 240)
-                    DrawCircleLines(X, Y, S)
+                    MapCircle(X, Y, S)
                     surface.SetDrawColor(220, 60, 70, 240)
                     surface.DrawRect(X, Y - 2, S, 4)
                 elseif T == 16 then
                     -- существо сброса: зелёное кольцо с точкой
                     surface.SetDrawColor(120, 255, 170, 245)
-                    DrawCircleLines(X, Y, S)
+                    MapCircle(X, Y, S)
                     surface.DrawRect(X - 1, Y - 1, 3, 3)
                 elseif T == 17 then
                     -- фаза: бирюзовый треугольник

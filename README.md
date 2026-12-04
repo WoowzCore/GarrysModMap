@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://woowz11.github.io/woowzsite/Lituism/art/STOLBDANCE.gif">
+  <img src="https://woowz11.github.io/woowzsite/Lituism/art/gmm_garrymod_map_by_woowz_map_garry_game.png" width="550px">
 </p>
 
 <p align="center">

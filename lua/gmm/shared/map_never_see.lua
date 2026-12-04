@@ -479,7 +479,7 @@ end
       7. Другие игроки — тёмные силуэты с перекрытием стенами; красные глаза, если
          смотрят на тебя.
       8. Миникарта снизу справа: только где игрок БЫЛ (не то, что видел).
-      9. Монстры (серверный ИИ, пиксель-арт биллборды): Писечник, Зомби Павла ТВ,
+      9. Монстры (серверный ИИ, биллборды-материалы): Писечник, Зомби Павла ТВ,
          Крайбёрд, Сраный Спанч (жирает следы), Тень (движется когда не смотришь),
          GOLU (ивент-гигант). Объекты: ТВ со статикой, стул, лампа, bombbox.
      10. ИСПЫТАНИЕ "DARKMAZE": найти 5 деталей (шестерня, лампа, плата, ядро,
@@ -490,7 +490,7 @@ end
          переливаются глитчами, искажаются, пространство и небо плывут.
      12. Миникарта "heading-up": вращается карта, стрелка игрока всегда вверх.
      13. Объекты и часть монстров — настоящие 3D-модели (cam.Start3D), глючные
-         сущности (Тень, GOLU, Спанч) — пиксель-арт. gmm_maze_models 1/0.
+         сущности (GOLU, шипы, таблетки) — спрайты-материалы (PNG/VMT, пути в SpritePaths).
      14. Level0-лимбо ("ДОСТУП ЗАПРЕЩЁН") объединён в начале этого файла:
          без gmm_terminal_access.txt игрок получает экран и кик, лабиринт
          ему не показывается; с доступом — лабиринт глушит чужую музыку
@@ -501,14 +501,33 @@ end
 
     Подключение: в bootstrap достаточно include("gmm/maze.lua").
 
-    Конвары:
-      gmm_maze_enabled   1/0  (сервер) — включить систему
-      gmm_maze_seed      N    (сервер) — принудительный сид, 0 = случайный
-      gmm_maze_monsters  1/0  (сервер) — монстры вкл/выкл
-      gmm_maze_debug     -1   (клиент) — -1 авто, 0..1 фиксировать интенсивность
-      gmm_maze_timescale 1    (клиент) — ускорение нарастания глюков для теста
-      gmm_maze_models    1/0  (клиент) — 3D-модели вместо спрайтов (объекты/монстры)
-      gmm_maze_rays      96   (клиент) — число колонок рейкаста, 32..160
+    Управление:
+      Конвары УДАЛЕНЫ — никаких gmm_maze_* больше нет. Настройки зашиты в коде:
+      лабиринт всегда включён, сид случайный, монстры включены;
+      клиент: интенсивность авто, timescale 1, рейкаст 192 колонки, 3D-модели вкл.
+      ЕДИНСТВЕННАЯ команда: gmm_darkmaze_generate <seed> — только хост/консоль,
+      сид обязателен; перегенерация у всех игроков, прогресс сбрасывается.
+
+    ЛИМИТЫ LUA (GMod = LuaJIT / Lua 5.1) — помнить при правке этого файла:
+      * ~200 локальных переменных на функцию/чанк ОДНОВРЕМЕННО (параметры
+        тоже считаются). Перебор = "too many local variables" при загрузке.
+        Локалы блочные: do ... end / if ... end освобождают слоты на выходе.
+      * ~60 upvalues на замыкание: столько внешних локалов функция может
+        захватить. Перебор = "too many upvalues". Общее состояние выноси
+        в GMM.Maze.* или передавай параметрами, а не захватывай десятками.
+      * ~250 регистров на выражение: гигантские однострочники и длинные
+        цепочки конкатенаций = "function or expression too complex". Дели.
+      * Вложенность блоков/вызовов тоже ограничена (~200) — не строй
+        матрёшку из if. Констант может быть много (~262k), это не проблема.
+      Поэтому файл устроен так: серверные хелперы — локалы внутри if SERVER
+      (блок освобождает слоты), клиент ЦЕЛИКОМ обёрнут в IIFE
+      (function() ... end)() — у него свой чистый счётчик локалов, тяжёлые
+      секции живут в отдельных функциях. Добавляешь код — соблюдай это:
+      новые локалы внутри функций/блоков, глобальное состояние только в
+      GMM.Maze.*, и не плоди замыкания поверх длинных списков локалов.
+      ВНИМАНИЕ: клиентский IIFE уже ~198/200 локалов — свободно 2 слота.
+      Новые верхнеуровневые local в него НЕ добавлять: только внутрь
+      функций/блоков или в GMM.Maze.*.
 ]]
 
 GMM      = GMM or {}
@@ -1336,6 +1355,13 @@ GMM.Maze.MoveAxis = function(M, PX, PY, Axis, Delta, Now, LastLink, Phase)
             -- (NewOX, NewOY, NewDX, NewDY, Delta). Раньше брали 3-й (NewDX) —
             -- из-за этого повороты были «сломаны» (крошечный угол вместо 90/180).
             local NewX, NewY, _, _, NewDelta = GMM.Maze.PortalTransform(M, LinkIndex, OCX, OCY, DBit, CrossX, CrossY, 0, 0, math.max(Overshoot + 0.5, PlayerRadius + 6))
+            -- тор: выход портала на краю карты может вынести координату за сетку.
+            -- Без заворота следующий тик падает на M.Cells[nil], хук Move ломается
+            -- каждый кадр и игрока клинит в стене.
+            local SpanX = M.W * CellSize
+            local SpanY = M.H * CellSize
+            NewX = ((NewX % SpanX) + SpanX) % SpanX
+            NewY = ((NewY % SpanY) + SpanY) % SpanY
             GMM.Maze.Event.Index = LinkIndex
             GMM.Maze.Event.X     = OCX
             GMM.Maze.Event.Y     = OCY
@@ -1348,7 +1374,16 @@ GMM.Maze.MoveAxis = function(M, PX, PY, Axis, Delta, Now, LastLink, Phase)
         return NX, NY, false, LastLink
     end
 
-    local Bits = M.Cells[OCY + 1][OCX + 1]
+    local Row  = M.Cells[OCY + 1]
+    local Bits = Row and Row[OCX + 1]
+    if Bits == nil then
+        -- страховка: координата вне сетки — заворот в тор вместо краша хука
+        local SpanX = M.W * CellSize
+        local SpanY = M.H * CellSize
+        NX = ((NX % SpanX) + SpanX) % SpanX
+        NY = ((NY % SpanY) + SpanY) % SpanY
+        return NX, NY, false, LastLink
+    end
     if bit.band(Bits, DBit) ~= 0 then
         if Axis == 0 then
             if CX > OCX then NX = (OCX + 1) * CellSize - PlayerRadius
@@ -1620,9 +1655,7 @@ if SERVER then
     util.AddNetworkString("GMM_Maze_GlitchPill")
     util.AddNetworkString("GMM_Maze_GlitchLevel")
 
-    local EnabledCVar  = CreateConVar("gmm_maze_enabled" , "1", FCVAR_ARCHIVE, "GMM: скриптовый лабиринт вкл/выкл")
-    local SeedCVar     = CreateConVar("gmm_maze_seed"    , "0", FCVAR_ARCHIVE, "GMM: принудительный сид, 0 = случайный")
-    local MonstersCVar = CreateConVar("gmm_maze_monsters", "1", FCVAR_ARCHIVE, "GMM: монстры вкл/выкл")
+
 
     GMM.Maze.ServerOn = false
     GMM.Maze.Entities = {}
@@ -1698,9 +1731,7 @@ if SERVER then
             LinkCooldowns[Ply] = 0
         end
         GMM.Maze.Entities = {}
-        if MonstersCVar:GetInt() ~= 0 then
-            GMM.Maze.SpawnMonsters()
-        end
+        GMM.Maze.SpawnMonsters()
         net.Start("GMM_Maze_Init")
         net.WriteUInt(Seed, 32)
         net.Broadcast()
@@ -1712,10 +1743,9 @@ if SERVER then
         print("[GMM] Maze regenerated: seed [" .. Seed .. "]! Progress reset for all.")
     end
 
-    -- ЕДИНСТВЕННАЯ команда: перегенерация по сиду. Только хост (или консоль).
-    -- gmm_maze_regen [seed]  — без сида = случайный. Обновляется у всех игроков.
-    -- ЕДИНСТВЕННАЯ команда лабиринта: gmm_darkmaze_generate <seed> (только хост).
-    -- Сид ОБЯЗАТЕЛЕН. Обновляется у всех игроков, прогресс сбрасывается.
+    -- ЕДИНСТВЕННАЯ команда лабиринта: gmm_darkmaze_generate <seed> (только хост
+    -- или консоль сервера). Сид ОБЯЗАТЕЛЕН. Обновляется у всех игроков,
+    -- прогресс сбрасывается. Конваров нет — это единственный пульт управления.
     concommand.Add("gmm_darkmaze_generate", function(Ply, Cmd, Args)
         if IsValid(Ply) and not (Ply:IsListenServerHost() or Ply:IsAdmin()) then
             Ply:ChatPrint("[GMM] Только хост может генерировать лабиринт.")
@@ -1730,21 +1760,14 @@ if SERVER then
         GMM.Maze.Regenerate(math.floor(Seed))
     end)
 
+
+
     -- ----------------------------------------------------------------------
     -- Генерация при загрузке карты
     -- ----------------------------------------------------------------------
     hook.Add("InitPostEntity", "GMM_Maze_Generate", function()
-        if EnabledCVar:GetInt() == 0 then
-            GMM.Maze.ServerOn = false
-            return
-        end
         GMM.Maze.ServerOn = true
-        local Forced = SeedCVar:GetInt()
-        if Forced > 0 then
-            GMM.Maze.Seed = Forced
-        else
-            GMM.Maze.Seed = math.random(1, 99999999)
-        end
+        GMM.Maze.Seed = math.random(1, 99999999)
         GMM.Maze.Current = GMM.Maze.Generate(GMM.Maze.Seed)
         PartsTakenS = {}
         PartsLeft   = 5
@@ -1754,12 +1777,10 @@ if SERVER then
 
         SelectMapMusic()
 
-        if MonstersCVar:GetInt() ~= 0 then
-            GMM.Maze.SpawnMonsters()
-            timer.Create("GMM_Maze_AI", 0.15, 0, GMM.Maze.AITick)
-            timer.Create("GMM_Maze_Golu", 240, 0, GMM.Maze.GoluEvent) -- GOLU — редкий
-            timer.Create("GMM_Maze_ResetSpawner", 2.5, 0, GMM.Maze.ResetSpawnTick)
-        end
+        GMM.Maze.SpawnMonsters()
+        timer.Create("GMM_Maze_AI", 0.15, 0, GMM.Maze.AITick)
+        timer.Create("GMM_Maze_Golu", 240, 0, GMM.Maze.GoluEvent) -- GOLU — редкий
+        timer.Create("GMM_Maze_ResetSpawner", 2.5, 0, GMM.Maze.ResetSpawnTick)
     end)
 
     -- ----------------------------------------------------------------------
@@ -2444,13 +2465,12 @@ if SERVER then
                     end
                 elseif T == ENT_RESET then
                     -- существо сброса: существует только при 100% глючности.
-                    -- Подбор ставит глючность на 50%, но с шансом 25% —
-                    -- «сбой»: остаётся 100%. После поднятия исчезает везде.
+                    -- Подбор ВСЕГДА сбрасывает глючность на 50% (без «сбоя»).
+                    -- После поднятия исчезает везде.
                     local Ply, D = NearestPlayer(E.X, E.Y, 70)
                     if Ply and D < 60 and MaxGlitchPlayers[Ply] then
                         GMM.Maze.Entities[ID] = nil
                         local Target = 50
-                        if math.random() < 0.25 then Target = 100 end
                         net.Start("GMM_Maze_Reset")
                         net.WriteUInt(Target, 8)
                         net.Send(Ply)
@@ -2728,7 +2748,7 @@ if SERVER then
 end
 
 -- ======================================================================
--- КЛИЕНТ: рейкаст-рендер, пиксель-арт сущности, миникарта, сид
+-- КЛИЕНТ: рейкаст-рендер, спрайты-материалы сущности, миникарта, сид
 -- ======================================================================
 -- Весь клиент обёрнут в замыкание: лимит Lua — 200 локалей на функцию,
 -- файл один, и без обёртки все клиентские локали считаются в "main function"
@@ -2754,12 +2774,13 @@ if CLIENT then
         -- ----------------------------------------------------------------------
         -- Настройки
         -- ----------------------------------------------------------------------
-        local DebugIntensity = CreateClientConVar("gmm_maze_debug"    , "-1", false, false)
-        local TimeScale      = CreateClientConVar("gmm_maze_timescale", "1" , false, false)
-        local RayQuality     = CreateClientConVar("gmm_maze_rays"     , "192", false, false)
-        local UseModels      = CreateClientConVar("gmm_maze_models"   , "1" , false, false)
+        -- конвары удалены: настройки зашиты константами
+        local DebugIntensity = -1
+        local TimeScale      = 1
+        local RayQuality     = 192
+        local UseModels      = true
 
-        local RayCount     = math.Clamp(RayQuality:GetInt(), 32, 320)
+        local RayCount     = math.Clamp(RayQuality, 32, 320)
         local DepthRise    = 14
         local DepthFall    = 4.5
         local FloorBands   = 44
@@ -2893,417 +2914,61 @@ if CLIENT then
         local ANIM_RESET   = 6
         local ANIM_GLITCHPILL = 7
 
-        -- Спрайты живут в do-блоке и нужны только таблицам ниже: блок освобождает
-        -- их локальные слоты (лимит Lua — 200 локалей на функцию, файл один).
-        -- Наружу выходят только ENT_RENDER, PART_SPRITES и SPR_GATE.
+        -- Спрайты — это МАТЕРИАЛЫ (PNG/VMT), а не пиксель-сетки. Пути ниже —
+        -- единственное место, где их менять. Наружу выходят ENT_RENDER,
+        -- PART_SPRITES и SPR_GATE (уже IMaterial). do-блок освобождает локалы.
         local ENT_RENDER, PART_SPRITES, SPR_GATE
         do
-            local MakeSprite = function(Rows, Pal)
-                return { Rows = Rows, Pal = Pal, H = #Rows, W = string.len(Rows[1]) }
+            -- ====================================================================
+            -- ПУТИ К СПРАЙТАМ. Клади файлы в garrysmod/materials/<путь>.
+            -- Можно PNG (с альфа-каналом) ИЛИ VMT. Размер любой — рендерится в
+            -- фиксированный мировой размер. Если есть .vmt — грузится он; если
+            -- только .png — код сам подхватит его (фолбэк на Path .. ".png").
+            -- Рекомендуемый VMT (прозрачность + модуляция цветом для fade/глитча):
+            --   "UnlitGeneric"
+            --   {
+            --       "$basetexture" "gmm/maze/golu"
+            --       "$translucent" 1
+            --       "$vertexalpha" 1
+            --       "$vertexcolor" 1
+            --       "$nocull"      1
+            --   }
+            -- ====================================================================
+            local SpritePaths = {
+                Golu       = "gmm/maze/golu",
+                Spikes     = "gmm/maze/spikes",
+                Tablet     = "gmm/maze/tablet",
+                Reset      = "gmm/maze/reset",
+                Phase      = "gmm/maze/phase",
+                GlitchPill = "gmm/maze/glitchpill",
+                Gate       = "gmm/maze/gate",
+                Gear       = "gmm/maze/gear",
+                Tube       = "gmm/maze/tube",
+                Board      = "gmm/maze/board",
+                Core       = "gmm/maze/core",
+                Coil       = "gmm/maze/coil",
+            }
+
+            local Mats = {}
+            for Key, Path in pairs(SpritePaths) do
+                local Mat = Material(Path, "noclamp smooth")
+                if Mat:IsError() then
+                    Mat = Material(Path .. ".png", "noclamp smooth")
+                end
+                Mats[Key] = Mat
             end
 
-            local SPR_PISECHNIK = MakeSprite({
-                "....KKKK....",
-                "...KPPPPK...",
-                "..KPPPPPPK..",
-                "..KPdPPdPK..",
-                "..KPPPPPPK..",
-                "..KPPmmPPK..",
-                "...KPPPPK...",
-                "....KKKK....",
-                "....KPPK....",
-                "...KPPPPK...",
-                "..KPPPPPPK..",
-                "..KPPPPPPK..",
-                "...KPPPPK...",
-                "...KP..PK...",
-                "...KP..PK...",
-                "...KK..KK...",
-            }, {
-                K = { 20, 20, 25 },
-                P = { 200, 195, 185 },
-                d = { 10, 10, 12 },
-                m = { 60, 40, 45 },
-            })
+            PART_SPRITES = { Mats.Gear, Mats.Tube, Mats.Board, Mats.Core, Mats.Coil }
+            SPR_GATE     = Mats.Gate
 
-            local SPR_PAVEL = MakeSprite({
-                ".....AA.....",
-                ".....AA.....",
-                "...KKKKKK...",
-                "..KGGGGGGK..",
-                "..KGdGGdGK..",
-                "..KGGGGGGK..",
-                "..KSGGGGSK..",
-                "..KGGmmGGK..",
-                "...KGGGGK...",
-                "..KGGSSGGK..",
-                "..KGGGGGGK..",
-                "..KSGGGGSK..",
-                "...KGGGGK...",
-                "...KG..GK...",
-                "...KG..GK...",
-                "...KK..KK...",
-            }, {
-                K = { 25, 25, 30 },
-                G = { 110, 140, 90 },
-                S = { 180, 180, 190 },
-                A = { 150, 150, 160 },
-                d = { 200, 30, 30 },
-                m = { 40, 20, 20 },
-            })
-
-            local SPR_CRYBIRD = MakeSprite({
-                "....KKKK....",
-                "..KKBBBBKK..",
-                ".KBBBBBBBBK.",
-                ".KBWWBBWWBK.",
-                ".KBWdBBWdBK.",
-                ".KBBBBBBBBK.",
-                "..KBBYYBBK..",
-                "..KBBBBBBK..",
-                "...KBBBBK...",
-                "....KKKK....",
-                "....K..K....",
-            }, {
-                K = { 25, 25, 35 },
-                B = { 120, 130, 160 },
-                W = { 230, 230, 235 },
-                d = { 15, 15, 20 },
-                Y = { 220, 180, 60 },
-            })
-
-            local SPR_SPONGE = MakeSprite({
-                ".KKKKKKKKKK.",
-                "KYYYYYYYYYYK",
-                "KYhYYYYYYhYK",
-                "KYYYYYYYYYYK",
-                "KYddYYYYddYK",
-                "KYYYYYYYYYYK",
-                "KYhYYYYhYYYK",
-                "KYYYYYYYYYYK",
-                ".KKKKKKKKKK.",
-            }, {
-                K = { 60, 50, 20 },
-                Y = { 210, 190, 60 },
-                h = { 140, 120, 30 },
-                d = { 30, 30, 30 },
-            })
-
-            local SPR_SHADOW = MakeSprite({
-                "...KKKK...",
-                "..KKKKKK..",
-                "..KWKKWK..",
-                "..KKKKKK..",
-                "...KKKK...",
-                "..KKKKKK..",
-                ".KKKKKKKK.",
-                ".KKKKKKKK.",
-                ".KKKKKKKK.",
-                "..KKKKKK..",
-                "..KKKKKK..",
-                "...KKKK...",
-                "...KKKK...",
-                "...K..K...",
-                "...K..K...",
-                "...K..K...",
-                "...K..K...",
-                "...K..K...",
-                "...K..K...",
-                "...KK.KK..",
-            }, {
-                -- Void-G: инвертированный тёмный форк, красные глаза Critical Error
-                K = { 14, 4, 10 },
-                W = { 255, 40, 60 },
-            })
-
-            local SPR_GOLU = MakeSprite({
-                "....RRRRRRRR....",
-                "..RR........RR..",
-                ".R..WWWWWWWW..R.",
-                ".R.W........W.R.",
-                "R.W..RRRRRR..W.R",
-                "R.W.R......R.W.R",
-                "R.W.R..dd..R.W.R",
-                "R.W.R..dd..R.W.R",
-                "R.W.R......R.W.R",
-                "R.W..RRRRRR..W.R",
-                ".R.W........W.R.",
-                ".R..WWWWWWWW..R.",
-                "..RR........RR..",
-                "....RRRRRRRR....",
-            }, {
-                R = { 200, 30, 40 },
-                W = { 230, 230, 235 },
-                d = { 10, 10, 15 },
-            })
-
-            local SPR_TV = MakeSprite({
-                ".KKKKKKKKKK.",
-                "KSSSSSSSSSSK",
-                "KSSSSSSSSSSK",
-                "KSSSSSSSSSSK",
-                "KSSSSSSSSSSK",
-                "KSSSSSSSSSSK",
-                ".KKKKKKKKKK.",
-                "..K......K..",
-                "..K......K..",
-                "..KK....KK..",
-            }, {
-                K = { 40, 40, 45 },
-                S = { 140, 140, 150 },
-            })
-
-            local SPR_CHAIR = MakeSprite({
-                "..KK....",
-                "..KWK...",
-                "..KWK...",
-                "..KWK...",
-                "..KKKKK.",
-                "..KWWWK.",
-                "..KWWWK.",
-                "..K...K.",
-                "..K...K.",
-                "..KK.KK.",
-            }, {
-                K = { 40, 28, 18 },
-                W = { 120, 85, 50 },
-            })
-
-            local SPR_LAMP = MakeSprite({
-                "..KK..",
-                ".KYYK.",
-                ".KYYK.",
-                "..KK..",
-                "..KK..",
-                "..KK..",
-                "..KK..",
-                "..KK..",
-                "..KK..",
-                "..KK..",
-                "..KK..",
-                ".KKKK.",
-                "KKKKKK",
-            }, {
-                K = { 60, 60, 65 },
-                Y = { 255, 240, 180 },
-            })
-
-            local SPR_BOX = MakeSprite({
-                "...KKKK...",
-                "..KBBBBK..",
-                ".KBBBBBBK.",
-                ".KBrrBBBK.",
-                ".KBBBBBBK.",
-                ".KBBBBBBK.",
-                "..KBBBBK..",
-                "...KKKK...",
-            }, {
-                K = { 50, 35, 20 },
-                B = { 140, 100, 55 },
-                r = { 200, 40, 40 },
-            })
-
-            local SPR_SPIKES = MakeSprite({
-                ".W...W...W...W...W.",
-                ".K...K...K...K...K.",
-                "KKK.KKK.KKK.KKK.KKK",
-                "KKKKKKKKKKKKKKKKKKK",
-                "DDDDDDDDDDDDDDDDDDD",
-            }, {
-                W = { 215, 220, 230 },
-                K = { 120, 125, 135 },
-                D = { 38, 40, 48 },
-            })
-
-            local SPR_TABLET = MakeSprite({
-                "..KKKKKK..",
-                ".KWWWWRRK.",
-                "KWWWWRRRRK",
-                "KWWWWRRRRK",
-                ".KWWWWRRK.",
-                "..KKKKKK..",
-            }, {
-                K = { 40, 40, 45 },
-                W = { 235, 235, 240 },
-                R = { 220, 60, 70 },
-            })
-
-            SPR_GATE = MakeSprite({
-                "KKKKKKKKKKKKKKKK",
-                "KWWWWWWWWWWWWWWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIRRIIIIIKWK",
-                "KWKIIIRRIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWKIIIIIIIIIIKWK",
-                "KWWWWWWWWWWWWWWK",
-                "KKKKKKKKKKKKKKKK",
-            }, {
-                K = { 35, 35, 42 },
-                W = { 130, 120, 100 },
-                I = { 20, 22, 30 },
-                R = { 160, 30, 35 },
-            })
-
-            local SPR_GEAR = MakeSprite({
-                "...KKKK...",
-                ".KKGGGGKK.",
-                ".KGGGGGGK.",
-                "KKGGKKGGKK",
-                "KGGK..KGGK",
-                "KGGK..KGGK",
-                "KKGGKKGGKK",
-                ".KGGGGGGK.",
-                ".KKGGGGKK.",
-                "...KKKK...",
-            }, {
-                K = { 40, 40, 45 },
-                G = { 160, 165, 175 },
-            })
-
-            local SPR_TUBE = MakeSprite({
-                "...KKKK...",
-                "..KTTTTK..",
-                "..KTTTTK..",
-                "..KTffTK..",
-                "..KTTTTK..",
-                "..KTTTTK..",
-                "...KKKK...",
-                "...KBBK...",
-                "..KBBBBK..",
-                "..KKKKKK..",
-            }, {
-                K = { 40, 40, 45 },
-                T = { 170, 200, 220 },
-                f = { 255, 200, 120 },
-                B = { 90, 80, 60 },
-            })
-
-            local SPR_BOARD = MakeSprite({
-                "KKKKKKKKKK",
-                "KPPPPPPPPK",
-                "KPccPPccPK",
-                "KPPPPPPPPK",
-                "KPcPPPPcPK",
-                "KPPPPPPPPK",
-                "KPyyPPyyPK",
-                "KPPPPPPPPK",
-                "KKKKKKKKKK",
-                "..........",
-            }, {
-                K = { 30, 30, 35 },
-                P = { 60, 120, 70 },
-                c = { 30, 30, 35 },
-                y = { 220, 180, 80 },
-            })
-
-            local SPR_CORE = MakeSprite({
-                "...KKKK...",
-                "..KCCCCK..",
-                ".KCCWWCCK.",
-                ".KCWSSWCK.",
-                ".KCWSSWCK.",
-                ".KCCWWCCK.",
-                "..KCCCCK..",
-                "...KKKK...",
-                "..........",
-                "..........",
-            }, {
-                K = { 35, 35, 40 },
-                C = { 90, 90, 100 },
-                W = { 200, 200, 210 },
-                S = { 255, 90, 60 },
-            })
-
-            local SPR_COIL = MakeSprite({
-                "..........",
-                ".KKKKKKKK.",
-                ".KYYYYYYK.",
-                ".KKKKKKKK.",
-                ".KYYYYYYK.",
-                ".KKKKKKKK.",
-                ".KYYYYYYK.",
-                ".KKKKKKKK.",
-                ".KBBBBBBK.",
-                ".KKKKKKKK.",
-            }, {
-                K = { 40, 35, 30 },
-                Y = { 200, 120, 60 },
-                B = { 80, 70, 55 },
-            })
-
-            -- существо сброса: песочные часы (время/глючность вспять), зелёный низ
-            local SPR_RESET = MakeSprite({
-                "KKKKKKKKKK",
-                "KWWWWWWWWK",
-                ".KWWWWWWK.",
-                "..KWWWWK..",
-                "...KWWK...",
-                "...KGGK...",
-                "...KGGK...",
-                "..KGGGGK..",
-                ".KGGGGGGK.",
-                "KGGGGGGGGK",
-                "KKKKKKKKKK",
-            }, {
-                K = { 30, 40, 35 },
-                W = { 235, 245, 240 },
-                G = { 120, 255, 170 },
-            })
-
-            -- фаза: бирюзовый призрак, проходящий сквозь стену
-            local SPR_PHASE = MakeSprite({
-                "...KKKK...",
-                "..KCCCCK..",
-                ".KCCCCCCK.",
-                ".KCdCCdCK.",
-                ".KCCCCCCK.",
-                ".KCCCCCCK.",
-                ".KCCCCCCK.",
-                ".KCKCKKCK.",
-            }, {
-                K = { 20, 40, 38 },
-                C = { 140, 255, 220 },
-                d = { 15, 30, 30 },
-            })
-
-            -- глючная таблетка: капсула, цвета скачут (анимация ANIM_GLITCHPILL)
-            local SPR_GLITCHPILL = MakeSprite({
-                "...KK...",
-                "..KAAK..",
-                ".KAAAAK.",
-                ".KAAAAK.",
-                ".KAAAAK.",
-                "..KAAK..",
-                "...KK...",
-            }, {
-                K = { 20, 20, 25 },
-                A = { 200, 200, 200 },
-            })
-
-            PART_SPRITES = { SPR_GEAR, SPR_TUBE, SPR_BOARD, SPR_CORE, SPR_COIL }
-
-            -- 2D-спрайты только для того, что БЕЗ 3D-модели (GOLU, шипы, таблетки и т.д.).
-            -- Типы с 3D-моделями (писечник/павел/птица/губка/тень/ТВ/стул/лампа/ящик)
-            -- больше не имеют 2D-рендера — они рисуются только моделями.
+            -- тип -> {материал, мир.высота, мир.ширина, анимация, слёзы?, ZOff?}
             ENT_RENDER = {
-                [6]  = { SPR_GOLU     , 140, 140, ANIM_GOLU  },
-                [11] = { SPR_SPIKES   , 18, 80, ANIM_NONE, nil, 0 }, -- на полу
-                [15] = { SPR_TABLET   , 16, 30, ANIM_PART },
-                [16] = { SPR_RESET    , 44, 34, ANIM_RESET },
-                [17] = { SPR_PHASE    , 34, 30, ANIM_PART },
-                [18] = { SPR_GLITCHPILL, 26, 22, ANIM_GLITCHPILL },
+                [6]  = { Mats.Golu      , 140, 140, ANIM_GOLU  },
+                [11] = { Mats.Spikes    , 18, 80, ANIM_NONE, nil, 0 }, -- на полу
+                [15] = { Mats.Tablet    , 16, 30, ANIM_PART },
+                [16] = { Mats.Reset     , 44, 34, ANIM_RESET },
+                [17] = { Mats.Phase     , 34, 30, ANIM_PART },
+                [18] = { Mats.GlitchPill, 26, 22, ANIM_GLITCHPILL },
             }
         end
 
@@ -3713,11 +3378,11 @@ if CLIENT then
             ShakeUntil = RealTime() + 0.35
             surface.PlaySound("vo/npc/male01/ow0" .. math.random(1, 2) .. ".wav")
             -- 1% урона = 1% глючности (обратная формула интенсивности)
-            if DebugIntensity:GetFloat() < 0 then
-                local Elapsed = GMM.Maze.PlayTime * TimeScale:GetFloat()
+            if DebugIntensity < 0 then
+                local Elapsed = GMM.Maze.PlayTime * TimeScale
                 local Progress = math.Clamp((Elapsed - GraceTime) / BuildUpTime, 0, 1)
                 local NewIntensity = math.min(1, Progress ^ 1.3 + Dmg * 0.5 / 100)
-                local Scale = TimeScale:GetFloat()
+                local Scale = TimeScale
                 if Scale > 0 then
                     GMM.Maze.PlayTime = (GraceTime + (NewIntensity ^ (1 / 1.3)) * BuildUpTime) / Scale
                 end
@@ -3728,13 +3393,13 @@ if CLIENT then
             local Pct = net.ReadUInt(8)
             -- снимаем РОВНО Pct процентов глючности: обратная формула интенсивности
             -- (Intensity = Progress ^ 1.3, Progress = (PlayTime*Scale - Grace) / BuildUp)
-            if DebugIntensity:GetFloat() < 0 then
-                local Elapsed  = GMM.Maze.PlayTime * TimeScale:GetFloat()
+            if DebugIntensity < 0 then
+                local Elapsed  = GMM.Maze.PlayTime * TimeScale
                 local Progress = math.Clamp((Elapsed - GraceTime) / BuildUpTime, 0, 1)
                 local CurIntensity = Progress ^ 1.3
                 local NewIntensity = math.max(0, CurIntensity - Pct / 100)
                 local NewProgress  = NewIntensity ^ (1 / 1.3)
-                local Scale = TimeScale:GetFloat()
+                local Scale = TimeScale
                 if Scale > 0 then
                     GMM.Maze.PlayTime = (GraceTime + NewProgress * BuildUpTime) / Scale
                 end
@@ -3747,9 +3412,9 @@ if CLIENT then
         net.Receive("GMM_Maze_Reset", function()
             local Target = net.ReadUInt(8)
             -- существо сброса выставляет глючность РОВНО в Target процентов
-            if DebugIntensity:GetFloat() < 0 then
+            if DebugIntensity < 0 then
                 local NewProgress = (Target / 100) ^ (1 / 1.3)
-                local Scale = TimeScale:GetFloat()
+                local Scale = TimeScale
                 if Scale > 0 then
                     GMM.Maze.PlayTime = (GraceTime + NewProgress * BuildUpTime) / Scale
                 end
@@ -3782,11 +3447,11 @@ if CLIENT then
         net.Receive("GMM_Maze_GlitchPill", function()
             local Pct = net.ReadUInt(8)
             -- глючная таблетка ДОБАВЛЯЕТ глючность (обратная формула интенсивности)
-            if DebugIntensity:GetFloat() < 0 then
-                local Elapsed = GMM.Maze.PlayTime * TimeScale:GetFloat()
+            if DebugIntensity < 0 then
+                local Elapsed = GMM.Maze.PlayTime * TimeScale
                 local Progress = math.Clamp((Elapsed - GraceTime) / BuildUpTime, 0, 1)
                 local NewIntensity = math.min(1, Progress ^ 1.3 + Pct / 100)
-                local Scale = TimeScale:GetFloat()
+                local Scale = TimeScale
                 if Scale > 0 then
                     GMM.Maze.PlayTime = (GraceTime + (NewIntensity ^ (1 / 1.3)) * BuildUpTime) / Scale
                 end
@@ -3806,12 +3471,12 @@ if CLIENT then
             DeathUntil = 0
             GMM.Maze.Dead[LocalPlayer()] = nil
             -- смерть сбрасывает 25-50% глючности (обратная формула интенсивности)
-            if DebugIntensity:GetFloat() < 0 then
+            if DebugIntensity < 0 then
                 local Drop = math.random(25, 50)
-                local Elapsed = GMM.Maze.PlayTime * TimeScale:GetFloat()
+                local Elapsed = GMM.Maze.PlayTime * TimeScale
                 local Progress = math.Clamp((Elapsed - GraceTime) / BuildUpTime, 0, 1)
                 local NewIntensity = math.max(0, Progress ^ 1.3 - Drop / 100)
-                local Scale = TimeScale:GetFloat()
+                local Scale = TimeScale
                 if Scale > 0 then
                     GMM.Maze.PlayTime = (GraceTime + (NewIntensity ^ (1 / 1.3)) * BuildUpTime) / Scale
                 end
@@ -3828,12 +3493,12 @@ if CLIENT then
             PartFlashText  = "НАЙДЕНО: " .. PartNames[Idx] .. " (" .. Count .. "/5)"
             PartFlashUntil = RealTime() + 2.5
             -- артефакт уменьшает глючность (обратная формула интенсивности)
-            if DebugIntensity:GetFloat() < 0 then
+            if DebugIntensity < 0 then
                 local Drop = math.random(15, 25)
-                local Elapsed = GMM.Maze.PlayTime * TimeScale:GetFloat()
+                local Elapsed = GMM.Maze.PlayTime * TimeScale
                 local Progress = math.Clamp((Elapsed - GraceTime) / BuildUpTime, 0, 1)
                 local NewIntensity = math.max(0, Progress ^ 1.3 - Drop / 100)
-                local Scale = TimeScale:GetFloat()
+                local Scale = TimeScale
                 if Scale > 0 then
                     GMM.Maze.PlayTime = (GraceTime + (NewIntensity ^ (1 / 1.3)) * BuildUpTime) / Scale
                 end
@@ -4114,10 +3779,10 @@ if CLIENT then
         end
 
         local GetIntensity = function()
-            local Debug = DebugIntensity:GetFloat()
+            local Debug = DebugIntensity
             if Debug >= 0 then return math.Clamp(Debug, 0, 1) end
             -- растёт только от АКТИВНОГО времени игры (не в меню/AFK)
-            local Elapsed  = GMM.Maze.PlayTime * TimeScale:GetFloat()
+            local Elapsed  = GMM.Maze.PlayTime * TimeScale
             local Progress = math.Clamp((Elapsed - GraceTime) / BuildUpTime, 0, 1)
             return Progress ^ 1.3
         end
@@ -4571,11 +4236,12 @@ if CLIENT then
         end
 
         -- ----------------------------------------------------------------------
-        -- Отрисовка пиксель-арт спрайта (биллборд, перекрытие стенами, LOD)
+        -- Отрисовка спрайта-материала (биллборд, поколоночное перекрытие стенами)
         -- ----------------------------------------------------------------------
         local DrawSprite = function(Spr, WX, WY, WorldH, WorldW, Anim, Now, Seed, State, ZOff, Tears, UseBent, Fade)
             Fade = Fade or 1
             ZOff = ZOff or 0
+            if not Spr or Spr:IsError() then return end
             -- UseBent = индекс узла-призрака (0 = реальный). Призрак рисуется
             -- ТОЛЬКО в колонках, где луч прошёл через его портал (LinkID)
             local GhostLink = UseBent or 0
@@ -4590,15 +4256,12 @@ if CLIENT then
             local FeetY = HorizonY + ((ViewZ - (MazeZ + SpriteLift + ZOff)) / Forward) * FocalPixels
             local TopY  = HorizonY + ((ViewZ - (MazeZ + SpriteLift + ZOff + WorldH)) / Forward) * FocalPixels
             local HalfW = (WorldW * 0.5 / Forward) * FocalPixels
-
             if SX + HalfW < 0 or SX - HalfW > ScreenW then return end
 
             local ColW = ScreenW / RayCount
-            local CenterCi = math.floor(SX / ColW)
+            local CenterCi = math.floor(SX / ColW) + 1
             if GhostLink > 0 then
                 if CenterCi < 1 or CenterCi > RayCount then return end
-                -- призрак виден в колонках, чей луч прошёл через его портал
-                -- (включая вложенные порталы — проверяем весь список проходов)
                 local FoundLink = false
                 local PL = LinkPasses[CenterCi]
                 if PL then
@@ -4612,85 +4275,94 @@ if CLIENT then
                 return -- целиком за стеной
             end
 
-            local Step = 1
-            if Forward > 620 then Step = 2 end
+            local Left   = SX - HalfW
+            local Width  = HalfW * 2
+            local Height = FeetY - TopY
+            if Width < 1 or Height < 1 then return end
+            local ci0 = math.Clamp(math.floor(Left / ColW) + 1, 1, RayCount)
+            local ci1 = math.Clamp(math.floor((Left + Width) / ColW) + 1, 1, RayCount)
 
-            local Rows = Spr.Rows
-            local Pal  = Spr.Pal
-            local Hn   = Spr.H
-            local Wn   = Spr.W
-            local px = (HalfW * 2) / Wn
-            local py = (FeetY - TopY) / Hn
+            -- фантом (сквозь портал) полупрозрачный
+            local Alpha = 255 * (GhostLink > 0 and 0.5 or 1) * Fade
+            local CR, CG, CB = 255, 255, 255
+            if Anim == ANIM_GOLU then
+                Alpha = Alpha * (0.6 + 0.4 * math.sin(Now * 3.5 + Seed))
+            elseif Anim == ANIM_GATE then
+                if State == 1 then
+                    local Wv = 0.6 + 0.4 * math.sin(Now * 3 + Seed)
+                    CR, CG, CB = 255, 210 + 45 * Wv, 150 + 60 * Wv
+                else
+                    local Fl = 0.5 + 0.3 * math.sin(Now * 1.7 + Seed)
+                    CR, CG, CB = 120 * Fl, 120 * Fl, 150 * Fl
+                end
+            end
 
-            for r = 1, Hn, Step do
-                local Row = Rows[r]
-                local RowOff = 0
-                if Anim == ANIM_STATIC and State == 1 then
-                    if Hash(r, math.floor(Now * 9) + Seed) > 0.82 then
-                        RowOff = math.random(-4, 4)
+            surface.SetMaterial(Spr)
+
+            if Anim == ANIM_GLITCHPILL then
+                -- ГЛЮЧНАЯ ТАБЛЕТКА: хроматический сдвиг + рваные полосы + срывы
+                local Ph = Now * 5 + Seed
+                local HR = 128 + 127 * math.sin(Ph)
+                local HG = 128 + 127 * math.sin(Ph + 2.1)
+                local HB = 128 + 127 * math.sin(Ph + 4.2)
+                local CenterVisible = CenterCi >= 1 and CenterCi <= RayCount and Forward < DepthArr[CenterCi] - 2
+                local Split = 2 + 2 * math.abs(math.sin(Now * 7 + Seed))
+                if CenterVisible then
+                    surface.SetDrawColor(255, 40, 60, Alpha * 0.4)
+                    surface.DrawTexturedRect(Left - Split, TopY, Width, Height)
+                    surface.SetDrawColor(40, 220, 255, Alpha * 0.4)
+                    surface.DrawTexturedRect(Left + Split, TopY, Width, Height)
+                end
+                local Bands = 6
+                local JitSeed = math.floor(Now * 12)
+                for b = 0, Bands - 1 do
+                    local V0 = b / Bands
+                    local V1 = (b + 1) / Bands
+                    local BandY = TopY + Height * V0
+                    local BandH = Height / Bands + 0.5
+                    local Off = (Hash(JitSeed + Seed, b) - 0.5) * 8
+                    if Hash(JitSeed, b + 40) > 0.85 then Off = Off * 3 end
+                    for ci = ci0, ci1 do
+                        if Forward < DepthArr[ci] - 2 then
+                            local X0 = (ci - 1) * ColW
+                            local ClipL = math.max(X0, Left) + Off
+                            local ClipR = math.min(X0 + ColW, Left + Width) + Off
+                            if ClipR > ClipL then
+                                local U0 = (ClipL - Off - Left) / Width
+                                local U1 = (ClipR - Off - Left) / Width
+                                surface.SetDrawColor(HR, HG, HB, Alpha)
+                                surface.DrawTexturedRectUV(ClipL, BandY, ClipR - ClipL, BandH, U0, V0, U1, V1)
+                            end
+                        end
                     end
                 end
-                for c = 1, Wn, Step do
-                    local Ch = string.sub(Row, c, c)
-                    if Ch ~= "." then
-                        local Col = Pal[Ch]
-                        if Col then
-                            local CR, CG, CB = Col[1], Col[2], Col[3]
-                            local CA = Col[4] or 255
-                            if Anim == ANIM_STATIC and Ch == "S" then
-                                local V = math.random(50, 230)
-                                CR, CG, CB = V, V, V
-                            elseif Anim == ANIM_FLICKER and Ch == "Y" then
-                                local F = 0.55 + 0.45 * math.sin(Now * 11 + Seed * 3)
-                                if math.random() < 0.05 then F = 0.15 end
-                                CR, CG, CB = CR * F, CG * F, CB * F
-                            elseif Anim == ANIM_GOLU then
-                                CA = CA * (0.6 + 0.4 * math.sin(Now * 3.5 + Seed))
-                            elseif Anim == ANIM_GATE then
-                                if Ch == "I" then
-                                    if State == 1 then
-                                        local Wv = 0.5 + 0.5 * math.sin(Now * 3 + (c + r) * 0.7 + Seed)
-                                        CR, CG, CB = 130 + 125 * Wv, 95 + 105 * Wv, 40 + 70 * Wv
-                                    else
-                                        local Fl = 0.6 + 0.4 * math.sin(Now * 1.7 + Seed)
-                                        CR, CG, CB = 26 * Fl, 28 * Fl, 40 * Fl
-                                    end
-                                elseif Ch == "R" then
-                                    if State == 1 then
-                                        CR, CG, CB = 255, 232, 160
-                                    else
-                                        local Pl = 0.5 + 0.5 * math.sin(Now * 2.4)
-                                        CR, CG, CB = 110 + 130 * Pl, 22, 28
-                                    end
-                                end
-                            elseif Anim == ANIM_GLITCHPILL then
-                                -- цвета скачут по синусу: разные цвета, глючный перелив
-                                if Ch ~= "K" then
-                                    local Ph = Now * 5 + (c * 0.7 + r * 1.3) + Seed
-                                    CR = 128 + 127 * math.sin(Ph)
-                                    CG = 128 + 127 * math.sin(Ph + 2.1)
-                                    CB = 128 + 127 * math.sin(Ph + 4.2)
+                if Hash(JitSeed, 99) > 0.9 then
+                    surface.SetDrawColor(255, 255, 255, Alpha * 0.5)
+                    surface.DrawTexturedRect(Left + math.random(-6, 6), TopY + math.random(-3, 3), Width, Height)
+                end
+            else
+                -- обычный спрайт: вертикальные полосы с поколоночной окклюзией
+                for ci = ci0, ci1 do
+                    if Forward < DepthArr[ci] - 2 then
+                        local OkLink = true
+                        if GhostLink > 0 then
+                            OkLink = false
+                            local PL = LinkPasses[ci]
+                            if PL then
+                                for k = 1, PL.n do
+                                    if PL[k * 2] == GhostLink then OkLink = true break end
                                 end
                             end
-                            local WXp = SX - HalfW + ((c - 0.5) / Wn) * HalfW * 2 + RowOff
-                            local WYp = TopY + ((r - 0.5) / Hn) * (FeetY - TopY)
-                            local ci = math.floor(WXp / ColW)
-                            if ci >= 1 and ci <= RayCount and Forward < DepthArr[ci] - 2 then
-                                local OkLink = true
-                                if GhostLink > 0 then
-                                    OkLink = false
-                                    local PL = LinkPasses[ci]
-                                    if PL then
-                                        for k = 1, PL.n do
-                                            if PL[k * 2] == GhostLink then OkLink = true break end
-                                        end
-                                    end
-                                end
-                                if OkLink then
-                                    -- фантом (сквозь портал) полупрозрачный
-                                    surface.SetDrawColor(CR, CG, CB, CA * (GhostLink > 0 and 0.5 or 1) * Fade)
-                                    surface.DrawRect(WXp - px * 0.5, WYp - py * 0.5, px * Step + 0.5, py * Step + 0.5)
-                                end
+                        end
+                        if OkLink then
+                            local X0 = (ci - 1) * ColW
+                            local ClipL = math.max(X0, Left)
+                            local ClipR = math.min(X0 + ColW, Left + Width)
+                            if ClipR > ClipL then
+                                local U0 = (ClipL - Left) / Width
+                                local U1 = (ClipR - Left) / Width
+                                surface.SetDrawColor(CR, CG, CB, Alpha)
+                                surface.DrawTexturedRectUV(ClipL, TopY, ClipR - ClipL, Height, U0, 0, U1, 1)
                             end
                         end
                     end
@@ -4700,8 +4372,7 @@ if CLIENT then
             -- слёзы Крайбёрда (флаг из ENT_RENDER)
             if Tears then
                 local TearY = TopY + ((FeetY - TopY) * 0.32) + ((Now * 26 + Seed * 7) % ((FeetY - TopY) * 0.3))
-                local ci = math.floor(SX / ColW)
-                if ci >= 1 and ci <= RayCount and Forward < DepthArr[ci] - 2 then
+                if CenterCi >= 1 and CenterCi <= RayCount and Forward < DepthArr[CenterCi] - 2 then
                     surface.SetDrawColor(140, 190, 255, 220)
                     surface.DrawRect(SX - HalfW * 0.45, TearY, 3, 5)
                     surface.DrawRect(SX + HalfW * 0.45, TearY + 6, 3, 5)
@@ -4711,11 +4382,10 @@ if CLIENT then
             -- свечение лампы
             if Anim == ANIM_FLICKER then
                 local Glow = 0.5 + 0.5 * math.sin(Now * 11 + Seed * 3)
-                local GX = SX
                 local GY = TopY + (FeetY - TopY) * 0.12
                 for g = 1, 4 do
                     surface.SetDrawColor(255, 220, 140, 26 * Glow * (5 - g) / 4)
-                    DrawCircleLines(GX, GY, 10 + g * 14)
+                    DrawCircleLines(SX, GY, 10 + g * 14)
                 end
             end
 
@@ -4741,14 +4411,14 @@ if CLIENT then
                     local RR  = HalfW * (1.1 + h * 0.5)
                     local Pulse = 0.5 + 0.5 * math.sin(Now * 3 + h)
                     surface.SetDrawColor(255, 40, 50, 90 + 80 * Pulse)
-                    local px = SX + math.cos(Rot) * RR
-                    local py = CYg + math.sin(Rot) * RR
+                    local hx = SX + math.cos(Rot) * RR
+                    local hy = CYg + math.sin(Rot) * RR
                     for k = 1, 6 do
                         local A  = Rot + k * math.pi / 3
                         local nx = SX + math.cos(A) * RR
                         local ny = CYg + math.sin(A) * RR
-                        surface.DrawLine(px, py, nx, ny)
-                        px, py = nx, ny
+                        surface.DrawLine(hx, hy, nx, ny)
+                        hx, hy = nx, ny
                     end
                 end
             end
@@ -5372,7 +5042,7 @@ if CLIENT then
         end
 
         local HasModel = function(Type)
-            return UseModels:GetInt() ~= 0 and MODEL_DEFS[Type] ~= nil
+            return UseModels and MODEL_DEFS[Type] ~= nil
         end
 
         -- ----------------------------------------------------------------------
@@ -5644,7 +5314,7 @@ if CLIENT then
         end
 
         local DrawModels3D = function(Now)
-            if UseModels:GetInt() == 0 then return end
+            if not UseModels then return end
             local M = GMM.Maze.Current
             if not M then return end
             local Ply = LocalPlayer()

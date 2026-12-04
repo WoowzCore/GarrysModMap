@@ -918,30 +918,43 @@ end
 
 do
     local NetName         = "gmm_flashlight"
-    local FlashFOV        = 60
+	local BaseFlashFOV    = 60
+	local BasePlayerFOV   = 87
     local FlashFarZ       = 3500
     local FlashNearZ      = 8
     local FlashBrightness = 3
-    local PulseSpeed      = 0.1
+    local PulseSpeed      = 0.5
     local ViewModelOffset = -5
     local LagSpeed        = 16
     local TextureSpin     = 90
 
     if SERVER then
         util.AddNetworkString(NetName)
-
         local PlayerState = {}
 
+        local function TurnOff(Ply)
+            if not PlayerState[Ply] then return end
+            PlayerState[Ply] = false
+
+            net.Start(NetName)
+            net.WriteBool(false)
+            net.Send(Ply)
+        end
+
         hook.Add("PlayerSwitchFlashlight", "GMM_CustomFlashlight", function(Ply, Enabled)
-            if not IsValid(Ply) then return end
+            if not IsValid(Ply) or not Ply:Alive() then return false end
 
             PlayerState[Ply] = not PlayerState[Ply]
 
             net.Start(NetName)
-                net.WriteBool(PlayerState[Ply])
+            net.WriteBool(PlayerState[Ply])
             net.Send(Ply)
 
             return false
+        end)
+
+        hook.Add("DoPlayerDeath", "GMM_CustomFlashlight_Death", function(Ply)
+            TurnOff(Ply)
         end)
 
         hook.Add("PlayerDisconnected", "GMM_CustomFlashlight", function(Ply)
@@ -950,29 +963,40 @@ do
     end
 
     if CLIENT then
-        local Enabled = false
-        local Light   = nil
-        local CurPos  = Vector()
-        local CurAng  = Angle()
-        local HasInit = false
+        local Enabled         = false
+        local Light           = nil
+        local CurPos          = Vector()
+        local CurAng          = Angle()
+        local HasInit         = false
+
+        local BaseFlashFOV    = 60
+        local BasePlayerFOV   = 87
 
         local function RemoveLight()
             if Light ~= nil and Light:IsValid() then
                 Light:Remove()
             end
-
             Light   = nil
             HasInit = false
         end
 
         net.Receive(NetName, function()
             Enabled = net.ReadBool()
+            if not Enabled then
+                RemoveLight()
+            end
         end)
 
         hook.Add("Think", "GMM_CustomFlashlight", function()
             local Ply = LocalPlayer()
 
-            if not IsValid(Ply) or not Ply:Alive() or not Enabled then
+            if not IsValid(Ply) or not Ply:Alive() then
+                Enabled = false
+                RemoveLight()
+                return
+            end
+
+            if not Enabled then
                 RemoveLight()
                 return
             end
@@ -980,7 +1004,7 @@ do
             if Light == nil or not Light:IsValid() then
                 Light = ProjectedTexture()
                 Light:SetTexture("effects/flashlight001")
-                Light:SetFOV(FlashFOV)
+                Light:SetFOV(BaseFlashFOV)
                 Light:SetNearZ(FlashNearZ)
                 Light:SetFarZ(FlashFarZ)
                 Light:SetBrightness(FlashBrightness)
@@ -999,19 +1023,26 @@ do
                 HasInit = true
             else
                 local Alpha = 1 - math.exp(-FrameTime() * LagSpeed)
-
                 CurPos = LerpVector(Alpha, CurPos, TargetPos)
                 CurAng = LerpAngle(Alpha, CurAng, TargetAng)
             end
 
             local BeamAng = Angle(CurAng.p, CurAng.y, RealTime() * TextureSpin)
-
             Light:SetPos(CurPos)
             Light:SetAngles(BeamAng)
 
-            local T = (math.sin(RealTime() * math.pi * 2 * PulseSpeed) + 1) * 0.5
+            local CurrentFOV = Ply:GetFOV()
+            local DynamicFOV = BaseFlashFOV * (CurrentFOV / BasePlayerFOV)
+            Light:SetFOV(math.Clamp(DynamicFOV, 1, 500))
 
-            Light:SetColor(Color(255, math.floor(255 * (1 - T)), math.floor(255 * (1 - T))))
+			local PulseLow  = 0.15
+			local PulseHigh = 0.35
+
+			local T   = (math.sin(RealTime() * math.pi * 2 * PulseSpeed) + 1) * 0.5
+			local Mix = PulseLow + T * (PulseHigh - PulseLow)
+
+			Light:SetColor(Color(255, math.floor(255 * (1 - Mix)), math.floor(255 * (1 - Mix))))
+
             Light:SetBrightness(FlashBrightness)
             Light:Update()
         end)

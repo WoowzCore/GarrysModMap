@@ -971,7 +971,7 @@ local GlitchDurationWeights = {
     { Weight = 70, Min = 0.8,  Max = 1.3  },
     { Weight = 18, Min = 4.5,  Max = 5.5  },
     { Weight = 9,  Min = 9.0,  Max = 11.0 },
-    { Weight = 3,  Min = 28.0, Max = 32.0 } 
+    { Weight = 3,  Min = 28.0, Max = 32.0 }
 }
 
 local function PickGlitchDuration()
@@ -1494,18 +1494,27 @@ end
 
 local MagnetNextId = 1
 
-local MagnetRadiusMin   = 600
-local MagnetRadiusMax   = 1400
-local MagnetDurationMin = 8.0
-local MagnetDurationMax = 15.0
-local MagnetTickRate    = 0.05
-local MagnetPushPropMul = 2.0
-local MagnetPushPlyMul  = 0.55
+local MagnetSpawnMinDist  = 850
+local MagnetSpawnMaxDist  = 1600
+local MagnetStrengthMin   = 120
+local MagnetStrengthMax   = 620
+local MagnetRadiusMin     = 450
+local MagnetRadiusMax     = 1000
+local MagnetDurationMin   = 6.0
+local MagnetDurationMax   = 12.0
+local MagnetTickRate      = 0.05
+local MagnetPushPropMul   = 1.2
+local MagnetPushPlyMul    = 0.6
+local MagnetCooldownMin   = 45
+local MagnetCooldownMax   = 75
+local MagnetNextAllowed   = 0
 
 local function GetMagnetSpawnPosOrNil(Center)
-    for i = 1, 16 do
-        local Offset = Vector(math.Rand(-400, 400), math.Rand(-400, 400), math.Rand(40, 160))
-        local TestPos = Center + Offset
+    -- спавн ТОЛЬКО на расстоянии 850-1600: магнит больше не появляется под боком
+    for i = 1, 20 do
+        local Rad     = math.rad(math.random(0, 359))
+        local Dist    = math.Rand(MagnetSpawnMinDist, MagnetSpawnMaxDist)
+        local TestPos = Center + Vector(math.cos(Rad) * Dist, math.sin(Rad) * Dist, math.Rand(48, 200))
 
         local Trace = util.TraceLine({
             start  = Center + Vector(0, 0, 40),
@@ -1522,23 +1531,30 @@ local function GetMagnetSpawnPosOrNil(Center)
 end
 
 GMM_S.Anomaly.Magnet = function()
+    -- кулдаун: магнит не спамится (не чаще раза в 45-75 секунд)
+    if CurTime() < MagnetNextAllowed then return end
+
     local Target = GetRandomPlayerOrNil()
     if Target == nil then return end
 
     local Pos = GetMagnetSpawnPosOrNil(Target:GetPos())
     if Pos == nil then return end
 
+    MagnetNextAllowed = CurTime() + math.Rand(MagnetCooldownMin, MagnetCooldownMax)
+
     local MagnetId   = MagnetNextId
     MagnetNextId     = MagnetNextId + 1
 
+    -- сила 0..1 со сдвигом к слабым: сильные магниты редки, слабые частые
+    local Power      = math.random() ^ 2.4
     local IsAttract  = (math.random() < 0.65)
-    local Radius     = math.Rand(MagnetRadiusMin, MagnetRadiusMax)
-    local Duration   = math.Rand(MagnetDurationMin, MagnetDurationMax)
-    local Strength   = math.Rand(500, 1400)
+    local Strength   = MagnetStrengthMin + (MagnetStrengthMax - MagnetStrengthMin) * Power
+    local Radius     = MagnetRadiusMin + (MagnetRadiusMax - MagnetRadiusMin) * Power
+    local Duration   = MagnetDurationMin + (MagnetDurationMax - MagnetDurationMin) * Power
     local RadiusSqr  = Radius * Radius
     local TimerName  = "gmm_Anomaly_Magnet_" .. MagnetId
 
-    -- Сетевое уведомление для клиентского рендера
+    -- Сетевое уведомление для клиентского рендера (Power управляет визуалом)
     net.Start(NetMagnet)
     net.WriteUInt(MagnetId, 32)
     net.WriteBool(true)
@@ -1546,7 +1562,7 @@ GMM_S.Anomaly.Magnet = function()
     net.WriteFloat(Radius)
     net.WriteFloat(Duration)
     net.WriteBool(IsAttract)
-    net.WriteFloat(Strength)
+    net.WriteFloat(Power)
     net.Broadcast()
 
     sound.Play("ambient/machines/teleport1.wav", Pos, 95, IsAttract and 80 or 120, 1)
@@ -1572,7 +1588,7 @@ GMM_S.Anomaly.Magnet = function()
                         end
 
                         Phys:Wake()
-                        Phys:AddVelocity(Dir * (Strength * Factor * MagnetPushPropMul * MagnetTickRate * 20))
+                        Phys:AddVelocity(Dir * (Strength * Factor * MagnetPushPropMul * MagnetTickRate))
                     end
                 end
             end
@@ -1595,7 +1611,7 @@ GMM_S.Anomaly.Magnet = function()
                         Dir = Dir * -1
                     end
 
-                    Ply:SetVelocity(Dir * (Strength * Factor * MagnetPushPlyMul * MagnetTickRate * 25))
+                    Ply:SetVelocity(Dir * (Strength * Factor * MagnetPushPlyMul * MagnetTickRate))
                 end
             end
         end

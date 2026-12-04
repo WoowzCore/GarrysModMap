@@ -30,13 +30,12 @@ local MapList = {
     {Key = "Dark",    Name = "DARK"},
     {Key = "Goofy",   Name = "GOOFY"},
     {Key = "Pavel",   Name = "PAVEL"},
-    {Key = "Toilet",  Name = "TOILET"}
+    {Key = "SToilet", Name = "TOILET"},
+    {Key = "Nastol",  Name = "NASTOLGIC"}
 }
 
 local MapKnown = {}
 for i = 1, #MapList do MapKnown[MapList[i].Key] = true end
-
-local MapAlias = {SToilet = "Toilet", Stoilet = "Toilet", ToiletMap = "Toilet"}
 
 local Pages = {
     {
@@ -1136,17 +1135,12 @@ local CoreKeyWarned = ""
 local function ResolveCoreKey()
     local Ok, Key = pcall(GMM.Func.GetMapKeyOrNil)
 
-    if Ok and Key ~= nil then
-        Key = MapAlias[Key] or Key
-        if MapKnown[Key] then return Key end
-    end
-
-    if string.find(string.lower(game.GetMap()), "toilet", 1, true) then return "Toilet" end
+    if Ok and Key ~= nil and MapKnown[Key] then return Key end
 
     for i = 1, #MapList do
         local Name = MapList[i].Key
 
-        if GMM.Maps[Name] == true or GMM.Maps["S" .. Name] == true then return Name end
+        if GMM.Maps[Name] == true then return Name end
     end
 
     return nil

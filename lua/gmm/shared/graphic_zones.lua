@@ -134,6 +134,20 @@ do
     local Trip = {}
     GMM_PisechnikTrip = Trip
 
+    local KillClass = "gmm_pisechnik_trip"
+    local IconPath  = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/killicon_pisechnik"
+
+    scripted_ents.Register({
+        Type      = "point",
+        Base      = "base_point",
+        PrintName = "PISECHNIK-TR1P"
+    }, KillClass)
+
+    if CLIENT then
+        killicon.Add(KillClass, IconPath, Color(255, 255, 255, 255))
+        language.Add(KillClass, "PISECHNIK.lit")
+    end
+
     -- ----------------------------------------------------------------------
     -- Общее
     -- ----------------------------------------------------------------------
@@ -177,6 +191,20 @@ do
         local TickDelay  = 0.1
         local DeathDelay = 5
 
+        local Inflictor = nil
+
+        local function GetInflictor()
+            if IsValid(Inflictor) then return Inflictor end
+
+            Inflictor = ents.Create(KillClass)
+            if IsValid(Inflictor) then
+                Inflictor:SetPos(TrancePos)
+                Inflictor:Spawn()
+            end
+
+            return Inflictor
+        end
+
         local function IsInside(Ply)
             if not Ply:Alive() then return false end
             if Ply:GetMoveType() == MOVETYPE_NOCLIP then return false end
@@ -188,12 +216,29 @@ do
         end
 
         local function KillPlayer(Ply)
-            print("[GMM] PISECHNIK TRANCE KILL! PLAYER: " .. Ply:Nick())
+            print("[GMM] PISECHNIK TRIP KILL! PLAYER: " .. Ply:Nick())
 
             Ply.GMMPisechEnd = nil
-
             Ply:SetNWFloat(NetName, 0)
-            Ply:Kill()
+
+            local Ent = GetInflictor()
+            local Dmg = DamageInfo()
+            Dmg:SetDamage(Ply:Health() + 10000)
+            Dmg:SetDamageType(DMG_DISSOLVE)
+
+            if IsValid(Ent) then
+                Dmg:SetAttacker(Ent)
+                Dmg:SetInflictor(Ent)
+            else
+                Dmg:SetAttacker(game.GetWorld())
+                Dmg:SetInflictor(game.GetWorld())
+            end
+
+            Ply:TakeDamageInfo(Dmg)
+
+            if Ply:Alive() then
+                Ply:Kill()
+            end
         end
 
         local function Tick()
@@ -231,6 +276,11 @@ do
         Trip.Cleanup = function()
             timer.Remove("gmm_Pisech_Tick")
             hook.Remove("SetupMove", "gmm_Pisech_Move")
+
+            if IsValid(Inflictor) then
+                Inflictor:Remove()
+                Inflictor = nil
+            end
         end
     end
 

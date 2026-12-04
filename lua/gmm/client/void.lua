@@ -10,6 +10,8 @@ GMM_C.Func.IsVoidForced = function()
 end
 
 GMM_C.Func.IsVoidActive = function()
+    if GMM.Maps.NeverSee then return false end
+    
     if GMM_C.Func.IsVoidForced() then return true end
     if not GMM.Func.DoVoid() then return false end
 

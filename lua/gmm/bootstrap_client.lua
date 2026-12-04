@@ -20,7 +20,7 @@ GMM_C.Func.VoidPower = function()
 end
 
 GMM_C.Func.CoreCompleted = function()
-    return GMM_C.CoreTab.IsCompleted()
+    return GMM_C.Func.MazeCompleted() and GMM_C.CoreTab.IsCompleted()
 end
 
 GMM_C.Func.MazeCompleted = function()
@@ -28,7 +28,7 @@ GMM_C.Func.MazeCompleted = function()
 end
 
 GMM_C.Func.Level0Completed = function()
-    return file.Exists("gmm_terminal_access.txt", "DATA")
+    return GMM_C.Func.CoreCompleted() and file.Exists("gmm_terminal_access.txt", "DATA")
 end
 
 local Start = function()

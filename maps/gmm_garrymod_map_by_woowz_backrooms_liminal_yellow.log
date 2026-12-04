@@ -1,0 +1,2275 @@
+
+==================================================================
+Date: 2026-12-05 00:48:19
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1654 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (0)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4941/32768 primitives, 75732/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6292 brushes and 41485 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2061542 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4733 texinfos to 2955
+Reduced 418 texdatas to 379 (14302 bytes to 10453)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 00:48:22
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+1961 portalclusters
+3714 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 357 visible clusters (0.35%)
+Total clusters visible: 101204
+Average clusters visible: 51
+Building PAS...
+Average clusters audible: 207
+visdatasize:236050  compressed from 972656
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139006, actual size 133566
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 00:48:22
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+213 props added to raytrace
+26151 faces
+2 degenerate faces
+663 fake patch planes
+3920325 square feet [564526784.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1026149 patches before subdivision
+411577 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10621 lights, 8 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52688414, max 1132
+transfer lists: 402.0 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3556948, 1434534, 1023149)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(876770, 329509, 228015)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(261194, 99301, 64474)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(84944, 33230, 20264)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(29930, 12297, 6943)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(11099, 4789, 2508)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(4337, 1964, 947)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1768, 834, 370)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(751, 366, 149)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(330, 164, 61)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(149, 75, 25)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(69, 35, 11)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(33, 17, 5)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(16, 8, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(8, 4, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1781 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 420 (27% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1500/65536    ( 2.3%) 
+models                 179/4096     ( 4.4%) 
+brushes               6292/65536    ( 9.6%) 
+brushsides           41485/655350   ( 6.3%) 
+planes               11160/65536    (17.0%) 
+vertexes             47365/65536    (72.3%) 
+nodes                 6457/65536    ( 9.9%) 
+texinfos              2955/32768    ( 9.0%) 
+texdata                379/8192     ( 4.6%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                26151/65536    (39.9%) 
+hdr faces            26151/65536    (39.9%) 
+origfaces            12234/65536    (18.7%) 
+leaves                6637/65536    (10.1%) 
+leaffaces            31227/65536    (47.6%) 
+leafbrushes          12455/65536    (19.0%) 
+areas                   97/1024     ( 9.5%) 
+surfedges           132103/512000   (25.8%) 
+edges                74162/256000   (29.0%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4199/32768    (12.8%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65535/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                79/8192     ( 1.0%) 
+vertnormalindices   131931/256000   (51.5%) 
+visdata             236050/16777216 ( 1.4%) 
+entdata             570616/393216   (145.1%) FULL!!!
+LDR ambient table     6637/65536    (10.1%) 
+HDR ambient table     6637/65536    (10.1%) 
+LDR worldlights            0       
+HDR worldlights            621     
+LDR lightdata              0       
+HDR lightdata              64464300
+LDR leaf ambient           6637    
+HDR leaf ambient           21448   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28748   
+pakfile                    133566  
+physics                    2061542 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 79629
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+19 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 00:51:33
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1654 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (0)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4941/32768 primitives, 75732/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6292 brushes and 41485 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2061542 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4733 texinfos to 2955
+Reduced 419 texdatas to 380 (14364 bytes to 10515)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 00:51:36
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+1961 portalclusters
+3714 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 354 visible clusters (0.35%)
+Total clusters visible: 101201
+Average clusters visible: 51
+Building PAS...
+Average clusters audible: 207
+visdatasize:236050  compressed from 972656
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139006, actual size 133566
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 00:51:37
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+213 props added to raytrace
+26151 faces
+2 degenerate faces
+663 fake patch planes
+3920325 square feet [564526784.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1026149 patches before subdivision
+411577 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10621 lights, 8 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52688414, max 1132
+transfer lists: 402.0 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3557662, 1435056, 1022896)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(877015, 329678, 227955)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(261284, 99360, 64462)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(84973, 33248, 20263)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(29940, 12303, 6943)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(11103, 4791, 2508)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(4338, 1965, 947)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1769, 834, 370)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(751, 366, 149)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(330, 164, 61)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(150, 75, 25)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(69, 35, 11)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(33, 17, 5)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(16, 8, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(8, 4, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.2134 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 420 (27% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1500/65536    ( 2.3%) 
+models                 179/4096     ( 4.4%) 
+brushes               6292/65536    ( 9.6%) 
+brushsides           41485/655350   ( 6.3%) 
+planes               11160/65536    (17.0%) 
+vertexes             47365/65536    (72.3%) 
+nodes                 6457/65536    ( 9.9%) 
+texinfos              2955/32768    ( 9.0%) 
+texdata                380/8192     ( 4.6%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                26151/65536    (39.9%) 
+hdr faces            26151/65536    (39.9%) 
+origfaces            12234/65536    (18.7%) 
+leaves                6637/65536    (10.1%) 
+leaffaces            31227/65536    (47.6%) 
+leafbrushes          12455/65536    (19.0%) 
+areas                   97/1024     ( 9.5%) 
+surfedges           132103/512000   (25.8%) 
+edges                74162/256000   (29.0%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4199/32768    (12.8%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65535/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                79/8192     ( 1.0%) 
+vertnormalindices   131931/256000   (51.5%) 
+visdata             236050/16777216 ( 1.4%) 
+entdata             570616/393216   (145.1%) FULL!!!
+LDR ambient table     6637/65536    (10.1%) 
+HDR ambient table     6637/65536    (10.1%) 
+LDR worldlights            0       
+HDR worldlights            621     
+LDR lightdata              0       
+HDR lightdata              64487556
+LDR leaf ambient           6637    
+HDR leaf ambient           21448   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28748   
+pakfile                    133566  
+physics                    2061542 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 79629
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+19 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:15:23
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1642 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (1)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4920/32768 primitives, 75342/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6285 brushes and 41443 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (0) (2058339 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4713 texinfos to 2946
+Reduced 420 texdatas to 381 (14415 bytes to 10566)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+6 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:15:30
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+1961 portalclusters
+3714 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 358 visible clusters (0.35%)
+Total clusters visible: 101205
+Average clusters visible: 51
+Building PAS...
+Average clusters audible: 207
+visdatasize:236050  compressed from 972656
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139006, actual size 133566
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:15:30
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+213 props added to raytrace
+26117 faces
+2 degenerate faces
+659 fake patch planes
+3920060 square feet [564488640.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1026115 patches before subdivision
+411547 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10621 lights, 8 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52693827, max 1132
+transfer lists: 402.0 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3575617, 1453979, 1030355)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(885261, 337454, 229240)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(264920, 102522, 64739)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(86498, 34483, 20316)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(30572, 12781, 6954)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(11362, 4974, 2510)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(4445, 2035, 948)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1812, 861, 370)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(769, 376, 149)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(338, 168, 61)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(153, 77, 25)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(71, 36, 11)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(33, 17, 5)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(16, 8, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(8, 4, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1866 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 420 (27% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1491/65536    ( 2.3%) 
+models                 176/4096     ( 4.3%) 
+brushes               6285/65536    ( 9.6%) 
+brushsides           41443/655350   ( 6.3%) 
+planes               11144/65536    (17.0%) 
+vertexes             47280/65536    (72.1%) 
+nodes                 6439/65536    ( 9.8%) 
+texinfos              2946/32768    ( 9.0%) 
+texdata                381/8192     ( 4.7%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                26117/65536    (39.9%) 
+hdr faces            26117/65536    (39.9%) 
+origfaces            12215/65536    (18.6%) 
+leaves                6616/65536    (10.1%) 
+leaffaces            31164/65536    (47.6%) 
+leafbrushes          12448/65536    (19.0%) 
+areas                   97/1024     ( 9.5%) 
+surfedges           131886/512000   (25.8%) 
+edges                74018/256000   (28.9%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4208/32768    (12.8%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65535/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                79/8192     ( 1.0%) 
+vertnormalindices   131716/256000   (51.5%) 
+visdata             236050/16777216 ( 1.4%) 
+entdata             567875/393216   (144.4%) FULL!!!
+LDR ambient table     6616/65536    (10.1%) 
+HDR ambient table     6616/65536    (10.1%) 
+LDR worldlights            0       
+HDR worldlights            621     
+LDR lightdata              0       
+HDR lightdata              64539440
+LDR leaf ambient           6616    
+HDR leaf ambient           21445   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28748   
+pakfile                    133566  
+physics                    2058339 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 79482
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+19 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:20:58
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1642 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (0)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4919/32768 primitives, 75324/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6280 brushes and 41413 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2055860 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4700 texinfos to 2940
+Reduced 419 texdatas to 380 (14388 bytes to 10539)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:21:01
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+1961 portalclusters
+3714 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 358 visible clusters (0.35%)
+Total clusters visible: 101205
+Average clusters visible: 51
+Building PAS...
+Average clusters audible: 207
+visdatasize:236050  compressed from 972656
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139006, actual size 133566
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:21:01
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+213 props added to raytrace
+26098 faces
+2 degenerate faces
+645 fake patch planes
+3919994 square feet [564479168.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1026096 patches before subdivision
+411510 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10621 lights, 8 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52689077, max 1132
+transfer lists: 402.0 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3566535, 1445516, 1027701)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(880964, 333691, 228891)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(262940, 100885, 64676)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(85620, 33795, 20305)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(30188, 12497, 6951)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(11196, 4858, 2509)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(4373, 1988, 947)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1782, 842, 370)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(756, 368, 149)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(332, 165, 61)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(150, 76, 25)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(70, 35, 11)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(33, 17, 5)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(16, 8, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(8, 4, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1958 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 420 (27% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1489/65536    ( 2.3%) 
+models                 174/4096     ( 4.2%) 
+brushes               6280/65536    ( 9.6%) 
+brushsides           41413/655350   ( 6.3%) 
+planes               11136/65536    (17.0%) 
+vertexes             47248/65536    (72.1%) 
+nodes                 6419/65536    ( 9.8%) 
+texinfos              2940/32768    ( 9.0%) 
+texdata                380/8192     ( 4.6%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                26098/65536    (39.8%) 
+hdr faces            26098/65536    (39.8%) 
+origfaces            12195/65536    (18.6%) 
+leaves                6594/65536    (10.1%) 
+leaffaces            31144/65536    (47.5%) 
+leafbrushes          12443/65536    (19.0%) 
+areas                   97/1024     ( 9.5%) 
+surfedges           131800/512000   (25.7%) 
+edges                73964/256000   (28.9%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4208/32768    (12.8%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65529/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                79/8192     ( 1.0%) 
+vertnormalindices   131632/256000   (51.4%) 
+visdata             236050/16777216 ( 1.4%) 
+entdata             566696/393216   (144.1%) FULL!!!
+LDR ambient table     6594/65536    (10.1%) 
+HDR ambient table     6594/65536    (10.1%) 
+LDR worldlights            0       
+HDR worldlights            621     
+LDR lightdata              0       
+HDR lightdata              64542484
+LDR leaf ambient           6594    
+HDR leaf ambient           21428   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28748   
+pakfile                    133566  
+physics                    2055860 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 79436
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+18 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:29:54
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1642 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (0)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4920/32768 primitives, 75339/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6280 brushes and 41413 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2055860 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4698 texinfos to 2938
+Reduced 420 texdatas to 381 (14446 bytes to 10597)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:29:57
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+1961 portalclusters
+3714 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 357 visible clusters (0.35%)
+Total clusters visible: 101204
+Average clusters visible: 51
+Building PAS...
+Average clusters audible: 207
+visdatasize:236050  compressed from 972656
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139006, actual size 133566
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:29:57
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+213 props added to raytrace
+26097 faces
+2 degenerate faces
+645 fake patch planes
+3919994 square feet [564479168.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1026095 patches before subdivision
+411507 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10621 lights, 8 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52687917, max 1132
+transfer lists: 402.0 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3565920, 1445040, 1026531)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(880530, 333381, 228501)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(262707, 100726, 64558)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(85511, 33725, 20276)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(30139, 12467, 6944)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(11176, 4846, 2507)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(4365, 1983, 947)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1779, 841, 370)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(755, 368, 149)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(332, 165, 61)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(150, 75, 25)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(70, 35, 11)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(33, 17, 5)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(16, 8, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(8, 4, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1961 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 420 (27% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1489/65536    ( 2.3%) 
+models                 174/4096     ( 4.2%) 
+brushes               6280/65536    ( 9.6%) 
+brushsides           41413/655350   ( 6.3%) 
+planes               11136/65536    (17.0%) 
+vertexes             47248/65536    (72.1%) 
+nodes                 6419/65536    ( 9.8%) 
+texinfos              2938/32768    ( 9.0%) 
+texdata                381/8192     ( 4.7%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                26097/65536    (39.8%) 
+hdr faces            26097/65536    (39.8%) 
+origfaces            12194/65536    (18.6%) 
+leaves                6594/65536    (10.1%) 
+leaffaces            31143/65536    (47.5%) 
+leafbrushes          12443/65536    (19.0%) 
+areas                   97/1024     ( 9.5%) 
+surfedges           131796/512000   (25.7%) 
+edges                73962/256000   (28.9%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4208/32768    (12.8%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65532/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                79/8192     ( 1.0%) 
+vertnormalindices   131628/256000   (51.4%) 
+visdata             236050/16777216 ( 1.4%) 
+entdata             566696/393216   (144.1%) FULL!!!
+LDR ambient table     6594/65536    (10.1%) 
+HDR ambient table     6594/65536    (10.1%) 
+LDR worldlights            0       
+HDR worldlights            621     
+LDR lightdata              0       
+HDR lightdata              64542912
+LDR leaf ambient           6594    
+HDR leaf ambient           21428   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28748   
+pakfile                    133566  
+physics                    2055860 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 79434
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+18 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:45:33
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1638 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (0)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4877/32768 primitives, 74445/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6241 brushes and 41100 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2041330 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4621 texinfos to 2873
+Reduced 411 texdatas to 369 (14264 bytes to 10304)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:45:36
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+1963 portalclusters
+3736 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 351 visible clusters (0.35%)
+Total clusters visible: 101260
+Average clusters visible: 51
+Building PAS...
+Average clusters audible: 206
+visdatasize:238947  compressed from 973648
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139132, actual size 133692
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:45:36
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+212 props added to raytrace
+25891 faces
+2 degenerate faces
+624 fake patch planes
+3915803 square feet [563875648.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1025889 patches before subdivision
+410897 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10623 lights, 7 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52713702, max 1132
+transfer lists: 402.2 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3633608, 1509684, 1054392)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(907234, 358815, 233528)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(273581, 110857, 65545)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(89891, 37691, 20470)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(31893, 14019, 6984)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(11873, 5447, 2516)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(4641, 2216, 949)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1888, 930, 370)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(798, 402, 149)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(349, 178, 61)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(157, 81, 25)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(72, 37, 11)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(34, 17, 5)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(16, 8, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(8, 4, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1968 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 423 (26% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1447/65536    ( 2.2%) 
+models                 169/4096     ( 4.1%) 
+brushes               6241/65536    ( 9.5%) 
+brushsides           41100/655350   ( 6.3%) 
+planes               10900/65536    (16.6%) 
+vertexes             46855/65536    (71.5%) 
+nodes                 6391/65536    ( 9.8%) 
+texinfos              2873/32768    ( 8.8%) 
+texdata                369/8192     ( 4.5%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                25891/65536    (39.5%) 
+hdr faces            25891/65536    (39.5%) 
+origfaces            12025/65536    (18.3%) 
+leaves                6561/65536    (10.0%) 
+leaffaces            30869/65536    (47.1%) 
+leafbrushes          12425/65536    (19.0%) 
+areas                   97/1024     ( 9.5%) 
+surfedges           130668/512000   (25.5%) 
+edges                73284/256000   (28.6%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4234/32768    (12.9%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65529/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                76/8192     ( 0.9%) 
+vertnormalindices   130504/256000   (51.0%) 
+visdata             238947/16777216 ( 1.4%) 
+entdata             551162/393216   (140.2%) FULL!!!
+LDR ambient table     6561/65536    (10.0%) 
+HDR ambient table     6561/65536    (10.0%) 
+LDR worldlights            0       
+HDR worldlights            623     
+LDR lightdata              0       
+HDR lightdata              64256664
+LDR leaf ambient           6561    
+HDR leaf ambient           21236   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28120   
+pakfile                    133692  
+physics                    2041330 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 78722
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+18 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:46:28
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1638 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (0)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4877/32768 primitives, 74445/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6241 brushes and 41100 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2041330 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4621 texinfos to 2873
+Reduced 411 texdatas to 369 (14264 bytes to 10304)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:46:32
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+1963 portalclusters
+3736 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 353 visible clusters (0.35%)
+Total clusters visible: 101262
+Average clusters visible: 51
+Building PAS...
+Average clusters audible: 206
+visdatasize:238947  compressed from 973648
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139132, actual size 133692
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 01:46:32
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+212 props added to raytrace
+25891 faces
+2 degenerate faces
+624 fake patch planes
+3915803 square feet [563875648.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1025889 patches before subdivision
+410897 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10623 lights, 7 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52713702, max 1132
+transfer lists: 402.2 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3587434, 1465961, 1034356)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(889570, 342557, 229966)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(266766, 104734, 64872)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(87256, 35392, 20345)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(30871, 13144, 6960)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(11476, 5115, 2511)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(4486, 2090, 948)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1827, 882, 370)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(774, 384, 149)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(339, 171, 61)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(153, 78, 25)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(71, 36, 11)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(33, 17, 5)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(16, 8, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(8, 4, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1798 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 423 (26% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1447/65536    ( 2.2%) 
+models                 169/4096     ( 4.1%) 
+brushes               6241/65536    ( 9.5%) 
+brushsides           41100/655350   ( 6.3%) 
+planes               10900/65536    (16.6%) 
+vertexes             46855/65536    (71.5%) 
+nodes                 6391/65536    ( 9.8%) 
+texinfos              2873/32768    ( 8.8%) 
+texdata                369/8192     ( 4.5%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                25891/65536    (39.5%) 
+hdr faces            25891/65536    (39.5%) 
+origfaces            12025/65536    (18.3%) 
+leaves                6561/65536    (10.0%) 
+leaffaces            30869/65536    (47.1%) 
+leafbrushes          12425/65536    (19.0%) 
+areas                   97/1024     ( 9.5%) 
+surfedges           130668/512000   (25.5%) 
+edges                73284/256000   (28.6%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4234/32768    (12.9%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65529/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                76/8192     ( 0.9%) 
+vertnormalindices   130504/256000   (51.0%) 
+visdata             238947/16777216 ( 1.4%) 
+entdata             551162/393216   (140.2%) FULL!!!
+LDR ambient table     6561/65536    (10.0%) 
+HDR ambient table     6561/65536    (10.0%) 
+LDR worldlights            0       
+HDR worldlights            623     
+LDR lightdata              0       
+HDR lightdata              64256664
+LDR leaf ambient           6561    
+HDR leaf ambient           21235   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28120   
+pakfile                    133692  
+physics                    2041330 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 78722
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+18 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:00:35
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1454 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (0)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4853/32768 primitives, 73830/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 5747 brushes and 38081 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2022588 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4007 texinfos to 2769
+Reduced 408 texdatas to 368 (14278 bytes to 10371)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:00:38
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+2074 portalclusters
+4243 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 320 visible clusters (0.33%)
+Total clusters visible: 98328
+Average clusters visible: 47
+Building PAS...
+Average clusters audible: 203
+visdatasize:268561  compressed from 1095072
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139132, actual size 133692
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:00:38
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+212 props added to raytrace
+25690 faces
+1 degenerate faces
+526 fake patch planes
+3759217 square feet [541327296.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1025689 patches before subdivision
+410241 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10649 lights, 7 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52695636, max 1030
+transfer lists: 402.0 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3888275, 1627685, 1098359)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(981660, 391782, 248249)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(296330, 120488, 70457)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(96396, 40418, 22187)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(33787, 14782, 7567)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(12396, 5648, 2713)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(4784, 2265, 1015)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1924, 940, 393)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(807, 403, 156)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(350, 178, 64)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(157, 80, 26)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(72, 37, 11)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(34, 17, 5)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(16, 8, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(8, 4, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1882 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 448 (25% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1259/65536    ( 1.9%) 
+models                 151/4096     ( 3.7%) 
+brushes               5747/65536    ( 8.8%) 
+brushsides           38081/655350   ( 5.8%) 
+planes               10620/65536    (16.2%) 
+vertexes             46417/65536    (70.8%) 
+nodes                 6585/65536    (10.0%) 
+texinfos              2769/32768    ( 8.5%) 
+texdata                368/8192     ( 4.5%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                25690/65536    (39.2%) 
+hdr faces            25690/65536    (39.2%) 
+origfaces            11794/65536    (18.0%) 
+leaves                6737/65536    (10.3%) 
+leaffaces            30984/65536    (47.3%) 
+leafbrushes          11678/65536    (17.8%) 
+areas                    7/1024     ( 0.7%) 
+surfedges           129903/512000   (25.4%) 
+edges                71240/256000   (27.8%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4257/32768    (13.0%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65535/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                76/8192     ( 0.9%) 
+vertnormalindices   129756/256000   (50.7%) 
+visdata             268561/16777216 ( 1.6%) 
+entdata             525422/393216   (133.6%) FULL!!!
+LDR ambient table     6737/65536    (10.3%) 
+HDR ambient table     6737/65536    (10.3%) 
+LDR worldlights            0       
+HDR worldlights            649     
+LDR lightdata              0       
+HDR lightdata              64388372
+LDR leaf ambient           6737    
+HDR leaf ambient           22110   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28062   
+pakfile                    133692  
+physics                    2022588 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 78376
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+18 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:12:12
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1454 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (0)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4851/32768 primitives, 73848/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 5773 brushes and 38237 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2030260 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4007 texinfos to 2770
+Reduced 408 texdatas to 367 (14321 bytes to 10392)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:12:15
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+2069 portalclusters
+4237 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 319 visible clusters (0.33%)
+Total clusters visible: 97926
+Average clusters visible: 47
+Building PAS...
+Average clusters audible: 201
+visdatasize:266482  compressed from 1092432
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139132, actual size 133692
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:12:15
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+212 props added to raytrace
+25703 faces
+1 degenerate faces
+518 fake patch planes
+3759145 square feet [541316928.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1025702 patches before subdivision
+410320 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10653 lights, 7 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52704404, max 1030
+transfer lists: 402.1 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3909030, 1646400, 1106941)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(989413, 398755, 249820)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(299275, 123111, 70762)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(97523, 41401, 22246)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(34223, 15155, 7580)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(12565, 5789, 2716)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(4851, 2318, 1016)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1950, 960, 393)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(817, 411, 156)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(354, 181, 64)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(159, 81, 26)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(73, 37, 11)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(34, 17, 5)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(16, 8, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(8, 4, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1966 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 448 (25% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1260/65536    ( 1.9%) 
+models                 149/4096     ( 3.6%) 
+brushes               5773/65536    ( 8.8%) 
+brushsides           38237/655350   ( 5.8%) 
+planes               10636/65536    (16.2%) 
+vertexes             46437/65536    (70.9%) 
+nodes                 6561/65536    (10.0%) 
+texinfos              2770/32768    ( 8.5%) 
+texdata                367/8192     ( 4.5%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                25703/65536    (39.2%) 
+hdr faces            25703/65536    (39.2%) 
+origfaces            11801/65536    (18.0%) 
+leaves                6711/65536    (10.2%) 
+leaffaces            30995/65536    (47.3%) 
+leafbrushes          11703/65536    (17.9%) 
+areas                    7/1024     ( 0.7%) 
+surfedges           129984/512000   (25.4%) 
+edges                71278/256000   (27.8%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4253/32768    (13.0%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65529/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                76/8192     ( 0.9%) 
+vertnormalindices   129839/256000   (50.7%) 
+visdata             266482/16777216 ( 1.6%) 
+entdata             524746/393216   (133.4%) FULL!!!
+LDR ambient table     6711/65536    (10.2%) 
+HDR ambient table     6711/65536    (10.2%) 
+LDR worldlights            0       
+HDR worldlights            653     
+LDR lightdata              0       
+HDR lightdata              64503224
+LDR leaf ambient           6711    
+HDR leaf ambient           22005   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28062   
+pakfile                    133692  
+physics                    2030260 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 78433
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+18 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:13:04
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1592 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (0)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4853/32768 primitives, 73929/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6247 brushes and 41131 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2042809 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4587 texinfos to 2825
+Reduced 414 texdatas to 370 (14454 bytes to 10454)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:13:08
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+1947 portalclusters
+3695 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 354 visible clusters (0.35%)
+Total clusters visible: 99981
+Average clusters visible: 51
+Building PAS...
+Average clusters audible: 202
+visdatasize:233240  compressed from 965712
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139132, actual size 133692
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:13:08
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+212 props added to raytrace
+25777 faces
+1 degenerate faces
+614 fake patch planes
+3912444 square feet [563391936.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1025776 patches before subdivision
+410278 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10628 lights, 7 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52690168, max 1132
+transfer lists: 402.0 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3615144, 1492790, 1047165)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(900498, 352799, 232324)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(270982, 108520, 65319)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(88877, 36780, 20432)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(31495, 13661, 6978)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(11716, 5307, 2516)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(4579, 2161, 949)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1863, 909, 371)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(788, 394, 149)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(345, 175, 61)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(155, 79, 25)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(72, 37, 11)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(34, 17, 5)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(16, 8, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(8, 4, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1804 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 423 (26% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1442/65536    ( 2.2%) 
+models                 166/4096     ( 4.1%) 
+brushes               6247/65536    ( 9.5%) 
+brushsides           41131/655350   ( 6.3%) 
+planes               10900/65536    (16.6%) 
+vertexes             46614/65536    (71.1%) 
+nodes                 6342/65536    ( 9.7%) 
+texinfos              2825/32768    ( 8.6%) 
+texdata                370/8192     ( 4.5%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                25777/65536    (39.3%) 
+hdr faces            25777/65536    (39.3%) 
+origfaces            11918/65536    (18.2%) 
+leaves                6509/65536    ( 9.9%) 
+leaffaces            30741/65536    (46.9%) 
+leafbrushes          12416/65536    (18.9%) 
+areas                   97/1024     ( 9.5%) 
+surfedges           130069/512000   (25.4%) 
+edges                72826/256000   (28.4%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4250/32768    (13.0%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65529/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                76/8192     ( 0.9%) 
+vertnormalindices   129908/256000   (50.7%) 
+visdata             233240/16777216 ( 1.4%) 
+entdata             549427/393216   (139.7%) FULL!!!
+LDR ambient table     6509/65536    ( 9.9%) 
+HDR ambient table     6509/65536    ( 9.9%) 
+LDR worldlights            0       
+HDR worldlights            628     
+LDR lightdata              0       
+HDR lightdata              64498436
+LDR leaf ambient           6509    
+HDR leaf ambient           20984   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28044   
+pakfile                    133692  
+physics                    2042809 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 78354
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+18 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:22:57
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1520 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (0)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4798/32768 primitives, 72972/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6203 brushes and 40781 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2027664 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4513 texinfos to 2776
+Reduced 409 texdatas to 365 (14355 bytes to 10355)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:23:00
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+1943 portalclusters
+3686 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 349 visible clusters (0.35%)
+Total clusters visible: 99288
+Average clusters visible: 51
+Building PAS...
+Average clusters audible: 200
+visdatasize:230535  compressed from 963728
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139132, actual size 133692
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:23:01
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+212 props added to raytrace
+25529 faces
+608 fake patch planes
+3887000 square feet [559728064.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1025529 patches before subdivision
+406831 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10630 lights, 6 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52196078, max 1132
+transfer lists: 398.2 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3642844, 1512377, 1024414)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(917993, 368171, 226702)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(279403, 116145, 63515)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(92747, 40282, 19794)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(33241, 15233, 6737)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(12497, 6005, 2422)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(4928, 2469, 912)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(2019, 1045, 356)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(857, 454, 143)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(376, 201, 59)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(169, 91, 25)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(78, 42, 10)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(37, 19, 4)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(17, 9, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(8, 4, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 0, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #19 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1960 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 423 (26% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1424/65536    ( 2.2%) 
+models                 164/4096     ( 4.0%) 
+brushes               6203/65536    ( 9.5%) 
+brushsides           40781/655350   ( 6.2%) 
+planes               10680/65536    (16.3%) 
+vertexes             46194/65536    (70.5%) 
+nodes                 6321/65536    ( 9.6%) 
+texinfos              2776/32768    ( 8.5%) 
+texdata                365/8192     ( 4.5%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                25529/65536    (39.0%) 
+hdr faces            25529/65536    (39.0%) 
+origfaces            11779/65536    (18.0%) 
+leaves                6486/65536    ( 9.9%) 
+leaffaces            30494/65536    (46.5%) 
+leafbrushes          12366/65536    (18.9%) 
+areas                   96/1024     ( 9.4%) 
+surfedges           128735/512000   (25.1%) 
+edges                72043/256000   (28.1%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4264/32768    (13.0%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65532/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                74/8192     ( 0.9%) 
+vertnormalindices   128575/256000   (50.2%) 
+visdata             230535/16777216 ( 1.4%) 
+entdata             545236/393216   (138.7%) FULL!!!
+LDR ambient table     6486/65536    ( 9.9%) 
+HDR ambient table     6486/65536    ( 9.9%) 
+LDR worldlights            0       
+HDR worldlights            630     
+LDR lightdata              0       
+HDR lightdata              63898816
+LDR leaf ambient           6486    
+HDR leaf ambient           20937   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28038   
+pakfile                    133692  
+physics                    2027664 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 77517
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+17 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:31:29
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1526 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (0)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4805/32768 primitives, 73113/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6207 brushes and 40806 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2029072 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4525 texinfos to 2787
+Reduced 409 texdatas to 365 (14355 bytes to 10355)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:31:32
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+1943 portalclusters
+3686 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 352 visible clusters (0.35%)
+Total clusters visible: 99291
+Average clusters visible: 51
+Building PAS...
+Average clusters audible: 200
+visdatasize:230535  compressed from 963728
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139132, actual size 133692
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:31:32
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+212 props added to raytrace
+25690 faces
+608 fake patch planes
+3934094 square feet [566509632.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1025690 patches before subdivision
+410788 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10630 lights, 6 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52602729, max 1132
+transfer lists: 401.3 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3640542, 1510270, 1023583)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(916963, 367279, 226523)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(279114, 115939, 63487)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(92756, 40335, 19792)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(33329, 15341, 6737)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(12582, 6099, 2422)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(4990, 2534, 912)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(2058, 1085, 356)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(881, 477, 143)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(389, 214, 59)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(176, 98, 25)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(82, 45, 10)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(39, 21, 4)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(19, 10, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(9, 5, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #19 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1905 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 423 (26% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1424/65536    ( 2.2%) 
+models                 164/4096     ( 4.0%) 
+brushes               6207/65536    ( 9.5%) 
+brushsides           40806/655350   ( 6.2%) 
+planes               10686/65536    (16.3%) 
+vertexes             46406/65536    (70.8%) 
+nodes                 6322/65536    ( 9.6%) 
+texinfos              2787/32768    ( 8.5%) 
+texdata                365/8192     ( 4.5%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                25690/65536    (39.2%) 
+hdr faces            25690/65536    (39.2%) 
+origfaces            11797/65536    (18.0%) 
+leaves                6487/65536    ( 9.9%) 
+leaffaces            30722/65536    (46.9%) 
+leafbrushes          12378/65536    (18.9%) 
+areas                   96/1024     ( 9.4%) 
+surfedges           129474/512000   (25.3%) 
+edges                72458/256000   (28.3%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4263/32768    (13.0%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65535/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                74/8192     ( 0.9%) 
+vertnormalindices   129314/256000   (50.5%) 
+visdata             230535/16777216 ( 1.4%) 
+entdata             545236/393216   (138.7%) FULL!!!
+LDR ambient table     6487/65536    ( 9.9%) 
+HDR ambient table     6487/65536    ( 9.9%) 
+LDR worldlights            0       
+HDR worldlights            630     
+LDR lightdata              0       
+HDR lightdata              65734524
+LDR leaf ambient           6487    
+HDR leaf ambient           20936   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28038   
+pakfile                    133692  
+physics                    2029072 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 77934
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+17 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:37:22
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.vmf
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1536 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (0)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4799/32768 primitives, 73026/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6188 brushes and 40678 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2023368 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 4524 texinfos to 2787
+Reduced 409 texdatas to 365 (14355 bytes to 10355)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:37:26
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.prt
+1943 portalclusters
+3689 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 341 visible clusters (0.34%)
+Total clusters visible: 99292
+Average clusters visible: 51
+Building PAS...
+Average clusters audible: 200
+visdatasize:230627  compressed from 963728
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Wrote ZIP buffer, estimated size 139132, actual size 133692
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-05 02:37:26
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+Displacement patch sample radius clamped to 1500!
+212 props added to raytrace
+25682 faces
+608 fake patch planes
+3934347 square feet [566545984.00 square inches]
+21 Displacements
+145764 Square Feet [20990112.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1025682 patches before subdivision
+410724 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10630 lights, 6 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 52590827, max 1132
+transfer lists: 401.2 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(3639376, 1509179, 1022863)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(916997, 367348, 226528)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(279276, 116115, 63506)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(92882, 40462, 19802)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(33400, 15411, 6740)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(12619, 6133, 2423)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(5007, 2550, 913)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(2066, 1092, 356)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(884, 481, 143)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(390, 216, 59)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(177, 99, 25)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(82, 46, 10)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(39, 21, 4)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(19, 10, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(9, 5, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(4, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(1, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #19 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1901 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+114 of 423 (26% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1423/65536    ( 2.2%) 
+models                 164/4096     ( 4.0%) 
+brushes               6188/65536    ( 9.4%) 
+brushsides           40678/655350   ( 6.2%) 
+planes               10660/65536    (16.3%) 
+vertexes             46398/65536    (70.8%) 
+nodes                 6324/65536    ( 9.6%) 
+texinfos              2787/32768    ( 8.5%) 
+texdata                365/8192     ( 4.5%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                25682/65536    (39.2%) 
+hdr faces            25682/65536    (39.2%) 
+origfaces            11792/65536    (18.0%) 
+leaves                6489/65536    ( 9.9%) 
+leaffaces            30690/65536    (46.8%) 
+leafbrushes          12348/65536    (18.8%) 
+areas                   96/1024     ( 9.4%) 
+surfedges           129439/512000   (25.3%) 
+edges                72442/256000   (28.3%) 
+leafwaterdata           17/32768    ( 0.1%) 
+primitives            4262/32768    (13.0%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65535/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                74/8192     ( 0.9%) 
+vertnormalindices   129279/256000   (50.5%) 
+visdata             230627/16777216 ( 1.4%) 
+entdata             545135/393216   (138.6%) FULL!!!
+LDR ambient table     6489/65536    ( 9.9%) 
+HDR ambient table     6489/65536    ( 9.9%) 
+LDR worldlights            0       
+HDR worldlights            630     
+LDR lightdata              0       
+HDR lightdata              65738840
+LDR leaf ambient           6489    
+HDR leaf ambient           20942   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               1140    
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               28038   
+pakfile                    133692  
+physics                    2023368 
+physics terrain            6953    
+
+Level flags = 0
+
+Total triangle count: 77915
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_backrooms_liminal_yellow.bsp
+17 seconds elapsed

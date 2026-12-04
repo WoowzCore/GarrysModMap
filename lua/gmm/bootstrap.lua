@@ -18,48 +18,18 @@ GMM.CurrentMap = game.GetMap()
 
 GMM.Func.ThatMap = function(Map) return GMM.CurrentMap == Map end
 
---[[
-# Версии карт которые я хочу сделать.
-
-* [ ] повторяющиеся комнаты
-* [X] Старая версия
-* [ ] Версия покрытая снегом и замёршая
-* [ ] Горящая версия
-* [X] Хоррор версия без света
-* [X] Глючная упоротая версия?
-* [ ] Реалистичная рп версия
-* [ ] Солнечная версия, куча неба 
-* [ ] Брутализм версия (всё из бетона)
-* [ ] бекрумс версия, всё будет в обоях
-* [ ] Пещерная версия, везде будут пещеры и скалы
-* [ ] Пустынная версия?
-* [ ] TOILETMAP версия
-* [ ] увеличенная в масштабе версия?
-* [ ] Пустая версия, чистые комнаты без декора
-* [ ] средневековая версия?
-* [ ] Особняк версия, всё богато
-* [ ] WoowzCore версия, с столбами персонажами и т.д
-* [ ] Литуимская версия, всё в микросхемах и т.д.
-* [ ] Frutigier aero версия
-* [ ] Пляжная версия
-* [ ] Гнилая, полная трупов, расчленёнки и крови версия, postal отсылка, ржавый металл
-* [ ] Китайский бекрумс версия
-* [ ] Арбузная версия, всё в арбузах, вся карта арбуз
-* [ ] Мясная версия, карта из мяса, карта живая
-* [ ] Заставить кого-то по памяти построить мою gmm карту
-]]
-
 GMM.Maps = {
-    Default = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_map_garry_game"),
-    Flood   = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_flooded_water_blob"),
-    Old     = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_old_alpha_beta"),
-    Real    = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_real_rp_normal"),
-    Dark    = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_dark_horror_night"),
-    Goofy   = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_help_me"),
-    Pavel   = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_pavel_pis_tv"),
-    Nastol  = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_pre_memories_nastolgic"),
-    f5099cd = GMM.Func.ThatMap("gmm_garrymod_0_f5099cd"),
+    Default   = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_map_garry_game"),
+    Flood     = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_flooded_water_blob"),
+    Old       = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_old_alpha_beta"),
+    Real      = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_real_rp_normal"),
+    Dark      = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_dark_horror_night"),
+    Goofy     = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_help_me"),
+    Pavel     = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_pavel_pis_tv"),
+    Nastol    = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_pre_memories_nastolgic"),
+    Backrooms = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_backrooms_liminal_yellow"),
     
+    f5099cd = GMM.Func.ThatMap("gmm_garrymod_0_f5099cd"),
     WoowzCoreUnityLevel0 = GMM.Func.ThatMap("woowzcore_unity_level_0"),
 
     SToilet = GMM.Func.ThatMap("toiletmap"),

@@ -1,8 +1,51 @@
-﻿util.AddNetworkString("gmm_AnomalyStateRequest")
+﻿-- ======================================================================
+-- GMM Engine - Network Anomalies & Dispatcher
+-- Pure Standard Lua Syntax (No GLua C-Operators)
+-- ======================================================================
+
+util.AddNetworkString("gmm_AnomalyStateRequest")
 util.AddNetworkString("gmm_AnomalyState")
 util.AddNetworkString("gmm_AnomalyFire")
 util.AddNetworkString("gmm_AnomalyFireResult")
+util.AddNetworkString("gmm_AnomalyCoreState")
+util.AddNetworkString("gmm_AnomalySyncAll")
 
+GMM_S = GMM_S or {}
+GMM_S.Func = GMM_S.Func or {}
+GMM_S.Anomaly = GMM_S.Anomaly or {}
+GMM_S.Anomaly.PlayerUnlocked = GMM_S.Anomaly.PlayerUnlocked or {}
+
+-- ----------------------------------------------------------------------
+-- Вспомогательные функции
+-- ----------------------------------------------------------------------
+
+local function GetPlayerSaveId(Ply)
+    if not IsValid(Ply) then return "SINGLEPLAYER" end
+    if game.SinglePlayer() then return "SINGLEPLAYER" end
+
+    local Id = Ply:SteamID64()
+    if Id == nil or Id == "" then
+        Id = Ply:SteamID()
+    end
+    if Id == nil or Id == "" then
+        Id = "PLAYER_" .. tostring(Ply:UserID())
+    end
+
+    return Id
+end
+
+GMM_S.Anomaly.IsUnlockedFor = function(Ply, Key)
+    if not IsValid(Ply) then return true end
+
+    local Id = GetPlayerSaveId(Ply)
+    local Table = GMM_S.Anomaly.PlayerUnlocked[Id]
+    if Table == nil then return false end
+
+    return Table[Key] == true
+end
+
+-- ----------------------------------------------------------------------
+-- Логика состояния и отправки
 -- ----------------------------------------------------------------------
 
 GMM_S.Func.FindFastEntryOrNil = function()
@@ -78,6 +121,8 @@ GMM_S.Func.SendAnomalyState = function(Player, WithList)
 end
 
 -- ----------------------------------------------------------------------
+-- Сетевые приёмники
+-- ----------------------------------------------------------------------
 
 net.Receive("gmm_AnomalyStateRequest", function(L, Player)
     if not IsValid(Player) then return end
@@ -91,6 +136,7 @@ net.Receive("gmm_AnomalyStateRequest", function(L, Player)
     GMM_S.Func.SendAnomalyState(Player, WithList)
 end)
 
+-- Вызов аномалии: сервер верит клиенту без проверок на изучение
 net.Receive("gmm_AnomalyFire", function(L, Player)
     if not IsValid(Player) then return end
     if not Player:IsAdmin() then return end
@@ -109,6 +155,7 @@ net.Receive("gmm_AnomalyFire", function(L, Player)
         if Key == "" then
             Key, Ok, Text = GMM_S.Func.FireRandomAnomaly(Player:Nick())
         else
+            -- БЕЗ ПРОВЕРОК! Игрок нажал RUN - сервер запускает немедленно
             Ok, Text = GMM_S.Func.FireAnomalyByKey(Key, Player:Nick())
         end
     end
@@ -120,7 +167,26 @@ net.Receive("gmm_AnomalyFire", function(L, Player)
     net.Send(Player)
 
     local LogKey = Key
-    if LogKey == "" then LogKey = "RANDOM (FAILED)" end
+    if LogKey == "" then LogKey = "RANDOM" end
 
     print("[GMM] " .. Player:Nick() .. " RUN ANOMALY " .. LogKey)
+end)
+
+-- Прием списка изученных аномалий от клиента (клиент сообщает серверу свои знания)
+net.Receive("gmm_AnomalyCoreState", function(Len, Ply)
+    if not IsValid(Ply) then return end
+
+    local HasCore    = net.ReadBool()
+    local SavedCount = net.ReadUInt(8) or 0
+    local Id         = GetPlayerSaveId(Ply)
+
+    Ply.__GMM_CoreCompleted = HasCore
+    GMM_S.Anomaly.PlayerUnlocked[Id] = GMM_S.Anomaly.PlayerUnlocked[Id] or {}
+
+    for i = 1, SavedCount do
+        local Key = net.ReadString()
+        if Key ~= nil and Key ~= "" then
+            GMM_S.Anomaly.PlayerUnlocked[Id][Key] = true
+        end
+    end
 end)

@@ -845,7 +845,7 @@ end)
 if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
     local KickDelay      = 9
     local ReadyWait      = 15
-    local WarningBgImage = "gm_garrymod_map_by_woowz_map_garry_game/png/woowzcore.png"
+    local WarningBgImage = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/woowzcore.png"
     local WarningSound   = "ambient/alarms/klaxon1.wav"
     local KickReason     = "[GMM || KERNEL] ДОСТУП ЗАПРЕЩЁН: ||ПРОЙДИТЕ ВСЕ ЗАДАНИЯ|| в вкладке CORE!"
 

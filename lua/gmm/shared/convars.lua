@@ -15,9 +15,69 @@ local GlitchChars = {
     "0", "1", "3", "7", "9", "X", "Z", "E", "R", "R"
 }
 
-GMM.ConVars.IsDoorFound = function()
-    return GMM_C.Func.CoreCompleted()
+GMM.ConVars.Conditions         = {}
+GMM.ConVars.DefaultCondition   = "Core"
+GMM.ConVars.DefaultGlitchColor = Color(176, 90, 0, 255)
+
+GMM.ConVars.AddCondition = function(Key, Check, GlitchColor)
+    if type(Key) ~= "string" or Key == "" then
+        error("[GMM] AddCondition: KEY MUST BE string!")
+    end
+    if type(Check) ~= "function" then
+        error("[GMM] AddCondition: CHECK MUST BE function! Key: " .. tostring(Key))
+    end
+    if GMM.ConVars.Conditions[Key] ~= nil then
+        error("[GMM] AddCondition: ALREADY ADDED! Key: " .. Key)
+    end
+
+    GMM.ConVars.Conditions[Key] = {Check = Check, Color = GlitchColor}
 end
+
+GMM.ConVars.GetCondition = function(Key)
+    if Key == nil then return nil end
+
+    return GMM.ConVars.Conditions[Key]
+end
+
+GMM.ConVars.GetGlitchColor = function(Def)
+    if type(Def) == "string" then
+        Def = GMM.ConVars.GetDefOrError(Def)
+    end
+
+    local Condition = GMM.ConVars.GetCondition(Def.Condition)
+    if Condition ~= nil and Condition.Color ~= nil then
+        return Condition.Color
+    end
+
+    return GMM.ConVars.DefaultGlitchColor
+end
+
+GMM.ConVars.GetOptionGlitchColor = function(Def, Option)
+    if type(Option) == "table" then
+        local Condition = GMM.ConVars.GetCondition(Option.Condition)
+        if Condition ~= nil and Condition.Color ~= nil then
+            return Condition.Color
+        end
+    end
+
+    return GMM.ConVars.GetGlitchColor(Def)
+end
+
+-- ----------------------------------------------------------------------
+
+GMM.ConVars.AddCondition("Core", function()
+    return GMM_C ~= nil and GMM_C.Func ~= nil and GMM_C.Func.CoreCompleted() == true
+end, Color(205, 25, 38, 255))
+
+GMM.ConVars.AddCondition("NoGoofy", function()
+    return GMM ~= nil and GMM.Maps ~= nil and not GMM.Maps.Goofy
+end, Color(0, 0, 0, 255))
+
+GMM.ConVars.AddCondition("HasGoofy", function()
+    return GMM ~= nil and GMM.Extra ~= nil and GMM.Extra.HelpMe
+end, Color(0, 255, 0, 255))
+
+-- ----------------------------------------------------------------------
 
 GMM.ConVars.CanUse = function(Def)
     if type(Def) == "string" then
@@ -32,11 +92,9 @@ GMM.ConVars.CanUse = function(Def)
         return false
     end
 
-    if type(Def.Secret) == "function" then
-        return Def.Secret(Def) == true
-    end
-    if Def.Secret == true then
-        return GMM.ConVars.IsDoorFound()
+    local Condition = GMM.ConVars.GetCondition(Def.Condition)
+    if Condition ~= nil then
+        return Condition.Check(Def) == true
     end
 
     return true
@@ -53,11 +111,9 @@ GMM.ConVars.CanUseOption = function(Def, Option)
         return false
     end
 
-    if type(Option.Secret) == "function" then
-        return Option.Secret(Def, Option) == true
-    end
-    if Option.Secret == true then
-        return GMM.ConVars.IsDoorFound()
+    local Condition = GMM.ConVars.GetCondition(Option.Condition)
+    if Condition ~= nil then
+        return Condition.Check(Def, Option) == true
     end
 
     return true
@@ -91,9 +147,13 @@ end
 GMM.ConVars.__ApplyExtra = function(Target, Extra)
     if type(Extra) ~= "table" then return end
 
-    Target.Extra  = Extra
-    Target.Secret = Extra.Secret or Extra.NeedDoor or false
-    Target.CanUse = Extra.CanUse
+    Target.Extra     = Extra
+    Target.Condition = Extra.Condition
+    Target.CanUse    = Extra.CanUse
+
+    if Target.Condition ~= nil and GMM.ConVars.GetCondition(Target.Condition) == nil then
+        error("[GMM] AddConVar: UNKNOWN Condition! Name: " .. tostring(Target.Name) .. ", Condition: " .. tostring(Target.Condition))
+    end
 end
 
 GMM.ConVars.__BuildEnum = function(Def, Options)
@@ -136,7 +196,7 @@ GMM.ConVars.__BuildEnum = function(Def, Options)
             Value = OptionValue
         }
         if OptionExtra == true then
-            OptionDef.Secret = true
+            OptionDef.Condition = GMM.ConVars.DefaultCondition
         elseif type(OptionExtra) == "table" then
             GMM.ConVars.__ApplyExtra(OptionDef, OptionExtra)
         end
@@ -192,7 +252,7 @@ GMM.ConVars.Add = function(Server, Type, Name, Default, Description, Min, Max, E
         Max         = Max,
         ConVar      = nil,
         Extra       = nil,
-        Secret      = false,
+        Condition   = nil,
         CanUse      = nil
     }
 
@@ -218,7 +278,7 @@ GMM.ConVars.Add = function(Server, Type, Name, Default, Description, Min, Max, E
         if SERVER then Flags = bit.bor(Flags, FCVAR_ARCHIVE) end
         Def.ConVar = CreateConVar(Name, DefaultText, Flags, Description, Def.Min, Def.Max)
     elseif CLIENT then
-        Def.ConVar = CreateClientConVar(Name, DefaultText, true, false, Description, Def.Min, Def.Max)
+        Def.ConVar = CreateClientConVar(Name, DefaultText, true, true, Description, Def.Min, Def.Max)
     end
 
     table.insert(GMM.ConVars[Server and "Server" or "Client"], Def)
@@ -341,15 +401,41 @@ GMM.ConVars.GetDefOrError = function(ShortName)
     return Def
 end
 
-GMM.ConVars.GetInt    = function(ShortName) return GMM.ConVars.GetDefOrError(ShortName).ConVar:GetInt   () end
-GMM.ConVars.GetFloat  = function(ShortName) return GMM.ConVars.GetDefOrError(ShortName).ConVar:GetFloat () end
-GMM.ConVars.GetBool   = function(ShortName) return GMM.ConVars.GetDefOrError(ShortName).ConVar:GetBool  () end
-GMM.ConVars.GetString = function(ShortName) return GMM.ConVars.GetDefOrError(ShortName).ConVar:GetString() end
+GMM.ConVars.GetInt = function(ShortName)
+    local Def = GMM.ConVars.GetDefOrError(ShortName)
+    if Def.ConVar ~= nil then return Def.ConVar:GetInt() end
+    local Cv = GetConVar(Def.Name)
+    if Cv ~= nil then return Cv:GetInt() end
+    return tonumber(Def.Default) or 0
+end
+
+GMM.ConVars.GetFloat = function(ShortName)
+    local Def = GMM.ConVars.GetDefOrError(ShortName)
+    if Def.ConVar ~= nil then return Def.ConVar:GetFloat() end
+    local Cv = GetConVar(Def.Name)
+    if Cv ~= nil then return Cv:GetFloat() end
+    return tonumber(Def.Default) or 0
+end
+
+GMM.ConVars.GetBool = function(ShortName)
+    local Def = GMM.ConVars.GetDefOrError(ShortName)
+    if Def.ConVar ~= nil then return Def.ConVar:GetBool() end
+    local Cv = GetConVar(Def.Name)
+    if Cv ~= nil then return Cv:GetBool() end
+    return Def.Default == true or Def.Default == 1 or Def.Default == "1"
+end
+
+GMM.ConVars.GetString = function(ShortName)
+    local Def = GMM.ConVars.GetDefOrError(ShortName)
+    if Def.ConVar ~= nil then return Def.ConVar:GetString() end
+    local Cv = GetConVar(Def.Name)
+    if Cv ~= nil then return Cv:GetString() end
+    return tostring(Def.Default or "")
+end
 
 GMM.ConVars.GetEnumName = function(ShortName)
     local Def = GMM.ConVars.GetDefOrError(ShortName)
-
-    return GMM.ConVars.GetDisplayText(Def, Def.ConVar:GetString())
+    return GMM.ConVars.GetDisplayText(Def, GMM.ConVars.GetString(ShortName))
 end
 
 GMM.ConVars.IsEnum = function(ShortName, OptionName)
@@ -359,7 +445,7 @@ GMM.ConVars.IsEnum = function(ShortName, OptionName)
         error("[GMM] CONVAR HAS NO SUCH OPTION! SHORTNAME: " .. ShortName .. ", OPTIONNAME: " .. tostring(OptionName), 2)
     end
 
-    return Def.ConVar:GetInt() == Value
+    return GMM.ConVars.GetInt(ShortName) == Value
 end
 
 if SERVER then
@@ -392,27 +478,45 @@ if SERVER then
 end
 
 -- ----------------------------------------------------------------------
+-- SERVER
 
 GMM.ConVars.AddEnum(true, "anomalies", 1, "Отвечает за работу аномалий", {
     {"Никогда"      , 0},
     {"Только на GMM", 1},
     {"Всегда"       , 2}
-}, {Secret = true})
-GMM.ConVars.Add(true, "Float", "anomalies_timer", 20, "Скорость вызова аномалий", 0.1, 240, {Secret = true})
-GMM.ConVars.Add(true, "Bool" , "anomalies_rare" , 1, "Редкие аномалии, даже если отключены аномалии", {Secret = true})
-GMM.ConVars.Add(true, "Bool" , "entities_unlock", 0, "GMM энтити можно спавнить на любой карте (нужен перезапуск что-бы появилась вкладка GMM)", {Secret = true})
-GMM.ConVars.Add(true, "Bool" , "settings_unlock", 0, "GMM настройки на любой карте (нужен перезапуск что-бы появились настройки)", {Secret = true})
+}, {Condition = "Core"})
+GMM.ConVars.Add(true, "Float", "anomalies_timer", 20, "Скорость вызова аномалий", 0.1, 240, {Condition = "Core"})
+GMM.ConVars.Add(true, "Bool" , "anomalies_rare" , 1, "Редкие аномалии, даже если отключены аномалии", {Condition = "Core"})
+GMM.ConVars.Add(true, "Bool" , "entities_unlock", 0, "GMM энтити можно спавнить на любой карте (нужен перезапуск что-бы появилась вкладка GMM)", {Condition = "Core"})
+GMM.ConVars.Add(true, "Bool" , "settings_unlock", 0, "GMM настройки на любой карте (нужен перезапуск что-бы появились настройки)", {Condition = "Core"})
 
 -- ----------------------------------------------------------------------
+-- CLIENT
 
 GMM.ConVars.AddEnum(false, "void", 1, "Отображать эффект Void", {
-    {"Никогда"      , 0},
+    {"Никогда"      , 0, {Condition = "NoGoofy"}},
     {"Только на GMM", 1},
     {"Всегда"       , 2},
-    {"ABSOLUTE"     , 3, {Secret = true}}
+    {"ABSOLUTE"     , 3, {Condition = "Core"}}
 })
-GMM.ConVars.Add(false, "Float", "void_power", 1, "Сила эффекта Void", 0.01, 30)
-GMM.ConVars.Add(false, "Bool", "debug_showposition", 0, "Отображать позицию и поворот камеры игрока")
+GMM.ConVars.Add(false, "Float", "void_power", 1, "Сила эффекта Void", 0.01, 30, {Condition = "NoGoofy"})
+GMM.ConVars.Add(false, "Bool", "goofy_flashlight", 1, "Использовать крутой фонарик от Goofy™", {Condition = "HasGoofy"})
+GMM.ConVars.Add(false, "Bool", "debug_f3", 0, "Отображать экран отладки")
+GMM.ConVars.AddFlags(false, "debug_f3_flags", "Модули отображения экрана отладки F3", {
+    {"Performance"   , "FPS (мгновенный и секундный) и пинг"  , true },
+    {"Server"        , "Информация о сервере и тикрейте"      , true },
+    {"PlayerPos"     , "Координаты игрока (XYZ, сетка)"       , true },
+    {"PlayerAngles"  , "Углы и сторона света (Facing)"        , true },
+    {"PlayerStats"   , "Здоровье, броня, состояние, сиквенс"  , true },
+    {"Weapon"        , "Оружие в руках, патроны и обойма"     , true },
+    {"Light"         , "Цвет света в позиции игрока"          , true },
+    {"Environment"   , "Карта, время и DSP"                   , true },
+    {"CrosshairAxis" , "3D оси в центре прицела (Minecraft)"  , true },
+    {"HitPos"        , "Точка попадания луча и дистанция"     , true },
+    {"HitEntity"     , "Инфо об объекте под прицелом"         , true },
+    {"EntityPreview" , "3D вращающаяся модель объекта"        , true },
+    {"Anomalies"     , "Состояние аномалий, таймеры и сигналы", true }
+})
 GMM.ConVars.Add(false, "Bool", "debug_showhit", 0, "Отображать Trace.Hit из камеры игрока")
 GMM.ConVars.AddFlags(false, "debug_hit_surfaces", "На какие поверхности и объекты реагирует отладочный луч", {
     {"Solid"      , "Твёрдые"                   , true },

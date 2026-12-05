@@ -1,21 +1,10 @@
 AddCSLuaFile()
 
-local CorrectMap = game.GetMap() == "gmm_garrymod_map_by_woowz_help_me"
-GMMHELPMEUNLOCKEDENTITIES = (GMM and GMM.Func.DoEntitiesUnlock()) or CorrectMap
+local ThatGoofy   = game.GetMap() == "gmm_garrymod_map_by_woowz_help_me"
+local ThatF5099CD = game.GetMap() == "gmm_garrymod_0_f5099cd"
+GMMHELPMEUNLOCKEDENTITIES = (GMM and GMM.Func.DoEntitiesUnlock()) or ThatGoofy
 
-if SERVER then
-    local ExitPassFile = "gmm_exit_pass.txt"
-    concommand.Add("gmm_maze_reset", function(Ply, Cmd, Args)
-        if IsValid(Ply) and not Ply:IsSuperAdmin() then return end
-        if not file.Exists(ExitPassFile, "DATA") then
-            print("[GMM] MAZE EXIT PASS NOT FOUND!")
-            return
-        end
-        file.Delete(ExitPassFile)
-        print("[GMM] MAZE EXIT PASS RESET!")
-    end)
-end
-if SERVER and CorrectMap then
+if SERVER and ThatGoofy then
     local function SpawnRandomGMMError()
         if #ents.FindByClass("gmm_download_map") >= 150 then return end
 
@@ -31,7 +20,7 @@ if SERVER and CorrectMap then
         SpawnRandomGMMError()
     end)
 end
-if not GMM and CLIENT and CorrectMap then
+if not GMM and CLIENT and ThatGoofy then
     local CONFIG = {
         Height      = 30,
         Speed       = 200,
@@ -92,12 +81,12 @@ if not GMM and CLIENT and CorrectMap then
         DrawMarquee(ScrH() - CONFIG.Height, BottomOffset, CONFIG.BottomDir, CONFIG.BottomColor)
     end)
 end
-if CorrectMap then
+if ThatGoofy then
     local OldHole = GMM_BlackHole
     if OldHole ~= nil and OldHole.Cleanup ~= nil then pcall(OldHole.Cleanup) end
     GMM_BlackHole = nil
 end
-if SERVER and CorrectMap then
+if SERVER and ThatGoofy then
     local HolePos = Vector(-1606, 2551, -419)
     local function SpawnBlackHole()
         if #ents.FindByClass("gmm_blackhole") > 0 then return end
@@ -116,7 +105,7 @@ if SERVER and CorrectMap then
     hook.Add("PostCleanupMap", "gmm_BlackHole_Spawn", SpawnBlackHole)
     timer.Simple(1, SpawnBlackHole)
 end
-if CorrectMap then
+if ThatGoofy then
     local OldExit = GMM_MazeExit
     if OldExit ~= nil and OldExit.Cleanup ~= nil then pcall(OldExit.Cleanup) end
     local Exit = {}
@@ -820,7 +809,7 @@ do
 				SetTriangle(TriangleInner, Cx + OffsetX, Cy + 6, Size * 0.72)
 				surface.SetDrawColor(10, 0, 2, 255 * Appear)
 				surface.DrawPoly(TriangleInner)
-				DrawText("!", "gmm_ExitGate_Icon", Cx + OffsetX, Cy + Size * 0.22, 235, 20, 30, 255 * Appear)
+				DrawText("!", "gmm_ExitGate_Icon", Cx + OffsetX, Cy + Size * 0.1, 235, 20, 30, 255 * Appear)
 			end
 			local function DrawTitle(Cx, Cy, Tick, Glitch, Appear)
 				local Jitter = Glitch and (Hash(Tick + 3) - 0.5) * 30 or 0
@@ -871,6 +860,7 @@ do
 			net.Receive("gmm_ExitGate_Denied", function()
 				local Text  = net.ReadString()
 				local Delay = net.ReadFloat()
+				surface.PlaySound("common/warning.wav")
 				local Short = string.gsub(Text, "\n", " ")
 				local Lines = string.Explode("\n", Text)
 				Title = Lines[1] or ""
@@ -891,7 +881,7 @@ do
 				local Now    = RealTime()
 				local Tick   = math.floor(Now * 12)
 				local Glitch = Hash(Tick) > 0.85
-				local Appear = math.Clamp((Now - ShownAt) / 0.25, 0, 1)
+				local Appear = 1
 				local Pulse  = 0.8 + math.sin(Now * 2.2) * 0.2
 				if Hash(Tick + 2) > 0.93 then Pulse = Pulse * 0.5 end
 				local Cx = Width / 2
@@ -916,10 +906,14 @@ do
 	end
 end
 
+-- ----------------------------------------------------------------------
+-- ДИНАМИЧЕСКИЙ ФОНАРИК (ОБЫЧНЫЙ / GOOFY)
+-- ----------------------------------------------------------------------
 do
     local NetName         = "gmm_flashlight"
-	local BaseFlashFOV    = 60
-	local BasePlayerFOV   = 87
+    local GoofyTexture    = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/flashlight"
+    local BaseFlashFOV    = 60
+    local BasePlayerFOV   = 87
     local FlashFarZ       = 3500
     local FlashNearZ      = 8
     local FlashBrightness = 3
@@ -928,49 +922,127 @@ do
     local LagSpeed        = 16
     local TextureSpin     = 90
 
+    local function CheckGoofyCondition(Ply)
+        if ThatF5099CD then return false end
+        if GMM == nil or GMM.ConVars == nil or GMM.ConVars.GetBool == nil then return true end
+
+        -- Индивидуальная настройка конкретного игрока
+        if SERVER and IsValid(Ply) and Ply:IsPlayer() then
+            local InfoVal = Ply:GetInfoNum("gmm_convar_goofy_flashlight", -1)
+            if InfoVal ~= -1 then
+                return InfoVal == 1
+            end
+        end
+
+        return GMM.ConVars.GetBool("goofy_flashlight")
+    end
+
+    -- ==================================================================
+    -- СЕРВЕР (SERVER)
+    -- ==================================================================
     if SERVER then
         util.AddNetworkString(NetName)
         local PlayerState = {}
 
-        local function TurnOff(Ply)
+        -- Безопасное переключение стандартного фонарика без вызова рекурсии хука
+        local function SafeSetEngineFlashlight(Ply, State)
+            if not IsValid(Ply) then return end
+            Ply.__GMM_SuppressFlashHook = true
+            Ply:Flashlight(State)
+            Ply.__GMM_SuppressFlashHook = nil
+        end
+
+        local function TurnOffGoofy(Ply)
             if not PlayerState[Ply] then return end
             PlayerState[Ply] = false
-
             net.Start(NetName)
             net.WriteBool(false)
             net.Send(Ply)
         end
 
+        -- Обработка нажатия клавиши фонарика (F)
         hook.Add("PlayerSwitchFlashlight", "GMM_CustomFlashlight", function(Ply, Enabled)
+            -- Защита от рекурсивного зацикливания движка
+            if Ply.__GMM_SuppressFlashHook then return true end
             if not IsValid(Ply) or not Ply:Alive() then return false end
 
-            PlayerState[Ply] = not PlayerState[Ply]
+            local UseGoofy = CheckGoofyCondition(Ply)
 
-            net.Start(NetName)
-            net.WriteBool(PlayerState[Ply])
-            net.Send(Ply)
+            if UseGoofy then
+                -- Если горел обычный фонарик, гасим его безопасно
+                if Ply:FlashlightIsOn() then
+                    SafeSetEngineFlashlight(Ply, false)
+                end
 
-            return false
+                PlayerState[Ply] = not PlayerState[Ply]
+
+                net.Start(NetName)
+                net.WriteBool(PlayerState[Ply])
+                net.Send(Ply)
+
+                -- Запрещаем стандартный фонарик движка
+                return false
+            else
+                -- Если был включен Goofy фонарик, гасим его
+                if PlayerState[Ply] then
+                    TurnOffGoofy(Ply)
+                end
+
+                -- Разрешаем стандартный фонарик движка
+                return true
+            end
+        end)
+
+        -- Синхронизация на лету при смене квара
+        hook.Add("Think", "GMM_CustomFlashlight_RealtimeSync", function()
+            local AllPlayers = player.GetAll()
+
+            for i = 1, #AllPlayers do
+                local Ply = AllPlayers[i]
+                if IsValid(Ply) and Ply:Alive() then
+                    local UseGoofy = CheckGoofyCondition(Ply)
+
+                    if UseGoofy then
+                        -- Игрок переключил на Goofy при горящем обычном фонарике
+                        if Ply:FlashlightIsOn() then
+                            SafeSetEngineFlashlight(Ply, false)
+                            PlayerState[Ply] = true
+                            net.Start(NetName)
+                            net.WriteBool(true)
+                            net.Send(Ply)
+                        end
+                    else
+                        -- Игрок выключил Goofy при горящем кастомном фонарике
+                        if PlayerState[Ply] then
+                            PlayerState[Ply] = false
+                            net.Start(NetName)
+                            net.WriteBool(false)
+                            net.Send(Ply)
+                            SafeSetEngineFlashlight(Ply, true)
+                        end
+                    end
+                end
+            end
         end)
 
         hook.Add("DoPlayerDeath", "GMM_CustomFlashlight_Death", function(Ply)
-            TurnOff(Ply)
+            TurnOffGoofy(Ply)
         end)
 
-        hook.Add("PlayerDisconnected", "GMM_CustomFlashlight", function(Ply)
+        hook.Add("PlayerDisconnected", "GMM_CustomFlashlight_Disconnect", function(Ply)
             PlayerState[Ply] = nil
         end)
     end
 
+    -- ==================================================================
+    -- КЛИЕНТ (CLIENT)
+    -- ==================================================================
     if CLIENT then
-        local Enabled         = false
-        local Light           = nil
-        local CurPos          = Vector()
-        local CurAng          = Angle()
-        local HasInit         = false
-
-        local BaseFlashFOV    = 60
-        local BasePlayerFOV   = 87
+        local Enabled = false
+        local Light   = nil
+        local CurPos  = Vector()
+        local CurAng  = Angle()
+        local HasInit = false
 
         local function RemoveLight()
             if Light ~= nil and Light:IsValid() then
@@ -989,10 +1061,19 @@ do
 
         hook.Add("Think", "GMM_CustomFlashlight", function()
             local Ply = LocalPlayer()
-
             if not IsValid(Ply) or not Ply:Alive() then
                 Enabled = false
                 RemoveLight()
+                return
+            end
+
+            -- Проверка условия Goofy в реальном времени
+            local UseGoofy = CheckGoofyCondition(Ply)
+            if not UseGoofy then
+                if Enabled or Light ~= nil then
+                    Enabled = false
+                    RemoveLight()
+                end
                 return
             end
 
@@ -1003,7 +1084,7 @@ do
 
             if Light == nil or not Light:IsValid() then
                 Light = ProjectedTexture()
-                Light:SetTexture("effects/flashlight001")
+                Light:SetTexture(GoofyTexture)
                 Light:SetFOV(BaseFlashFOV)
                 Light:SetNearZ(FlashNearZ)
                 Light:SetFarZ(FlashFarZ)
@@ -1035,18 +1116,15 @@ do
             local DynamicFOV = BaseFlashFOV * (CurrentFOV / BasePlayerFOV)
             Light:SetFOV(math.Clamp(DynamicFOV, 1, 500))
 
-			local PulseLow  = 0.15
-			local PulseHigh = 0.35
-
-			local T   = (math.sin(RealTime() * math.pi * 2 * PulseSpeed) + 1) * 0.5
-			local Mix = PulseLow + T * (PulseHigh - PulseLow)
-
-			Light:SetColor(Color(255, math.floor(255 * (1 - Mix)), math.floor(255 * (1 - Mix))))
-
+            local PulseLow  = 0.15
+            local PulseHigh = 0.35
+            local T   = (math.sin(RealTime() * math.pi * 2 * PulseSpeed) + 1) * 0.5
+            local Mix = PulseLow + T * (PulseHigh - PulseLow)
+            Light:SetColor(Color(255, math.floor(255 * (1 - Mix)), math.floor(255 * (1 - Mix))))
             Light:SetBrightness(FlashBrightness)
             Light:Update()
         end)
 
-        hook.Add("ShutDown", "GMM_CustomFlashlight", RemoveLight)
+        hook.Add("ShutDown", "GMM_CustomFlashlight_ShutDown", RemoveLight)
     end
 end

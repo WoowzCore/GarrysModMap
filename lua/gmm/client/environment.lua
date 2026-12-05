@@ -93,8 +93,8 @@ GMM_C.Environment.Create = function()
     -- ----------------------------------------------------------------------
 
     local function ShouldSpawn(MapList)
-        if GMM.Maps.Goofy then return true end
         for _, MapSuffix in ipairs(MapList) do
+            if GMM.Maps.Goofy and MapSuffix ~= "Backrooms" then return true end
             if GMM.Maps[MapSuffix] then return true end
         end
         return false

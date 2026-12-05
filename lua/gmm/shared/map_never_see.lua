@@ -1,4 +1,35 @@
 ﻿-- ######################################################################
+-- GMM / maze.lua
+-- ######################################################################
+--
+-- ЕДИНЫЙ МОДУЛЬ: LEVEL0 LIMBO (допуск) + DARKMAZE (скриптовый лабиринт).
+-- Файл собран автоматически из map_never_see.lua инструментом
+-- tools/build_maze_lua.js. Логика перенесена ПОЛНОСТЬЮ, без сокращений
+-- и без плейсхолдеров; секции размечены маркерами -- >>>> [SECTION:*] >>>>
+--
+-- Подключение (shared, из бутстрапа аддона):
+--     if SERVER then AddCSLuaFile("gmm/maze.lua") end
+--     include("gmm/maze.lua")
+--
+-- Синтаксис: ТОЛЬКО чистый Lua 5.1 / LuaJIT (~=, and, or, not, --).
+-- Никаких C-style операторов в файле нет и быть не должно.
+--
+-- ВАЖНО (лимиты LuaJIT, описаны в секции MAZE_DOC):
+--   * ~200 локалов на функцию/чанк, ~60 upvalues на замыкание;
+--   * клиент ЦЕЛИКОМ живёт в IIFE и уже близок к лимиту локалов,
+--     поэтому НИЖЕ и ВЫШЕ секций не объявлено ни одного нового local -
+--     защита от повторного include и хвостовое API работают только
+--     через поля GMM.Maze.*.
+-- ######################################################################
+
+GMM      = GMM or {}
+GMM.Maze = GMM.Maze or {}
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- LEVEL0 LIMBO - система допуска (экран "ДОСТУП ЗАПРЕЩЁН" + кик)
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>> [SECTION:LIMBO] >>>>
+-- ######################################################################
 -- LEVEL0 LIMBO (система допуска): объединено с лабиринтом в одном файле.
 -- (AddCSLuaFile вызывается в бутстрапе аддона, здесь не нужен)
 -- Неавторизованный игрок (нет gmm_terminal_access.txt / Level0Completed)
@@ -99,6 +130,13 @@ if CLIENT then
     local FreezeStartTime = 0
     local FreezeAudioPos = 0
     local NextAudioLoopTime = 0
+
+    -- состояние допуска Level0: вердикт выносится СТРОГО функцией
+    -- GMM_C.Func.Level0Completed(), до её готовности решение не принимается
+    local IsAuthorized = false   -- итоговый вердикт (true = доступ есть)
+    local AuthDecided  = false   -- вердикт уже вынесен (повторно не решаем)
+    local AuthTries    = 0       -- сколько опросов сделано
+    local AuthMaxTries = 200     -- 200 * 0.1 с = 20 с ожидания загрузки бутстрапа
 
     surface.CreateFont("GMM_Horror_Huge", {
         font = CustomFontName,
@@ -211,14 +249,87 @@ if CLIENT then
         draw.SimpleText(Text, FontName, CenterX + OffX, CenterY + OffY, Color(240, 240, 240, 255), AlignX, AlignY)
     end
 
-    local VerifyAuthorization = function()
-        local HasCompleted = false
+    -- ==================================================================
+    -- ДОПУСК LEVEL0: СТРОГО по GMM_C.Func.Level0Completed()
+    -- ==================================================================
+    -- Функция определена в lua/gmm/bootstrap_client.lua (КЛИЕНТСКИЙ namespace
+    -- GMM_C, а НЕ shared-таблица GMM):
+    --
+    --   GMM_C.Func.Level0Completed = function()
+    --       return GMM_C.Func.CoreCompleted()
+    --          and file.Exists("gmm_terminal_access.txt", "DATA")
+    --   end
+    --   GMM_C.Func.CoreCompleted = function()
+    --       return GMM_C.Func.MazeCompleted() and GMM_C.CoreTab.IsCompleted()
+    --   end
+    --   GMM_C.Func.MazeCompleted = function()
+    --       return file.Exists("gmm_exit_pass.txt", "DATA")
+    --   end
+    --   GMM_C.CoreTab.IsCompleted = function()          -- utilities_core.lua
+    --       return ArgState.Unlocked >= #Pages
+    --   end
+    --
+    -- ИТОГОВОЕ УСЛОВИЕ ДОПУСКА (все три файла/состояния обязательны):
+    --   gmm_exit_pass.txt (лабиринт CORE пройден)
+    --   AND ArgState.Unlocked >= #Pages (все страницы CORE-терминала открыты)
+    --   AND gmm_terminal_access.txt (терминал Level0 пройден)
+    --
+    -- ПОРЯДОК ЗАГРУЗКИ (lua/gmm/bootstrap.lua):
+    --   GMM = {} -> shared/convars, playermodels, graphic_zones
+    --   -> shared/map_never_see.lua (ЭТОТ ФАЙЛ)
+    --   -> CLIENT: bootstrap_client.lua  <- GMM_C и Level0Completed появляются ЗДЕСЬ
+    --   -> shared/other.lua
+    -- То есть в момент include нашего файла GMM_C ещё НЕ существует.
+    -- Старый код проверял GMM.Func.Level0Completed (такой функции в shared-таблице
+    -- нет вообще), всегда проваливался в file.Exists("gmm_terminal_access.txt")
+    -- и решал судьбу игрока по ОДНОМУ файлу из трёх. Теперь вердикт выносится
+    -- только самой функцией, а до её готовности идёт опрос (игрок не кикается).
+    -- ==================================================================
+    GMM.Limbo = GMM.Limbo or {}
 
-        if GMM and GMM.Func and GMM.Func.Level0Completed then
-            HasCompleted = GMM.Func.Level0Completed()
-        else
-            HasCompleted = file.Exists("gmm_terminal_access.txt", "DATA")
+    -- возвращает саму функцию допуска или nil, если она/её зависимости ещё не
+    -- загружены (проверяем всю цепочку: иначе CoreCompleted упадёт на CoreTab)
+    GMM.Limbo.ResolveLevel0Func = function()
+        if GMM_C ~= nil and GMM_C.Func ~= nil and GMM_C.Func.Level0Completed ~= nil
+                and GMM_C.Func.CoreCompleted ~= nil and GMM_C.Func.MazeCompleted ~= nil
+                and GMM_C.CoreTab ~= nil and GMM_C.CoreTab.IsCompleted ~= nil then
+            return GMM_C.Func.Level0Completed
         end
+
+        -- страховка на случай, если бутстрап когда-нибудь зеркалит GMM_C в GMM
+        if GMM ~= nil and GMM.Func ~= nil and GMM.Func.Level0Completed ~= nil then
+            return GMM.Func.Level0Completed
+        end
+
+        return nil
+    end
+
+    -- true/false = вердикт, nil = «функция ещё не готова» (это НЕ «нет доступа»)
+    GMM.Limbo.HasLevel0Access = function()
+        local Fn = GMM.Limbo.ResolveLevel0Func()
+        if Fn == nil then
+            GMM.Limbo.LastAccessError = "Level0Completed/CoreTab ещё не загружены"
+            return nil
+        end
+
+        local Ok, Res = pcall(Fn)
+        if not Ok then
+            GMM.Limbo.LastAccessError = tostring(Res)
+            return nil
+        end
+
+        GMM.Limbo.LastAccessError = nil
+        return Res and true or false
+    end
+
+    -- публичный предикат для остальных секций файла (музыка лабиринта и т.д.)
+    GMM.Limbo.IsAuthorized = function()
+        return IsAuthorized == true
+    end
+
+    local ApplyAuthorization = function(HasCompleted)
+        IsAuthorized = HasCompleted and true or false
+        AuthDecided  = true
 
         if not HasCompleted then
             GMM.Limbo.Restricted = true
@@ -231,10 +342,43 @@ if CLIENT then
             net.SendToServer()
         else
             GMM.Limbo.Restricted = false
+            IsRestricted = false
             net.Start(NetStatusString)
             net.WriteBool(true)
             net.SendToServer()
         end
+    end
+
+    -- один опрос; возвращает true, если вердикт вынесен
+    local VerifyAuthorization = function()
+        if AuthDecided then return true end
+
+        AuthTries = AuthTries + 1
+
+        local Res = GMM.Limbo.HasLevel0Access()
+        if Res == nil then
+            -- функция ещё не готова: НЕ ограничиваем и НЕ кикаем, ждём следующий тик
+            if AuthTries == 1 or AuthTries % 25 == 0 then
+                print("[GMM][LIMBO] Level0Completed ещё не готова (попытка " .. tostring(AuthTries)
+                        .. "): " .. tostring(GMM.Limbo.LastAccessError))
+            end
+            return false
+        end
+
+        -- диагностика вердикта (pcall: печать НИКОГДА не должна сорвать допуск)
+        local CorePages = "?"
+        pcall(function()
+            if GMM_C ~= nil and GMM_C.CoreTab ~= nil and GMM_C.CoreTab.IsCompleted ~= nil then
+                CorePages = tostring(GMM_C.CoreTab.IsCompleted())
+            end
+        end)
+        print("[GMM][LIMBO] GMM_C.Func.Level0Completed() = " .. tostring(Res)
+                .. " (exit_pass=" .. tostring(file.Exists("gmm_exit_pass.txt", "DATA"))
+                .. ", core_pages_completed=" .. CorePages
+                .. ", terminal=" .. tostring(file.Exists("gmm_terminal_access.txt", "DATA")) .. ")")
+
+        ApplyAuthorization(Res)
+        return true
     end
 
     hook.Add("InitPostEntity", "GMM_Limbo_CheckAuthOnInit", function()
@@ -243,9 +387,23 @@ if CLIENT then
         end)
     end)
 
-    timer.Simple(0.2, function()
-        if not IsRestricted then
-            VerifyAuthorization()
+    -- опрос каждые 0.1 с до первого валидного вердикта (не более 200 попыток = 20 с).
+    -- Раньше решение принималось одним timer.Simple(0.2) — если клиентский
+    -- бутстрап ещё не отработал, вердикт выносился по file.Exists-фолбэку.
+    timer.Create("GMM_Limbo_AuthPoll", 0.1, AuthMaxTries, function()
+        if VerifyAuthorization() then
+            timer.Remove("GMM_Limbo_AuthPoll")
+            return
+        end
+
+        if AuthTries >= AuthMaxTries then
+            timer.Remove("GMM_Limbo_AuthPoll")
+            print("[GMM][LIMBO] FATAL: GMM_C.Func.Level0Completed() так и не появилась за "
+                    .. tostring(AuthMaxTries * 0.1) .. " с. Проверь порядок include в "
+                    .. "lua/gmm/bootstrap.lua (bootstrap_client.lua должен грузиться). "
+                    .. "Последняя ошибка: " .. tostring(GMM.Limbo.LastAccessError))
+            -- допуск СТРОГО по функции: нет функции -> нет допуска
+            ApplyAuthorization(false)
         end
     end)
 
@@ -450,7 +608,12 @@ if CLIENT then
         end
     end)
 end
+-- <<<< [SECTION:LIMBO] <<<<
 
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- DARKMAZE - описание архитектуры, namespace GMM.Maze, плейлист
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>> [SECTION:MAZE_DOC] >>>>
 -- ######################################################################
 -- DARKMAZE: скриптовый лабиринт
 -- ######################################################################
@@ -538,6 +701,10 @@ GMM.Maze.Seed    = 0
 GMM.Maze.Active  = false
 GMM.Maze.PlayTime = 0
 GMM.Maze.Dead    = {}
+-- прошёл финальные Ворота: возможность двигаться забирается навсегда.
+-- Таблица общая (shared), поэтому её читают ОБА реалма в Move-хуке —
+-- сервер и клиентская предикция остаются согласованными.
+GMM.Maze.Won     = {}
 GMM.Maze.Event   = { Index = 0, X = 0, Y = 0, Dir = 0 }
 
 -- плейлист WOOWZCORE (общий для сервера и клиента)
@@ -561,7 +728,12 @@ GMM.Maze.MusicTracks = {
     "Yabujin - CHALICE OF MIND.mp3",
     "ZanZiglatore.mp3",
 }
+-- <<<< [SECTION:MAZE_DOC] <<<<
 
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- ОБЩАЯ ЧАСТЬ - константы, RNG, генерация, рейкаст, порталы, коллизии
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>> [SECTION:CORE] >>>>
 -- ======================================================================
 -- ОБЩАЯ ЧАСТЬ: константы, генерация, рейкаст, порталы, коллизии
 -- ======================================================================
@@ -1089,13 +1261,69 @@ end
 
 -- материализация мерцающих ворот в биты стен (детерминированно по CurTime,
 -- одинаково на клиенте и сервере). Вызывается из Move/Update/AITick.
+-- Детерминированный «случайный» число 0..1 по паре целых. ТОЛЬКО целочисленная
+-- арифметика (никаких math.sin и math.random): результат бит-в-бит одинаков на
+-- сервере и на всех клиентах. Это обязательно, потому что мерцающие ворота
+-- материализуются в биты стен (M.Cells) и влияют на коллизии и на рейкаст —
+-- при расхождении стены разъехались бы между сервером и клиентом.
+-- Все промежуточные значения < 2^53, поэтому double хранит их точно.
+local DetRand = function(A, B)
+    -- ВАЖНО: это ДОЛЖЕН БЫТЬ HASH, а не линейная функция от B.
+    -- Прошлая версия  (A*73856093 + B*19349663) % p  ->  *48271 % p  при
+    -- последовательных B давала АРИФМЕТИЧЕСКУЮ ПРОГРЕССИЮ: разница между
+    -- соседними циклами была постоянной, а умножение по модулю прогрессию
+    -- сохраняет. Поэтому длительности ворот не были случайными — они ползли
+    -- монотонно вверх или вниз, пока не завились (ровно то, что ты видел:
+    -- «постепенно уменьшающееся»).
+    -- Теперь два раунда «умножить по модулю + xor-сдвиг»: xor-сдвиг нелинеен,
+    -- он и разрывает прогрессию, поэтому соседние циклы не коррелируют.
+    -- Все промежуточные значения < 2^53 -> арифметика точная и бит-в-бит
+    -- одинаковая на сервере и клиентах (ворота материализуются в биты стен).
+    local H = (A * 20261 + B) % 2147483647
+    H = (H * 48271) % 2147483647
+    H = bit.bxor(H, math.floor(H / 32768))
+    H = (H * 69621) % 2147483647
+    H = bit.bxor(H, math.floor(H / 1024))
+    return H / 2147483647
+end
+
 GMM.Maze.UpdateFlicker = function(M)
     if not M or not M.Flicker then return end
     local T = CurTime()
     for i = 1, #M.Flicker do
         local F = M.Flicker[i]
-        local cyc = (T + F.Phase) % F.Period
-        local solid = cyc < F.Period * F.Duty
+
+        -- ==============================================================
+        -- РАСПИСАНИЕ СО СЛУЧАЙНЫМИ ДЛИТЕЛЬНОСТЯМИ (0.5 .. 5 с)
+        -- ==============================================================
+        -- БЫЛО:  cyc = (T + Phase) % Period;  solid = cyc < Period * Duty
+        --        -> закрыто и открыто ВСЕГДА по Period * 0.5, то есть
+        --           одинаково каждый цикл (Period был 2.5..5.5, Duty 0.5).
+        -- СТАЛО: длительность закрытого и открытого состояния выбирается
+        --        ЗАНОВО КАЖДЫЙ ЦИКЛ, независимо друг от друга, в диапазоне
+        --        0.5..5 с:  dur = 0.5 + DetRand(i, Cycle) * 4.5
+        -- Расписание событийное и абсолютно детерминированное: отсчёт всегда
+        -- от абсолютного F.Phase, шаг — фиксированная функция номера цикла.
+        -- Поэтому состояние ворот в момент T — ЧИСТАЯ ФУНКЦИЯ T: не зависит
+        -- ни от частоты кадров, ни от того, когда игрок зашёл на сервер.
+        -- Догоняющий цикл ограничен снизу 0.5 с на интервал: даже за сутки
+        -- аптайма это ~1700 итераций на ворота, и они выполняются ОДИН раз
+        -- при инициализации, дальше 0-1 итерация на кадр.
+        -- ==============================================================
+        if F.NextT == nil then
+            F.Cycle = 0
+            F.Solid = true
+            F.NextT = F.Phase + 0.5 + DetRand(i, 0) * 4.5
+        end
+        local Guard = 0
+        while T >= F.NextT and Guard < 200000 do
+            F.Cycle = F.Cycle + 1
+            F.Solid = not F.Solid
+            F.NextT = F.NextT + 0.5 + DetRand(i, F.Cycle) * 4.5
+            Guard = Guard + 1
+        end
+
+        local solid = (F.Solid == true)
         local V = DirVec[F.D]
         local NX, NY = F.X + V.x, F.Y + V.y
         if solid then
@@ -1484,7 +1712,12 @@ end
 
 -- укрытия у стены НЕТ: монстр достаёт игрока везде. Если монстр и игрок
 -- на одной клетке, монстр движется ПРЯМО к игроку (см. блок движения в AITick).
+-- <<<< [SECTION:CORE] <<<<
 
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- ДВИЖЕНИЕ - общий код сервера и клиентской предикции (Move/FinishMove)
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>> [SECTION:MOVE] >>>>
 -- ======================================================================
 -- ДВИЖЕНИЕ: общий код для сервера и клиента (нативная предикция GMod)
 -- ======================================================================
@@ -1515,8 +1748,9 @@ hook.Add("Move", "GMM_Maze_Move", function(Ply, Mv)
         if Ply ~= LocalPlayer() or not Ply:Alive() then return end
     end
 
-    -- мёртв: управление заблокировано (оба реалма, предикция совпадает)
-    if GMM.Maze.Dead[Ply] then
+    -- мёртв ИЛИ вошёл в финальные Ворота: управление заблокировано
+    -- (оба реалма, предикция совпадает — иначе была бы резина)
+    if GMM.Maze.Dead[Ply] or GMM.Maze.Won[Ply] then
         Mv:SetForwardSpeed(0)
         Mv:SetSideSpeed(0)
         Mv:SetUpSpeed(0)
@@ -1533,17 +1767,48 @@ hook.Add("Move", "GMM_Maze_Move", function(Ply, Mv)
     local HopUntil = GMM.Maze.Hop[Ply] or 0
     local HopStacks = GMM.Maze.HopStacks[Ply] or 0
     local HopLast = GMM.Maze.HopLast[Ply] or 0
+    -- ==================================================================
+    -- НАСТРОЙКИ BUNNY HOP. Общие для сервера и клиентской предикции:
+    -- зеркало в UpdateCamera ОБЯЗАНО держать те же числа, иначе надпись
+    -- «BUNNY HOP ×N / СИЛА N/8» разойдётся с реальной скоростью.
+    --   окно цепочки   1.6 с (было 0.7) — в 2 раза больше времени на след. прыжок
+    --   интервал       0.22 с (было 0.5) — не надо ловить ритм, можно просто жать
+    --   буфер нажатия  0.45 с — прыжок ДО приземления не теряется
+    -- ==================================================================
+    GMM.Maze.HopBuffer = GMM.Maze.HopBuffer or {}
+
     if JumpNow and not GMM.Maze.HopWas[Ply] then
         -- любой свежий прыжок = окно полёта: коллайдеры объектов выключены
         GMM.Maze.AirUntil[Ply] = Now + 0.55
-        -- прыжок засчитывается только через >= 0.5с после прошлого:
-        -- спам пробелом не раскачивает силу до 8 мгновенно
-        if Now - HopLast >= 0.5 then
+        if Now - HopLast >= 0.22 then
             if Now < HopUntil then HopStacks = math.min(HopStacks + 1, 8) else HopStacks = 1 end
-            HopUntil = Now + 0.7
+            HopUntil = Now + 1.6
             GMM.Maze.HopLast[Ply] = Now
+            GMM.Maze.HopBuffer[Ply] = nil
+        else
+            -- ПРЫЖОК ДО ПРИЗЕМЛЕНИЯ: нажал пробел раньше, чем прошёл интервал
+            -- (ещё в воздухе / сразу после отрыва). Нажатие НЕ выбрасывается, а
+            -- кладётся в буфер и засчитается само, как только интервал пройдёт.
+            GMM.Maze.HopBuffer[Ply] = Now
         end
     end
+
+    -- разбор буфера: «ранний» пробел превращается в прыжок автоматически,
+    -- поэтому в такт попадать не надо — можно просто жать пробел
+    local BufAt = GMM.Maze.HopBuffer[Ply]
+    if BufAt ~= nil then
+        if Now - BufAt > 0.45 then
+            -- нажатие протухло: не даём старым нажатиям выстреливать позже
+            GMM.Maze.HopBuffer[Ply] = nil
+        elseif Now - HopLast >= 0.22 then
+            if Now < HopUntil then HopStacks = math.min(HopStacks + 1, 8) else HopStacks = 1 end
+            HopUntil = Now + 1.6
+            GMM.Maze.HopLast[Ply] = Now
+            GMM.Maze.AirUntil[Ply] = Now + 0.55
+            GMM.Maze.HopBuffer[Ply] = nil
+        end
+    end
+
     if Now > HopUntil then HopStacks = 0 end
     GMM.Maze.HopWas[Ply] = JumpNow
     GMM.Maze.Hop[Ply] = HopUntil
@@ -1637,7 +1902,12 @@ hook.Add("FinishMove", "GMM_Maze_FinishMove", function(Ply, Mv)
         end
     end
 end)
+-- <<<< [SECTION:MOVE] <<<<
 
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- СЕРВЕР - генерация, спавны, ИИ монстров, испытание, синхронизация
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>> [SECTION:SERVER] >>>>
 -- ======================================================================
 -- СЕРВЕР: генерация, спавны, монстры (ИИ + синхронизация)
 -- ======================================================================
@@ -1662,6 +1932,32 @@ if SERVER then
     util.AddNetworkString("GMM_Maze_Phase")
     util.AddNetworkString("GMM_Maze_GlitchPill")
     util.AddNetworkString("GMM_Maze_GlitchLevel")
+    util.AddNetworkString("GMM_Maze_Showroom")
+
+    -- ------------------------------------------------------------------
+    -- ОТЛАДОЧНАЯ КОМНАТА: gmm_darkmaze_showroom
+    -- Доступ ТОЛЬКО если DARKMAZE пройден хоть один раз: при первом
+    -- прохождении сервер пишет gmm_darkmaze_access.txt в свою DATA
+    -- (см. блок испытания, file.Write при входе в открытые Ворота).
+    -- Команда серверная — клиент её просто вызывает, проверку делает сервер,
+    -- поэтому обойти её подделкой файла на клиенте нельзя.
+    -- ------------------------------------------------------------------
+    concommand.Add("gmm_darkmaze_showroom", function(Ply, Cmd, Args)
+        if not IsValid(Ply) then
+            print("[GMM] gmm_darkmaze_showroom доступна только игроку (нужен получатель).")
+            return
+        end
+        if not file.Exists("gmm_darkmaze_access.txt", "DATA") then
+            Ply:ChatPrint("[GMM] Отладочная комната откроется после первого прохождения DARKMAZE.")
+            return
+        end
+        if not GMM.Maze.Current then
+            Ply:ChatPrint("[GMM] Отладочная комната доступна только внутри лабиринта.")
+            return
+        end
+        net.Start("GMM_Maze_Showroom")
+        net.Send(Ply)
+    end)
 
 
 
@@ -2648,13 +2944,36 @@ if SERVER then
             local Ply = NearestPlayer(G.X, G.Y, 55)
             if Ply and not Completed[Ply] then
                 Completed[Ply] = true
+                -- ЗАМОРОЗКА: вошёл в финальные Ворота -> двигаться больше нельзя.
+                -- Ставим на сервере; клиенту придёт своим net-сообщением ниже.
+                GMM.Maze.Won[Ply] = true
                 file.Write("gmm_darkmaze_access.txt", os.date("%Y-%m-%d %H:%M:%S") .. " | " .. Ply:Nick() .. " | " .. (Ply:SteamID64() or "?"))
                 print("[GMM] Player [" .. Ply:Nick() .. "] completed DARKMAZE! Achievement granted to ALL.")
-                -- достижение получают ВСЕ игроки (трансляция победы всем)
+                -- Тому, кто прошёл: bool true -> клиент ставит себе заморозку
+                -- (иначе предикция продолжала бы его двигать, а сервер — нет).
                 net.Start("GMM_Maze_Win")
-                net.Broadcast()
+                net.WriteBool(true)
+                net.Send(Ply)
+
+                -- Остальным: bool false -> только оверлей и достижение, без заморозки
                 for _, P in ipairs(player.GetAll()) do
+                    if P ~= Ply then
+                        net.Start("GMM_Maze_Win")
+                        net.WriteBool(false)
+                        net.Send(P)
+                    end
                     P:ChatPrint("[GMM] " .. Ply:Nick() .. " прошёл DARKMAZE — достижение получено всеми!")
+                end
+
+                -- ОДИНОЧНАЯ ИГРА: после финального оверлея игрока кикает в меню.
+                -- DrawWinOverlay живёт 9 с, поэтому кик на 9.6 с: текст успевают
+                -- дочитать и он не обрывается на полуслове.
+                if game.SinglePlayer() then
+                    timer.Create("GMM_Darkmaze_KickToMenu", 9.6, 1, function()
+                        if IsValid(Ply) then
+                            Ply:Kick("DARKMAZE ПРОЙДЕН. WoowzCore Java запущен.")
+                        end
+                    end)
                 end
                 timer.Simple(10, function()
                     if not IsValid(Ply) or not GMM.Maze.Current then return end
@@ -2763,7 +3082,12 @@ if SERVER then
     hook.Add("CanProperty", "GMM_Maze_BlockProperty", Disallow)
     hook.Add("PlayerNoClip", "GMM_Maze_BlockNoclip", Disallow)
 end
+-- <<<< [SECTION:SERVER] <<<<
 
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- КЛИЕНТ - IIFE: рейкаст-рендер, спрайты, миникарта, HUD, музыка
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>> [SECTION:CLIENT] >>>>
 -- ======================================================================
 -- КЛИЕНТ: рейкаст-рендер, спрайты-материалы сущности, миникарта, сид
 -- ======================================================================
@@ -3142,11 +3466,21 @@ if CLIENT then
         -- невалидного лимбо забирает сам (экран, GOLUFUNNY, кик).
         -- ----------------------------------------------------------------------
         local AudioAllowed = false
+        -- СТРОГО та же проверка, что у лимбо (секция LIMBO этого файла):
+        -- GMM_C.Func.Level0Completed() = gmm_exit_pass.txt
+        --   AND GMM_C.CoreTab.IsCompleted() (все страницы CORE)
+        --   AND gmm_terminal_access.txt
+        -- nil («функция ещё не загрузилась») трактуем как false: до вердикта
+        -- музыку не перехватываем и чужие треки не глушим.
         local HasLevel0Access = function()
-            if GMM and GMM.Func and GMM.Func.Level0Completed then
-                return GMM.Func.Level0Completed() and true or false
+            if GMM.Limbo ~= nil and GMM.Limbo.HasLevel0Access ~= nil then
+                local Res = GMM.Limbo.HasLevel0Access()
+                if Res ~= nil then return Res end
             end
-            return file.Exists("gmm_terminal_access.txt", "DATA")
+            if GMM.Limbo ~= nil and GMM.Limbo.IsAuthorized ~= nil then
+                return GMM.Limbo.IsAuthorized() and true or false
+            end
+            return false
         end
 
         -- ----------------------------------------------------------------------
@@ -3574,7 +3908,15 @@ if CLIENT then
         end)
 
         net.Receive("GMM_Maze_Win", function()
+            local IsMe = net.ReadBool()
             WinUntil = RealTime() + 9
+            if IsMe then
+                -- клиентская сторона заморозки: Move-хук выполняется и в предикции,
+                -- поэтому флаг нужен здесь тоже, иначе клиент двигал бы персонажа,
+                -- а сервер — нет (резиновое движение)
+                local Me = LocalPlayer()
+                if IsValid(Me) then GMM.Maze.Won[Me] = true end
+            end
         end)
 
         net.Receive("GMM_Maze_Link", function()
@@ -3987,16 +4329,35 @@ if CLIENT then
             local Ducking = Ply:KeyDown(IN_DUCK)
             CrouchAmount = CrouchAmount + ((Ducking and 1 or 0) - CrouchAmount) * math.min(1, Dt * 8)
             local JumpHeld = Ply:KeyDown(IN_JUMP)
-            if JumpHeld and not JumpWasHeld and JumpHopTime <= 0 then JumpHopTime = 0.55 end
+            -- COYOTE TIME: повторный прыжок разрешён не только после полного
+            -- приземления (JumpHopTime <= 0), но и в последние 0.18 с полёта —
+            -- то есть когда до пола уже близко. Раньше нажатие в этот момент
+            -- просто съедалось, и приходилось ловить тайминг.
+            if JumpHeld and not JumpWasHeld and JumpHopTime <= 0.18 then JumpHopTime = 0.55 end
             -- bhop-сила для HUD: клиентский счёт по кнопке прыжка (надёжно, без
             -- зависимости от того, отрабатывает ли Move-предикция на клиенте)
+            -- ЗЕРКАЛО серверной логики bunny hop (те же числа, иначе HUD врёт):
+            -- окно 1.6 с, интервал 0.22 с, буфер раннего нажатия 0.45 с
             local CH = GMM.Maze.ClientHop
             local CT = CurTime()
             if JumpHeld and not JumpWasHeld then
-                if CT - (CH.Last or 0) >= 0.5 then
+                if CT - (CH.Last or 0) >= 0.22 then
                     if CT < CH.Until then CH.Stacks = math.min(CH.Stacks + 1, 8) else CH.Stacks = 1 end
-                    CH.Until = CT + 0.7
+                    CH.Until = CT + 1.6
                     CH.Last = CT
+                    CH.Buf = nil
+                else
+                    CH.Buf = CT
+                end
+            end
+            if CH.Buf ~= nil then
+                if CT - CH.Buf > 0.45 then
+                    CH.Buf = nil
+                elseif CT - (CH.Last or 0) >= 0.22 then
+                    if CT < CH.Until then CH.Stacks = math.min(CH.Stacks + 1, 8) else CH.Stacks = 1 end
+                    CH.Until = CT + 1.6
+                    CH.Last = CT
+                    CH.Buf = nil
                 end
             end
             if CT > CH.Until then CH.Stacks = 0 end
@@ -4235,8 +4596,22 @@ if CLIENT then
                 -- движется ли сущность (для выбора walk/idle анимации)
                 E.Moving = (math.abs(E.TX - E.X) + math.abs(E.TY - E.Y)) > 4
                 -- плавное появление: виден (впереди + прямая видимость) -> к 1, иначе к 0
+                -- БАГ «НЕ ВИДНО ШИПЫ/ПРЕДМЕТ ЗА ГРАНИЦЕЙ ЛАБИРИНТА».
+                -- Рисует сущность RealTorusImage() — то есть её БЛИЖАЙШИЙ
+                -- ЗАВЁРНУТЫЙ образ тора. А видимость и плавное появление
+                -- считались от НЕзавёрнутой разницы координат: для сущности за
+                -- границей Dv получался ~4000 (весь пролёт карты), проверка
+                -- CastRay >= Dv - 16 при потолке TraceDistance = 1100 всегда
+                -- ложна -> Vis = false -> Fade стекал в 0 -> DrawSprite рисовал
+                -- спрайт с альфой 0. Поэтому за границей не было видно НИЧЕГО,
+                -- хотя геометрически образ стоял прямо перед игроком.
+                -- Заворачиваем разницу ТОЧНО так же, как RealTorusImage/ToMap.
+                -- Span не выносим в local: у Update свой бюджет локалов,
+                -- а арифметика копеечная.
                 local DXv = E.X - ViewX
                 local DYv = E.Y - ViewY
+                DXv = DXv - (M.W * CellSize) * math.Round(DXv / (M.W * CellSize))
+                DYv = DYv - (M.H * CellSize) * math.Round(DYv / (M.H * CellSize))
                 local FwdV = DXv * ViewCos + DYv * ViewSin
                 local Vis = false
                 if FwdV > 20 then
@@ -4270,8 +4645,22 @@ if CLIENT then
             -- плавное появление статических объектов из-за стены (как у сущностей)
             for i = 1, #M.Objects do
                 local O = M.Objects[i]
+                -- БАГ «НЕ ВИДНО ШИПЫ/ПРЕДМЕТ ЗА ГРАНИЦЕЙ ЛАБИРИНТА».
+                -- Рисует сущность RealTorusImage() — то есть её БЛИЖАЙШИЙ
+                -- ЗАВЁРНУТЫЙ образ тора. А видимость и плавное появление
+                -- считались от НЕзавёрнутой разницы координат: для сущности за
+                -- границей Dv получался ~4000 (весь пролёт карты), проверка
+                -- CastRay >= Dv - 16 при потолке TraceDistance = 1100 всегда
+                -- ложна -> Vis = false -> Fade стекал в 0 -> DrawSprite рисовал
+                -- спрайт с альфой 0. Поэтому за границей не было видно НИЧЕГО,
+                -- хотя геометрически образ стоял прямо перед игроком.
+                -- Заворачиваем разницу ТОЧНО так же, как RealTorusImage/ToMap.
+                -- Span не выносим в local: у Update свой бюджет локалов,
+                -- а арифметика копеечная.
                 local DXv = O.X - ViewX
                 local DYv = O.Y - ViewY
+                DXv = DXv - (M.W * CellSize) * math.Round(DXv / (M.W * CellSize))
+                DYv = DYv - (M.H * CellSize) * math.Round(DYv / (M.H * CellSize))
                 local FwdV = DXv * ViewCos + DYv * ViewSin
                 local Vis = false
                 if FwdV > 20 then
@@ -4381,14 +4770,38 @@ if CLIENT then
                 return
             end
 
+            -- ==========================================================
+            -- POINT-ФИЛЬТР (nearest) ДЛЯ СПРАЙТОВ.
+            -- Пиксель-арт мылится билинейной фильтрацией движка. Фильтр
+            -- задаётся НЕ в материале (в .vmt нет ключа point-sample, а
+            -- $nomip лишь отключает mip-уровни), а render-стейтом GMod:
+            --   render.PushFilterMin/PushFilterMag(TEXFILTER.POINT)
+            -- Пушим ОДИН раз на проход спрайтов (флаг __PointFilterOn),
+            -- а снимает его ResetSurfaceState — она вызывается сразу после
+            -- DrawEntities, поэтому стек фильтров всегда сбалансирован и
+            -- не протекает на стены/миникарту/3D-модели.
+            -- ==========================================================
+            if GMM.Maze.__PointFilterOn ~= true and TEXFILTER ~= nil
+                    and render.PushFilterMin ~= nil and render.PushFilterMag ~= nil then
+                render.PushFilterMin(TEXFILTER.POINT)
+                render.PushFilterMag(TEXFILTER.POINT)
+                GMM.Maze.__PointFilterOn = true
+            end
+
             surface.SetMaterial(Spr)
 
             if Anim == ANIM_GLITCHPILL then
                 -- ГЛЮЧНАЯ ТАБЛЕТКА: хроматический сдвиг + рваные полосы + срывы
                 local Ph = Now * 5 + Seed
-                local HR = 128 + 127 * math.sin(Ph)
-                local HG = 128 + 127 * math.sin(Ph + 2.1)
-                local HB = 128 + 127 * math.sin(Ph + 4.2)
+                -- ЦВЕТ СЛУЧАЙНЫЙ КАЖДЫЙ КАДР (была плавная синусоида по фазе).
+                -- Берём Hash от НОМЕРА КАДРА, а не math.random: все колонки
+                -- одного спрайта обязаны получить ОДИН базовый цвет, иначе
+                -- таблетка рассыпается на цветной шум по вертикальным полосам
+                -- рейкаста (каждая колонка рисует свой набор полос).
+                local FrameSeed = math.floor(Now * 60)
+                local HR = 40 + Hash(FrameSeed + Seed, 11) * 215
+                local HG = 40 + Hash(FrameSeed + Seed * 1.7, 23) * 195
+                local HB = 40 + Hash(FrameSeed + Seed * 2.3, 37) * 215
                 local CenterVisible = CenterCi >= 1 and CenterCi <= RayCount and Forward < DepthArr[CenterCi] - 2
                 local Split = 2 + 2 * math.abs(math.sin(Now * 7 + Seed))
                 if CenterVisible then
@@ -4414,7 +4827,14 @@ if CLIENT then
                             if ClipR > ClipL then
                                 local U0 = (ClipL - Off - Left) / Width
                                 local U1 = (ClipR - Off - Left) / Width
-                                surface.SetDrawColor(HR, HG, HB, Alpha)
+                                -- каждая полоса получает свой случайный сдвиг цвета в этом
+                                -- кадре (JitSeed — номер кадра, поэтому колонки рейкаста
+                                -- между собой согласованы и таблетка не рябит по вертикали)
+                                surface.SetDrawColor(
+                                        math.Clamp(HR + (Hash(JitSeed + Seed, b * 3 + 1) - 0.5) * 180, 0, 255),
+                                        math.Clamp(HG + (Hash(JitSeed + Seed, b * 3 + 2) - 0.5) * 180, 0, 255),
+                                        math.Clamp(HB + (Hash(JitSeed + Seed, b * 3 + 3) - 0.5) * 180, 0, 255),
+                                        Alpha)
                                 surface.DrawTexturedRectUV(ClipL, BandY, ClipR - ClipL, BandH, U0, V0, U1, V1)
                             end
                         end
@@ -4431,10 +4851,30 @@ if CLIENT then
                         local OkLink = true
                         if GhostLink > 0 then
                             OkLink = false
-                            local PL = LinkPasses[ci]
-                            if PL then
-                                for k = 1, PL.n do
-                                    if PL[k * 2] == GhostLink then OkLink = true break end
+                            -- ==============================================
+                            -- ФАНТОМНЫЕ СПРАЙТЫ В ПОРТАЛАХ
+                            -- ==============================================
+                            -- БЫЛО: колонка принималась ТОЛЬКО если LinkPasses[ci]
+                            -- содержит этот узел. LinkPasses заполняется рейкастом
+                            -- стен не для каждой колонки и сбрасывается при промахе,
+                            -- поэтому фантомные спрайты отбрасывались почти всегда:
+                            -- в портале было видно только 3D-модели (у них проверка
+                            -- идёт по LinkID[ci]), а спрайты — нет.
+                            -- СТАЛО: принимаем ЛЮБОЕ из двух подтверждений —
+                            -- список проходов колонки ИЛИ LinkID этой колонки,
+                            -- то есть ту же логику, по которой уже работают
+                            -- фантомы моделей. Теперь через портал видно и
+                            -- спрайты (Спанч, Тень, GOLU, Ворота, объекты без
+                            -- 3D-модели), а не только модели.
+                            -- ==============================================
+                            if LinkID[ci] == GhostLink then
+                                OkLink = true
+                            else
+                                local PL = LinkPasses[ci]
+                                if PL then
+                                    for k = 1, PL.n do
+                                        if PL[k * 2] == GhostLink then OkLink = true break end
+                                    end
                                 end
                             end
                         end
@@ -5064,19 +5504,19 @@ if CLIENT then
             [ENT_PISECHNIK] = { Path = "models/woowz11/player/pisechnik.mdl"  , Scale = 1.35, Ragdoll = true , BobAmp = 3, PlayerColor = Vector(0.75, 0.72, 0.70) },
             [ENT_PAVEL]     = { Path = "models/woowz11/player/pavelpistv.mdl" , Scale = 1.35, Ragdoll = true , BobAmp = 3, AngrySkin = 2 },
             [ENT_CRYBIRD]   = { Path = "models/woowz_map/prikol/le_bird.mdl"  , Scale = 1.6 , Ragdoll = false, BobAmp = 4 },
-            [ENT_SPONGE]    = { Path = "models/woowz_map/prikol/le_sponge.mdl", Scale = 1.5 , Ragdoll = false, BobAmp = 0, YawOffset = 90 },
+            [ENT_SPONGE]    = { Path = "models/woowz_map/prikol/le_sponge.mdl", Scale = 1.5 , Ragdoll = false, BobAmp = 0, YawOffset = 270 },
             -- объекты: стоят на полу (крупнее, чтобы читались)
-            [ENT_TV]        = { Path = "models/props_c17/tv_monitor01.mdl"       , Scale = 1.4 },
+            [ENT_TV]        = { Path = "models/props_c17/tv_monitor01.mdl"       , Scale = 1.4, FlyHeight = 46 },
             [ENT_CHAIR]     = { Path = "models/props/de_tides/patio_chair.mdl"   , Scale = 1.5 },
             [ENT_LAMP]      = { Path = "models/props_interiors/Furniture_Lamp01a.mdl", Scale = 1.5 },
             [ENT_BOX]       = { Path = "models/props_junk/wood_crate001a.mdl"    , Scale = 1.4 },
             -- тёмная сущность: чисто чёрный силуэт
             [ENT_SHADOW]    = { Path = "models/woowz11/other/anims.mdl", Scale = 1.2, Ragdoll = true, BlackOut = true },
             -- унитаз и картонная статуэтка (статичные)
-            [ENT_TOILET]    = { Path = "models/woowz11/other/source/toilet.mdl", Scale = 1.3 },
+            [ENT_TOILET]    = { Path = "models/woowz11/other/source/toilet.mdl", Scale = 2.1 },
             [ENT_CARDBOARD] = { Path = "models/woowz11/cardboard_lifesize_person.mdl", Scale = 1.7 },
             -- летающий хромовый красный череп
-            [ENT_SKULL]     = { Path = "models/golu/skull_hud.mdl", Scale = 3.2, FlyHeight = 96 },
+            [ENT_SKULL]     = { Path = "models/golu/skull_hud.mdl", Scale = 3.2, FlyHeight = 30 },
         }
 
         local ModelCache   = {}
@@ -5085,11 +5525,20 @@ if CLIENT then
         local GetModel = function(Path, Scale)
             local Mdl = ModelCache[Path]
             if not IsValid(Mdl) then
-                Mdl = ClientsideModel(Path, RENDERGROUP_OPAQUE)
+                -- RENDERGROUP_BOTH вместо OPAQUE: модель рисуем ВРУЧНУЮ (DrawModel)
+                -- внутри своего прохода в DrawOverlay, а не списком движка. С группой
+                -- OPAQUE часть билдов молча отбрасывала DrawModel в overlay/
+                -- translucent-контексте (это и было «раньше работали, потом
+                -- перестали полностью»). BOTH работает в обоих проходах.
+                Mdl = ClientsideModel(Path, RENDERGROUP_BOTH)
                 if IsValid(Mdl) then
                     Mdl:SetNoDraw(true)
                     if Scale and Scale ~= 1 then Mdl:SetModelScale(Scale, 0) end
                     Mdl:SetSequence(0) -- базовая секвенция (для рагдолла — поза)
+                    -- LOD 0: на дистанции движок сам переключает модель на
+                    -- упрощённый (вплоть до пустого) LOD — модель «исчезает»
+                    -- без единой ошибки в консоли
+                    pcall(function() Mdl:SetLOD(0) end)
                     ModelCache[Path] = Mdl
                 end
             end
@@ -5099,6 +5548,11 @@ if CLIENT then
                 if not B or (B[2] - B[1]) < 1 then
                     local Mn, Mx = Mdl:OBBMins(), Mdl:OBBMaxs()
                     ModelBounds[Path] = { Mn.z, Mx.z }
+                    -- модель догрузилась: раздуваем render bounds по реальному OBB,
+                    -- иначе frustum-куллинг режет её на границе кадра и за порталом
+                    local Pad = 64 + math.max(math.abs(Mn.x), math.abs(Mx.x), math.abs(Mn.y), math.abs(Mx.y)) * 0.5
+                    pcall(function() Mdl:SetRenderBounds(Vector(Mn.x - Pad, Mn.y - Pad, Mn.z - Pad), Vector(Mx.x + Pad, Mx.y + Pad, Mx.z + Pad)) end)
+                    pcall(function() Mdl:SetLOD(0) end)
                 end
             end
             return Mdl
@@ -5181,17 +5635,34 @@ if CLIENT then
                         local CenterCi = math.floor((ScreenW * 0.5 + (dx * ViewSin - dy * ViewCos) / Dist * FocalPixels) / (ScreenW / RayCount))
                         local Visible = false
                         if GhostLink > 0 then
+                            -- дешёвый префильтр: центральная колонка должна смотреть
+                            -- сквозь ЭТОТ узел (иначе фантомов было бы 97 на кадр и
+                            -- каждый требовал бы CastRay)
                             Visible = CenterCi >= 1 and CenterCi <= RayCount and LinkID[CenterCi] == GhostLink
-                        else
+                        end
+
+                        -- ЕДИНАЯ ПРОВЕРКА ОККЛЮЗИИ ДЛЯ РЕАЛЬНЫХ И ФАНТОМНЫХ ОБРАЗОВ.
+                        -- БАГ: фантомы проверялись ТОЛЬКО совпадением LinkID, без
+                        -- единого луча. Поэтому образ у портала ГРАНИЦЫ лабиринта
+                        -- (тор-заворачивание) проходил проверку по колонке и рисовался
+                        -- СКВОЗЬ СТЕНЫ — тем более что модели рисуются с
+                        -- cam.IgnoreZ(true), то есть z-буфер их не ограничивает.
+                        -- Рейкаст сам умеет ходить сквозь узлы, поэтому настоящий
+                        -- портальный образ проверку проходит, а «образ сквозь стену»
+                        -- и завернутый за границу — нет. Лучи гоняются только для
+                        -- фантомов, уже прошедших префильтр (обычно 0-3 на кадр).
+                        if GhostLink == 0 or Visible then
                             local ppx, ppy = -dy / Dist, dx / Dist
+                            local Passed = false
                             for s = -1, 1 do
                                 local ox = dx + ppx * s * 16
                                 local oy = dy + ppy * s * 16
                                 local od = math.sqrt(ox * ox + oy * oy)
                                 if od > 1 and GMM.Maze.CastRay(M, ViewX, ViewY, ox / od, oy / od, nil, true) >= od - 16 then
-                                    Visible = true break
+                                    Passed = true break
                                 end
                             end
+                            Visible = Passed
                         end
                         if DbgOn then
                             if GhostLink == 0 then
@@ -5209,6 +5680,20 @@ if CLIENT then
                                 Dbg[#Dbg + 1] = string.format("GHOST #%d gh=%d fwd=%.0f CenterCi=%s LinkID=%s vis=%s",
                                         idx, GhostLink, Fwd, tostring(CenterCi), tostring(LinkID[CenterCi]), tostring(Visible))
                             end
+                        end
+                        -- ОТЛАДКА: в debug-кадре принудительно рисуем ВСЕ реальные
+                        -- модели (фантомы не трогаем — у них своя проверка LinkID).
+                        -- Диагноз по результату однозначный:
+                        --   пиксели ПОЯВИЛИСЬ -> резала софтверная окклюзия (CastRay);
+                        --   пикселей НЕТ      -> дело в камере/состоянии рендера.
+                        if DbgOn and GhostLink == 0 and GMM.Maze.ModelDebugForce == true then
+                            Visible = true
+                            -- ВАЖНО: force обходит не только окклюзию, но и Fade.
+                            -- Иначе модель, закрытая стеной, рисуется с blend=0.03
+                            -- (Fade ещё не вырос) и её ВСЁ РАВНО не видно — диагностика
+                            -- получается лживой: «DRAW есть, пикселей нет».
+                            It.Fade = 1
+                            Dbg[#Dbg + 1] = string.format("REAL #%d FORCE-VISIBLE (fade поднят до 1)", idx)
                         end
                         if Visible then
                             local MD  = It.MD
@@ -5271,7 +5756,144 @@ if CLIENT then
                                 if Fly > 0 then Fly = Fly + math.sin(Now * 2 + SeedId) * 8 end
                                 -- +26 дефолтный подъём: заметно над полом, не «под» ним
                                 local BaseZ = ModelFloorZ(MD.Path, (MD.Scale or 1) * ScaleMul, MazeZ) + Fly
-                                Mdl:SetPos(Vector(It.X + JitX, It.Y + JitY, BaseZ + Bob))
+
+                                -- ==============================================
+                                -- ГЛАВНЫЙ ФИКС 3D-МОДЕЛЕЙ: компенсация sin -> tan
+                                -- ==============================================
+                                -- Софтверный рейкаст проецирует ВСЁ (стены, пол,
+                                -- спрайты) формулой  (Perp / Dist) * FocalPixels,
+                                -- где Dist — ЕВКЛИДОВО расстояние. То есть через
+                                -- SIN угла отклонения от оси взгляда.
+                                -- cam.Start3D — настоящая перспектива движка:
+                                --   (Perp / Fwd) * Focal, то есть TANGENS угла.
+                                -- Фокалы при этом совпадают: FocalPixels =
+                                -- Width*0.5/HalfTanH, а HalfTanH считается по той
+                                -- же 4:3-формуле Source, что и fov в cam.Start3D
+                                -- (HalfTanH = tan(Fov/2)*(W/H)/(4/3)). Значит
+                                -- единственное расхождение — именно sin против tan.
+                                --
+                                -- ЧИСЛЕННО ПО ТВОЕМУ ЛОГУ (DRAW #22, ящик):
+                                --   eye=909,708  model=576,704  -> Dist=333, Fwd=63.5, Perp=326.9
+                                --   угол от оси взгляда = 79°
+                                --   софт-проекция:   x = 960 + sin(79°)*732.7 = 1679  -> В ЭКРАНЕ (CenterCi=167)
+                                --   проекция движка: x = 960 + tan(79°)*732.7 = 4733  -> ЗА ЭКРАНОМ (ширина 1920)
+                                -- DrawModel() честно вызывался (nodraw=true — это
+                                -- норма для ручной отрисовки), а пиксели улетали за
+                                -- границу кадра. Чем дальше от центра экрана — тем
+                                -- сильнее расхождение, поэтому моделей не было видно
+                                -- ВООБЩЕ, и никаких ошибок движок не сообщал.
+                                --
+                                -- КОМПЕНСАЦИЯ ТОЧНАЯ, а не приблизительная:
+                                -- сдвигаем модель вдоль оси взгляда с Fwd на Dist.
+                                --   tan(θ') = Perp / Dist = sin(θ)  -> ТОТ ЖЕ пиксель, что у стен;
+                                --   размер  = h / Fwd' = h / Dist   -> ТОТ ЖЕ размер, что у спрайта;
+                                --   вертикаль = Δz / Dist           -> ТОТ ЖЕ горизонт.
+                                -- PushOut = Dist - Fwd >= 0 всегда (Dist = корень из Fwd²+Perp²).
+                                -- ==============================================
+                                local PushOut = Dist - Fwd
+                                if PushOut < 0 then PushOut = 0 end
+
+                                -- ВТОРАЯ ПОЛОВИНА ФИКСА: вертикаль.
+                                -- Рейкаст: y = HorizonY - (dz / Dist) * FocalPixels
+                                -- Движок (камера pitch=0, вьюпорт на весь экран,
+                                -- горизонт в центре): y = ScreenH/2 - (dz' / Dist) * FocalPixels
+                                -- Приравниваем и решаем относительно dz':
+                                --   dz' = dz + (ScreenH/2 - HorizonY) * Dist / FocalPixels
+                                -- То есть модель нужно ПОДНЯТЬ/ОПУСТИТЬ ровно на ту
+                                -- разницу, на которую рейкаст сдвинул горизонт,
+                                -- пересчитанную из пикселей в мировые юниты.
+                                -- Проверка по твоему логу (ТВ, pitch вниз 29.11°):
+                                --   HorizonY=108, ScreenH/2=540, Dist=165, Focal=732.7
+                                --   ShearZ = (540-108)*165/732.7 = +97.2
+                                --   dz = -15980 - (-15912) = -68  ->  dz' = -68 + 97 = +29
+                                --   движок: y = 540 - (29/165)*732.7 = 411
+                                --   рейкаст: y = 108 + (68/165)*732.7 = 410   <-- совпало
+                                -- Без сдвига движок рисовал ТВ на y = 842 вместо 410,
+                                -- поэтому вне центра экрана моделей и не было видно.
+                                -- Диапазон покрыт полностью: clamp горизонта в рейкасте
+                                -- (+-0.4*ScreenH = +-0.59 в единицах Focal) плюс
+                                -- полуугол камеры tan(VFov/2) = 0.727 дают ровно тот же
+                                -- интервал dz/Dist, который показывает рейкаст.
+                                local ShearZ = 0
+                                if FocalPixels > 0 then
+                                    ShearZ = (ScreenH * 0.5 - HorizonY) * Dist / FocalPixels
+                                end
+
+                                -- ============================================
+                                -- ОКОНЧАТЕЛЬНОЕ РЕШЕНИЕ: НАСТОЯЩАЯ МИРОВАЯ ПОЗИЦИЯ
+                                -- ============================================
+                                -- Предыдущие две версии (PushOut по горизонтали и
+                                -- ShearZ по вертикали) подгоняли модель под формулу
+                                --   x = W/2 + (Perp/Dist)*Focal,  y = HorizonY - (dz/Dist)*Focal
+                                -- Это SIN-проекция. Но стены рейкаст строит по-другому:
+                                -- луч каждой колонки берётся из
+                                --   OffAngle[i] = math.atan(Frac * HalfTanH)
+                                -- то есть стены — ЧЕСТНАЯ перспектива (tan), а sin-формула
+                                -- в проекте используется только для 2D-спрайтов.
+                                -- Подгонка под sin давала именно те два бага, что ты видел:
+                                --   * ЛЕВИТАЦИЯ: U = dz + ShearZ, а ShearZ растёт линейно с
+                                --     Dist (0.59*Dist при максимальном наклоне) -> на 1000
+                                --     юнитах модель поднималась на ~40 единиц над полом;
+                                --   * СКВОЗЬ СТЕНЫ: Dep = Dist и R = Perp физически уносят
+                                --     модель в сторону на sqrt(Dist^2+Perp^2), то есть тем
+                                --     дальше, чем шире угол -> «боковым зрением сквозь стены».
+                                --     Проверка окклюзии при этом честно стреляла в НАСТОЯЩУЮ
+                                --     позицию, поэтому и расходилась с тем, что нарисовано.
+                                -- Раз стены — настоящая перспектива, камере нужен настоящий
+                                -- питч, а модели — настоящие координаты. Тогда модель стоит
+                                -- НА ПОЛУ, закрывается СВОЕЙ ЖЕ проверкой CastRay и попадает
+                                -- в тот же пиксель, что и стена за ней.
+                                -- PushOut/ShearZ оставлены ТОЛЬКО как диагностика в строке PROJ.
+                                local PosX = It.X + JitX
+                                local PosY = It.Y + JitY
+                                local PosZ = BaseZ + Bob
+                                Mdl:SetPos(Vector(PosX, PosY, PosZ))
+
+                                -- (ниже — не используемый больше расчёт базиса камеры,
+                                --  сохранён только чтобы PROJ-строка могла показать,
+                                --  куда модель ставила прошлая версия)
+                                local Dep   = Fwd + PushOut                  -- == Dist
+                                local Dz    = (BaseZ + Bob) - ViewZ
+                                local PerpV = dx * ViewSin - dy * ViewCos
+                                local PR    = math.rad(math.Clamp(ViewPitch, -89, 89))
+                                local CosP  = math.cos(PR)
+                                local SinP  = math.sin(PR)
+                                local Upv   = Dz + ShearZ
+                                -- Рейкаст требует:  x = W/2 + (Perp/Dist)*Focal
+                                --                   y = HorizonY - (dz/Dist)*Focal
+                                -- Движок с повёрнутой камерой даёт:
+                                --                   x = W/2 + (R/Dep)*Focal
+                                --                   y = H/2   - (U/Dep)*Focal
+                                -- где Dep/R/U — компоненты смещения модели в базисе
+                                -- камеры (Forward/Right/Up). Решаем систему:
+                                --   Dep = Dist                    (размер = как у спрайта)
+                                --   R   = Perp                    (тот же столбец экрана)
+                                --   U   = dz + (H/2 - HorizonY)*Dist/Focal
+                                --       = dz + ShearZ             (тот же горизонт)
+                                -- и возвращаемся в мир: Pos = Eye + f*Dep + r*R + u*U.
+                                -- При питче 0 формула вырождается ровно в прошлый
+                                -- фикс (PushOut + ShearZ), так что совпадение с
+                                -- рейкастом сохранено, но модель теперь рассматривается
+                                -- под настоящим углом: при взгляде сверху виден ВЕРХ
+                                -- ящика, а не его бок.
+                                -- ============================================
+                                local Dep   = Fwd + PushOut                  -- == Dist
+                                local Dz    = (BaseZ + Bob) - ViewZ
+                                local PerpV = dx * ViewSin - dy * ViewCos
+                                local PR    = math.rad(math.Clamp(ViewPitch, -89, 89))
+                                local CosP  = math.cos(PR)
+                                local SinP  = math.sin(PR)
+                                local Upv   = Dz + ShearZ
+                                -- базис камеры GMod (pitch>0 = смотрим вниз):
+                                --   Forward = ( cos p * cos y,  cos p * sin y, -sin p)
+                                --   Right   = (         sin y,         -cos y,      0)
+                                --   Up      = (-sin p * cos y, -sin p * sin y,  cos p)
+                                -- базис камеры больше НЕ применяется к позиции:
+                                -- значения Dep/Upv нужны исключительно для строки
+                                -- PROJ в отладке (показать, куда ставила прошлая версия)
+                                local OldX = ViewX + CosP * ViewCos * Dep + ViewSin * PerpV + (-SinP * ViewCos) * Upv
+                                local OldY = ViewY + CosP * ViewSin * Dep + (-ViewCos) * PerpV + (-SinP * ViewSin) * Upv
+                                local OldZ = ViewZ + (-SinP) * Dep + CosP * Upv
                                 Mdl:SetAngles(Angle(PitchS, (It.Yaw or 0) + (MD.YawOffset or 0), RollS))
                                 -- clientside-модель с SetNoDraw не получает авто-костей:
                                 -- без SetupBones анимированные модели не рисуются
@@ -5314,7 +5936,46 @@ if CLIENT then
                                 -- раньше были видны ТОЛЬКО фантомы (blend 0.5). Единый
                                 -- translucent-проход чинит и реальные, и фантомные.
                                 local Blend = ((It.Ghost or 0) > 0 and 0.5 or 0.999) * (It.Fade or 1)
-                                render.SetBlend(math.Clamp(Blend, 0, 1))
+                                -- защита от «невидимки»: Fade может доехать до 0.00
+                                -- (плавное проявление из-за угла), и тогда
+                                -- render.SetBlend(0) рисует модель полностью
+                                -- прозрачной — пикселей нет, ошибок тоже нет.
+                                -- Видимость уже проверена софтверно (Visible),
+                                -- поэтому держим минимальный непрозрачный вклад.
+                                if Blend < 0.03 then Blend = 0.03 end
+                                Blend = math.Clamp(Blend, 0, 1)
+                                render.SetBlend(Blend)
+
+                                -- решающая диагностика DrawModel: что именно ушло в движок
+                                if DbgOn and #Dbg < 40 then
+                                    local P = Mdl:GetPos()
+                                    local Mn, Mx = Mdl:OBBMins(), Mdl:OBBMaxs()
+                                    local PerpV  = dx * ViewSin - dy * ViewCos
+                                    local SoftX  = ScreenW * 0.5 + (PerpV / Dist) * FocalPixels
+                                    local EngX   = ScreenW * 0.5 + (PerpV / math.max(Fwd, 0.001)) * FocalPixels
+                                    local AngDeg = math.deg(math.atan2(PerpV, Fwd))
+                                    Dbg[#Dbg + 1] = string.format(
+                                            "DRAW #%d %s pos=%.0f,%.0f,%.0f scale=%.2f nodraw=%s dormant=%s obbz=%.0f..%.0f blend=%.3f ghost=%d",
+                                            idx, MD.Path, P.x, P.y, P.z, Mdl:GetModelScale(),
+                                            tostring(Mdl:GetNoDraw()), tostring(Mdl:IsDormant()),
+                                            Mn.z, Mx.z, Blend, GhostLink)
+                                    -- softX — куда модель ставит рейкаст (sin),
+                                    -- engX — куда бы её поставил движок БЕЗ фиксации
+                                    -- (tan). После фикса модель физически сдвинута на
+                                    -- push вдоль оси взгляда, поэтому движок рисует её
+                                    -- ровно в softX. Если engX вне 0..ScreenW — вот
+                                    -- почему пикселей не было.
+                                    -- вертикаль: softY — куда ставит рейкаст,
+                                    -- engY_bez — куда поставил бы движок БЕЗ ShearZ.
+                                    -- Если они расходятся — модель уезжает по высоте.
+                                    local DzOrig = (BaseZ + Bob) - ViewZ
+                                    local SoftY  = HorizonY - (DzOrig / Dist) * FocalPixels
+                                    local EngY   = ScreenH * 0.5 - (DzOrig / math.max(Dist, 0.001)) * FocalPixels
+                                    Dbg[#Dbg + 1] = string.format(
+                                            "PROJ #%d angle=%.1f grad fwd=%.0f dist=%.0f push=%.0f shearZ=%.0f softX=%.0f engX_bez=%.0f softY=%.0f engY_bez=%.0f ekran=%dx%d",
+                                            idx, AngDeg, Fwd, Dist, PushOut, ShearZ, SoftX, EngX, SoftY, EngY, ScreenW, ScreenH)
+                                end
+
                                 Mdl:DrawModel()
                                 render.SetBlend(1)
                             end
@@ -5477,34 +6138,153 @@ if CLIENT then
                 return
             end
 
-            -- 3D-камера ТОЧНО совпадает с 2D-проекцией стен/спрайтов: тот же
-            -- глаз (ViewX/Y/Z), питч 0, а горизонт сдвигается вьюпортом. Это
-            -- та же «shear»-проекция, что у стен — модели не съезжают при
-            -- наклоне камеры и не тонут в полу на любой дистанции.
-            cam.Start3D(Vector(ViewX, ViewY, ViewZ), Angle(0, math.deg(ViewYawRad), 0), Ply:GetFOV(), 0, HorizonY - ScreenH * 0.5, ScreenW, ScreenH)
-            -- РЕШАЮЩИЙ ФИКС (подтверждён отладкой: vis/mdl/fade все TRUE, а пикселей
-            -- нет). 2D-стены/пол (surface.*) уже заполнили z-буфер ближними значениями,
-            -- и модели на z=-16000 НЕ ПРОХОДЯТ depth-тест -> отбрасываются.
-            -- cam.IgnoreZ(true) велит рисовать ИГНОРИРУЯ z-буфер; окклюзия стенами у нас
-            -- софтверная (vis), поэтому модели не «просвечивают» сквозь стены.
-            cam.IgnoreZ(true)
+            -- ------------------------------------------------------------------
+            -- 3D-КАМЕРА. ФИКС «МОДЕЛИ НЕ РЕНДЕРЯТСЯ ВООБЩЕ, ОШИБОК НЕТ»
+            -- ------------------------------------------------------------------
+            -- БЫЛО:
+            --   cam.Start3D(pos, Angle(0, yaw, 0), fov, 0, HorizonY - ScreenH*0.5, ScreenW, ScreenH)
+            -- Сигнатура GMod:
+            --   cam.Start3D(origin, angles, fov, x, y, w, h, znear, zfar)
+            -- то есть 4 аргумента после fov — это ПРЯМОУГОЛЬНИК ВЬЮПОРТА, а не
+            -- znear/zfar (near/far вообще не передавались).
+            --   y = HorizonY - ScreenH*0.5
+            --     = -math.Clamp(ViewPitch * PixelsPerDegree, -0.4*ScreenH, 0.4*ScreenH)
+            --       (+ глитч-дрейф до ~35 px при Collapse > 0)
+            -- При взгляде ВНИЗ (ViewPitch > 0) y становится ОТРИЦАТЕЛЬНЫМ, при
+            -- взгляде ВВЕРХ — больше нуля: вьюпорт уезжает за границу кадра на
+            -- величину до 40% высоты. Source такой rect режет/отбрасывает, и
+            -- 3D-проход не выдаёт НИ ОДНОГО пикселя, не сообщая об ошибке.
+            -- Это ровно картина из лога: vis=true, mdl=true, fade=0.93,
+            -- camerr=nil — DrawModel() честно вызывается, а на экране пусто.
+            -- Работало только при идеально ровном взгляде (y == 0), поэтому
+            -- «раньше работали, потом перестали полностью».
+            --
+            -- СТАЛО: вьюпорт ВСЕГДА полный экран (0, 0, ScreenW, ScreenH) +
+            -- явные znear/zfar, а смещение горизонта перенесено в PITCH камеры
+            -- ТОЙ ЖЕ формулой, которой рейкаст считает HorizonY:
+            --   PitchDeg = -(HorizonY - ScreenH*0.5) / PixelsPerDegree
+            -- Проекция остаётся идентичной (горизонт в том же пикселе, включая
+            -- глитч-дрейф), но frustum всегда валиден и never выходит за экран.
+            -- ------------------------------------------------------------------
+            local PixPerDeg = PixelsPerDegree
+            if PixPerDeg == nil or PixPerDeg <= 0 then PixPerDeg = ScreenH / 90 end
 
-            -- Весь 3D-блок exception-safe: ЛЮБАЯ ошибка внутри гасится, а cam.End3D /
-            -- cam.IgnoreZ(false) / сброс состояния выполняются ВСЕГДА (миникарта в безопасности).
-            local Ok, Err = pcall(function()
-                pcall(render.ClearDepth)
-                pcall(render.SuppressEngineLighting, true)
-                pcall(render.ResetModelLighting, 0.6, 0.6, 0.66)
-                render.SetBlend(1)
-                RenderModelList(Now)
-            end)
+            -- ПИТЧ КАМЕРЫ ОБЯЗАН БЫТЬ НУЛЕВЫМ. Версия с реальным питчем
+            -- (CamPitch = -(HorizonY - ScreenH*0.5)/PixelsPerDegree) геометрически
+            -- НЕ СОВПАДАЕТ с рейкастом: рейкаст рисует вертикаль как
+            --   y = HorizonY - (dz / Dist) * FocalPixels,
+            -- то есть это «shear»-проекция с питчем 0 и СДВИНУТЫМ горизонтом,
+            -- а повёрнутая камера даёт настоящую перспективу
+            --   y = H/2 - F * (dz*cos(p) - fwd*sin(p)) / (fwd*cos(p) + dz*sin(p)).
+            -- При pitch=29° расхождение такое, что модель улетает по высоте за
+            -- кадр: видно только то, что стоит ровно по центру ( angle ~ 0 ).
+            -- ПРОМЕЖУТОЧНАЯ ВЕРСИЯ (питч 0 + сдвиг модели по Z) давала ТОЧНУЮ
+            -- позицию на экране, но модель всегда получалась видна СБОКУ: камера
+            -- горизонтальна, поэтому верх ящика/стола не виден никогда, даже
+            -- когда игрок смотрит straight down. Это и была жалоба «смотрю на
+            -- ящик будто сбоку».
+            --
+            -- ПРАВИЛЬНОЕ РЕШЕНИЕ: камере возвращаем РЕАЛЬНЫЙ питч (модель
+            -- рассматривается под настоящим углом — сверху видно верх), а
+            -- положение модели решаем ОБРАТНОЙ задачей в базисе камеры так,
+            -- чтобы её экранные координаты ТОЧНО совпали с рейкастом:
+            --   глубина вдоль оси камеры  Dep = Dist        (размер как у спрайта)
+            --   смещение вправо           R   = Perp        (тот же столбец)
+            --   смещение вверх            U   = dz + ShearZ (тот же горизонт)
+            -- откуда мировая позиция = Eye + f*Dep + r*R + u*U.
+            -- При pitch = 0 эта формула вырождается ровно в прошлый фикс
+            -- (PushOut по горизонтали + ShearZ по вертикали), так что horizontаль
+            -- и вертикаль продолжают совпадать с рейкастом, а вид модели
+            -- становится честным трёхмерным.
+            -- ==========================================================
+            -- ПИТЧ КАМЕРЫ СОГЛАСОВАН С ГОРИЗОНТОМ РЕЙКАСТА (фикс «модель
+            -- уезжает вверх, когда взгляд опущен до упора»).
+            -- Рейкаст кладёт горизонт так:
+            --   HorizonY = ScreenH*0.5
+            --              - math.Clamp(ViewPitch * PixelsPerDegree,
+            --                           -ScreenH*0.4, ScreenH*0.4)
+            -- СДВИГ ГОРИЗОНТА ЗАЖАТ: на 1080p это +-432 px (~29°). Камера
+            -- раньше брала ViewPitch напрямую и продолжала наклоняться ПОСЛЕ
+            -- того, как горизонт упёрся в лимит. Её собственный горизонт
+            -- (ScreenH*0.5 - tan(pitch)*FocalPixels) уезжал выше рейкастного,
+            -- и модели «всплывали» вверх относительно стен — тем сильнее,
+            -- чем ниже опущена камера.
+            -- Теперь питч ВЫВОДИТСЯ из фактического HorizonY через арктангенс:
+            --   tan(pitch) = (ScreenH*0.5 - HorizonY) / FocalPixels
+            -- значит горизонт камеры попадает РОВНО в HorizonY при любом
+            -- сдвиге: и до упора, и на самом упоре, и при глитч-дрейфе
+            -- (HorizonY уже содержит синусоиду Collapse).
+            -- ==========================================================
+            local ShiftPx  = ScreenH * 0.5 - HorizonY
+            local CamPitch = 0
+            if FocalPixels > 0 then
+                CamPitch = math.deg(math.atan(ShiftPx / FocalPixels))
+            end
+            CamPitch = math.Clamp(CamPitch, -89, 89)
 
-            -- очистка состояния ВЫПОЛНЯЕТСЯ ВСЕГДА (даже при ошибке выше)
-            render.SetColorModulation(1, 1, 1)
-            render.SetBlend(1)
-            pcall(render.SuppressEngineLighting, false)
-            cam.IgnoreZ(false)
-            cam.End3D()
+            local CamZNear = 1
+            local CamZFar  = math.max(8192, TraceDistance * 8)
+            local CamVPY   = 0
+            local CamFOV   = Ply:GetFOV()
+
+            -- cam.Start3D ТОЖЕ под pcall и строго в паре с cam.End3D: висящий
+            -- 3D-контекст (Start3D без End3D) оставляет движок в 3D, и вся
+            -- последующая 2D-отрисовка — миникарта, радар, HUD — молча уходит
+            -- в никуда. Это ещё один путь к «миникарта пропала без ошибок».
+            local Ok, Err = pcall(cam.Start3D, Vector(ViewX, ViewY, ViewZ),
+                    Angle(CamPitch, math.deg(ViewYawRad), 0),
+                    CamFOV, 0, CamVPY, ScreenW, ScreenH, CamZNear, CamZFar)
+
+            if Ok then
+                -- 2D-стены/пол уже заполнили z-буфер, а модели живут на z = -16000:
+                -- без IgnoreZ они не проходят depth-тест. Окклюзия стенами у нас
+                -- софтверная (Visible), поэтому сквозь стены модели не просвечивают.
+                pcall(cam.IgnoreZ, true)
+
+                -- Весь 3D-блок exception-safe: ЛЮБАЯ ошибка внутри гасится, а cam.End3D /
+                -- cam.IgnoreZ(false) / сброс состояния выполняются ВСЕГДА (миникарта в безопасности).
+                local ListOk, ListErr = pcall(function()
+                    pcall(render.ClearDepth)
+                    -- ТУМАН КАРТЫ. Вторая причина «пикселей нет»: на z = -16000 модель
+                    -- целиком попадает в fog карты (fog_start/fog_end у карт обычно
+                    -- сотни-тысячи юнитов), и движок рисует её цветом тумана/чернотой.
+                    -- 2D-спрайты и стены туман НЕ затрагивает — отсюда асимметрия
+                    -- «стены видны, модели нет». Глушим fog на время 3D-прохода.
+                    if MATERIAL_FOG_NONE ~= nil then
+                        pcall(render.FogMode, MATERIAL_FOG_NONE)
+                        pcall(render.FogStart, 0)
+                        pcall(render.FogEnd, 0)
+                        pcall(render.FogMaxDensity, 0)
+                    end
+                    pcall(render.SuppressEngineLighting, true)
+                    pcall(render.ResetModelLighting, 0.62, 0.62, 0.68)
+                    render.SetBlend(1)
+                    RenderModelList(Now)
+                end)
+
+                -- очистка состояния ВЫПОЛНЯЕТСЯ ВСЕГДА (даже при ошибке выше):
+                -- порядок обратный открытию, End3D — последней строкой
+                pcall(render.SetColorModulation, 1, 1, 1)
+                pcall(render.SetBlend, 1)
+                pcall(render.SuppressEngineLighting, false)
+                if MATERIAL_FOG_NONE ~= nil then pcall(render.FogMode, MATERIAL_FOG_NONE) end
+                pcall(cam.IgnoreZ, false)
+                pcall(cam.End3D)
+
+                -- ошибка списка моделей пробрасывается наружу под тем же именем Err,
+                -- чтобы существующая диагностика (camerr=...) её показала
+                if not ListOk then
+                    Ok  = false
+                    Err = ListErr
+                end
+            end -- if Ok then (камера открылась)
+
+            -- публикуем параметры камеры для отладки (gmm_maze_modeldebug)
+            GMM.Maze.MDCam = {
+                Pitch = CamPitch, Yaw = math.deg(ViewYawRad), Fov = CamFOV,
+                VPX = 0, VPY = CamVPY, VPW = ScreenW, VPH = ScreenH,
+                ZNear = CamZNear, ZFar = CamZFar, HorizonY = HorizonY, PPD = PixPerDeg,
+            }
 
             if not Ok and Models3DError ~= Err then
                 Models3DError = Err
@@ -5512,26 +6292,53 @@ if CLIENT then
             end
 
             if DbgOn then
-                print("[DBG-MODELS] UseModels=" .. tostring(UseModels) .. " list=" .. #Models3DList
+                local Lines = {}
+                Lines[#Lines + 1] = "[DBG-MODELS] UseModels=" .. tostring(UseModels) .. " list=" .. #Models3DList
                         .. " REAL=" .. tostring(GMM.Maze.MDRealTotal or 0) .. " GHOST=" .. tostring(GMM.Maze.MDGhostTotal or 0)
-                        .. " fov=" .. tostring(Ply:GetFOV()) .. " camerr=" .. tostring(Err))
+                        .. " fov=" .. tostring(Ply:GetFOV()) .. " camerr=" .. tostring(Err)
+                Lines[#Lines + 1] = string.format("[DBG-MODELS] CAM eye=%.0f,%.0f,%.0f pitch=%.2f yaw=%.1f fov=%.0f vp=%d,%d,%d,%d znear=%d zfar=%d",
+                        ViewX, ViewY, ViewZ, CamPitch, math.deg(ViewYawRad), CamFOV, 0, CamVPY, ScreenW, ScreenH, CamZNear, CamZFar)
+                Lines[#Lines + 1] = string.format("[DBG-MODELS] PROJ horizonY=%.1f screenH=%d pixelsPerDegree=%.2f focal=%.1f (старый вьюпорт y был бы %.1f)",
+                        HorizonY, ScreenH, PixPerDeg, FocalPixels, HorizonY - ScreenH * 0.5)
+                Lines[#Lines + 1] = "[DBG-MODELS] FORCE=" .. tostring(GMM.Maze.ModelDebugForce == true)
+                        .. " (в debug-кадре реальные модели рисуются принудительно, минуя окклюзию)"
                 local Out = GMM.Maze.ModelDebugOut or {}
                 for i = 1, #Out do
-                    print("[DBG-MODELS] " .. Out[i])
+                    Lines[#Lines + 1] = "[DBG-MODELS] " .. Out[i]
                 end
                 if #Out == 0 then
-                    print("[DBG-MODELS] (в цикл не попала ни одна: все Fwd<=2 или >=TraceDistance или Dist<=1)")
+                    Lines[#Lines + 1] = "[DBG-MODELS] (в цикл не попала ни одна: все Fwd<=2 или >=TraceDistance или Dist<=1)"
                 end
-                GMM.Maze.ModelDebugLeft = 0
+
+                -- АНТИ-СПАМ: 10 запрошенных кадров больше не заливают консоль
+                -- десятью одинаковыми простынями. Если снимок кадра не отличается
+                -- от предыдущего — печатается одна короткая строка, а полный дамп
+                -- выводится только при реальном изменении.
+                local Dump = table.concat(Lines, "\n")
+                if Dump == GMM.Maze.MDLastDump then
+                    GMM.Maze.MDSameFrames = (GMM.Maze.MDSameFrames or 0) + 1
+                    print("[DBG-MODELS] кадр без изменений (повтор #" .. tostring(GMM.Maze.MDSameFrames) .. ")")
+                else
+                    if (GMM.Maze.MDSameFrames or 0) > 0 then
+                        print("[DBG-MODELS] ...одинаковых кадров подряд было: " .. tostring(GMM.Maze.MDSameFrames))
+                    end
+                    GMM.Maze.MDSameFrames = 0
+                    GMM.Maze.MDLastDump = Dump
+                    print(Dump)
+                end
+
+                -- счётчик КАДРОВ (gmm_maze_modeldebug N), а не сброс в ноль:
+                -- иначе многокадровый снимок всегда ограничивался одним кадром
+                GMM.Maze.ModelDebugLeft = math.max(0, (GMM.Maze.ModelDebugLeft or 1) - 1)
+                GMM.Maze.ModelDebugOut = {}
+                if (GMM.Maze.ModelDebugLeft or 0) == 0 then
+                    GMM.Maze.MDLastDump = nil
+                    GMM.Maze.MDSameFrames = 0
+                end
             end
         end
 
-        -- ОТЛАДКА 3D-МОДЕЛЕЙ (временная): стань так, чтобы смотреть туда, где
-        -- должна быть модель/монстр, и введи gmm_maze_modeldebug — один снимок.
-        concommand.Add("gmm_maze_modeldebug", function()
-            GMM.Maze.ModelDebugLeft = 1
-            print("[DBG-MODELS] снимаю следующий кадр...")
-        end)
+        -- ----------------------------------------------------------------------
 
         -- ----------------------------------------------------------------------
         -- Сущности: 2D-спрайты для того, что без 3D-модели
@@ -5781,19 +6588,24 @@ if CLIENT then
         -- ----------------------------------------------------------------------
         -- Миникарта: только изученные территории (снизу справа)
         -- ----------------------------------------------------------------------
-        local MapPoly = { { x = 0, y = 0 }, { x = 0, y = 0 }, { x = 0, y = 0 } }
+        local MapPoly = { { x = 0, y = 0, u = 0, v = 0 }, { x = 0, y = 0, u = 0, v = 0 }, { x = 0, y = 0, u = 0, v = 0 } }
 
         -- ----------------------------------------------------------------------
         -- Миникарта "heading-up": вращается КАРТА (стрелка игрока всегда вверх),
         -- круглая, с учётом ближайшего образа тора.
         -- ----------------------------------------------------------------------
-        local MapQuad = { { x = 0, y = 0 }, { x = 0, y = 0 }, { x = 0, y = 0 }, { x = 0, y = 0 } }
+        local MapQuad = { { x = 0, y = 0, u = 0, v = 0 }, { x = 0, y = 0, u = 0, v = 0 }, { x = 0, y = 0, u = 0, v = 0 }, { x = 0, y = 0, u = 0, v = 0 } }
 
         -- PortalColors объявлен выше (в состоянии): нужен и миникарте, и рамке
 
         local DrawMinimap = function(Now)
             local M = GMM.Maze.Current
             if not M or not Explored[1] then return end
+
+            -- страховка на уровне самой миникарты: MapPoly/MapQuad рисуются
+            -- БЕЗ текстуры, поэтому белый материал ставим прямо здесь (фикс
+            -- «серого треугольника» — это веер MapPoly текстурой чужого спрайта)
+            GMM.Maze.ResetSurfaceState()
 
             -- все линии миникарты на 1px толще: линия = квад шириной 2px
             local MapLine = function(x1, y1, x2, y2)
@@ -5833,11 +6645,172 @@ if CLIENT then
             end
             local Pct = math.floor(ExploredCount / TotalCells * 100)
 
+            -- САМОДИАГНОСТИКА МИНИКАРТЫ (включается командой gmm_maze_huddebug):
+            -- печатаем факт вызова и реальную геометрию панели. Если X0/Y0 вне
+            -- экрана или ExploredCount = 0 — миникарта не «сломалась», ей просто
+            -- нечего/негде рисовать. Печатаем каждый 20-й кадр, чтобы не залить
+            -- консоль, но и не замолчать навсегда.
+            -- ==================================================================
+            -- ПОЛНАЯ ОТЛАДКА МИНИКАРТЫ (включается: gmm_maze_huddebug)
+            -- ==================================================================
+            -- Отвечает на вопрос «данные не пришли» или «данные есть, но не
+            -- рисуются» БЕЗ догадок: считает всё то же самое, что и боевой код,
+            -- но read-only, и печатает промежуточные значения.
+            -- ==================================================================
+            if (GMM.Maze.HudDebugFrames or 0) > 0 then
+                GMM.Maze.HudDebugFrames = GMM.Maze.HudDebugFrames - 1
+                if GMM.Maze.HudDebugFrames % 30 == 0 then
+                    -- CosY/SinY/SpanX/SpanY объявлены в DrawMinimap НИЖЕ этого блока,
+                    -- поэтому здесь свои копии: иначе они резолвятся как nil-глобалы
+                    -- и арифметика на них роняет весь DrawMinimap.
+                    local DCosY  = math.cos(ViewYawRad)
+                    local DSinY  = math.sin(ViewYawRad)
+                    local DSpanX = M.W * CellSize
+                    local DSpanY = M.H * CellSize
+                    local St2 = GMM.Maze.__SurfReset
+
+                    -- 1. сколько строк в Explored и сколько ячеек открыто
+                    local DRows = 0
+                    for _ in pairs(Explored) do DRows = DRows + 1 end
+
+                    -- 2. моя клетка и её значение (именно её Explored>0 gating'ует всё)
+                    local DMyX = math.floor(ViewX / CellSize)
+                    local DMyY = math.floor(ViewY / CellSize)
+                    DMyX = ((DMyX % M.W) + M.W) % M.W
+                    DMyY = ((DMyY % M.H) + M.H) % M.H
+                    local DMyVal = -1
+                    if Explored[DMyY + 1] then DMyVal = Explored[DMyY + 1][DMyX + 1] or -2 end
+
+                    -- 3. симуляция цикла ячеек: сколько пройдёт Explored и радиус
+                    local DPassExpl, DPassRad, DCells = 0, 0, 0
+                    for Dy = 1, M.H do
+                        local DRow = Explored[Dy]
+                        for Dx = 1, M.W do
+                            if DRow and DRow[Dx] and DRow[Dx] > 0 then
+                                DPassExpl = DPassExpl + 1
+                                local DWx = (Dx - 1) * CellSize + CellSize * 0.5
+                                local DWy = (Dy - 1) * CellSize + CellSize * 0.5
+                                local Ddx = DWx - ViewX
+                                local Ddy = DWy - ViewY
+                                Ddx = Ddx - DSpanX * math.Round(Ddx / DSpanX)
+                                Ddy = Ddy - DSpanY * math.Round(Ddy / DSpanY)
+                                local Dsx = (Ddx * DSinY - Ddy * DCosY) * Scale
+                                local Dsy = -(Ddx * DCosY + Ddy * DSinY) * Scale
+                                if Dsx * Dsx + Dsy * Dsy < (R - 3) * (R - 3) then
+                                    DPassRad = DPassRad + 1
+                                end
+                            end
+                        end
+                    end
+                    DCells = M.W * M.H
+
+                    -- 4. порталы / сущности / детали / ворота
+                    local DUsed = 0
+                    for i = 1, #M.Links do
+                        if M.Links[i] and not M.Links[i].Boundary and UsedLinks[i] then DUsed = DUsed + 1 end
+                    end
+                    local DEnts = 0
+                    for _ in pairs(RemoteEnts) do DEnts = DEnts + 1 end
+
+                    print("[DBG-MAP] ======== СНЯТОК МИНИКАРТЫ ========")
+                    print(string.format("[DBG-MAP] 1 ГЕОМЕТРИЯ: ekran=%dx%d panel X0=%.0f Y0=%.0f W=%.0f H=%.0f center=%.1f,%.1f R=%.0f Scale=%.4f CellSize=%d",
+                            ScreenW, ScreenH, X0, Y0, PanelW, PanelH, CXc, CYc, R, Scale, CellSize))
+                    print(string.format("[DBG-MAP] 2 ВИД: ViewX=%.0f ViewY=%.0f yawRad=%.3f M.W=%d M.H=%d DSpanX=%.0f DSpanY=%.0f",
+                            ViewX, ViewY, ViewYawRad, M.W, M.H, DSpanX, DSpanY))
+                    print(string.format("[DBG-MAP] 3 EXPLORED: строк=%d (надо %d), ячеек>0=%d из %d (%.1f%%), моя клетка=(%d,%d) значение=%s",
+                            DRows, M.H, DPassExpl, DCells, Pct, DMyX, DMyY, tostring(DMyVal)))
+                    print(string.format("[DBG-MAP] 4 ЦИКЛ ЯЧЕЕК: прошло Explored>0=%d, из них прошло радиус-тест=%d (DrawPoly должен вызваться %d раз + стены)",
+                            DPassExpl, DPassRad, DPassRad))
+                    print(string.format("[DBG-MAP] 5 ОБЪЕКТЫ: порталов использовано=%d из %d, сущностей=%d, деталей не собрано=%d, ворота изучены=%s",
+                            DUsed, #M.Links, DEnts,
+                            (function() local N = 0 for i = 1, #M.Parts do if not PartsTaken[i] then N = N + 1 end end return N end)(),
+                            tostring(Explored[math.floor(M.Gate.Y / CellSize) + 1] ~= nil
+                                    and Explored[math.floor(M.Gate.Y / CellSize) + 1][math.floor(M.Gate.X / CellSize) + 1] > 0)))
+                    print(string.format("[DBG-MAP] 6 СОСТОЯНИЕ РЕНДЕРА: reset=%s ResetDisabled=%s Current=%s Active=%s",
+                            tostring(St2 ~= nil and St2.Mode or "не вызывался"),
+                            tostring(GMM.Maze.ResetDisabled == true),
+                            tostring(GMM.Maze.Current ~= nil), tostring(GMM.Maze.Active)))
+
+                    -- 7. ВЕРДИКТ: где именно рвётся цепочка
+                    if X0 < 0 or Y0 < 0 or X0 + PanelW > ScreenW or Y0 + PanelH > ScreenH then
+                        print("[DBG-MAP] ВЕРДИКТ: панель вне экрана -> проверь ScreenW/ScreenH")
+                    elseif DRows < M.H then
+                        print("[DBG-MAP] ВЕРДИКТ: в Explored меньше строк, чем M.H -> таблица не инициализирована до конца")
+                    elseif DPassExpl == 0 then
+                        print("[DBG-MAP] ВЕРДИКТ: НОЛЬ изученных ячеек -> миникарте нечего рисовать. "
+                                .. "Проблема НЕ в рендере, а в заполнении Explored (GMM.Maze.Update / net GMM_Maze_Part / серверная рассылка). "
+                                .. "Метки сущностей при этом видны, потому что они НЕ проверяют Explored — ровно твоя картина.")
+                    elseif DPassRad == 0 then
+                        print("[DBG-MAP] ВЕРДИКТ: клетки изучены, но ни одна не попала в круг -> Scale/R/ToMap (проекция карты)")
+                    else
+                        print("[DBG-MAP] ВЕРДИКТ: данные ЕСТЬ и в круг попадают (" .. DPassRad .. " клеток) -> значит DrawPoly реально вызывается, "
+                                .. "и проблема в состоянии рендера. Проверь: gmm_maze_resetmat 0 (отключить сброс материала) "
+                                .. "и строку 6 выше (reset=draw.NoTexture).")
+                    end
+                end
+            end
+
+            -- ==================================================================
+            -- ВИЗУАЛЬНЫЙ ТЕСТ МИНИКАРТЫ (только в режиме gmm_maze_huddebug)
+            -- ==================================================================
+            -- Отладка выше доказала: данные есть, 40 клеток проходят радиус-тест,
+            -- ошибок проходов нет, DrawPoly вызывается. Значит гадать дальше
+            -- бессмысленно — нужно посмотреть, КАКОЙ ПРИМИТИВ вообще достигает
+            -- экрана в этой области. Рисуем три заведомо ярких фигуры разными
+            -- примитивами в фиксированных точках панели:
+            --   A маджента-квадрат  (surface.DrawRect)   — левый верх панели
+            --   B зелёный треугольник (surface.DrawPoly) — центр панели
+            --   C циан-диагональ     (surface.DrawLine)  — через всю панель
+            -- ЧИТАЕТСЯ ОДНОЗНАЧНО:
+            --   видны ВСЕ  -> конвейер 2D жив, значит ячейки/стены либо рисуются
+            --                 своим (тёмным) цветом впустую, либо их ПЕРЕКРЫВАЕТ
+            --                 что-то после DrawMinimap (радар/оверлеи);
+            --   A есть, B нет -> сломан именно DrawPoly (материал/вершины);
+            --   ничего нет   -> вся область миникарты перекрыта или 2D-состояние
+            --                   убито до DrawMinimap (тогда gmm_maze_resetmat 0/1).
+            -- ==================================================================
+            if (GMM.Maze.HudDebugFrames or 0) > 0 then
+                GMM.Maze.ResetSurfaceState()
+
+                surface.SetDrawColor(255, 0, 255, 255)
+                surface.DrawRect(X0 + 6, Y0 + 26, 40, 40)
+
+                MapPoly[1].x = CXc; MapPoly[1].y = CYc - 34
+                MapPoly[2].x = CXc - 34; MapPoly[2].y = CYc + 24
+                MapPoly[3].x = CXc + 34; MapPoly[3].y = CYc + 24
+                surface.SetDrawColor(0, 255, 0, 255)
+                surface.DrawPoly(MapPoly)
+
+                surface.SetDrawColor(0, 255, 255, 255)
+                surface.DrawLine(X0, Y0, X0 + PanelW, Y0 + PanelH)
+                surface.DrawLine(X0 + PanelW, Y0, X0, Y0 + PanelH)
+
+                if (GMM.Maze.HudDebugFrames or 0) > 115 then print(string.format("[DBG-MAP] 7 ТЕСТ (старый, НЕВАЛИДНЫЙ: перекрыт панелью и веером) A=%.0f,%.0f B=%.0f,%.0f",
+                        X0 + 6, Y0 + 26, CXc, CYc)) end
+
+                GMM.Maze.ResetSurfaceState()
+            end
+
             surface.SetDrawColor(5, 5, 8, 205)
             surface.DrawRect(X0, Y0, PanelW, PanelH)
             surface.SetDrawColor(120, 130, 160, 120)
             surface.DrawOutlinedRect(X0, Y0, PanelW, PanelH, 2)
             draw.SimpleText("ИЗУЧЕНО " .. Pct .. "%", "GMM_Maze_SeedSub", X0 + 10, Y0 + 3, Color(190, 195, 210, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+
+            -- ================================================================
+            -- ГЛАВНЫЙ ФИКС МИНИКАРТЫ.
+            -- draw.SimpleText ВНУТРИ привязывает к поверхности МАТЕРИАЛ ШРИФТА
+            -- (атлас глифов). После этого любой surface.DrawPoly / DrawRect /
+            -- DrawLine рисует НЕ цветом, а куском атласа шрифта. Именно поэтому:
+            --   * панель и её рамка видны (они нарисованы ДО текста);
+            --   * маркеры сущностей видны (они нарисованы ПОСЛЕ сброса материала);
+            --   * а веер круга, ячейки, стены, граница тора, пройденные порталы,
+            --     Ворота, детали и СТРЕЛКА ИГРОКА — всё, что идёт между ними, —
+            --     не видны: они рисовались атласом шрифта тёмным цветом поверх
+            --     тёмного фона, то есть фактически пустотой и без ошибок.
+            -- Возвращаем белую текстуру сразу после текста.
+            -- ================================================================
+            GMM.Maze.ResetSurfaceState()
 
             -- фон круга (треугольный веер)
             surface.SetDrawColor(14, 15, 22, 235)
@@ -6015,11 +6988,25 @@ if CLIENT then
                         px, py = nx, ny
                     end
                 elseif T == 11 then
-                    surface.SetDrawColor(160, 165, 175, 235)
-                    MapPoly[1].x = X; MapPoly[1].y = Y - S
-                    MapPoly[2].x = X - S; MapPoly[2].y = Y + S
-                    MapPoly[3].x = X + S; MapPoly[3].y = Y + S
+                    -- ШИПЫ (ENT_SPIKES). БЫЛО: плоский серый треугольник
+                    -- (160,165,175,235) поверх тёмно-серого фона круга миникарты
+                    -- (14,15,22,235) — визуально неотличим от артефакта или от
+                    -- битой текстуры, поэтому и читался как «серый треугольник».
+                    -- СТАЛО: тёмная подложка + три явных шипа предупреждающего
+                    -- стального цвета, символ однозначно читается как шипы.
+                    surface.SetDrawColor(10, 12, 16, 235)
+                    MapPoly[1].x = X; MapPoly[1].y = Y - S - 1
+                    MapPoly[2].x = X - S - 1; MapPoly[2].y = Y + S + 1
+                    MapPoly[3].x = X + S + 1; MapPoly[3].y = Y + S + 1
                     surface.DrawPoly(MapPoly)
+                    surface.SetDrawColor(205, 228, 255, 245)
+                    for k = -1, 1 do
+                        local KX = X + k * (S * 0.72)
+                        MapPoly[1].x = KX; MapPoly[1].y = Y - S
+                        MapPoly[2].x = KX - 2; MapPoly[2].y = Y + S
+                        MapPoly[3].x = KX + 2; MapPoly[3].y = Y + S
+                        surface.DrawPoly(MapPoly)
+                    end
                 elseif T == 12 then
                     surface.SetDrawColor(235, 235, 240, 235)
                     surface.DrawRect(X - S, Y - S, S * 2, S * 2)
@@ -6061,11 +7048,49 @@ if CLIENT then
                     MapQuad[3].x = X; MapQuad[3].y = Y + S
                     MapQuad[4].x = X - S; MapQuad[4].y = Y
                     surface.DrawPoly(MapQuad)
+                elseif T == 7 then
+                    -- ТВ (ENT_TV): корпус + светящийся экран (раньше падал в
+                    -- общий серый фолбэк и выглядел как артефакт)
+                    surface.SetDrawColor(120, 125, 135, 235)
+                    surface.DrawRect(X - S, Y - S * 0.7, S * 2, S * 1.4)
+                    surface.SetDrawColor(120, 190, 255, 235)
+                    surface.DrawRect(X - S + 2, Y - S * 0.7 + 2, S * 2 - 4, S * 1.4 - 4)
+                elseif T == 8 then
+                    -- стул (ENT_CHAIR): коричневый ромб
+                    surface.SetDrawColor(176, 132, 88, 240)
+                    MapQuad[1].x = X; MapQuad[1].y = Y - S
+                    MapQuad[2].x = X + S; MapQuad[2].y = Y
+                    MapQuad[3].x = X; MapQuad[3].y = Y + S
+                    MapQuad[4].x = X - S; MapQuad[4].y = Y
+                    surface.DrawPoly(MapQuad)
+                elseif T == 9 then
+                    -- лампа (ENT_LAMP): жёлтый круг + лучи
+                    surface.SetDrawColor(255, 214, 110, 245)
+                    MapCircle(X, Y, S * 0.7)
+                    surface.SetDrawColor(255, 236, 170, 165)
+                    MapLine(X - S - 2, Y, X + S + 2, Y)
+                    MapLine(X, Y - S - 2, X, Y + S + 2)
+                elseif T == 10 then
+                    -- ящик / bombbox (ENT_BOX): песочный квадрат с крестом
+                    surface.SetDrawColor(196, 164, 110, 240)
+                    surface.DrawRect(X - S, Y - S, S * 2, S * 2)
+                    surface.SetDrawColor(90, 70, 45, 220)
+                    MapLine(X - S, Y - S, X + S, Y + S)
+                    MapLine(X - S, Y + S, X + S, Y - S)
                 else
-                    surface.SetDrawColor(200, 200, 200, 200)
-                    surface.DrawRect(X - 2, Y - 2, 4, 4)
+                    -- НЕИЗВЕСТНЫЙ тип: намеренно кричащий маркер (пурпур +
+                    -- жёлтая обводка). Пропуск в таблице символов теперь видно
+                    -- сразу, он больше не маскируется под «серый квадрат».
+                    surface.SetDrawColor(255, 60, 255, 245)
+                    surface.DrawRect(X - 3, Y - 3, 6, 6)
+                    surface.SetDrawColor(255, 235, 80, 245)
+                    surface.DrawOutlinedRect(X - 4, Y - 4, 8, 8, 1)
                 end
             end
+            -- маркеры рисуются полигонами БЕЗ текстуры: перед циклом гарантируем
+            -- белый материал (иначе любой спрайт из DrawScene даёт серый/текстурный
+            -- треугольник вместо символа)
+            GMM.Maze.ResetSurfaceState()
             for _, E in pairs(RemoteEnts) do
                 local EX, EY, EOx, EOy = ToMap(E.X, E.Y)
                 if EOx * EOx + EOy * EOy <= R * R then
@@ -6128,12 +7153,50 @@ if CLIENT then
             -- стрелка игрока: всегда в центре и смотрит вверх
             MapPoly[1].x = CXc
             MapPoly[1].y = CYc - 7
+            MapPoly[1].u = 0
+            MapPoly[1].v = 0
             MapPoly[2].x = CXc - 5
             MapPoly[2].y = CYc + 5
             MapPoly[3].x = CXc + 5
             MapPoly[3].y = CYc + 5
             surface.SetDrawColor(240, 240, 245, 235)
             surface.DrawPoly(MapPoly)
+
+            -- ==================================================================
+            -- РЕШАЮЩИЙ ТЕСТ (включается: gmm_maze_huddebug)
+            -- ==================================================================
+            -- Прошлый тест был НЕВАЛИДЕН: он рисовался ДО панели и веера круга,
+            -- и они его закрашивали (панель alpha=205 -> 80% непрозрачности,
+            -- веер alpha=235 -> 92%). Поэтому маджента выглядела пурпурной,
+            -- циан — голубым, а зелёный треугольник не выжил вовсе.
+            -- Этот тест рисуется В САМОМ КОНЦЕ DrawMinimap и ВНЕ панели
+            -- (левая половина экрана), перекрыть его нечему.
+            --   E — жёлтый квадрат 60x60  (surface.DrawRect)
+            --   D — жёлтый треугольник 200x200 (surface.DrawPoly)
+            -- ЧИТАЕТСЯ ОДНОЗНАЧНО:
+            --   E виден, D НЕТ  -> surface.DrawPoly не работает вообще, миникарта
+            --                      не при чём: ломается сам примитив;
+            --   видны ОБА       -> DrawPoly работает, значит ячейки/стены/стрелка
+            --                      рисуются, но их перекрывает то, что идёт после
+            --                      DrawMinimap в DrawHUD (первый подозреваемый —
+            --                      DrawRadar, он вызывается следующим);
+            --   НЕ виден ни один -> убито всё 2D-состояние до DrawMinimap.
+            -- ==================================================================
+            if (GMM.Maze.HudDebugFrames or 0) > 0 then
+                GMM.Maze.ResetSurfaceState()
+
+                surface.SetDrawColor(255, 255, 0, 255)
+                surface.DrawRect(300, 200, 60, 60)
+
+                MapPoly[1].x = 400; MapPoly[1].y = 200
+                MapPoly[2].x = 600; MapPoly[2].y = 200
+                MapPoly[3].x = 500; MapPoly[3].y = 400
+                surface.SetDrawColor(255, 255, 0, 255)
+                surface.DrawPoly(MapPoly)
+
+                surface.SetDrawColor(255, 255, 0, 255)
+                surface.DrawRect(620, 200, 60, 60)
+            end
         end
 
         -- ----------------------------------------------------------------------
@@ -6143,6 +7206,7 @@ if CLIENT then
             local BW, BH = 190, 13
             local BX, BY = 24, ScreenH - 60
             draw.SimpleText("ЦЕЛОСТНОСТЬ", "GMM_Maze_SeedSub", BX, BY - 18, Color(190, 120, 120, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            GMM.Maze.ResetSurfaceState() -- draw.SimpleText выше привязал атлас шрифта: возвращаем белую текстуру, иначе полосы рисуются глифами
             surface.SetDrawColor(20, 5, 8, 210)
             surface.DrawRect(BX, BY, BW, BH)
             local Frac  = GMM.Maze.Health / 100
@@ -6158,6 +7222,7 @@ if CLIENT then
             local GX = BX + BW + 24
             local GF = GMM.Maze.Intensity
             draw.SimpleText("ГЛЮЧНОСТЬ", "GMM_Maze_SeedSub", GX, BY - 18, Color(150, 130, 190, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            GMM.Maze.ResetSurfaceState() -- draw.SimpleText выше привязал атлас шрифта: возвращаем белую текстуру, иначе полосы рисуются глифами
             surface.SetDrawColor(8, 5, 20, 210)
             surface.DrawRect(GX, BY, BW, BH)
             local Jit = 0
@@ -6181,6 +7246,7 @@ if CLIENT then
                 if PartsTaken[i] then Taken = Taken + 1 end
             end
             draw.SimpleText("ДЕТАЛИ: " .. Taken .. "/5", "GMM_Maze_SeedSub", 24, 84, Color(215, 205, 150, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            GMM.Maze.ResetSurfaceState() -- draw.SimpleText выше привязал атлас шрифта: возвращаем белую текстуру, иначе полосы рисуются глифами
             for i = 1, 5 do
                 local SX = 24 + (i - 1) * 16
                 if PartsTaken[i] then
@@ -6326,6 +7392,20 @@ if CLIENT then
             local T    = 1 - Left / 9
             local Fade = math.min(1, T * 3)
 
+            -- ДЕТЕКТОР БЕЛОГО ЭКРАНА №1. Это ЕДИНСТВЕННАЯ белая полноэкранная
+            -- заливка во всём файле: (235,235,230) с альфой до 230. Она
+            -- полупрозрачная, поэтому тёмные щели между стеной и полом
+            -- просвечивают — ровно то, что ты описал. Срабатывает, когда сервер
+            --рассылает GMM_Maze_Win: любой игрок в радиусе 55 юнитов от ОТКРЫТЫХ
+            -- Ворот завершает испытание, и оверлей рисуется У ВСЕХ 9 секунд.
+            -- Печатаем не чаще раза в 2 с, чтобы не залить консоль.
+            if Now > (GMM.Maze.WhiteoutAt or 0) + 2 then
+                GMM.Maze.WhiteoutAt = Now
+                print("[DBG-WHITE] WHITEOUT: DrawWinOverlay залил экран белым (235,235,230, alpha="
+                        .. string.format("%.0f", 230 * Fade) .. "), осталось " .. string.format("%.2f", Left)
+                        .. " с. Причина: сервер прислал GMM_Maze_Win — кто-то вошёл в открытые Ворота.")
+            end
+
             surface.SetDrawColor(235, 235, 230, 230 * Fade)
             surface.DrawRect(0, 0, ScreenW, ScreenH)
 
@@ -6341,19 +7421,33 @@ if CLIENT then
             end
 
             if T > 0.38 then
-                draw.SimpleText("ДОСТУП К WOOWZCORE РАЗРЕШЁН", "GMM_Maze_Seed", ScreenW * 0.5, ScreenH * 0.46, Color(15, 15, 20, 240 * Fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                draw.SimpleText("ДОСТУП К WOOWZCORE JAVA РАЗРЕШЁН", "GMM_Maze_Seed", ScreenW * 0.5, ScreenH * 0.46, Color(15, 15, 20, 240 * Fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
 
             if T > 0.55 then
+                -- ФИНАЛЬНЫЙ ТЕКСТ: WoowzCore Java. Терминальный стиль сохранён
+                -- (строки выводятся по очереди, как в консоли), цвета тёмные —
+                -- они рисуются поверх белой заливки оверлея.
                 local Lines = {
-                    "> WOOWZCORE v0.2.7 // BOOTLEG INIT",
-                    "> ПАМЯТЬ: 640К ДОСТАТОЧНО",
-                    "> СОН: ЗАВЕРШЁН",
-                    "> ДОБРО ПОЖАЛОВАТЬ ОБРАТНО",
+                    "> WOOWZCORE JAVA v0.2.7 // BOOTLEG INIT",
+                    "> JVM: HotSpot 64-Bit Server VM",
+                    "> HEAP: 640К ДОСТАТОЧНО   |   GC: СОН ЗАВЕРШЁН",
+                    "> CLASSPATH: i_will_never_see_it_again",
+                    "> EXCEPTION IN THREAD main: ВЫХОД НАЙДЕН",
+                    "> System.out.println(ДОБРО ПОЖАЛОВАТЬ ОБРАТНО);",
                 }
+                -- 6 строк при шаге 0.09 успевают появиться ровно к T = 1
                 local Shown = math.min(#Lines, math.floor((T - 0.55) / 0.09) + 1)
                 for i = 1, Shown do
                     draw.SimpleText(Lines[i], "GMM_Maze_SeedSub", ScreenW * 0.5, ScreenH * 0.56 + (i - 1) * 20, Color(40, 40, 45, 220 * Fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+                end
+
+                -- в одиночной игре после оверлея следует кик в меню: предупреждаем
+                -- заранее, чтобы разрыв соединения не выглядел ошибкой
+                if game.SinglePlayer() then
+                    draw.SimpleText("СОЕДИНЕНИЕ БУДЕТ РАЗОРВАНО — WoowzCore Java запущен",
+                            "GMM_Maze_SeedSub", ScreenW * 0.5, ScreenH * 0.56 + #Lines * 20 + 16,
+                            Color(150, 30, 30, 235 * Fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
                 end
             end
         end
@@ -6362,7 +7456,7 @@ if CLIENT then
         -- Радар/компас: стрелка на ближайший несобранный артефакт (с учётом тора).
         -- Когда все детали собраны — указывает на Ворота. Развёртка + пульс-блип.
         -- ----------------------------------------------------------------------
-        local RadarPoly = { { x = 0, y = 0 }, { x = 0, y = 0 }, { x = 0, y = 0 } }
+        local RadarPoly = { { x = 0, y = 0, u = 0, v = 0 }, { x = 0, y = 0, u = 0, v = 0 }, { x = 0, y = 0, u = 0, v = 0 } }
 
         local DrawRadar = function(Now)
             local M = GMM.Maze.Current
@@ -6528,22 +7622,372 @@ if CLIENT then
             end
         end
 
+        -- ----------------------------------------------------------------------
+        -- СБРОС 2D-СОСТОЯНИЯ ПОВЕРХНОСТИ — фикс пропадающей миникарты
+        -- ----------------------------------------------------------------------
+        -- ПРИЧИНА БАГА (найдена по коду, ошибок в консоли не даёт):
+        --   DrawSprite() делает surface.SetMaterial(Spr) и НЕ возвращает белый
+        --   материал обратно. Дальше по кадру ВСЕ surface.DrawPoly / DrawRect /
+        --   DrawLine (дым, галлюцинации, DrawGlobal, DrawPostFX и главное —
+        --   DrawMinimap/DrawRadar) рисуются ТЕКСТУРОЙ ПОСЛЕДНЕГО СПРАЙТА.
+        --   Отсюда ровно два заявленных симптома:
+        --     * «серый треугольник» на миникарте — это фоновый веер MapPoly
+        --       (3 вершины) и маркеры сущностей, растянутые чужой текстурой;
+        --     * миникарта ПРОПАДАЕТ ЦЕЛИКОМ — если последний спрайт в кадре
+        --       оказался почти прозрачным (Fade/Alpha ~0, мигание глитч-таблетки)
+        --       или если это DeathMat (render target смерти), полигоны просто
+        --       невидимы. Симптом плавающий, потому что зависит от того,
+        --       КАКОЙ спрайт отрисовался последним в этом кадре.
+        -- ЛЕЧЕНИЕ: единая точка сброса на границах проходов (см. DrawScene).
+        -- Helper объявлен в do-блоке и хранится в GMM.Maze.* — новых
+        -- верхнеуровневых local в клиентском IIFE не появляется (лимит 200).
+        -- ----------------------------------------------------------------------
+        do
+            -- БЕЗОПАСНАЯ ВЕРСИЯ. Правила, по которым она не может ничего сломать:
+            --   1. НЕ создаём материал через CreateMaterial: рантайм-материал с
+            --      непрогрузившимся $basetexture рисует ПУСТОТУ (а не мадженту),
+            --      и тогда исчезает всё, что рисуется полигонами — миникарта
+            --      целиком. Именно это и произошло в прошлой версии.
+            --   2. Биндим только то, что ПРОВЕРЕНО: Material("vgui/white") после
+            --      IsError(), и/или surface.GetTextureID("vgui/white") >= 0.
+            --   3. Если ничего не доступно — НЕ биндим вообще ничего, то есть
+            --      оставляем состояние движка по умолчанию (ровно как было в
+            --      оригинале, миникарта при этом рисуется).
+            --   4. Все потенциально опасные вызовы под pcall: функция не может
+            --      бросить исключение и утянуть за собой весь HUD.
+            --   5. Порядок: сначала SetMaterial, ПОТОМ SetTexture — завершаем на
+            --      канонической белой текстуре (тот самый дефолт surface.Draw*).
+            GMM.Maze.ResetSurfaceState = function()
+                -- аварийный выключатель: gmm_maze_resetmat 0 полностью отключает
+                -- сброс материала (поведение ровно как в оригинале). Нужен, чтобы
+                -- за одну команду проверить, не сброс ли виноват в пропадании
+                -- миникарты, вместо гадания по логам.
+                if GMM.Maze.ResetDisabled == true then return end
+
+                local St = GMM.Maze.__SurfReset
+                if St == nil then
+                    St = { Mode = "none", Tex = -1, Mat = nil }
+
+                    -- ПЕРВИЧНЫЙ И ЕДИНСТВЕННО ПРАВИЛЬНЫЙ ПУТЬ: draw.NoTexture().
+                    -- Это ШТАТНАЯ функция GMod, которая привязывает дефолтную белую
+                    -- текстуру движка — ту же, что используют draw.RoundedBox и весь
+                    -- VGUI. Она ничего не создаёт в рантайме и не может «не
+                    -- прогрузиться», в отличие от CreateMaterial / Material, которыми
+                    -- я в прошлой версии убил миникарту (рантайм-материал с
+                    -- непрогрузившимся $basetexture рисует пустоту без ошибок).
+                    if draw ~= nil and draw.NoTexture ~= nil then
+                        St.Mode = "draw.NoTexture"
+                    else
+                        -- запасные пути — только если draw.NoTexture вдруг нет
+                        local OkT, Tex = pcall(surface.GetTextureID, "vgui/white")
+                        if OkT and type(Tex) == "number" and Tex >= 0 then
+                            St.Tex = Tex
+                            St.Mode = "surface.SetTexture"
+                        else
+                            local OkM, Mat = pcall(Material, "vgui/white")
+                            if OkM and Mat ~= nil then
+                                local OkE, IsErr = pcall(function() return Mat:IsError() end)
+                                if OkE and IsErr == false then
+                                    St.Mat = Mat
+                                    St.Mode = "surface.SetMaterial"
+                                end
+                            end
+                        end
+                    end
+
+                    GMM.Maze.__SurfReset = St
+                    if St.Mode == "none" then
+                        print("[GMM][MAZE] ВНИМАНИЕ: не найден способ вернуть белую текстуру — "
+                                .. "сброс материала отключён, поведение как в оригинале.")
+                    end
+                end
+
+                -- снимаем POINT-фильтр спрайтов, если он был запушен:
+                -- по флагу, поэтому повторных pop-ов не бывает и стек не течёт
+                if GMM.Maze.__PointFilterOn == true then
+                    GMM.Maze.__PointFilterOn = false
+                    pcall(render.PopFilterMin)
+                    pcall(render.PopFilterMag)
+                end
+
+                render.SetColorModulation(1, 1, 1)
+                render.SetBlend(1)
+                surface.SetDrawColor(255, 255, 255, 255)
+
+                -- ==============================================================
+                -- ФИНАЛЬНЫЙ ДИАГНОЗ МИНИКАРТЫ (подтверждён визуальным тестом):
+                --   A surface.DrawRect  -> ВИДЕН
+                --   C surface.DrawLine  -> ВИДЕН
+                --   B surface.DrawPoly  -> НЕ ВИДЕН
+                -- А DrawPoly в миникарте — это ВСЁ: веер круга, ячейки, стены,
+                -- граница тора, порталы, Ворота, детали, стрелка игрока и радар.
+                -- Причина: surface.DrawPoly рисует только если привязан МАТЕРИАЛ
+                -- (surface.SetMaterial); привязанная ТЕКСТУРА (surface.SetTexture,
+                -- а именно её ставит draw.NoTexture) для DrawPoly не годится.
+                -- В оригинале материал случайно оставался от DrawSprite — поэтому
+                -- миникарта то рисовалась текстурой спрайта («серый треугольник»),
+                -- то пропадала вовсе (прозрачный спрайт). Мой сброс через
+                -- draw.NoTexture убрал и этот случайный материал -> DrawPoly
+                -- перестал рисовать всегда.
+                -- ЛЕЧЕНИЕ: привязываем НАСТОЯЩИЙ белый материал, приготовленный
+                -- ЗАРАНЕЕ, на этапе загрузки (см. блок ниже).
+                -- ==============================================================
+                -- страховка поверх материала: culling отключён и на уровне
+                -- render-state, чтобы DrawPoly рисовал полигоны с ЛЮБЫМ обходом
+                if MATERIAL_CULLMODE_NONE ~= nil then pcall(render.CullMode, MATERIAL_CULLMODE_NONE) end
+
+                local WM = GMM.Maze.__WhiteMat
+                if WM ~= nil then
+                    surface.SetMaterial(WM)
+                    St.Mode = "surface.SetMaterial(white)"
+                elseif St.Mode == "draw.NoTexture" then
+                    pcall(draw.NoTexture)
+                elseif St.Mode == "surface.SetTexture" then
+                    pcall(surface.SetTexture, St.Tex)
+                elseif St.Mode == "surface.SetMaterial" then
+                    pcall(surface.SetMaterial, St.Mat)
+                end
+            end
+
+            -- ------------------------------------------------------------------
+            -- БЕЛЫЙ МАТЕРИАЛ ГОТОВИТСЯ ОДИН РАЗ И НА ЭТАПЕ ЗАГРУЗКИ ФАЙЛА.
+            -- Это принципиально: CreateMaterial/Material, вызванные ВНУТРИ
+            -- render-хука, могут вернуть нерабочий материал (именно так
+            -- миникарта пропала в первый раз). Здесь мы ещё не в кадре.
+            -- Кандидаты перебираются по порядку, каждый проверяется на IsError,
+            -- поэтому берётся только реально работающий.
+            -- ------------------------------------------------------------------
+            (function()  -- собственное замыкание: у него СВОЙ счётчик локалов (лимит 200 на функцию)
+                -- ==========================================================
+                -- ГЛАВНЫЙ ФИКС МИНИКАРТЫ: $nocull 1.
+                -- surface.DrawPoly строит triangle-fan, а материал без $nocull
+                -- ОТСЕКАЕТ задние грани. Половина полигонов миникарты имеет
+                -- обратный обход (ToMap делает sy = -(...), то есть зеркалит
+                -- мир по Y; MapLine даёт cross = -L), поэтому они молча не
+                -- рисовались: ячейки, стены, стрелка игрока, часть маркеров.
+                -- Веер круга при этом виден — у него обход положительный.
+                -- Создаём материал ЗДЕСЬ, на этапе загрузки файла (не внутри
+                -- render-хука, где CreateMaterial может вернуть нерабочий).
+                -- ==========================================================
+                local OkN, MatN = pcall(CreateMaterial, "GMM_Maze_WhiteNoCull", "UnlitGeneric", {
+                    ["$basetexture"] = "vgui/white",
+                    ["$vertexcolor"] = "1",
+                    ["$vertexalpha"] = "1",
+                    ["$nocull"]      = "1",
+                })
+                if OkN and MatN ~= nil then
+                    local OkE0, IsErr0 = pcall(function() return MatN:IsError() end)
+                    if OkE0 and IsErr0 == false then
+                        -- проверяем, что материал ДЕЙСТВИТЕЛЬНО уважает vertex color:
+                        -- если $vertexcolor не проставился, surface.SetDrawColor
+                        -- игнорируется и весь кадр становится белым
+                        local VC0 = nil
+                        pcall(function() VC0 = MatN:GetKeyValue("$vertexcolor") end)
+                        GMM.Maze.__WhiteMat = MatN
+                        GMM.Maze.__WhiteHow = "CreateMaterial(GMM_Maze_WhiteNoCull, $nocull 1, $vertexcolor=" .. tostring(VC0) .. ")"
+                        if VC0 == nil then
+                            print("[GMM][MAZE] ВНИМАНИЕ: у белого материала НЕТ $vertexcolor — SetDrawColor будет игнорироваться, всё нарисуется БЕЛЫМ. Это и есть симптом пропадания цветов.")
+                        end
+                    end
+                end
+
+                local Cands = { "vgui/white", "models/debug/debugwhite", "color/white", "engine/writez" }
+                for i = 1, (GMM.Maze.__WhiteMat == nil and #Cands or 0) do
+                    local OkM, Mat = pcall(Material, Cands[i])
+                    if OkM and Mat ~= nil then
+                        local OkE, IsErr = pcall(function() return Mat:IsError() end)
+                        if OkE and IsErr == false then
+                            local VC = nil
+                            pcall(function() VC = Mat:GetKeyValue("$vertexcolor") end)
+                            if VC ~= nil then
+                                GMM.Maze.__WhiteMat = Mat
+                                GMM.Maze.__WhiteHow = "Material(\"" .. Cands[i] .. "\", $vertexcolor=" .. tostring(VC) .. ")"
+                                break
+                            end
+                        end
+                    end
+                end
+
+                if GMM.Maze.__WhiteMat == nil then
+                    -- запасной путь: свой UnlitGeneric на существующей белой текстуре
+                    local OkC, Mat = pcall(CreateMaterial, "GMM_Maze_WhitePoly", "UnlitGeneric", {
+                        ["$basetexture"] = "vgui/white",
+                        ["$vertexcolor"] = "1",
+                        ["$vertexalpha"] = "1",
+                    })
+                    if OkC and Mat ~= nil then
+                        local OkE2, IsErr2 = pcall(function() return Mat:IsError() end)
+                        if OkE2 and IsErr2 == false then
+                            GMM.Maze.__WhiteMat = Mat
+                            GMM.Maze.__WhiteHow = "CreateMaterial(GMM_Maze_WhitePoly)"
+                        end
+                    end
+                end
+
+                if GMM.Maze.__WhiteMat == nil then
+                    GMM.Maze.__WhiteHow = "НЕТ (остался draw.NoTexture — surface.DrawPoly рисовать не будет)"
+                end
+
+                -- сразу видно в консоли при загрузке, какой путь выбран
+                print("[GMM][MAZE] белый материал для surface.DrawPoly: " .. tostring(GMM.Maze.__WhiteHow))
+                GMM.Maze.__SurfReset = GMM.Maze.__SurfReset or { Mode = "pending", Tex = -1, Mat = GMM.Maze.__WhiteMat }
+                GMM.Maze.__SurfReset.Mat = GMM.Maze.__WhiteMat
+            end)()
+
+            -- ------------------------------------------------------------------
+            -- ПОЭТАПНАЯ ИЗОЛЯЦИЯ ПРОХОДОВ ОТРИСОВКИ
+            -- ------------------------------------------------------------------
+            -- ГЛАВНАЯ ПРИЧИНА «МИНИКАРТА ПРОПАДАЕТ БЕЗ ОШИБОК»:
+            --   GMM.Maze.Draw = DrawScene() + DrawHUD() вызывался ОДНИМ pcall
+            --   из хука (SafeRun). Любое исключение внутри DrawScene (чаще всего
+            --   в спрайте: материал, UV, DepthArr) обрывало всю функцию ->
+            --   DrawHUD не выполнялся ВООБЩЕ, то есть миникарта, радар, сид,
+            --   детали, здоровье и подсказки исчезали разом. При этом SafeRun
+            --   печатал ошибку только ПЕРВЫЙ раз для каждого уникального текста
+            --   (HookErrors[Err]), поэтому дальше пропадание шло ПОЛНОСТЬЮ
+            --   МОЛЧА — ровно симптом «иногда, при рендере спрайтов, без ошибок».
+            -- ЛЕЧЕНИЕ: каждый проход рисуется в собственном pcall. Падение
+            -- спрайтов больше не отменяет ни модели, ни миникарту, ни HUD.
+            -- Лог ограничен по частоте (не чаще раза в 2 с на проход), но НЕ
+            -- замолкает навсегда: последнее состояние всегда доступно в
+            -- GMM.Maze.StageError[имя прохода].
+            -- ------------------------------------------------------------------
+            GMM.Maze.StageError = GMM.Maze.StageError or {}
+            GMM.Maze.StageErrorAt = GMM.Maze.StageErrorAt or {}
+
+            GMM.Maze.SafeStage = function(Name, Fn, A, B)
+                local Ok, Err = pcall(Fn, A, B)
+                if Ok then
+                    -- Проход отработал штатно, но мог оставить после себя ЧУЖОЙ
+                    -- материал: draw.SimpleText привязывает атлас шрифта, DrawSprite
+                    -- — материал спрайта, death-проход — render target. Убираем за
+                    -- собой, чтобы СЛЕДУЮЩИЙ проход не рисовал чужой текстурой
+                    -- (именно так health/глючность/детали «съедали» радар и подсказки).
+                    GMM.Maze.ResetSurfaceState()
+                    return true
+                end
+
+                local Msg = tostring(Err)
+                GMM.Maze.StageError[Name] = Msg
+
+                local NowT = RealTime()
+                local Last = GMM.Maze.StageErrorAt[Name] or 0
+                if NowT - Last >= 2 then
+                    GMM.Maze.StageErrorAt[Name] = NowT
+                    print("[GMM] [ERROR] FAILED stage [" .. Name .. "]: " .. Msg .. "!")
+                end
+
+                -- проход упал на середине -> состояние поверхности могло остаться
+                -- грязным (привязанный материал спрайта, blend, colormod)
+                GMM.Maze.ResetSurfaceState()
+                return false
+            end
+        end
+
+        -- ======================================================================
+        -- ТАЙМЕР НА МЕРЦАЮЩИХ ВОРОТАХ (тех, что случайно открываются/закрываются)
+        -- ======================================================================
+        -- Формула состояния — ТОЧНО та же, что в GMM.Maze.UpdateFlicker:
+        --     cyc   = (CurTime() + F.Phase) % F.Period
+        --     solid = cyc < F.Period * F.Duty        (solid = ворота ЗАКРЫТЫ)
+        -- Поэтому надпись всегда согласована с реальным состоянием грани и на
+        -- сервере, и на клиенте: всё детерминированно по CurTime, сеть не нужна.
+        -- Проекция — та же sin-формула, что у стен и спрайтов, иначе подпись
+        -- уезжала бы относительно самой грани.
+        -- ======================================================================
+        GMM.Maze.DrawFlickerTimers = function(Now)
+            local M = GMM.Maze.Current
+            if not M or not M.Flicker or #M.Flicker == 0 then return end
+            if LastFov == 0 then return end
+
+            local T     = CurTime()
+            local SpanX = M.W * CellSize
+            local SpanY = M.H * CellSize
+            local Shown = 0
+
+            for i = 1, #M.Flicker do
+                local F = M.Flicker[i]
+                local V = DirVec[F.D]
+                -- центр грани: середина клетки + полклетки в сторону грани
+                local WX = F.X * CellSize + CellSize * 0.5 + V.x * CellSize * 0.5
+                local WY = F.Y * CellSize + CellSize * 0.5 + V.y * CellSize * 0.5
+
+                -- ближайший образ тора, как у миникарты и спрайтов
+                local dx = WX - ViewX
+                local dy = WY - ViewY
+                dx = dx - SpanX * math.Round(dx / SpanX)
+                dy = dy - SpanY * math.Round(dy / SpanY)
+
+                local Dist = math.sqrt(dx * dx + dy * dy)
+                if Dist > 8 and Dist < TraceDistance then
+                    local Fwd = dx * ViewCos + dy * ViewSin
+                    if Fwd > 24 then
+                        local Perp = dx * ViewSin - dy * ViewCos
+                        local SX = ScreenW * 0.5 + (Perp / Dist) * FocalPixels
+                        local SY = HorizonY - ((WallHeight * 0.60 - ViewEyeHeight) / Dist) * FocalPixels
+                        if SX > -120 and SX < ScreenW + 120 and SY > 0 and SY < ScreenH then
+                            -- не подписываем сквозь стены
+                            if GMM.Maze.CastRay(M, ViewX, ViewY, dx / Dist, dy / Dist, nil, true) >= Dist - 16 then
+                                -- состояние и остаток берём ПРЯМО из расписания
+                                -- UpdateFlicker (F.Solid / F.NextT), поэтому надпись
+                                -- не может разойтись с реальной стенкой: источник
+                                -- истины один и тот же
+                                local Solid = (F.Solid == true)
+                                local LeftT = math.max(0, (F.NextT or T) - T)
+                                local Txt, Col
+                                if Solid then
+                                    Txt = "ЗАКРЫТО " .. string.format("%.1f", LeftT)
+                                    Col = Color(255, 120, 110, 235)
+                                else
+                                    Txt = "ОТКРЫТО " .. string.format("%.1f", LeftT)
+                                    Col = Color(140, 255, 170, 235)
+                                end
+                                -- подложка, чтобы текст читался на любой стене
+                                surface.SetDrawColor(8, 8, 12, 170)
+                                surface.DrawRect(SX - 66, SY - 11, 132, 22)
+                                draw.SimpleText(Txt, "GMM_Maze_SeedSub", SX, SY, Col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                                Shown = Shown + 1
+                                -- не больше 6 подписей за кадр: каждая требует CastRay
+                                if Shown >= 6 then break end
+                            end
+                        end
+                    end
+                end
+            end
+
+            -- после draw.SimpleText привязан атлас шрифта: возвращаем белую
+            -- текстуру, иначе следующие DrawPoly рисовались бы глифами
+            GMM.Maze.ResetSurfaceState()
+        end
+
         GMM.Maze.DrawScene = function()
             if LastFov == 0 then return end
             local Now       = RealTime()
             local Intensity = GMM.Maze.Intensity
-            DrawCeiling(Now, Intensity)
-            DrawFloor(Now, Intensity)
-            GMM.Maze.DrawSpawnMarks()
-            DrawFootprints(Now, Intensity)
-            DrawWalls(Now, Intensity)
-            DrawEntities(Now, Intensity)
-            DrawShadows(Now, Intensity)
-            DrawModels3D(Now)
-            DrawSmoke(Now)
-            DrawHallucinations(Now, Intensity)
-            DrawGlobal(Now, Intensity)
-            DrawPostFX(Now, Intensity)
+            local Stage     = GMM.Maze.SafeStage
+            -- кадр начинаем с чистого белого материала: потолок/пол/стены не
+            -- должны наследовать текстуру спрайта из ПРЕДЫДУЩЕГО кадра
+            GMM.Maze.ResetSurfaceState()
+            Stage("Ceiling", DrawCeiling, Now, Intensity)
+            Stage("Floor", DrawFloor, Now, Intensity)
+            Stage("SpawnMarks", GMM.Maze.DrawSpawnMarks)
+            Stage("Footprints", DrawFootprints, Now, Intensity)
+            Stage("Walls", DrawWalls, Now, Intensity)
+            Stage("Entities", DrawEntities, Now, Intensity)
+            -- DrawSprite оставил на себе материал спрайта — сбрасываем СРАЗУ,
+            -- иначе дым/глобальные/пост-эффекты и весь HUD рисуются им же
+            GMM.Maze.ResetSurfaceState()
+            -- таймер мерцающих ворот: поверх стен и спрайтов, чтобы читался
+            Stage("FlickerTimers", GMM.Maze.DrawFlickerTimers, Now)
+            GMM.Maze.ResetSurfaceState()
+            Stage("Shadows", DrawShadows, Now, Intensity)
+            Stage("Models3D", DrawModels3D, Now)
+            -- 3D-проход тоже может оставить blend/colormod/материал: гасим
+            GMM.Maze.ResetSurfaceState()
+            Stage("Smoke", DrawSmoke, Now)
+            Stage("Hallucinations", DrawHallucinations, Now, Intensity)
+            Stage("Global", DrawGlobal, Now, Intensity)
+            Stage("PostFX", DrawPostFX, Now, Intensity)
         end
 
         -- фаза: бирюзовая кромка, таймер и лёгкая дымка поверх мира
@@ -6571,24 +8015,373 @@ if CLIENT then
 
         GMM.Maze.DrawHUD = function()
             if LastFov == 0 then return end
-            local Now = RealTime()
-            DrawMinimap(Now)
-            DrawRadar(Now)
-            DrawSeedHUD(Now)
-            DrawPartsHUD(Now)
-            DrawHealthHUD(Now)
-            DrawBleedOverlay(Now)
-            DrawPhaseOverlay(Now)
-            GMM.Maze.DrawHopHUD(Now)
-            DrawHints(Now)
-            DrawDeathOverlay(Now)
-            DrawWinOverlay(Now)
+            -- весь HUD рисуется полигонами/квадами без текстуры: белый материал
+            -- обязателен, иначе миникарта наследует спрайт из DrawScene
+            GMM.Maze.ResetSurfaceState()
+            local Now   = RealTime()
+            local Stage = GMM.Maze.SafeStage
+            -- каждый элемент HUD в собственном pcall: падение одного (например
+            -- миникарты на повреждённой ячейке Explored) больше не убирает
+            -- радар, сид, детали, здоровье и подсказки
+            Stage("Minimap", DrawMinimap, Now)
+            Stage("Radar", DrawRadar, Now)
+            Stage("SeedHUD", DrawSeedHUD, Now)
+            Stage("PartsHUD", DrawPartsHUD, Now)
+            Stage("HealthHUD", DrawHealthHUD, Now)
+            Stage("BleedOverlay", DrawBleedOverlay, Now)
+            Stage("PhaseOverlay", DrawPhaseOverlay, Now)
+            Stage("HopHUD", GMM.Maze.DrawHopHUD, Now)
+            Stage("Hints", DrawHints, Now)
+            Stage("DeathOverlay", DrawDeathOverlay, Now)
+            Stage("WinOverlay", DrawWinOverlay, Now)
         end
 
         GMM.Maze.Draw = function()
-            GMM.Maze.DrawScene()
-            GMM.Maze.DrawHUD()
+            -- Сцена и HUD НЕЗАВИСИМЫ. Раньше оба вызова шли одним pcall из хука:
+            -- исключение в DrawScene (обычно в спрайте) обрывало функцию до
+            -- DrawHUD, и миникарта исчезала ЦЕЛИКОМ и МОЛЧА (SafeRun печатал
+            -- ошибку только один раз на уникальный текст).
+            GMM.Maze.SafeStage("Scene", GMM.Maze.DrawScene)
+            GMM.Maze.SafeStage("HUD", GMM.Maze.DrawHUD)
         end
+
+        -- ======================================================================
+        -- ОТЛАДОЧНАЯ КОМНАТА: gmm_darkmaze_showroom
+        -- ======================================================================
+        -- Команда СЕРВЕРНАЯ: сервер проверяет gmm_darkmaze_access.txt (пишется
+        -- при ПЕРВОМ прохождении DARKMAZE) и шлёт net запрашивающему игроку.
+        --
+        -- Комната чисто клиентская: экспонаты — ClientsideModel и биллборды
+        -- материалов, а НЕ энтити. Поэтому у них по построению НЕТ ИИ и их
+        -- НЕЛЬЗЯ подобрать. Позиция в лабиринте не меняется.
+        --   WASD — ходить, мышь — смотреть, gmm_darkmaze_showroom — выйти
+        --
+        -- Экспонаты показываются ТАК ЖЕ, как в лабиринте: те же секвенции
+        -- (walk/idle), тот же цикл, покачивание BobAmp, подъём FlyHeight с
+        -- синусоидой, skin Павла в гневе, YawOffset Спанча, BlackOut Тени,
+        -- PlayerColor, дистанционное затемнение — а не застывшая моделька.
+        -- ======================================================================
+        GMM.Maze.Showroom = false
+        GMM.Maze.ShowroomPos = Vector(0, -760, 0)
+
+        net.Receive("GMM_Maze_Showroom", function()
+            GMM.Maze.Showroom = not GMM.Maze.Showroom
+            GMM.Maze.ShowroomPos = Vector(0, -760, 0)
+            print("[GMM] Отладочная комната " .. (GMM.Maze.Showroom
+                    and "ВКЛЮЧЕНА: WASD ходить, мышь смотреть, gmm_darkmaze_showroom выйти"
+                    or "ВЫКЛЮЧЕНА"))
+        end)
+
+        -- ==================================================================
+        -- В КОМНАТЕ ПЕРСОНАЖ НЕ ИДЁТ В ЛАБИРИНТЕ.
+        -- CreateMove выполняется на клиенте ДО отправки CUserCmd серверу,
+        -- поэтому обнулённое движение видит и клиентская предикция, и серверный
+        -- Move-хук: рассинхрона и резинового движения не будет.
+        -- КНОПКИ НЕ ТРОГАЕМ намеренно: комната читает их через Ply:KeyDown
+        -- (WASD для камеры, присед для высоты глаз), а серверный Move при
+        -- нулевых Forward/Side выходит рано (if F == 0 and S == 0 then return end),
+        -- то есть персонаж гарантированно стоит на месте. Прыжок тоже безопасен:
+        -- он лишь ставит AirUntil/стек, а перемещения не даёт.
+        -- ==================================================================
+        hook.Add("CreateMove", "GMM_Maze_ShowroomInput", function(Cmd)
+            if GMM.Maze.Showroom ~= true then return end
+            if Cmd.ClearMovement ~= nil then Cmd:ClearMovement() end
+        end)
+
+        if GMM.Maze.__ShowNames == nil then
+            GMM.Maze.__ShowNames = {
+                [ENT_PISECHNIK]  = "Писечник",
+                [ENT_PAVEL]      = "Павел (зомби ТВ)",
+                [ENT_CRYBIRD]    = "Крайбёрд",
+                [ENT_SPONGE]     = "Сраный Спанч (жрёт следы)",
+                [ENT_SHADOW]     = "Тень (движется, когда не смотришь)",
+                [ENT_GOLU]       = "GOLU (ивент-гигант)",
+                [ENT_TV]         = "ТВ со статикой",
+                [ENT_CHAIR]      = "Стул",
+                [ENT_LAMP]       = "Лампа",
+                [ENT_BOX]        = "Ящик / bombbox",
+                [ENT_SPIKES]     = "Шипы на полу",
+                [ENT_TOILET]     = "Унитаз (Toiletman)",
+                [ENT_CARDBOARD]  = "Картонная статуэтка",
+                [ENT_SKULL]      = "Хромовый красный череп",
+                [ENT_TABLET]     = "Таблетка",
+                [ENT_RESET]      = "Существо сброса",
+                [ENT_PHASE]      = "ФАЗА (5-10 с сквозь стены)",
+                [ENT_GLITCHPILL] = "Глитч-таблетка",
+            }
+            GMM.Maze.__ShowPartNames = { "Шестерня", "Лампа", "Плата", "Ядро", "Катушка" }
+        end
+
+        GMM.Maze.DrawShowroom = function()
+            local Ply = LocalPlayer()
+            if not IsValid(Ply) then return end
+
+            if GMM.Maze.__ShowModels == nil then
+                local Lst = {}
+                for Type, MD in pairs(MODEL_DEFS) do Lst[#Lst + 1] = { T = Type, MD = MD } end
+                table.sort(Lst, function(a, b) return a.T < b.T end)
+                GMM.Maze.__ShowModels = Lst
+            end
+            if GMM.Maze.__ShowSprites == nil then
+                local Lst2 = {}
+                pcall(function()
+                    for Type, RD in pairs(ENT_RENDER) do
+                        if RD ~= nil and RD[1] ~= nil then
+                            -- ENT_RENDER: [1]=материал, [2]=WorldH, [3]=WorldW, [4]=Anim
+                            -- (порядок из сигнатуры DrawSprite(Spr, WX, WY, WorldH, WorldW, ...)).
+                            -- Раньше H и W были перепутаны -> шипы выходили высокими
+                            -- вместо широких.
+                            Lst2[#Lst2 + 1] = { T = Type, Mat = RD[1], H = RD[2] or 90, W = RD[3] or 60 }
+                        end
+                    end
+                end)
+                pcall(function()
+                    if SPR_GATE ~= nil then
+                        Lst2[#Lst2 + 1] = { T = -1, Mat = SPR_GATE, W = 150, H = 120, Name = "Ворота DARKMAZE (открываются после 5 деталей)" }
+                    end
+                    for i = 1, 5 do
+                        if PART_SPRITES[i] ~= nil then
+                            Lst2[#Lst2 + 1] = { T = -100 - i, Mat = PART_SPRITES[i], W = 30, H = 30,
+                                                Name = "Деталь " .. i .. ": " .. (GMM.Maze.__ShowPartNames[i] or "?") }
+                        end
+                    end
+                end)
+                table.sort(Lst2, function(a, b) return a.T < b.T end)
+                GMM.Maze.__ShowSprites = Lst2
+            end
+
+            -- ходьба по комнате (клиентская камера, сервер не трогаем)
+            local Pos = GMM.Maze.ShowroomPos
+            local Ang = Ply:EyeAngles()
+            local FwdK, SideK = 0, 0
+            if Ply:KeyDown(IN_FORWARD) then FwdK = FwdK + 6 end
+            if Ply:KeyDown(IN_BACK) then FwdK = FwdK - 6 end
+            if Ply:KeyDown(IN_MOVERIGHT) then SideK = SideK + 6 end
+            if Ply:KeyDown(IN_MOVELEFT) then SideK = SideK - 6 end
+            if FwdK ~= 0 or SideK ~= 0 then
+                local FV = Ang:Forward()
+                local RV = Ang:Right()
+                FV.z = 0
+                RV.z = 0
+                if FV:Length() > 0.01 then Pos = Pos + FV:GetNormalized() * FwdK end
+                if RV:Length() > 0.01 then Pos = Pos + RV:GetNormalized() * SideK end
+                Pos.z = 0
+                GMM.Maze.ShowroomPos = Pos
+            end
+
+            local Now    = RealTime()
+            local Names  = GMM.Maze.__ShowNames
+            local Labels = {}
+            -- высота глаз ТОЧНО как в лабиринте: EyeHeight (88) минус присед.
+            -- Было +64, из-за чего модель в комнате выглядела не так, как в игре,
+            -- и сравнивать было невозможно. CrouchAmount живой: его обновляет
+            -- GMM.Maze.UpdateCamera, который продолжает работать и в комнате.
+            local Eye    = Vector(Pos.x, Pos.y, Pos.z + EyeHeight - CrouchAmount * 18)
+            local White  = GMM.Maze.__WhiteMat
+
+            cam.Start3D(Eye, Angle(Ang.p, Ang.y, 0), Ply:GetFOV(), 0, 0, ScrW(), ScrH(), 1, 30000)
+            local Ok, Err = pcall(function()
+                pcall(render.SuppressEngineLighting, true)
+                pcall(render.ResetModelLighting, 0.95, 0.95, 1.0)
+                render.SetBlend(1)
+                if White ~= nil then render.SetMaterial(White) end
+                render.SetColorModulation(1, 1, 1)
+
+                -- ==============================================================
+                -- ПОЛ: СЕРЫЙ (не белый), а сетка рисуется ПО ВЕРХ него и выше по Z,
+                -- чтобы читалось расстояние от пола до модели.
+                -- Цвет задаётся аргументом Color у DrawQuadEasy (vertex color),
+                -- а не SetColorModulation — так результат не зависит от того,
+                -- какое состояние модуляции осталось от предыдущего экспоната.
+                -- ==============================================================
+                render.DrawQuadEasy(Vector(600, 1200, -2), Vector(0, 0, 1), 9000, 9000, Color(58, 62, 70, 255), 0)
+
+                -- ПОТОЛОК: темнее пола, на высоте WallHeight (150) — ровно как
+                -- в лабиринте (пол MazeZ, потолок MazeZ + WallHeight), поэтому
+                -- по нему можно сравнивать габариты сущностей с игровыми.
+                -- Нормаль смотрит ВНИЗ, чтобы плоскость была видна изнутри.
+                render.DrawQuadEasy(Vector(600, 1200, WallHeight), Vector(0, 0, -1), 9000, 9000, Color(27, 29, 34, 255), 0)
+
+                -- сетка поверх пола: z = 0.6, шаг 200 юнитов, линия 3 юнита
+                for gx = -3000, 4200, 200 do
+                    render.DrawQuadEasy(Vector(gx, 1200, 0.6), Vector(0, 0, 1), 3, 9000, Color(116, 126, 146, 255), 0)
+                end
+                for gy = -3000, 4200, 200 do
+                    render.DrawQuadEasy(Vector(600, gy, 0.6), Vector(0, 0, 1), 9000, 3, Color(116, 126, 146, 255), 0)
+                end
+
+                -- общая функция: крест на полу под экспонатом + вертикаль до него.
+                -- Крест показывает ТОЧКУ standing, вертикаль — ВЫСОТУ над полом
+                -- (для черепа и летающих сущностей сразу видно, насколько они подняты).
+                local function MarkFloor(X, Y, TopZ)
+                    render.DrawQuadEasy(Vector(X, Y, 1.2), Vector(0, 0, 1), 74, 7, Color(255, 214, 120, 255), 0)
+                    render.DrawQuadEasy(Vector(X, Y, 1.2), Vector(0, 0, 1), 7, 74, Color(255, 214, 120, 255), 0)
+                    render.DrawQuadEasy(Vector(X, Y, 1.4), Vector(0, 0, 1), 16, 16, Color(255, 240, 190, 255), 0)
+                    if TopZ > 4 then
+                        local Dir = Eye - Vector(X, Y, TopZ * 0.5)
+                        Dir.z = 0
+                        if Dir:Length() < 1 then Dir = Vector(0, -1, 0) else Dir = Dir:GetNormalized() end
+                        render.DrawQuadEasy(Vector(X, Y, TopZ * 0.5), Dir, 2, TopZ, Color(255, 214, 120, 190), 0)
+                    end
+                end
+
+                -- ==============================================================
+                -- РЯД 1: 3D-модели — ЖИВЫЕ, как в лабиринте
+                -- ==============================================================
+                local List = GMM.Maze.__ShowModels
+                local LastRow = 0
+                for i = 1, #List do
+                    local It = List[i]
+                    local MD = It.MD
+                    local Col = (i - 1) % 3
+                    local Row = math.floor((i - 1) / 3)
+                    LastRow = Row
+                    local X = (Col - 1) * 380
+                    local Y = 320 + Row * 470
+                    local Mdl = GetModel(MD.Path, MD.Scale)
+                    if IsValid(Mdl) then
+                        -- та же выборка walk/idle-секвенций, что и в лабиринте
+                        local Anim = ModelAnimSeq[MD.Path]
+                        if Anim == nil then
+                            local Find = function(NmList)
+                                for _, Nm in ipairs(NmList) do
+                                    local Sq = Mdl:LookupSequence(Nm)
+                                    if Sq >= 0 then return Sq end
+                                end
+                                return -1
+                            end
+                            local Walk = Find({ "walk_all", "run_all", "walk", "run", "walk_unarmed", "run_unarmed", "walk_all_holdgun", "walk_holding", "walk_calm", "walkAngry" })
+                            local Idle = Find({ "idle_all", "idle", "idle_unarmed", "idle_all_01", "idle_all_02", "idle_subtle", "idle_calm", "idleAngry", "idle1", "idle2" })
+                            if Walk < 0 then Walk = 0 end
+                            if Idle < 0 then Idle = Walk end
+                            Anim = { walk = Walk, idle = Idle }
+                            ModelAnimSeq[MD.Path] = Anim
+                        end
+
+                        -- в комнате сущность «идёт на месте» — как при преследовании
+                        Mdl:SetSequence(Anim.walk)
+                        Mdl:SetCycle((Now * 0.9 + It.T * 0.13) % 1)
+                        if MD.AngrySkin then Mdl:SetSkin(MD.AngrySkin) end
+
+                        local ScaleMul = 1
+                        local Bob = 0
+                        if (MD.BobAmp or 0) > 0 then
+                            Bob = math.sin(Now * 1.7 + X * 0.04) * MD.BobAmp
+                        end
+                        -- лёгкое «дыхание» масштаба — как глитч-пульс в лабиринте
+                        ScaleMul = 1 + math.sin(Now * 1.3 + It.T) * 0.012
+                        Mdl:SetModelScale((MD.Scale or 1) * ScaleMul, 0)
+
+                        -- подъём над полом с той же синусоидой, что в лабиринте
+                        local Fly = MD.FlyHeight or 0
+                        if Fly > 0 then Fly = Fly + math.sin(Now * 2 + It.T) * 8 end
+                        local BaseZ = ModelFloorZ(MD.Path, (MD.Scale or 1) * ScaleMul, 0) + Fly
+
+                        Mdl:SetPos(Vector(X, Y, BaseZ + Bob))
+                        -- медленный поворот + YawOffset, чтобы модель можно было осмотреть
+                        Mdl:SetAngles(Angle(0, (Now * 22 + It.T * 37 + (MD.YawOffset or 0)) % 360, 0))
+                        Mdl:SetupBones()
+
+                        -- дистанционное затемнение как в лабиринте + BlackOut/PlayerColor
+                        local D = math.sqrt((X - Eye.x) ^ 2 + (Y - Eye.y) ^ 2)
+                        local Bright = math.Clamp(0.45 + (1 - D / 3000) * 0.55, 0.35, 1.05)
+                        local CR, CG, CB = Bright * 0.92, Bright * 0.92, Bright
+                        if MD.PlayerColor ~= nil then
+                            CR = Bright * MD.PlayerColor.x
+                            CG = Bright * MD.PlayerColor.y
+                            CB = Bright * MD.PlayerColor.z
+                        end
+                        if MD.BlackOut then CR, CG, CB = 0.02, 0.02, 0.02 end
+                        render.SetColorModulation(math.Clamp(CR, 0, 2), math.Clamp(CG, 0, 2), math.Clamp(CB, 0, 2))
+                        if MD.PlayerColor ~= nil and Mdl.SetPlayerColor ~= nil then
+                            Mdl:SetPlayerColor(MD.PlayerColor)
+                        end
+                        render.SetBlend(1)
+                        Mdl:DrawModel()
+
+                        render.SetColorModulation(1, 1, 1)
+                        if White ~= nil then render.SetMaterial(White) end
+                        MarkFloor(X, Y, BaseZ + Bob)
+
+                        Labels[#Labels + 1] = { Vector(X, Y, BaseZ + Bob + 165),
+                                                (Names[It.T] or ("тип " .. tostring(It.T))) .. "  —  3D-модель" }
+                    end
+                end
+
+                -- ==============================================================
+                -- РЯД 2: спрайты — БИЛЛБОРДЫ, всегда повёрнуты к игроку
+                -- ==============================================================
+                local Spr = GMM.Maze.__ShowSprites
+                local SprBase = 320 + (LastRow + 1) * 470 + 480
+                for i = 1, #Spr do
+                    local It = Spr[i]
+                    local X = (((i - 1) % 4) - 1.5) * 360
+                    local Y = SprBase + math.floor((i - 1) / 4) * 420
+                    local H = It.H or 90
+                    local W = It.W or 60
+                    local BobY = math.sin(Now * 1.6 + i * 0.7) * 4
+
+                    -- нормаль ОТ спрайта К камере (в плоскости пола) — биллборд.
+                    -- Высота отрицательная: с горизонтальной нормалью DrawQuadEasy
+                    -- кладёт v=0 вниз, и без этого спрайт вверх ногами.
+                    local Dir = Eye - Vector(X, Y, 0)
+                    Dir.z = 0
+                    if Dir:Length() < 1 then Dir = Vector(0, -1, 0) else Dir = Dir:GetNormalized() end
+
+                    -- цвета как в лабиринте: Ворота пульсируют закрытые/открытые,
+                    -- GOLU дышит по альфе
+                    local Cl = Color(255, 255, 255, 255)
+                    if It.T == -1 then
+                        local Fl = 0.5 + 0.5 * math.sin(Now * 1.7)
+                        Cl = Color(math.floor(120 * Fl), math.floor(120 * Fl), math.floor(150 * Fl), 255)
+                    elseif It.T == ENT_GOLU then
+                        Cl = Color(255, 255, 255, math.floor(255 * (0.6 + 0.4 * math.sin(Now * 3.5))))
+                    elseif It.T == ENT_GLITCHPILL then
+                        -- глитч-таблетка: случайный цвет КАЖДЫЙ КАДР, как в лабиринте.
+                        -- Здесь math.random уместен: биллборд один, согласовывать
+                        -- колонки между собой не нужно.
+                        Cl = Color(math.random(40, 255), math.random(40, 255), math.random(40, 255), 255)
+                    end
+
+                    render.SetMaterial(It.Mat)
+                    render.SetColorModulation(1, 1, 1)
+                    render.SetBlend(1)
+                    render.DrawQuadEasy(Vector(X, Y, H * 0.5 + BobY), Dir, W, -H, Cl, 0)
+
+                    if White ~= nil then render.SetMaterial(White) end
+                    MarkFloor(X, Y, H + BobY)
+
+                    Labels[#Labels + 1] = { Vector(X, Y, H + BobY + 60),
+                                            (It.Name or Names[It.T] or ("тип " .. tostring(It.T))) .. "  —  спрайт (биллборд)" }
+                end
+            end)
+
+            render.SetColorModulation(1, 1, 1)
+            render.SetBlend(1)
+            pcall(render.SuppressEngineLighting, false)
+            cam.End3D()
+
+            if not Ok and GMM.Maze.ShowroomErr ~= Err then
+                GMM.Maze.ShowroomErr = Err
+                print("[GMM] [ERROR] FAILED Showroom: " .. tostring(Err) .. "!")
+            end
+
+            GMM.Maze.ResetSurfaceState()
+            for k = 1, #Labels do
+                local SP = Labels[k][1]:ToScreen()
+                if SP.visible then
+                    draw.SimpleText(Labels[k][2], "GMM_Maze_SeedSub", SP.x, SP.y,
+                            Color(235, 235, 245, 235), TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+                end
+            end
+            GMM.Maze.ResetSurfaceState()
+
+            draw.SimpleText("ОТЛАДОЧНАЯ КОМНАТА: модели без ИИ, подобрать нельзя  |  WASD ходить, мышь смотреть, gmm_darkmaze_showroom выйти",
+                    "GMM_Maze_SeedSub", ScrW() * 0.5, 24, Color(255, 225, 150, 235), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+        end
+
+
+
 
         -- ----------------------------------------------------------------------
         -- Страховочная сетка: в GMod ошибка внутри хука УДАЛЯЕТ хук навсегда
@@ -6633,7 +8426,10 @@ if CLIENT then
                 local W, H = ScrW(), ScrH()
                 if not DeathRT or DeathRTW ~= W or DeathRTH ~= H then
                     DeathRT = GetRenderTarget("GMM_MazeDeathRT", W, H)
-                    DeathMat = CreateMaterial("GMM_MazeDeathMat", "UnlitGeneric", { ["$basetexture"] = "GMM_MazeDeathRT" })
+                    -- $vertexcolor/$vertexalpha ОБЯЗАТЕЛЬНЫ: без них surface.SetDrawColor
+                    -- игнорируется и весь кадр рисуется БЕЛЫМ с сохранённой альфой
+                    -- (симптом «цвета пропали, фон чёрный»). $nocull — для DrawPoly.
+                    DeathMat = CreateMaterial("GMM_MazeDeathMat", "UnlitGeneric", { ["$basetexture"] = "GMM_MazeDeathRT", ["$vertexcolor"] = "1", ["$vertexalpha"] = "1", ["$nocull"] = "1" })
                     DeathRTW, DeathRTH = W, H
                 end
             end
@@ -6641,10 +8437,29 @@ if CLIENT then
             hook.Add("DrawOverlay", "GMM_Maze_Overlay", function()
                 if not GMM.Maze.Current then return end
                 if GMM.Limbo and GMM.Limbo.Restricted then return end
+                -- отладочная комната полностью заменяет кадр лабиринта
+                if GMM.Maze.Showroom == true then
+                    SafeRun("Showroom", GMM.Maze.DrawShowroom)
+                    return
+                end
                 local Now = RealTime()
                 local Dying = DeathUntil > Now
                 local Shaking = ShakeUntil > Now
                 if Dying or Shaking then
+                    -- ДЕТЕКТОР БЕЛОГО ЭКРАНА №2. В этом проходе сцена рисуется в
+                    -- render target DeathRT, а на экран выводится квадом с
+                    -- материалом DeathMat ($basetexture = GMM_MazeDeathRT). Если
+                    -- RT не создался/не прогрузился, на экран выходит БЕЛЫЙ квад
+                    -- (дефолтное содержимое текстуры), а не сцена — и выглядит это
+                    -- ровно как «всё стало белым на пару секунд»: Dying живёт 1.6 с,
+                    -- Shaking 0.35 с. Срабатывает от урона/смерти, поэтому условие
+                    -- и выглядит случайным.
+                    if Now > (GMM.Maze.WhiteoutAt or 0) + 2 then
+                        GMM.Maze.WhiteoutAt = Now
+                        print("[DBG-WHITE] WHITEOUT-кандидат: death/shake-проход через render target (Dying="
+                                .. tostring(Dying) .. ", Shaking=" .. tostring(Shaking) .. "). "
+                                .. "Если экран при этом белый — не прогрузились DeathRT/DeathMat.")
+                    end
                     EnsureDeathRT()
                     -- в framebuffer только 3D-сцена
                     render.PushRenderTarget(DeathRT)
@@ -6667,6 +8482,11 @@ if CLIENT then
                     surface.SetDrawColor(255, 255, 255, 255)
                     surface.SetMaterial(DeathMat)
                     surface.DrawTexturedRectRotated(cx, cy, ScreenW * zoom, ScreenH * zoom, roll)
+                    -- КРИТИЧНО: DeathMat (render target) остался привязанным к
+                    -- поверхности. Без сброса миникарта во время смерти/тряски
+                    -- рисуется содержимым DeathMat -> «серый треугольник» или
+                    -- полное исчезновение. Возвращаем белый материал.
+                    GMM.Maze.ResetSurfaceState()
                     -- интерфейс поверх, БЕЗ поворота/тряски
                     SafeRun("DrawHUD", GMM.Maze.DrawHUD)
                 else

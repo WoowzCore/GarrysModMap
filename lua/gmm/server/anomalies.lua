@@ -3,10 +3,10 @@ GMM_S.Anomaly = {}
 GMM_S.Anomaly.List = {
     {20, "Shake"       , "Shak1Gravitos10n"},
     {20, "PlaySound"   , "WE1ЯDamBIEnts10n"},
-    {20, "Interact"    , "INT_Eraction?"},
-    {10, "SpawnEntity" , "Spawnion"},
+    {20, "Interact"    , "INT=эrac-Tion?"},
+    {10, "SpawnEntity" , "Spawn1on"},
     {12, "Modify"      , "Mod1F1cation"},
-    {1 , "Magnet"      , "GraV1-TOP-horesis"},
+    {1 , "Magnet"      , "GraV1-TOPhoresis"},
     {4 , "Vanish"      , "DEL;TE-tions"},
     {1 , "RenderGlitch", "GlLiCHtceesi1on"},
 }
@@ -187,6 +187,8 @@ local function ShakeQuake()
             end
         end
     end)
+
+    GMM_S.Anomaly.CatchNear("Shake", Center, ShakeRadius)
 end
 
 local function ShakeRattle()
@@ -216,6 +218,8 @@ local function ShakeRattle()
             end
         end
     end)
+
+    GMM_S.Anomaly.CatchNear("Shake", Target:GetPos(), RattleRadius)
 end
 
 local function ShakeFloat()
@@ -257,6 +261,8 @@ local function ShakeFloat()
             end
         end
     end)
+
+    GMM_S.Anomaly.CatchNear("Shake", Target:GetPos(), FloatRadius)
 end
 
 local ShakeModes = {
@@ -351,6 +357,7 @@ GMM_S.Anomaly.PlaySound = function()
     end
 
     Emitter:EmitSound(SoundPath, SoundLevel, math.random(50, 150), math.Rand(0.3, 1), CHAN_AUTO)
+    GMM_S.Anomaly.CatchNear("PlaySound", Emitter:GetPos(), SoundMaxDist + 200)
 
     local Life = SoundDuration(SoundPath)
     if Life <= 0 or Life > SoundStopAfter then
@@ -484,7 +491,10 @@ local function InteractUse(Doors, Others, Center)
     end
 
     local Picked = Pool[math.random(#Pool)]
-    if IsValid(Picked) then Picked:Fire("Use") end
+    if IsValid(Picked) then
+        Picked:Fire("Use")
+        GMM_S.Anomaly.CatchNear("Interact", Picked:GetPos(), InteractNearRadius)
+    end
 end
 
 local function InteractAjar(Doors, Others, Center)
@@ -497,6 +507,10 @@ local function InteractAjar(Doors, Others, Center)
 
     Door:Fire("Open")
     Door:Fire("Close", "", math.Rand(AjarMin, AjarMax))
+
+    if IsValid(Door) then
+        GMM_S.Anomaly.CatchNear("Interact", Door:GetPos(), DoorNearRadius)
+    end
 end
 
 local function SlamStep(Door, Left)
@@ -512,6 +526,10 @@ local function SlamStep(Door, Left)
     timer.Simple(math.Rand(SlamDelayMin, SlamDelayMax), function()
         SlamStep(Door, Left - 1)
     end)
+
+    if IsValid(Door) then
+        GMM_S.Anomaly.CatchNear("Interact", Door:GetPos(), DoorNearRadius)
+    end
 end
 
 local function InteractSlam(Doors, Others, Center)
@@ -523,6 +541,10 @@ local function InteractSlam(Doors, Others, Center)
     end
 
     SlamStep(Door, math.random(SlamStepsMin, SlamStepsMax))
+
+    if IsValid(Door) then
+        GMM_S.Anomaly.CatchNear("Interact", Door:GetPos(), DoorNearRadius)
+    end
 end
 
 local function KnockStep(Door, Left)
@@ -782,11 +804,31 @@ local function PlaceEntity(Ent, Pos)
 
     TrackSpawned(Ent)
 
+    GMM_S.Anomaly.CatchNear("SpawnEntity", Pos, 900)
+
     return true
 end
 
 local function PlaceInWall(Ent, Target, Players)
     local Origin = Target:GetPos() + Vector(0, 0, math.Rand(24, 64))
+    local Mins, Maxs = Ent:GetModelBounds()
+
+    if Mins == nil or Maxs == nil or Maxs:LengthSqr() < 1 then
+        Mins = DefaultHullMins
+        Maxs = DefaultHullMaxs
+    end
+
+    local CenterLocal = (Mins + Maxs) * 0.5
+    local Corners = {
+        Vector(Mins.x, Mins.y, Mins.z),
+        Vector(Mins.x, Mins.y, Maxs.z),
+        Vector(Mins.x, Maxs.y, Mins.z),
+        Vector(Mins.x, Maxs.y, Maxs.z),
+        Vector(Maxs.x, Mins.y, Mins.z),
+        Vector(Maxs.x, Mins.y, Maxs.z),
+        Vector(Maxs.x, Maxs.y, Mins.z),
+        Vector(Maxs.x, Maxs.y, Maxs.z)
+    }
 
     for i = 1, SpawnWallTries do
         local Dir = Angle(math.Rand(-20, 20), math.random(0, 359), 0):Forward()
@@ -798,20 +840,58 @@ local function PlaceInWall(Ent, Target, Players)
         })
 
         if Trace.Hit and not Trace.HitSky and not Trace.HitNoDraw and IsFarFromPlayers(Trace.HitPos, Players, SpawnWallMinDistSqr) then
-            Ent:SetPos(Trace.HitPos - Trace.HitNormal * math.Rand(0, SpawnWallDepth))
-            Ent:SetAngles(AngleRand())
+            local Normal    = Trace.HitNormal
+            local Angles    = AngleRand()
+            local RotCenter = Vector(CenterLocal.x, CenterLocal.y, CenterLocal.z)
+            RotCenter:Rotate(Angles)
 
-            Ent.PhysgunDisabled = true
+            local MinDot = math.huge
+            local MaxDot = -math.huge
 
-            Ent:Spawn()
-            Ent:Activate()
+            for j = 1, 8 do
+                local Corner = Vector(Corners[j].x, Corners[j].y, Corners[j].z)
+                Corner:Rotate(Angles)
+                local Dot = Corner:Dot(Normal)
+                if Dot < MinDot then MinDot = Dot end
+                if Dot > MaxDot then MaxDot = Dot end
+            end
 
-            local Phys = Ent:GetPhysicsObject()
-            if IsValid(Phys) then Phys:EnableMotion(false) end
+            local CenterDot = RotCenter:Dot(Normal)
+            local HalfDepth = CenterDot - MinDot
 
-            TrackSpawned(Ent)
+            if HalfDepth > 4 then
+                -- Выдвигаем центр пропа наружу из стены в сторону комнаты
+                local Offset  = math.Clamp(HalfDepth * math.Rand(0.35, 0.65), 4, math.max(4, HalfDepth - 4))
+                local PosDist = Offset - CenterDot
 
-            return true
+                -- Гарантируем, что base origin пропа также не утоплен в стену
+                if PosDist < 4 then
+                    Offset = Offset + (4 - PosDist)
+                end
+
+                local CenterPos = Trace.HitPos + Normal * Offset
+                local Pos       = CenterPos - RotCenter
+
+                -- Проверяем: центр и ориджин не в солиде, а задняя часть гарантированно торчит внутри стены
+                if not IsInSolid(CenterPos) and not IsInSolid(Pos) and (Offset - HalfDepth) < -2 then
+                    Ent:SetPos(Pos)
+                    Ent:SetAngles(Angles)
+
+                    Ent.PhysgunDisabled = true
+
+                    Ent:Spawn()
+                    Ent:Activate()
+
+                    local Phys = Ent:GetPhysicsObject()
+                    if IsValid(Phys) then Phys:EnableMotion(false) end
+
+                    TrackSpawned(Ent)
+
+                    GMM_S.Anomaly.CatchNear("SpawnEntity", Pos, 900)
+                    
+                    return true
+                end
+            end
         end
     end
 
@@ -945,6 +1025,7 @@ GMM_S.Anomaly.Vanish = function()
         timer.Simple(math.Rand(0, VanishDelayMax), function()
             if not IsVanishable(Prop, GetAlivePlayers()) then return end
 
+            GMM_S.Anomaly.CatchNear("Vanish", Prop:GetPos(), VanishMinDist)
             Prop:Remove()
         end)
     end
@@ -954,24 +1035,18 @@ end
 -- Глитч
 -- ----------------------------------------------------------------------
 
--- ----------------------------------------------------------------------
--- Глитч
--- ----------------------------------------------------------------------
-
 local NetRenderGlitch = "gmm_Anomaly_RenderGlitch"
 
-if SERVER then
-    util.AddNetworkString(NetRenderGlitch)
-end
+util.AddNetworkString(NetRenderGlitch)
 
-local GlitchMinStrength = 0.5
-local GlitchMaxStrength = 1.5
+local GlitchMinStrength = 0.6
+local GlitchMaxStrength = 1.6
 
 local GlitchDurationWeights = {
-    { Weight = 70, Min = 0.8,  Max = 1.3  },
-    { Weight = 18, Min = 4.5,  Max = 5.5  },
-    { Weight = 9,  Min = 9.0,  Max = 11.0 },
-    { Weight = 3,  Min = 28.0, Max = 32.0 }
+    { Weight = 65, Min = 0.8,  Max = 1.4  },
+    { Weight = 22, Min = 3.5,  Max = 6.0  },
+    { Weight = 10, Min = 8.0,  Max = 12.0 },
+    { Weight = 3,  Min = 20.0, Max = 30.0 }
 }
 
 local function PickGlitchDuration()
@@ -989,7 +1064,7 @@ local function PickGlitchDuration()
         end
     end
 
-    return 1.0
+    return 1.2
 end
 
 local function PickGlitchOrigin()
@@ -1013,6 +1088,9 @@ local function PickGlitchOrigin()
     return Vector(0, 0, 0)
 end
 
+GMM_S = GMM_S or {}
+GMM_S.Anomaly = GMM_S.Anomaly or {}
+
 GMM_S.Anomaly.RenderGlitch = function()
     local StartTime = CurTime()
     local Duration  = PickGlitchDuration()
@@ -1028,6 +1106,10 @@ GMM_S.Anomaly.RenderGlitch = function()
     net.WriteUInt(Seed, 31)
     net.WriteVector(Origin)
     net.Broadcast()
+
+    if GMM_S.Anomaly.CatchAll then
+        GMM_S.Anomaly.CatchAll("RenderGlitch")
+    end
 end
 
 -- ----------------------------------------------------------------------
@@ -1190,10 +1272,12 @@ local ModifyPhysMaterials = {
     "jeeptire"
 }
 
-local ModifyAreaRadius = 800
-local ModifyAreaChance = 0.35
-local SizeMinRatio     = 0.45
-local SizeMaxRatio     = 1.75
+local ModifyAreaRadius      = 700
+local ModifyGroupChance     = 0.08
+local ModifyGroupMinProps   = 3
+local ModifyGroupMaxProps   = 7
+local SizeMinRatio          = 0.45
+local SizeMaxRatio          = 1.75
 
 local function LerpNumber(Fraction, From, To)
     return From + (To - From) * Fraction
@@ -1302,79 +1386,139 @@ local function CalculateSafeScaleVector(Prop, ScaleMode)
         Size = (Maxs - Mins):Length()
     end
 
-    -- Вычисление максимального потолка увеличения
     local MaxScale = 1.10
     if Size <= 25 then
-        -- Маленькие модельки: масштаб может быть большим (2.0 - 3.2)
-        MaxScale = math.Rand(2.0, 3.2)
+        MaxScale = math.Rand(1.8, 2.6)
     elseif Size <= 60 then
-        -- Небольшие модельки: масштаб плавно падает (1.45 - 2.0)
         local Fraction = (Size - 25) / 35
-        MaxScale = LerpNumber(Fraction, 2.0, 1.45)
+        MaxScale = LerpNumber(Fraction, 1.8, 1.35)
     elseif Size <= 140 then
-        -- Средние модельки: масштаб умеренный (1.12 - 1.45)
         local Fraction = (Size - 60) / 80
-        MaxScale = LerpNumber(Fraction, 1.45, 1.12)
+        MaxScale = LerpNumber(Fraction, 1.35, 1.12)
     else
-        -- Большие модельки: максимум 1.10
-        MaxScale = math.Rand(1.02, 1.10)
+        MaxScale = math.Rand(1.02, 1.08)
     end
 
-    -- Генерация вектора по осям X, Y, Z с учетом вычисленного потолка
     if ScaleMode == 1 then
-        -- Сплющивание в блин
-        return Vector(MaxScale, MaxScale, math.Rand(0.15, 0.35))
+        return Vector(MaxScale, MaxScale, math.Rand(0.2, 0.4))
     elseif ScaleMode == 2 then
-        -- Игла / Столб
-        return Vector(math.Rand(0.2, 0.45), math.Rand(0.2, 0.45), MaxScale)
+        return Vector(math.Rand(0.25, 0.5), math.Rand(0.25, 0.5), MaxScale)
     elseif ScaleMode == 3 then
-        -- Хаос по отдельным осям
-        return Vector(math.Rand(0.3, MaxScale), math.Rand(0.3, MaxScale), math.Rand(0.3, MaxScale))
+        return Vector(math.Rand(0.4, MaxScale), math.Rand(0.4, MaxScale), math.Rand(0.4, MaxScale))
     elseif ScaleMode == 4 then
-        -- Лезвие / Стена
-        return Vector(MaxScale, math.Rand(0.2, 0.4), math.Rand(0.5, MaxScale))
+        return Vector(MaxScale, math.Rand(0.25, 0.45), math.Rand(0.5, MaxScale))
     else
-        -- Пропорциональный масштаб
-        local UniformScale = math.Rand(0.35, MaxScale)
+        local UniformScale = math.Rand(0.45, MaxScale)
         return Vector(UniformScale, UniformScale, UniformScale)
     end
 end
 
-local function GenerateModifyRecipe()
+-- Таблица весов параметров для случайного выбора
+local ModifyTraitWeights = {
+    { Weight = 30, Trait = "Color"    },
+    { Weight = 26, Trait = "Material" },
+    { Weight = 15, Trait = "Scale"    },
+    { Weight = 13, Trait = "PhysMat"  },
+    { Weight = 8,  Trait = "Mass"     },
+    { Weight = 5,  Trait = "Gravity"  },
+    { Weight = 2,  Trait = "Model"    },
+    { Weight = 1,  Trait = "Ignite"   }
+}
+
+-- Чаще всего 1 параметр (~75%), реже 2 (~18%), очень редко 3 (~6%), крайне редко 4 (~1%)
+local function RollMutationCount()
+    local Roll = math.random()
+
+    if Roll < 0.75 then
+        return 1
+    elseif Roll < 0.93 then
+        return 2
+    elseif Roll < 0.99 then
+        return 3
+    else
+        return 4
+    end
+end
+
+local function PickDistinctTraits(Count)
+    local Pool = {}
+    for i = 1, #ModifyTraitWeights do
+        Pool[i] = ModifyTraitWeights[i]
+    end
+
+    local Chosen = {}
+    local Needed = math.min(Count, #Pool)
+
+    for Step = 1, Needed do
+        local TotalWeight = 0
+        for i = 1, #Pool do
+            TotalWeight = TotalWeight + Pool[i].Weight
+        end
+
+        local Roll = math.Rand(0, TotalWeight)
+        local PickedIndex = #Pool
+
+        for i = 1, #Pool do
+            Roll = Roll - Pool[i].Weight
+            if Roll <= 0 then
+                PickedIndex = i
+                break
+            end
+        end
+
+        Chosen[Pool[PickedIndex].Trait] = true
+        table.remove(Pool, PickedIndex)
+    end
+
+    return Chosen
+end
+
+local function GenerateModifyRecipe(ForcedCount)
     HarvestRegisteredAssets()
 
     local Recipe = {}
+    local Count  = ForcedCount or RollMutationCount()
+    local Traits = PickDistinctTraits(Count)
 
-    Recipe.ChangeModel    = (math.random() < 0.35)
-    Recipe.ChangeMaterial = (math.random() < 0.75)
-    Recipe.ChangeScale    = (math.random() < 0.75)
-    Recipe.ScaleMode      = math.random(1, 5)
+    if Traits["Model"] then
+        Recipe.ChangeModel = true
+    end
 
-    -- Цвет и прозрачность
-    if math.random() < 0.85 then
+    if Traits["Material"] then
+        Recipe.ChangeMaterial = true
+    end
+
+    if Traits["Scale"] then
+        Recipe.ChangeScale = true
+        Recipe.ScaleMode   = math.random(1, 5)
+    end
+
+    if Traits["Color"] then
         local Alpha = 255
-        if math.random() < 0.35 then
-            Alpha = math.random(50, 200)
+        if math.random() < 0.2 then
+            Alpha = math.random(80, 210)
         end
         Recipe.Color = Color(math.random(0, 255), math.random(0, 255), math.random(0, 255), Alpha)
     end
 
-    -- Физические параметры
-    if math.random() < 0.65 then
+    if Traits["PhysMat"] then
         Recipe.PhysMat = ModifyPhysMaterials[math.random(#ModifyPhysMaterials)]
     end
 
-    if math.random() < 0.4 then
-        Recipe.ZeroGravity = (math.random() < 0.7)
+    if Traits["Gravity"] then
+        Recipe.ZeroGravity = true
     end
 
-    if math.random() < 0.45 then
-        Recipe.Mass = math.Rand(2, 20000)
+    if Traits["Mass"] then
+        Recipe.Mass = math.Rand(4, 4000)
     end
 
-    -- Поджог
-    if math.random() < 0.15 then
-        Recipe.Ignite = math.Rand(4, 12)
+    if Traits["Ignite"] then
+        Recipe.Ignite = math.Rand(3, 8)
+    end
+
+    if Traits["PhysMat"] or Traits["Gravity"] or Traits["Mass"] or math.random() < 0.2 then
+        Recipe.Impulse = true
     end
 
     return Recipe
@@ -1384,17 +1528,17 @@ local function ApplyRecipeToProp(Prop, Recipe)
     if not IsValid(Prop) then return end
     if Prop:IsPlayerHolding() then return end
 
-    -- 1. Смена модели (с 5 попытками и защитой от застревания)
+    -- 1. Смена модели
     if Recipe.ChangeModel then
         TryApplyModel(Prop, 5)
     end
 
-    -- 2. Смена материала (с 5 попытками)
+    -- 2. Смена материала
     if Recipe.ChangeMaterial then
         TryApplyMaterial(Prop, 5)
     end
 
-    -- 3. Масштабирование по осям с динамическим лимитом по размеру
+    -- 3. Масштабирование по осям
     if Recipe.ChangeScale then
         local SafeScale = CalculateSafeScaleVector(Prop, Recipe.ScaleMode)
 
@@ -1416,7 +1560,7 @@ local function ApplyRecipeToProp(Prop, Recipe)
         end
     end
 
-    -- 5. Физические свойства (Vector угловой скорости)
+    -- 5. Физические свойства
     local Phys = Prop:GetPhysicsObject()
     if IsValid(Phys) then
         if Recipe.PhysMat ~= nil then
@@ -1424,15 +1568,17 @@ local function ApplyRecipeToProp(Prop, Recipe)
         end
 
         if Recipe.ZeroGravity ~= nil then
-            Phys:EnableGravity(not Recipe.ZeroGravity)
+            Phys:EnableGravity(false)
         end
 
         if Recipe.Mass ~= nil then
             Phys:SetMass(Recipe.Mass)
         end
 
-        Phys:Wake()
-        Phys:AddAngleVelocity(Vector(math.Rand(-140, 140), math.Rand(-140, 140), math.Rand(-140, 140)))
+        if Recipe.Impulse then
+            Phys:Wake()
+            Phys:AddAngleVelocity(Vector(math.Rand(-70, 70), math.Rand(-70, 70), math.Rand(-70, 70)))
+        end
     end
 
     -- 6. Поджог
@@ -1442,14 +1588,16 @@ local function ApplyRecipeToProp(Prop, Recipe)
 
     -- Эффекты
     local Center = Prop:WorldSpaceCenter()
-    sound.Play("weapons/physcannon/energy_sing_explosion2.wav", Center, 75, math.random(110, 160), 0.8)
+    sound.Play("weapons/physcannon/energy_sing_explosion2.wav", Center, 70, math.random(120, 160), 0.6)
 
     local Effect = EffectData()
     Effect:SetOrigin(Center)
-    Effect:SetMagnitude(2)
-    Effect:SetScale(1)
-    Effect:SetRadius(4)
+    Effect:SetMagnitude(1.5)
+    Effect:SetScale(0.8)
+    Effect:SetRadius(3)
     util.Effect("Sparks", Effect, true, true)
+
+    GMM_S.Anomaly.CatchNear("Modify", Center, ModifyAreaRadius)
 end
 
 GMM_S.Anomaly.Modify = function()
@@ -1457,27 +1605,38 @@ GMM_S.Anomaly.Modify = function()
     if Target == nil then return end
 
     local Center = Target:GetPos()
-    local Recipe = GenerateModifyRecipe()
 
-    if math.random() < ModifyAreaChance then
-        -- Режим 1: Одинаковая модификация всех пропов в области
-        local Props = GetPropsNear(Center, ModifyAreaRadius, 30)
+    -- Очень редко затрагивает группу сущностей (8% шанс)
+    if math.random() < ModifyGroupChance then
+        local Props = GetPropsNear(Center, ModifyAreaRadius, math.random(ModifyGroupMinProps, ModifyGroupMaxProps))
         if #Props == 0 then return end
 
+        -- Либо одинаковый рецепт на всех (50%), либо у каждого свой случайный (50%)
+        local SameRecipeForAll = (math.random() < 0.5)
+        local GroupRecipe      = nil
+
+        if SameRecipeForAll then
+            GroupRecipe = GenerateModifyRecipe()
+        end
+
         for i = 1, #Props do
-            local StepProp = Props[i]
-            timer.Simple((i - 1) * 0.08, function()
+            local StepProp   = Props[i]
+            local StepRecipe = GroupRecipe or GenerateModifyRecipe()
+
+            timer.Simple((i - 1) * 0.1, function()
                 if IsValid(StepProp) then
-                    ApplyRecipeToProp(StepProp, Recipe)
+                    ApplyRecipeToProp(StepProp, StepRecipe)
                 end
             end)
         end
     else
-        -- Режим 2: Модификация одного случайного пропа
-        local Props = GetPropsNear(Center, ModifyAreaRadius * 1.5, 15)
+        -- Чаще всего: берется 1 проп и меняется точечно (преимущественно 1 параметр)
+        local Props = GetPropsNear(Center, ModifyAreaRadius * 1.5, 12)
         if #Props == 0 then return end
 
         local PickedProp = Props[math.random(#Props)]
+        local Recipe     = GenerateModifyRecipe()
+
         ApplyRecipeToProp(PickedProp, Recipe)
     end
 end
@@ -1554,19 +1713,22 @@ GMM_S.Anomaly.Magnet = function()
     local RadiusSqr  = Radius * Radius
     local TimerName  = "gmm_Anomaly_Magnet_" .. MagnetId
 
-    -- Сетевое уведомление для клиентского рендера (Power управляет визуалом)
+    -- Внутри GMM_S.Anomaly.Magnet после отправки NetMagnet:
     net.Start(NetMagnet)
-    net.WriteUInt(MagnetId, 32)
-    net.WriteBool(true)
-    net.WriteVector(Pos)
-    net.WriteFloat(Radius)
-    net.WriteFloat(Duration)
-    net.WriteBool(IsAttract)
-    net.WriteFloat(Power)
+        net.WriteUInt(MagnetId, 32)
+        net.WriteBool(true)
+        net.WriteVector(Pos)
+        net.WriteFloat(Radius)
+        net.WriteFloat(Duration)
+        net.WriteBool(IsAttract)
+        net.WriteFloat(Power)
     net.Broadcast()
 
     sound.Play("ambient/machines/teleport1.wav", Pos, 95, IsAttract and 80 or 120, 1)
 
+    -- Моментально изучается всеми в момент появления магнита на карте
+    GMM_S.Anomaly.CatchAll("Magnet")
+    
     timer.Create(TimerName, MagnetTickRate, math.floor(Duration / MagnetTickRate), function()
         -- Физическое воздействие на пропы
         local Props = GMM_S.Func.GetPhysicsProps()
@@ -1624,8 +1786,151 @@ GMM_S.Anomaly.Magnet = function()
         sound.Play("ambient/levels/labs/electric_explosion1.wav", Pos, 90, math.random(85, 115), 1)
 
         net.Start(NetMagnet)
-        net.WriteUInt(MagnetId, 32)
-        net.WriteBool(false)
+            net.WriteUInt(MagnetId, 32)
+            net.WriteBool(false)
         net.Broadcast()
     end)
 end
+
+-- ----------------------------------------------------------------------
+-- Система обнаружения аномалий (Изучение при любом срабатывании)
+-- ----------------------------------------------------------------------
+
+util.AddNetworkString("gmm_AnomalyDiscovered")
+
+GMM_S.Anomaly.PlayerUnlocked = GMM_S.Anomaly.PlayerUnlocked or {}
+
+local function GetPlayerKeyTable(Ply)
+    if not IsValid(Ply) then return {} end
+    local Id = Ply:SteamID64() or Ply:SteamID() or "SINGLEPLAYER"
+    if GMM_S.Anomaly.PlayerUnlocked[Id] == nil then
+        GMM_S.Anomaly.PlayerUnlocked[Id] = {}
+    end
+    return GMM_S.Anomaly.PlayerUnlocked[Id]
+end
+
+GMM_S.Anomaly.IsUnlockedFor = function(Ply, Key)
+    if not IsValid(Ply) then return true end
+    local Table = GetPlayerKeyTable(Ply)
+    return Table[Key] == true
+end
+
+GMM_S.Anomaly.UnlockAnomaly = function(Ply, Key)
+    if not IsValid(Ply) or Ply:IsBot() then return end
+
+    local Table = GetPlayerKeyTable(Ply)
+    if Table[Key] then return end
+    Table[Key] = true
+
+    local Entry = GMM_S.Anomaly.FindEntryOrNil(Key)
+    local Title = Key
+    if Entry ~= nil and Entry[3] ~= nil then
+        Title = Entry[3]
+    end
+
+    net.Start("gmm_AnomalyDiscovered")
+    net.WriteString(Key)
+    net.WriteString(Title)
+    net.Send(Ply)
+end
+
+-- Моментально открывает аномалию всем игрокам на сервере
+GMM_S.Anomaly.CatchAll = function(Key)
+    local Players = player.GetAll()
+    for i = 1, #Players do
+        local Ply = Players[i]
+        if IsValid(Ply) and not Ply:IsBot() then
+            GMM_S.Anomaly.UnlockAnomaly(Ply, Key)
+        end
+    end
+end
+
+-- Перенаправляем старые триггеры на поголовное изучение без проверок расстояния
+GMM_S.Anomaly.CatchNear = function(Key, Pos, Radius)
+    GMM_S.Anomaly.CatchAll(Key)
+end
+
+GMM_S.Anomaly.CatchPlayer = function(Key, Ply)
+    GMM_S.Anomaly.CatchAll(Key)
+end
+
+-- ----------------------------------------------------------------------
+-- Консольная команда принудительного вызова (Host / SuperAdmin Only)
+-- ----------------------------------------------------------------------
+
+local function IsHostAllowed(Ply)
+    if not IsValid(Ply) then return true end
+    if game.SinglePlayer() then return true end
+    if Ply:IsListenServerHost() then return true end
+    if Ply:IsSuperAdmin() then return true end
+
+    return false
+end
+
+local function FindAnomalyKeyCaseInsensitive(InputKey)
+    if InputKey == nil or InputKey == "" then return nil end
+
+    local LowerInput = string.lower(string.Trim(InputKey))
+    local List       = GMM_S.Anomaly.List
+
+    for i = 1, #List do
+        local Key = List[i][2]
+        if string.lower(Key) == LowerInput then
+            return Key
+        end
+    end
+
+    return nil
+end
+
+local function PrintFeedback(Ply, Message)
+    if not IsValid(Ply) then
+        print("[GMM Anomaly] " .. Message)
+    else
+        Ply:PrintMessage(HUD_PRINTCONSOLE, "[GMM Anomaly] " .. Message .. "\n")
+    end
+end
+
+local function AnomalyAutoComplete(Cmd, ArgStr)
+    ArgStr = string.Trim(ArgStr)
+    local LowerArg = string.lower(ArgStr)
+    local Results  = {}
+    local List     = GMM_S.Anomaly.List
+
+    for i = 1, #List do
+        local Key = List[i][2]
+        if ArgStr == "" or string.sub(string.lower(Key), 1, #LowerArg) == LowerArg then
+            Results[#Results + 1] = Cmd .. " " .. Key
+        end
+    end
+
+    return Results
+end
+
+concommand.Add("gmm_anomaly", function(Ply, Cmd, Args, ArgStr)
+    if not IsHostAllowed(Ply) then
+        PrintFeedback(Ply, "ACCESS DENIED: Command is restricted to the server host.")
+        return
+    end
+
+    local Requested = Args[1]
+    if Requested == nil or Requested == "" then
+        PrintFeedback(Ply, "Usage: gmm_anomaly <AnomalyID>")
+        PrintFeedback(Ply, "Available IDs:")
+
+        local List = GMM_S.Anomaly.List
+        for i = 1, #List do
+            PrintFeedback(Ply, "  * " .. List[i][2] .. "  [" .. List[i][3] .. "]")
+        end
+        return
+    end
+
+    local RealKey = FindAnomalyKeyCaseInsensitive(Requested)
+    if RealKey == nil or not isfunction(GMM_S.Anomaly[RealKey]) then
+        PrintFeedback(Ply, "ERROR: Unknown anomaly ID '" .. tostring(Requested) .. "'. Type 'gmm_anomaly' for list.")
+        return
+    end
+
+    PrintFeedback(Ply, "Triggering anomaly: " .. RealKey)
+    GMM_S.Anomaly[RealKey]()
+end, AnomalyAutoComplete, "Forces execution of an anomaly by ID (Host only).")

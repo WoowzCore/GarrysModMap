@@ -29,12 +29,12 @@ GMM.Maps = {
     Nastol    = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_pre_memories_nastolgic"),
     Backrooms = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_backrooms_liminal_yellow"),
     
-    f5099cd = GMM.Func.ThatMap("gmm_garrymod_0_f5099cd"),
+    f5099cd  = GMM.Func.ThatMap("gmm_garrymod_0_f5099cd"),
+    NeverSee = GMM.Func.ThatMap("i_will_never_see_it_again"),
+    
     WoowzCoreUnityLevel0 = GMM.Func.ThatMap("woowzcore_unity_level_0"),
 
     SToilet = GMM.Func.ThatMap("toiletmap"),
-    
-    NeverSee = GMM.Func.ThatMap("i_will_never_see_it_again")
 }
 GMM.Func.GetMapKeyOrNil = function()
     for Key, IsThisMap in pairs(GMM.Maps) do
@@ -202,6 +202,7 @@ end
 IncludeBoth("gmm/shared/convars.lua")
 IncludeBoth("gmm/shared/playermodels.lua")
 IncludeBoth("gmm/shared/graphic_zones.lua")
+IncludeBoth("gmm/shared/commands.lua")
 
 if GMM.Maps.f5099cd then IncludeBoth("gmm/shared/map_f5099cd.lua") end
 if GMM.Maps.WoowzCoreUnityLevel0 then IncludeBoth("gmm/shared/map_woowzcore_unity.lua") end

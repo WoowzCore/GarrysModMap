@@ -10,6 +10,7 @@ include("gmm/data/anomaly_spawn.lua")
 include("gmm/server/doors.lua")
 include("gmm/server/props.lua")
 include("gmm/server/entity_schedule.lua")
+include("gmm/server/utilities_core.lua")
 
 local Start = function()
     if GMM.Valid then
@@ -24,7 +25,6 @@ local Start = function()
     end
 
     include("gmm/server/network.lua")
-    include("gmm/server/commands.lua")
     include("gmm/server/anomalies.lua")
 
     -- ----------------------------------------------------------------------

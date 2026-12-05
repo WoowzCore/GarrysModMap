@@ -40,7 +40,17 @@ GMM.Data.MapAssets = {
         {{"Default"}, {"ambient/weather/lake_water.wav", Vector(2554, -1637, 1328), 500, 1200}},
         {{"Default"}, {"ambient/wind/lightwind.wav", Vector(3744, -4194, 1370), 1000, 2000}},
         {{"Default"}, {"ambient/water/wave1.wav", Vector(4264, -2859, 1269), 50, 400, 0.25, 5}},
-        {{"Default"}, {"ambient/water/wave3.wav", Vector(5388, -2757, 1274), 50, 400, 0.25, 7}}
+        {{"Default"}, {"ambient/water/wave3.wav", Vector(5388, -2757, 1274), 50, 400, 0.25, 7}},
+
+        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-236,  542, 537), 50, 400}},
+        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-142,  876, 660), 50, 400}},
+        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-513,  879, 576), 50, 300}},
+        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-954,  878, 576), 50, 300}},
+        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-958,  498, 576), 50, 300}},
+        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-959,  3  , 576), 50, 300}},
+        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-463, -653, 773), 100, 700}},
+        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-511,  192, 512), 100, 400}},
+        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector( 181, -59 , 496), 100, 400}},
     },
 
     Zones = {

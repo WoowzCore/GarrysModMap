@@ -1,4 +1,4 @@
-$modelname "player/pavelpistv.mdl"
+$modelname "woowz11/player/pavelpistv.mdl"
 
 $model "pavelpistv" "pavelpistv.smd" 
 
@@ -30,6 +30,7 @@ $texturegroup "skinfamilies"
 	{ "brow" "eye" "suit" "skin" "hair" "shoe" "teeth" "tongue" }
 	{ "brow" "eye_2" "suit" "skin_2" "hair" "shoe" "teeth_2" "tongue_2" }
 	{ "brow" "eye_2" "suit_blood" "skin_2_blood" "hair" "shoe" "teeth_2_blood" "tongue_2_blood" }
+	{ "invis" "eye_3" "suit_2" "skin_3" "invis" "shoe_2" "teeth_3" "tongue_3" }
 }
 
 $includemodel "m_anm.mdl"

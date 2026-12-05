@@ -1,12 +1,11 @@
-﻿if SERVER then return end
+﻿local NetRenderGlitch = "gmm_Anomaly_RenderGlitch"
 
 GMM_C = GMM_C or {}
 GMM_C.RenderGlitch = GMM_C.RenderGlitch or {}
 
 local G = GMM_C.RenderGlitch
 
-local NetRenderGlitch      = "gmm_Anomaly_RenderGlitch"
-local MaterialKeepDuration = 60
+local MaterialKeepDuration = 45
 
 G.Active         = false
 G.StartTime      = 0
@@ -34,11 +33,17 @@ G.LightMode      = 0
 G.LitActive      = false
 G.ViewOffset     = Vector(0, 0, 0)
 G.ViewAngle      = Angle(0, 0, 0)
+G.FovMod         = 0
 G.ScreenTint     = nil
-G.HookGlitchKind = nil
+G.ScreenEffect   = nil
+G.FogGlitch      = false
+G.FogColor       = Vector(0, 0, 0)
+G.FogDistance    = 2500
+G.BlurStrength   = 0
+G.ViewModelBreak = 0
 
 -- ----------------------------------------------------------------------
--- Единый детерминированный ГСЧ
+-- Детерминированный ГСЧ
 -- ----------------------------------------------------------------------
 
 local function ResetRng(Seed)
@@ -73,16 +78,16 @@ local function RandVector()
 end
 
 -- ----------------------------------------------------------------------
--- Битые текстуры и материалы (рендерятся строго в PreRender по тикам)
+-- RT текстуры процедурного глитча
 -- ----------------------------------------------------------------------
 
-local RtSize        = 128
-local RtCount       = 6
-local RTs           = {}
-local CModels       = {}
-local RtPainted     = false
-local RtForceAll    = false
-local LastRtTick    = -1
+local RtSize     = 128
+local RtCount    = 6
+local RTs        = {}
+local CModels    = {}
+local RtPainted  = false
+local RtForceAll = false
+local LastRtTick = -1
 
 for i = 1, RtCount do
     RTs[i] = GetRenderTarget("gmm_glitch_rt_" .. i, RtSize, RtSize)
@@ -105,10 +110,10 @@ local function PaintGlitchRT(Index)
     render.Clear(0, 0, 0, 255, true)
     draw.NoTexture()
 
-    local Pattern = RandInt(1, 4)
+    local Pattern = RandInt(1, 5)
 
     if Pattern == 1 then
-        for _ = 1, 70 do
+        for i = 1, 70 do
             SetRandomDrawColor()
             local Size = RandInt(1, 6) * 8
             surface.DrawRect(RandInt(-8, RtSize), RandInt(-8, RtSize), Size, Size)
@@ -126,20 +131,28 @@ local function PaintGlitchRT(Index)
         for X = 0, 7 do
             for Y = 0, 7 do
                 if (X + Y) % 2 == 0 then
-                    surface.SetDrawColor(255, 0, 255, 255)
+                    surface.SetDrawColor(255, 0, 60, 255)
                 else
-                    surface.SetDrawColor(0, 0, 0, 255)
+                    surface.SetDrawColor(0, 230, 255, 255)
                 end
                 surface.DrawRect(X * Cell, Y * Cell, Cell, Cell)
             end
         end
-    else
+    elseif Pattern == 4 then
         local X = 0
         while X < RtSize do
             local W = RandInt(1, 10)
             SetRandomDrawColor()
             surface.DrawRect(X, RandInt(-30, 0), W, RtSize + 30)
             X = X + W
+        end
+    else
+        -- Цифровой код / шумная сетка
+        surface.SetDrawColor(0, 0, 0, 255)
+        surface.DrawRect(0, 0, RtSize, RtSize)
+        for i = 1, 40 do
+            surface.SetDrawColor(255, 255, 255, RandInt(80, 255))
+            surface.DrawRect(RandInt(0, RtSize - 4), RandInt(0, RtSize - 2), RandInt(2, 8), 1)
         end
     end
 
@@ -148,21 +161,26 @@ local function PaintGlitchRT(Index)
 end
 
 -- ----------------------------------------------------------------------
--- Поверхности карты и детерминированный список сущностей вокруг Origin
+-- Поверхности мира (Браши BSP) и Пропы
 -- ----------------------------------------------------------------------
 
 local CachedSurfs   = {}
 local CachedSurfMap = nil
 local SurfRetryTime = 0
 
+-- ВАЖНО: Никакого IsValid(World), так как движок Source вернет false!
 local function GetWorldSurfaces()
     local CurrentMap = game.GetMap()
     local Now        = CurTime()
 
     if CachedSurfMap ~= CurrentMap or (#CachedSurfs == 0 and Now > SurfRetryTime) then
         SurfRetryTime = Now + 3
-        local World = game.GetWorld()
-        if IsValid(World) then
+        local World = Entity(0)
+        if not World or not World.GetBrushSurfaces then
+            World = game.GetWorld()
+        end
+
+        if World and World.GetBrushSurfaces then
             local Ok, Res = pcall(function() return World:GetBrushSurfaces() end)
             CachedSurfs = (Ok and Res) or {}
             if #CachedSurfs > 0 then
@@ -183,7 +201,7 @@ local function PickSurface(MaxDist, Tries)
     local MaxDist2 = MaxDist and (MaxDist * MaxDist) or nil
     local MaxTries = Tries or 25
 
-    for _ = 1, MaxTries do
+    for i = 1, MaxTries do
         local Surf = List[RandInt(1, Count)]
         if Surf ~= nil and not (Surf:IsSky() or Surf:IsWater() or Surf:IsNoDraw()) then
             if not MaxDist2 then return Surf end
@@ -194,7 +212,7 @@ local function PickSurface(MaxDist, Tries)
         end
     end
 
-    for _ = 1, 15 do
+    for i = 1, 15 do
         local Surf = List[RandInt(1, Count)]
         if Surf ~= nil and not (Surf:IsSky() or Surf:IsWater() or Surf:IsNoDraw()) then
             return Surf
@@ -269,8 +287,7 @@ local function GetNearbyRandomEntity()
 end
 
 -- ----------------------------------------------------------------------
--- Реестр материалов: сохранение оригиналов и откат по полям
--- Поля: tex ($basetexture) | color ($color2) | tf ($basetexturetransform) | flags ($flags)
+-- Реестр материалов и сохранение оригинальных состояний
 -- ----------------------------------------------------------------------
 
 local function MatApply(Mat, Field, Value)
@@ -318,7 +335,18 @@ local function MatSetRaw(Mat, Field, Value)
         elseif Field == "color" then
             OrigVal = Mat:GetVector("$color2") or Vector(1, 1, 1)
         elseif Field == "tf" then
-            OrigVal = Mat:GetMatrix("$basetexturetransform") or Matrix()
+            local MatTf = Mat:GetMatrix("$basetexturetransform")
+            if MatTf then
+                local CopyM = Matrix()
+                CopyM:SetTranslation(MatTf:GetTranslation())
+                CopyM:SetAngles(MatTf:GetAngles())
+                CopyM:SetScale(MatTf:GetScale())
+                OrigVal = CopyM
+            else
+                local Identity = Matrix()
+                Identity:Identity()
+                OrigVal = Identity
+            end
         elseif Field == "flags" then
             OrigVal = Mat:GetInt("$flags")
             if not OrigVal then return false end
@@ -383,29 +411,52 @@ local function RestoreAllMaterials()
         G.MatModMap[Field] = {}
     end
 
+    local IdentityMatrix = Matrix()
+    IdentityMatrix:Identity()
+
     for Name, Saved in pairs(G.SavedMats) do
         for Field in pairs(Saved.Dirty) do
-            MatRestore(Name, Field)
+            if Field == "tf" then
+                pcall(MatApply, Saved.Mat, "tf", IdentityMatrix)
+            else
+                MatRestore(Name, Field)
+            end
         end
         G.SavedMats[Name] = nil
     end
 end
 
 -- ----------------------------------------------------------------------
--- Глюки материалов (worldtex, modeltex, worlduv, worldcolor, worldflags)
+-- Создание сбоев материалов мира и пропов
 -- ----------------------------------------------------------------------
 
-local DevTexList = { "dev/graygrid", "dev/dev_measuregeneric01", "dev/dev_measurewall01a" }
+local DevTexList = { "dev/graygrid", "dev/dev_measuregeneric01", "dev/dev_measurewall01a", "models/wireframe" }
 local UvKinds    = { "swim", "scroll", "stretch" }
 local WorldFlags = { 268435456, 32768, 128, 8192 } -- WIREFRAME, IGNOREZ, ADDITIVE, NOCULL
 
 local function PickWorldMat()
     local Surf = PickSurface(3500, 40)
-    if not Surf then return nil end
-    local Mat = Surf:GetMaterial()
-    if Mat and not Mat:IsError() and WorldMatOK(Mat) then
-        return Mat
+    if Surf then
+        local Mat = Surf:GetMaterial()
+        if Mat and not Mat:IsError() and WorldMatOK(Mat) then
+            return Mat
+        end
     end
+
+    -- Фолбэк на прямое чтение материалов мира
+    local World = Entity(0)
+    if not World or not World.GetMaterials then World = game.GetWorld() end
+    if World and World.GetMaterials then
+        local Mats = World:GetMaterials()
+        if #Mats > 0 then
+            local MatPath = Mats[RandInt(1, #Mats)]
+            local Mat = Material(MatPath)
+            if Mat and not Mat:IsError() and WorldMatOK(Mat) then
+                return Mat
+            end
+        end
+    end
+
     return nil
 end
 
@@ -442,20 +493,25 @@ end
 local function MakeRandomTint()
     local Roll = NextRand()
     if Roll < 0.25 then return Vector(0.05, 0.05, 0.05) end
-    if Roll < 0.45 then return Vector(4, 4, 4) end
+    if Roll < 0.45 then return Vector(3.5, 0.2, 0.2) end
     local Col = HSVToColor(RandRange(0, 360), 1, 1)
     return Vector(Col.r / 255 * 2.5, Col.g / 255 * 2.5, Col.b / 255 * 2.5)
 end
 
+-- Анимация матрицы со скроллом (поддержка текстурного скролла на брашах мира)
 local function ApplyUvTransform(Mat, Data, Strength, Now)
     local MatTf = Matrix()
     if Data.Kind == "swim" then
-        MatTf:SetTranslation(Vector(RandRange(-0.1, 0.1) * Strength, RandRange(-0.1, 0.1) * Strength, 0))
+        local JitterX = math.sin(Now * 4 + Data.StartTime) * 0.1 * Strength
+        local JitterY = math.cos(Now * 4 + Data.StartTime) * 0.1 * Strength
+        MatTf:SetTranslation(Vector(JitterX, JitterY, 0))
     elseif Data.Kind == "scroll" then
         local Elapsed = Now - Data.StartTime
-        MatTf:SetTranslation(Vector(Data.Vx * Elapsed, Data.Vy * Elapsed, 0))
+        local ScrollU = (Data.Vx * Elapsed) % 1.0
+        local ScrollV = (Data.Vy * Elapsed) % 1.0
+        MatTf:SetTranslation(Vector(ScrollU, ScrollV, 0))
     else
-        local Jitter = 1 + RandRange(-0.15, 0.15)
+        local Jitter = 1 + RandRange(-0.2, 0.2) * Strength
         MatTf:SetScale(Vector(Data.Sx * Jitter, Data.Sy * Jitter, 1))
     end
     return MatSet(Mat, "tf", MatTf)
@@ -496,10 +552,10 @@ local function SpawnWorldUvGlitch(Now)
         Mat       = Mat,
         Kind      = UvKinds[RandInt(1, #UvKinds)],
         StartTime = Now,
-        Vx        = RandRange(-2, 2),
-        Vy        = RandRange(-2, 2),
-        Sx        = 2 ^ RandRange(-3, 3),
-        Sy        = 2 ^ RandRange(-3, 3),
+        Vx        = RandRange(-1.5, 1.5),
+        Vy        = RandRange(-1.5, 1.5),
+        Sx        = 2 ^ RandRange(-2, 2),
+        Sy        = 2 ^ RandRange(-2, 2),
         UntilTime = Now + MaterialKeepDuration
     }
     if ApplyUvTransform(Mat, Data, G.Strength, Now) then
@@ -530,23 +586,23 @@ local function SpawnWorldFlagsGlitch(Now)
         RegisterMatMod("flags", Name, {
             Name      = Name,
             Mat       = Mat,
-            UntilTime = Now + RandRange(0.15, 0.85)
+            UntilTime = Now + RandRange(0.2, 0.9)
         })
     end
 end
 
 local function ApplyLongMaterials(Now)
-    local TexCount   = RandInt(3, 6)
-    local ModelCount = RandInt(2, 4)
-    local UvCount    = RandInt(2, 5)
-    local ColorCount = RandInt(2, 5)
+    local TexCount   = RandInt(4, 7)
+    local ModelCount = RandInt(2, 5)
+    local UvCount    = RandInt(3, 6)
+    local ColorCount = RandInt(3, 6)
     local FlagCount  = RandInt(1, 3)
 
-    for _ = 1, TexCount do SpawnWorldTexGlitch(Now) end
-    for _ = 1, ModelCount do SpawnModelTexGlitch(Now) end
-    for _ = 1, UvCount do SpawnWorldUvGlitch(Now) end
-    for _ = 1, ColorCount do SpawnWorldColorGlitch(Now) end
-    for _ = 1, FlagCount do SpawnWorldFlagsGlitch(Now) end
+    for i = 1, TexCount do SpawnWorldTexGlitch(Now) end
+    for i = 1, ModelCount do SpawnModelTexGlitch(Now) end
+    for i = 1, UvCount do SpawnWorldUvGlitch(Now) end
+    for i = 1, ColorCount do SpawnWorldColorGlitch(Now) end
+    for i = 1, FlagCount do SpawnWorldFlagsGlitch(Now) end
 end
 
 local LastMatTick = -1
@@ -561,7 +617,7 @@ local function UpdateLongMaterials(Now)
         SetStepRng(MatTick, 1)
     end
 
-    -- 1. Откат и обновление текстур ($basetexture)
+    -- 1. Текстуры ($basetexture)
     local TexList = G.MatModLists.tex
     for i = #TexList, 1, -1 do
         local Data = TexList[i]
@@ -573,7 +629,7 @@ local function UpdateLongMaterials(Now)
         end
     end
 
-    -- 2. Откат и обновление цветов ($color2)
+    -- 2. Цвета ($color2)
     local ColorList = G.MatModLists.color
     for i = #ColorList, 1, -1 do
         local Data = ColorList[i]
@@ -585,19 +641,19 @@ local function UpdateLongMaterials(Now)
         end
     end
 
-    -- 3. Откат и обновление UV ($basetexturetransform)
+    -- 3. Анимация UV матриц (постоянное обновление при скролле)
     local TfList = G.MatModLists.tf
     for i = #TfList, 1, -1 do
         local Data = TfList[i]
         if Now >= Data.UntilTime then
             MatRestore(Data.Name, "tf")
             RemoveMatModAt("tf", i)
-        elseif DoStep and (G.Active or Data.Kind == "scroll") then
+        else
             ApplyUvTransform(Data.Mat, Data, G.Strength, Now)
         end
     end
 
-    -- 4. Откат флагов ($flags)
+    -- 4. Флаги материалов ($flags)
     local FlagList = G.MatModLists.flags
     for i = #FlagList, 1, -1 do
         local Data = FlagList[i]
@@ -607,7 +663,6 @@ local function UpdateLongMaterials(Now)
         end
     end
 
-    -- Пока импульс активен — детерминированно по тику добавляем новые сбои
     if G.Active and DoStep then
         if NextRand() < 0.25 then SpawnWorldTexGlitch(Now) end
         if NextRand() < 0.15 then SpawnModelTexGlitch(Now) end
@@ -618,8 +673,16 @@ local function UpdateLongMaterials(Now)
 end
 
 -- ----------------------------------------------------------------------
--- Откат моделей и хуков рендера
+-- Глюки моделей и хуков
 -- ----------------------------------------------------------------------
+
+local ModelOverrideMats = {
+    "models/debug/debugwhite",
+    "models/wireframe",
+    "debug/env_cubemap_model",
+    "models/shiny",
+    "error"
+}
 
 local function RestoreSingleModel(Item)
     if Item == nil then return end
@@ -646,54 +709,13 @@ local function RestoreGlitchModels()
     end
 end
 
-function G.StopPulse()
-    G.Active         = false
-    G.EndTime        = 0
-    G.DropKind       = nil
-    G.LightMode      = 0
-    G.HookGlitchKind = nil
-    G.ScreenTint     = nil
-    G.ViewOffset     = Vector(0, 0, 0)
-    G.ViewAngle      = Angle(0, 0, 0)
-
-    RestoreGlitchModels()
-
-    local FlagList = G.MatModLists.flags
-    for i = #FlagList, 1, -1 do
-        MatRestore(FlagList[i].Name, "flags")
-        RemoveMatModAt("flags", i)
-    end
-
-    if G.LitActive then
-        render.SetLightingMode(0)
-        G.LitActive = false
-    end
-end
-
-function G.StopAll()
-    G.StopPulse()
-    RestoreAllMaterials()
-end
-
--- ----------------------------------------------------------------------
--- Глюки рендера моделей и хуков
--- ----------------------------------------------------------------------
-
-local ModelOverrideMats = {
-    "models/debug/debugwhite",
-    "models/wireframe",
-    "debug/env_cubemap_model",
-    "models/shiny",
-    "error"
-}
-
 local function ApplyModelGlitches()
     local Candidates = GetNearbyEntities(true)
     if #Candidates == 0 then return end
 
-    local PickCount = math.min(#Candidates, RandInt(1, 3))
+    local PickCount = math.min(#Candidates, RandInt(2, 5))
 
-    for _ = 1, PickCount do
+    for i = 1, PickCount do
         local Ent  = Candidates[RandInt(1, #Candidates)]
         local Kind = RandInt(1, 4)
 
@@ -717,14 +739,14 @@ local function ApplyModelGlitches()
         elseif Kind == 2 then
             local Mat = Matrix()
             Mat:Scale(Vector(
-                    math.max(0.15, 1 + RandRange(-0.4, 1.2) * G.Strength),
-                    math.max(0.15, 1 + RandRange(-0.4, 1.2) * G.Strength),
-                    math.max(0.15, 1 + RandRange(-0.4, 1.2) * G.Strength)
+                    math.max(0.1, 1 + RandRange(-0.6, 1.4) * G.Strength),
+                    math.max(0.1, 1 + RandRange(-0.6, 1.4) * G.Strength),
+                    math.max(0.1, 1 + RandRange(-0.6, 1.4) * G.Strength)
             ))
             Ent:EnableMatrix("RenderMultiply", Mat)
         elseif Kind == 3 then
-            Ent:SetRenderOrigin(Ent:GetPos() + RandVector() * RandRange(3, 16) * G.Strength)
-            Ent:SetRenderAngles(Ent:GetAngles() + Angle(RandRange(-20, 20), RandRange(-40, 40), RandRange(-25, 25)) * G.Strength)
+            Ent:SetRenderOrigin(Ent:GetPos() + RandVector() * RandRange(4, 22) * G.Strength)
+            Ent:SetRenderAngles(Ent:GetAngles() + Angle(RandRange(-30, 30), RandRange(-50, 50), RandRange(-30, 30)) * G.Strength)
         else
             Ent:SetMaterial(ModelOverrideMats[RandInt(1, #ModelOverrideMats)])
         end
@@ -733,46 +755,104 @@ local function ApplyModelGlitches()
     end
 end
 
-local DropKinds       = { "sky", "opaque", "players", "translucent" }
-local HookGlitchKinds = { "view_tilt", "view_shift", "screen_flash" }
+local DropKinds     = { "sky", "opaque", "players", "translucent", "viewmodel", "effects" }
+local ScreenEffects = { "invert", "chroma", "slices", "solarize" }
 
 local function ApplyHookGlitches()
     G.DropKind       = nil
     G.LightMode      = 0
-    G.HookGlitchKind = nil
     G.ScreenTint     = nil
+    G.ScreenEffect   = nil
+    G.FogGlitch      = false
+    G.BlurStrength   = 0
+    G.FovMod         = 0
+    G.ViewModelBreak = 0
     G.ViewOffset     = Vector(0, 0, 0)
     G.ViewAngle      = Angle(0, 0, 0)
 
+    -- 1. Сброс слоев рендера
     if NextRand() < 0.65 then
         G.DropKind = DropKinds[RandInt(1, #DropKinds)]
     end
 
-    if NextRand() < 0.65 then
-        G.LightMode = NextRand() < 0.65 and 1 or 2
+    -- 2. Освещение
+    if NextRand() < 0.60 then
+        G.LightMode = NextRand() < 0.50 and 1 or 2
     end
 
+    -- 3. Экраны и пост-эффекты
     if NextRand() < 0.85 then
-        local Kind = HookGlitchKinds[RandInt(1, #HookGlitchKinds)]
-        G.HookGlitchKind = Kind
+        G.ScreenEffect = ScreenEffects[RandInt(1, #ScreenEffects)]
+        local Col = HSVToColor(RandRange(0, 360), 0.95, 1)
+        G.ScreenTint = Color(Col.r, Col.g, Col.b, math.Clamp(math.floor(50 * G.Strength), 20, 140))
+    end
 
-        if Kind == "view_tilt" then
-            G.ViewAngle = Angle(
-                    RandRange(-8, 8) * G.Strength,
-                    RandRange(-12, 12) * G.Strength,
-                    RandRange(-16, 16) * G.Strength
-            )
-        elseif Kind == "view_shift" then
-            G.ViewOffset = RandVector() * RandRange(8, 28) * G.Strength
-        elseif Kind == "screen_flash" then
-            local Col = HSVToColor(RandRange(0, 360), 0.9, 1)
-            G.ScreenTint = Color(Col.r, Col.g, Col.b, math.Clamp(math.floor(45 * G.Strength), 20, 110))
+    -- 4. Камера, тряска и FOV
+    if NextRand() < 0.80 then
+        G.ViewAngle = Angle(
+                RandRange(-8, 8) * G.Strength,
+                RandRange(-12, 12) * G.Strength,
+                RandRange(-18, 18) * G.Strength
+        )
+        G.ViewOffset = RandVector() * RandRange(6, 26) * G.Strength
+        if NextRand() < 0.40 then
+            G.FovMod = RandRange(-20, 25) * G.Strength
         end
+    end
+
+    -- 5. Туман
+    if NextRand() < 0.45 then
+        G.FogGlitch   = true
+        G.FogDistance = RandRange(150, 700)
+        G.FogColor    = Vector(RandRange(0, 1), RandRange(0, 0.2), RandRange(0, 0.2))
+    end
+
+    -- 6. Размытие движения
+    if NextRand() < 0.50 then
+        G.BlurStrength = RandRange(0.05, 0.18) * G.Strength
+    end
+
+    -- 7. Поломка оружия/рук в руках
+    if NextRand() < 0.60 then
+        G.ViewModelBreak = RandInt(1, 3)
     end
 end
 
+function G.StopPulse()
+    G.Active         = false
+    G.EndTime        = 0
+    G.DropKind       = nil
+    G.LightMode      = 0
+    G.ScreenTint     = nil
+    G.ScreenEffect   = nil
+    G.FogGlitch      = false
+    G.BlurStrength   = 0
+    G.FovMod         = 0
+    G.ViewModelBreak = 0
+    G.ViewOffset     = Vector(0, 0, 0)
+    G.ViewAngle      = Angle(0, 0, 0)
+
+    RestoreGlitchModels()
+
+    local FlagList = G.MatModLists.flags
+    for i = #FlagList, 1, -1 do
+        MatRestore(FlagList[i].Name, "flags")
+        RemoveMatModAt("flags", i)
+    end
+
+    if G.LitActive then
+        render.SetLightingMode(0)
+        G.LitActive = false
+    end
+end
+
+function G.StopAll()
+    G.StopPulse()
+    RestoreAllMaterials()
+end
+
 -- ----------------------------------------------------------------------
--- Запуск и хуки
+-- Запуск и сетевой прием
 -- ----------------------------------------------------------------------
 
 local function TriggerOnce(StartTime, Duration, Strength, Seed, Origin)
@@ -814,9 +894,12 @@ net.Receive(NetRenderGlitch, function()
     TriggerOnce(StartTime, Duration, Strength, Seed, Origin)
 end)
 
+-- ----------------------------------------------------------------------
+-- ХУКИ РЕНДЕРА (РАСШИРЕННЫЙ НАБОР)
+-- ----------------------------------------------------------------------
+
 hook.Add("Think", "GMM_Anomaly_RenderGlitch_Think", function()
     local Now = CurTime()
-
     UpdateLongMaterials(Now)
 
     if G.Active and Now >= G.EndTime then
@@ -824,25 +907,71 @@ hook.Add("Think", "GMM_Anomaly_RenderGlitch_Think", function()
     end
 end)
 
+-- 1. Смещение камеры и FOV
 hook.Add("CalcView", "GMM_Anomaly_RenderGlitch_CalcView", function(Ply, Pos, Angles, FOV)
     if not G.Active then return end
-    if G.HookGlitchKind ~= "view_tilt" and G.HookGlitchKind ~= "view_shift" then return end
 
     return {
         origin     = Pos + G.ViewOffset,
         angles     = Angles + G.ViewAngle,
-        fov        = FOV,
+        fov        = FOV + G.FovMod,
         drawviewer = false
     }
 end)
 
+-- 2. Экраны, разрывы и фильтры
 hook.Add("RenderScreenspaceEffects", "GMM_Anomaly_RenderGlitch_ScreenFX", function()
-    if not G.Active or G.ScreenTint == nil then return end
+    if not G.Active then return end
 
-    surface.SetDrawColor(G.ScreenTint.r, G.ScreenTint.g, G.ScreenTint.b, G.ScreenTint.a)
-    surface.DrawRect(0, 0, ScrW(), ScrH())
+    local W = ScrW()
+    local H = ScrH()
+
+    -- Цветовой оверлей
+    if G.ScreenTint ~= nil then
+        surface.SetDrawColor(G.ScreenTint.r, G.ScreenTint.g, G.ScreenTint.b, G.ScreenTint.a)
+        surface.DrawRect(0, 0, W, H)
+    end
+
+    -- Инверсия / цветовое безумие
+    if G.ScreenEffect == "invert" then
+        DrawColorModify({
+            ["$pp_colour_addr"]       = 0.2,
+            ["$pp_colour_addg"]       = 0.0,
+            ["$pp_colour_addb"]       = 0.1,
+            ["$pp_colour_brightness"] = -0.1,
+            ["$pp_colour_contrast"]   = -1.2,
+            ["$pp_colour_colour"]     = 1.5,
+            ["$pp_colour_mulr"]       = 1,
+            ["$pp_colour_mulg"]       = 0,
+            ["$pp_colour_mulb"]       = 0
+        })
+    elseif G.ScreenEffect == "solarize" then
+        DrawColorModify({
+            ["$pp_colour_addr"]       = 0.3,
+            ["$pp_colour_addg"]       = -0.2,
+            ["$pp_colour_addb"]       = -0.2,
+            ["$pp_colour_brightness"] = 0.2,
+            ["$pp_colour_contrast"]   = 3.5,
+            ["$pp_colour_colour"]     = 0.2,
+            ["$pp_colour_mulr"]       = 2,
+            ["$pp_colour_mulg"]       = 0,
+            ["$pp_colour_mulb"]       = 0
+        })
+    elseif G.ScreenEffect == "slices" then
+        -- Разрывы экрана полосами (Screen Tearing)
+        surface.SetDrawColor(0, 0, 0, 90)
+        local Slices = math.floor(G.Strength * 6)
+        for i = 1, Slices do
+            local Y = (CurTime() * 1400 * i) % H
+            local SliceH = 4 + (i * 5)
+            surface.DrawRect(0, Y, W, SliceH)
+            surface.SetDrawColor(255, 0, 60, 60)
+            surface.DrawRect(RandInt(-15, 15), Y + SliceH, W, 2)
+        end
+    end
 end)
 
+-- 3. Генерация RT и режим освещения
 hook.Add("PreRender", "GMM_Anomaly_RenderGlitch_PreRender", function()
     local Now = CurTime()
 
@@ -876,6 +1005,7 @@ hook.Add("PostRender", "GMM_Anomaly_RenderGlitch_PostRender", function()
     end
 end)
 
+-- 4. Выключение слоев рендера
 hook.Add("PreDrawSkyBox", "GMM_Anomaly_RenderGlitch_DropSky", function()
     if G.Active and G.DropKind == "sky" then return true end
 end)
@@ -892,6 +1022,83 @@ hook.Add("PreDrawTranslucentRenderables", "GMM_Anomaly_RenderGlitch_DropTrans", 
     if G.Active and G.DropKind == "translucent" then return true end
 end)
 
+hook.Add("PreDrawEffects", "GMM_Anomaly_RenderGlitch_DropEffects", function()
+    if G.Active and G.DropKind == "effects" then return true end
+end)
+
+-- 5. Поломка рук и оружия (ViewModel)
+hook.Add("PreDrawViewModel", "GMM_Anomaly_RenderGlitch_PreVM", function(VM, Ply, Weapon)
+    if not G.Active or G.ViewModelBreak == 0 then return end
+
+    if G.ViewModelBreak == 1 then
+        -- Выворачивание оружия матрицей
+        local Mat = Matrix()
+        Mat:Scale(Vector(1.4, 0.2, 1.8))
+        Mat:SetAngles(Angle(RandRange(-20, 20), RandRange(-20, 20), RandRange(-20, 20)))
+        VM:EnableMatrix("RenderMultiply", Mat)
+    elseif G.ViewModelBreak == 2 then
+        -- Наложение шумового RT-материала на руки
+        local OverrideMat = CModels[RandInt(1, RtCount)]
+        if OverrideMat and not OverrideMat:IsError() then
+            render.MaterialOverride(OverrideMat)
+        end
+    elseif G.ViewModelBreak == 3 then
+        -- Полное исчезновение оружия
+        return true
+    end
+end)
+
+hook.Add("PostDrawViewModel", "GMM_Anomaly_RenderGlitch_PostVM", function(VM)
+    if not G.Active or G.ViewModelBreak == 0 then return end
+    VM:DisableMatrix("RenderMultiply")
+    render.MaterialOverride(nil)
+end)
+
+-- 6. Глитч тумана карты
+hook.Add("SetupWorldFog", "GMM_Anomaly_RenderGlitch_WorldFog", function()
+    if not G.Active or not G.FogGlitch then return end
+
+    render.FogMode(MATERIAL_FOG_LINEAR)
+    render.FogStart(0)
+    render.FogEnd(G.FogDistance)
+    render.FogMaxDensity(0.95)
+    render.FogColor(G.FogColor.x * 255, G.FogColor.y * 255, G.FogColor.z * 255)
+    return true
+end)
+
+hook.Add("SetupSkyboxFog", "GMM_Anomaly_RenderGlitch_SkyFog", function(Scale)
+    if not G.Active or not G.FogGlitch then return end
+
+    render.FogMode(MATERIAL_FOG_LINEAR)
+    render.FogStart(0)
+    render.FogEnd(G.FogDistance * Scale)
+    render.FogMaxDensity(0.95)
+    render.FogColor(G.FogColor.x * 255, G.FogColor.y * 255, G.FogColor.z * 255)
+    return true
+end)
+
+-- 7. Рывки Motion Blur
+hook.Add("GetMotionBlurValues", "GMM_Anomaly_RenderGlitch_MotionBlur", function(H, V, F, R)
+    if not G.Active or G.BlurStrength <= 0 then return end
+    return G.BlurStrength * RandRange(-1, 1), G.BlurStrength * RandRange(-1, 1), F, R + G.BlurStrength * 0.5
+end)
+
+-- 8. Глитч-ореолы (Halos)
+hook.Add("PreDrawHalos", "GMM_Anomaly_RenderGlitch_Halos", function()
+    if not G.Active or G.Strength < 0.8 then return end
+
+    local Pool = GetNearbyEntities(false)
+    if #Pool == 0 then return end
+
+    local HaloEnts = {}
+    for i = 1, math.min(#Pool, 3) do
+        HaloEnts[#HaloEnts + 1] = Pool[i]
+    end
+
+    halo.Add(HaloEnts, Color(255, 0, 60), 3 * G.Strength, 3 * G.Strength, 1, true, true)
+end)
+
+-- Очистка при перезагрузке карты или выходе
 hook.Add("ShutDown", "GMM_Anomaly_RenderGlitch_ShutDown", function()
     G.StopAll()
 end)

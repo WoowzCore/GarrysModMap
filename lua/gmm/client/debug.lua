@@ -528,7 +528,7 @@ hook.Add("HUDPaint", "gmm_InterfaceDrawCoordinates", function()
     -- 10. Модуль подсистемы аномалий
     if FlagAnomalies ~= nil and bit.band(F3Flags, FlagAnomalies) ~= 0 then
         local State = GMM_C.AnomalyState
-        local CoreUnlocked = GMM_C.Func and GMM_C.Func.CoreCompleted and GMM_C.Func.CoreCompleted()
+        local CoreUnlocked = GMM_C.Func and GMM.Func.CoreCompleted and GMM.Func.CoreCompleted()
 
         LineH = DrawF3Line(LeftX, LeftY, ":: ANOMALY SUBSYSTEM ::")
         LeftY = LeftY + LineH

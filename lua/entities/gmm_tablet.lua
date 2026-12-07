@@ -1,11 +1,5 @@
 AddCSLuaFile()
 
-if SERVER then
-    AddCSLuaFile("gmm/data/tablet_content.lua")
-end
-
-include("gmm/data/tablet_content.lua")
-
 ENT.Type      = "anim"
 ENT.Base      = "base_anim"
 ENT.PrintName = "I-N-F-O-T-A-S-K"

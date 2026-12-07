@@ -331,41 +331,103 @@ end
 -- ----------------------------------------------------------------------
 
 local MusicUrls = {
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/special/woowzcore_music.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Avith Ortega - Leisure Time.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/crossing bridges - Deep Under the Surface of Level 7.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/crossing bridges - WaterWorld43.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Cult Member - The Ravedeath Still Hurts.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Cult Member - U Weren't Here I Really Miss You.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/dxnrm - restless dreams.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/fadinglight - company.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/FM Skyline - body_texture render.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/FM Skyline - Harlequin.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Glwzbll - GLW2000.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/latex fruit - Loveme2.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Lustre - Let Go Like Leaves of Fall.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Mega Degrod - Xleepy.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Oliver Buckland - espial.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Raymond Scott - Portofino 2.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Robin Guthrie - Imperial.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Saul Stokes - Intra-Fantasy.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Saul Stokes - Spirit Control.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Saul Stokes - The Telecine Ensemble.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/t e l e p a t h - track 2.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/t e l e p a t h - track.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/T.G.T.B. - Derelict.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Visonia - The Amethyst City.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/Visonia - The Moon Doesn't Want to Look at You.mp3",
-    "https://woowz11.github.io/woowzsite/source/woowzcore/musics/ZanZiglatore.mp3",
+    GMM.Data.Musics._0SS_Dreamscape,
+    GMM.Data.Musics.AO_AY_Betrayal,
+    GMM.Data.Musics.AO_Dopamine_for_Her_Professing_Edit,
+    GMM.Data.Musics.AO_Leisure_Time,
+    GMM.Data.Musics.Betatrip_useless,
+    GMM.Data.Musics.CB_VAF_Deep_Under_the_Surface_of_Level_7,
+    GMM.Data.Musics.CB_VAF_Lighters,
+    GMM.Data.Musics.CB_VAF_WaterWorld43,
+    GMM.Data.Musics.CM_MM_U_Werent_Here_I_Really_Miss_You,
+    GMM.Data.Musics.CM_The_Ravedeath_Still_Hurts,
+    GMM.Data.Musics.CXRGI_weeping_Slowed,
+    GMM.Data.Musics.DS_Dreams,
+    GMM.Data.Musics.dxnrm_restless_dreams,
+    GMM.Data.Musics.dxnrm_why_im_here,
+    GMM.Data.Musics.DXXDLY_Eerie,
+    GMM.Data.Musics.EDARUMA_HM_Fractal_Reflections,
+    GMM.Data.Musics.Evilfeast_Solitude_Apotheosis,
+    GMM.Data.Musics.Exodia_825hp_Prismatic_Mix,
+    GMM.Data.Musics.fadinglight_company,
+    GMM.Data.Musics.FS_bodytexture_render,
+    GMM.Data.Musics.FS_Harlequin,
+    GMM.Data.Musics.Glwzbll_GLW2000,
+    GMM.Data.Musics.HE_Awakening_Stars,
+    GMM.Data.Musics.IVD_Tropical_Somnium,
+    GMM.Data.Musics.Instupendo_Icarus,
+    GMM.Data.Musics.KISYZ_Six_Forty_Seven,
+    GMM.Data.Musics.LF_Loveme2,
+    GMM.Data.Musics.Lemane_Mind_Crush,
+    GMM.Data.Musics.lexycat_spiral,
+    GMM.Data.Musics.Lifeformed_Undiscovery,
+    GMM.Data.Musics.Lustre_Let_Go_Like_Leaves_of_Fall,
+    GMM.Data.Musics.Lustre_Petrichor,
+    GMM.Data.Musics.Lxury_Whatever_You_Need,
+    GMM.Data.Musics.MG_Xleepy,
+    GMM.Data.Musics.MAETHESA_A_World_Of_Madness_junglized,
+    GMM.Data.Musics.NR_Forevertime_Journeys_II,
+    GMM.Data.Musics.Nmesh_explore_zen_garden,
+    GMM.Data.Musics.Nmesh_heart_is_a_fern,
+    GMM.Data.Musics.OB_backroom_labyrinth,
+    GMM.Data.Musics.OB_Dead_God_Graveyard,
+    GMM.Data.Musics.OB_espial,
+    GMM.Data.Musics.OB_vacillate,
+    GMM.Data.Musics.Oneheart_reidenshi_snowfall,
+    GMM.Data.Musics.Pilotredsun_Greetings,
+    GMM.Data.Musics.RS_Portofino_2,
+    GMM.Data.Musics.RG_Imperial,
+    GMM.Data.Musics.Sacre_An_Ending_Arena_Tv_Series,
+    GMM.Data.Musics.SS_Intra_Fantasy,
+    GMM.Data.Musics.SS_Spirit_Control,
+    GMM.Data.Musics.SS_The_Telecine_Ensemble,
+    GMM.Data.Musics.Seamoon_Six_Synergies,
+    GMM.Data.Musics.TGTB_Derelict,
+    GMM.Data.Musics.TGTB_Bliss,
+    GMM.Data.Musics.TELEPATH_Glowing_eyes,
+    GMM.Data.Musics.TELEPATH_Light_in_the_sky,
+    GMM.Data.Musics.TELEPATH_Lonely_night,
+    GMM.Data.Musics.TELEPATH_Televape_My_beloved_firearm,
+    GMM.Data.Musics.Trym_Millenium_Kiyubi_The_fox_has_nine_tails_Mix_A1,
+    GMM.Data.Musics.Trym_Timelapse_Original_Mix,
+    GMM.Data.Musics.VAPERROR_Start_Up,
+    GMM.Data.Musics.Viselnik_VR_Dying_Nature,
+    GMM.Data.Musics.Visonia_Journey_to_Humility,
+    GMM.Data.Musics.Visonia_La_Derniere_Valse,
+    GMM.Data.Musics.Visonia_The_Amethyst_City,
+    GMM.Data.Musics.Visonia_The_Moon_Doesnt_Want_to_Look_at_You,
+    GMM.Data.Musics.WH_Left_Bank_Two_Vision_On_Gallery_Theme,
+    GMM.Data.Musics.Whitewoods_Beat_Street,
+    GMM.Data.Musics.ZanZiglatore_its_just_burning_memory,
+    GMM.Data.Musics.WoowzSite_OldEBRMusic0,
+    GMM.Data.Musics.WoowzSite_OldEBRMusic1,
+    GMM.Data.Musics.WoowzSite_OldEBRMusic2,
+    GMM.Data.Musics.WoowzSite_OldEBRMusic3,
+    GMM.Data.Musics.WoowzSite_OldEBRMusic4,
+    GMM.Data.Musics.WoowzSite_OldEBRMusic5
 }
 
+local function ResolveUrl(Entry)
+    if type(Entry) == "table" then
+        return Entry.url or Entry.Url or Entry[1]
+    end
+    return Entry
+end
+
+local function SafeUrlEncode(Url)
+    if not Url or Url == "" then return "" end
+    return string.gsub(Url, "[^%w%-%_%.%~%!%*%'%(%);%:%@%&%=%+%$,%/%?%%%#]", function(Char)
+        return string.format("%%%02X", string.byte(Char))
+    end)
+end
+
 if SERVER then
-    util.AddNetworkString("gmm_WC2_SyncMusic")
+    util.AddNetworkString("gmm_wc2_sync_music")
 
     local BroadcastMusicIndex = function(Index)
         SetGlobalInt("gmm_WC2_MusicIndex", Index)
 
-        net.Start("gmm_WC2_SyncMusic")
+        net.Start("gmm_wc2_sync_music")
         net.WriteUInt(Index, 8)
         net.Broadcast()
     end
@@ -377,7 +439,7 @@ if SERVER then
     end
 
     SelectMapMusic()
-    hook.Add("InitPostEntity", "gmm_WoowzCoreUnityLevel0_SelectMusic", SelectMapMusic)
+    hook.Add("InitPostEntity", "gmm_woowzcore_unity_level0_select_music", SelectMapMusic)
 
     concommand.Add("gmm_woowzcore_music_next", function(Ply, Cmd, Args)
         if IsValid(Ply) and not Ply:IsAdmin() then return end
@@ -401,7 +463,7 @@ if SERVER then
         end
 
         BroadcastMusicIndex(NextIndex)
-        print("[GMM] [WC2] Music switched to [" .. tostring(NextIndex) .. "/" .. tostring(#MusicUrls) .. "]: " .. tostring(MusicUrls[NextIndex]))
+        print("[GMM] [WC2] MUSIC SWITCHED TO [" .. tostring(NextIndex) .. "/" .. tostring(#MusicUrls) .. "]")
     end)
 end
 
@@ -434,9 +496,10 @@ if CLIENT then
             MusicChannel = nil
         end
 
-        local TargetUrl = MusicUrls[ServerIndex]
+        local RawUrl = ResolveUrl(MusicUrls[ServerIndex])
+        if not RawUrl or RawUrl == "" then return end
 
-        sound.PlayURL(TargetUrl, "noblock", function(Channel)
+        sound.PlayURL(SafeUrlEncode(RawUrl), "noblock", function(Channel)
             if MyReq ~= RequestId then
                 if IsValid(Channel) then
                     Channel:Stop()
@@ -459,16 +522,16 @@ if CLIENT then
         end)
     end
 
-    net.Receive("gmm_WC2_SyncMusic", function()
+    net.Receive("gmm_wc2_sync_music", function()
         local NewIndex = net.ReadUInt(8)
         StartAmbientMusic(NewIndex)
     end)
 
-    hook.Add("InitPostEntity", "gmm_WoowzCoreUnityLevel0_AmbientInit", function()
+    hook.Add("InitPostEntity", "gmm_woowzcore_unity_level0_ambient_init", function()
         StartAmbientMusic()
     end)
 
-    timer.Create("gmm_WoowzCoreUnityLevel0_AmbientLoop", 2, 0, function()
+    timer.Create("gmm_woowzcore_unity_level0_ambient_loop", 2, 0, function()
         if not IsValid(LocalPlayer()) then return end
         StartAmbientMusic()
     end)
@@ -1019,8 +1082,8 @@ if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
         end
 
         local IsCoreCompleted = function()
-            if GMM_C and GMM_C.Func and GMM_C.Func.CoreCompleted then
-                return GMM_C.Func.CoreCompleted()
+            if GMM_C and GMM_C.Func and GMM.Func.CoreCompleted then
+                return GMM.Func.CoreCompleted()
             end
             return true
         end
@@ -1651,7 +1714,7 @@ do
     local TriggerRadius    = 500
     local MasterKey        = "_tH/t_FUCk1NG_W00wzC0Re_Pr0JECt_1_DoNT_TH1nK_ITLL_EVeR_C0Me_0UT._ITs_L1KE_1TS_cURSeD._P1EASE,_HeLP_ME_WITH_1T!_1_waNT_T0_RELEASE_1T,_BUT_SOMETH1NG_KEePS_GETTInG_IN_THe_WaY-1_D0Nt_EVEN_KN0W_WHaT_iT_iS._"
     local VerificationHint = "see GitHub repository///"
-    local SaveFileName     = "gmm_terminal_access.txt"
+    local SaveFileName     = "gmm/terminal_access.txt"
 
     -- ----------------------------------------------------------------------
     -- СЕРВЕРНАЯ ЧАСТЬ: ЛИКВИДАЦИЯ ПРИ СПАМЕ И ПЕРЕГРУЗКЕ
@@ -2004,7 +2067,7 @@ do
             local Ply = LocalPlayer()
             if not IsValid(Ply) or not Ply:Alive() then return end
 
-            if GMM_C.Func.Level0Completed() then return end
+            if GMM.Func.Level0Completed() then return end
 
             local PlyCenter = Ply:WorldSpaceCenter()
             local InZone    = PlyCenter:DistToSqr(TriggerPos) <= TriggerRadiusSqr

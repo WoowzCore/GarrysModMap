@@ -1,48 +1,3 @@
-GMM_S.Anomaly = {}
-
-GMM_S.Anomaly.List = {
-    {20, "Shake"       , "Shak1Gravitos10n"},
-    {20, "PlaySound"   , "WE1ЯDamBIEnts10n"},
-    {20, "Interact"    , "INT=эrac-Tion?"},
-    {10, "SpawnEntity" , "Spawn1on"},
-    {12, "Modify"      , "Mod1F1cation"},
-    {1 , "Magnet"      , "GraV1-TOPhoresis"},
-    {4 , "Vanish"      , "DEL;TE-tions"},
-    {1 , "RenderGlitch", "GlLiCHtceesi1on"},
-    {12, "Teleport"    , "D1SL0cat1on_Sh1ft"},
-}
-
-GMM_S.Anomaly.Spawned = {}
-
-GMM_S.Anomaly.FindEntryOrNil = function(Key)
-    local List = GMM_S.Anomaly.List
-    for i = 1, #List do
-        if List[i][2] == Key then return List[i] end
-    end
-
-    return nil
-end
-
-GMM_S.Anomaly.GetRandom = function()
-    local List = GMM_S.Anomaly.List
-    if #List == 0 then return nil end
-
-    local TotalWeight = 0
-    for i = 1, #List do
-        TotalWeight = TotalWeight + List[i][1]
-    end
-
-    local RandomChoice  = math.random(1, TotalWeight)
-    local CurrentWeight = 0
-
-    for i = 1, #List do
-        CurrentWeight = CurrentWeight + List[i][1]
-        if RandomChoice <= CurrentWeight then return GMM_S.Anomaly[List[i][2]] end
-    end
-
-    return nil
-end
-
 -- ----------------------------------------------------------------------
 -- Общие функции
 -- ----------------------------------------------------------------------
@@ -763,7 +718,7 @@ GMM_S.Anomaly.Interact = function()
 end
 
 -- ----------------------------------------------------------------------
--- Спавн
+-- Спавн сущностей через аномалию
 -- ----------------------------------------------------------------------
 
 local SpawnTries           = 24
@@ -797,16 +752,16 @@ local DefaultHullMaxs = Vector(16, 16, 72)
 
 local function IsFarFromPlayers(Pos, Players, MinSqr)
     for i = 1, #Players do
-        if Players[i]:GetPos():DistToSqr(Pos) < MinSqr then return false end
+        if Players[i]:GetPos():DistToSqr(Pos) < MinSqr then
+            return false
+        end
     end
-
     return true
 end
 
 local function GetGroupCap(Radius)
     if Radius > 80 then return 3 end
     if Radius > 40 then return 8 end
-
     return SpawnGroupMax
 end
 
@@ -819,7 +774,6 @@ local function MeasureHull(Ent)
     end
 
     local Radius = math.max(Maxs.x, -Mins.x, Maxs.y, -Mins.y) * SpawnHullPad
-
     return Vector(-Radius, -Radius, Mins.z), Vector(Radius, Radius, Maxs.z), Radius
 end
 
@@ -888,8 +842,9 @@ local function FindSpawnPos(Target, Players, HullMins, HullMaxs)
 
         if Start ~= nil then
             local Pos = TryFloor(Start, Drop, HullMins, HullMaxs)
-
-            if Pos ~= nil and IsFarFromPlayers(Pos, Players, SpawnMinDistSqr) then return Pos end
+            if Pos ~= nil and IsFarFromPlayers(Pos, Players, SpawnMinDistSqr) then
+                return Pos
+            end
         end
     end
 
@@ -913,7 +868,9 @@ local function TrackSpawned(Ent)
     local List = GMM_S.Anomaly.Spawned
 
     for i = #List, 1, -1 do
-        if not IsValid(List[i]) then table.remove(List, i) end
+        if not IsValid(List[i]) then
+            table.remove(List, i)
+        end
     end
 
     List[#List + 1] = Ent
@@ -938,15 +895,20 @@ local function CreateSpawnEntity(Class, Model)
     local Ent = ents.Create(Class)
 
     if not IsValid(Ent) then
-        print("[GMM] ANOMALY SPAWN CLASS INVALID! CLASS: " .. tostring(Class))
+        print("[GMM] [ERROR] ANOMALY SPAWN CLASS INVALID! CLASS: " .. tostring(Class))
         return nil
     end
+
+    -- Устанавливаем флаг спавна аномалией ДО инициализации
+    Ent.IsSpawnedFromAnomaly = true
 
     if Model ~= nil then
         Ent:SetModel(Model)
 
         local SkinCount = Ent:SkinCount()
-        if SkinCount > 1 then Ent:SetSkin(math.random(0, SkinCount - 1)) end
+        if SkinCount > 1 then
+            Ent:SetSkin(math.random(0, SkinCount - 1))
+        end
     end
 
     return Ent
@@ -966,7 +928,9 @@ local function PlaceEntity(Ent, Pos)
         return false
     end
 
-    if Ent:IsNPC() then Ent:SetSchedule(SCHED_FORCED_GO_RUN) end
+    if Ent:IsNPC() then
+        Ent:SetSchedule(SCHED_FORCED_GO_RUN)
+    end
 
     TrackSpawned(Ent)
 
@@ -1003,8 +967,12 @@ local function PickSpawnPool()
     local Super = Data.SuperRare
     local Roll  = math.random()
 
-    if Super ~= nil and #Super > 0 and Roll < SpawnSuperRareChance then return Super, true end
-    if Roll < SpawnSuperRareChance + SpawnRareChance then return Data.Rare, false end
+    if Super ~= nil and #Super > 0 and Roll < SpawnSuperRareChance then
+        return Super, true
+    end
+    if Roll < SpawnSuperRareChance + SpawnRareChance then
+        return Data.Rare, false
+    end
 
     return Data.Common, false
 end
@@ -1028,7 +996,9 @@ GMM_S.Anomaly.SpawnEntity = function()
     local First = CreateSpawnEntity(Class, Model)
     if First == nil then return end
 
-    if Class == "prop_physics" and math.random() < SpawnWallChance and PlaceInWall(First, Target, Players) then return end
+    if Class == "prop_physics" and math.random() < SpawnWallChance and PlaceInWall(First, Target, Players) then
+        return
+    end
 
     local HullMins, HullMaxs, Radius = MeasureHull(First)
 
@@ -1749,6 +1719,7 @@ local NetMagnet = "gmm_Anomaly_Magnet"
 
 if SERVER then
     util.AddNetworkString(NetMagnet)
+    util.AddNetworkString("gmm_AnomalyDiscovered")
 end
 
 local MagnetNextId = 1
@@ -1764,13 +1735,23 @@ local MagnetDurationMax   = 12.0
 local MagnetTickRate      = 0.05
 local MagnetPushPropMul   = 1.2
 local MagnetPushPlyMul    = 0.6
-local MagnetCooldownMin   = 45
-local MagnetCooldownMax   = 75
+local MagnetCooldownMin   = 35
+local MagnetCooldownMax   = 60
 local MagnetNextAllowed   = 0
 
-local function GetMagnetSpawnPosOrNil(Center)
-    -- спавн ТОЛЬКО на расстоянии 850-1600: магнит больше не появляется под боком
-    for i = 1, 20 do
+-- Гарантированная выдача изучения всем игрокам
+local function AwardMagnetAnomaly()
+    if GMM_S and GMM_S.Anomaly and isfunction(GMM_S.Anomaly.CatchAll) then
+        GMM_S.Anomaly.CatchAll("Magnet")
+    end
+
+    net.Start("gmm_AnomalyDiscovered")
+    net.WriteString("Magnet")
+    net.Broadcast()
+end
+
+local function GetMagnetSpawnPos(Center)
+    for i = 1, 25 do
         local Rad     = math.rad(math.random(0, 359))
         local Dist    = math.Rand(MagnetSpawnMinDist, MagnetSpawnMaxDist)
         local TestPos = Center + Vector(math.cos(Rad) * Dist, math.sin(Rad) * Dist, math.Rand(48, 200))
@@ -1786,52 +1767,91 @@ local function GetMagnetSpawnPosOrNil(Center)
         end
     end
 
-    return nil
+    -- Гарантированный фоллбек, если карта закрытая или не нашлось свободного места
+    local FallbackPos = Center + Vector(0, 0, 110)
+    if util.IsInWorld(FallbackPos) then
+        return FallbackPos
+    end
+
+    return Center + Vector(0, 0, 60)
 end
 
 GMM_S.Anomaly.Magnet = function()
-    -- кулдаун: магнит не спамится (не чаще раза в 45-75 секунд)
     if CurTime() < MagnetNextAllowed then return end
 
     local Target = GetRandomPlayerOrNil()
-    if Target == nil then return end
+    if Target == nil then
+        local Players = player.GetAll()
+        if #Players > 0 then
+            Target = Players[1]
+        else
+            return
+        end
+    end
 
-    local Pos = GetMagnetSpawnPosOrNil(Target:GetPos())
-    if Pos == nil then return end
-
+    local Pos = GetMagnetSpawnPos(Target:GetPos())
     MagnetNextAllowed = CurTime() + math.Rand(MagnetCooldownMin, MagnetCooldownMax)
 
-    local MagnetId   = MagnetNextId
-    MagnetNextId     = MagnetNextId + 1
+    local MagnetId = MagnetNextId
+    MagnetNextId   = MagnetNextId + 1
 
-    -- сила 0..1 со сдвигом к слабым: сильные магниты редки, слабые частые
-    local Power      = math.random() ^ 2.4
-    local IsAttract  = (math.random() < 0.65)
-    local Strength   = MagnetStrengthMin + (MagnetStrengthMax - MagnetStrengthMin) * Power
-    local Radius     = MagnetRadiusMin + (MagnetRadiusMax - MagnetRadiusMin) * Power
-    local Duration   = MagnetDurationMin + (MagnetDurationMax - MagnetDurationMin) * Power
-    local RadiusSqr  = Radius * Radius
-    local TimerName  = "gmm_Anomaly_Magnet_" .. MagnetId
+    -- Шанс 8% на возникновение аномальной Сверхсингулярности (Супер-магнит)
+    local IsSuper = (math.random(1, 100) <= 8)
 
-    -- Внутри GMM_S.Anomaly.Magnet после отправки NetMagnet:
+    local Power     = 0
+    local IsAttract = true
+    local Strength  = 0
+    local Radius    = 0
+    local Duration  = 0
+
+    if IsSuper then
+        -- Параметры гипер-магнита (разрушительная чёрная дыра)
+        Power     = 3.5
+        IsAttract = true
+        Strength  = math.Rand(2200, 3600)
+        Radius    = math.Rand(2000, 3200)
+        Duration  = math.Rand(10.0, 16.0)
+
+        sound.Play("ambient/levels/citadel/portal_beam_shoot5.wav", Pos, 115, 60, 1)
+        sound.Play("ambient/machines/teleport3.wav", Pos, 105, 75, 1)
+        util.ScreenShake(Pos, 14, 8, 2.5, Radius)
+    else
+        -- Обычный магнит
+        Power     = math.random() ^ 2.4
+        IsAttract = (math.random() < 0.65)
+        Strength  = MagnetStrengthMin + (MagnetStrengthMax - MagnetStrengthMin) * Power
+        Radius    = MagnetRadiusMin + (MagnetRadiusMax - MagnetRadiusMin) * Power
+        Duration  = MagnetDurationMin + (MagnetDurationMax - MagnetDurationMin) * Power
+
+        sound.Play("ambient/machines/teleport1.wav", Pos, 95, IsAttract and 80 or 120, 1)
+    end
+
+    local RadiusSqr = Radius * Radius
+    local TimerName = "gmm_Anomaly_Magnet_" .. MagnetId
+
+    -- 1. Выдаем аномалию сразу при её материализации в мире
+    AwardMagnetAnomaly()
+
+    -- Оповещаем клиентов для визуализации
     net.Start(NetMagnet)
-        net.WriteUInt(MagnetId, 32)
-        net.WriteBool(true)
-        net.WriteVector(Pos)
-        net.WriteFloat(Radius)
-        net.WriteFloat(Duration)
-        net.WriteBool(IsAttract)
-        net.WriteFloat(Power)
+    net.WriteUInt(MagnetId, 32)
+    net.WriteBool(true)
+    net.WriteVector(Pos)
+    net.WriteFloat(Radius)
+    net.WriteFloat(Duration)
+    net.WriteBool(IsAttract)
+    net.WriteFloat(Power)
     net.Broadcast()
 
-    sound.Play("ambient/machines/teleport1.wav", Pos, 95, IsAttract and 80 or 120, 1)
-
-    -- Моментально изучается всеми в момент появления магнита на карте
-    GMM_S.Anomaly.CatchAll("Magnet")
-    
     timer.Create(TimerName, MagnetTickRate, math.floor(Duration / MagnetTickRate), function()
         -- Физическое воздействие на пропы
-        local Props = GMM_S.Func.GetPhysicsProps()
+        local Props = nil
+        if GMM_S.Func and isfunction(GMM_S.Func.GetPhysicsProps) then
+            Props = GMM_S.Func.GetPhysicsProps()
+        else
+            Props = ents.FindByClass("prop_physics*")
+        end
+
         for i = 1, #Props do
             local Prop = Props[i]
             if IsValid(Prop) then
@@ -1841,16 +1861,17 @@ GMM_S.Anomaly.Magnet = function()
                 if DistSqr < RadiusSqr and DistSqr > 64 then
                     local Phys = GetMovablePhysOrNil(Prop)
                     if Phys ~= nil then
-                        local Dist = math.sqrt(DistSqr)
+                        local Dist   = math.sqrt(DistSqr)
                         local Factor = 1.0 - (Dist / Radius)
-                        local Dir = (Pos - PropPos):GetNormalized()
+                        local Dir    = (Pos - PropPos):GetNormalized()
 
                         if not IsAttract then
                             Dir = Dir * -1
                         end
 
                         Phys:Wake()
-                        Phys:AddVelocity(Dir * (Strength * Factor * MagnetPushPropMul * MagnetTickRate))
+                        local Force = Dir * (Strength * Factor * MagnetPushPropMul * MagnetTickRate)
+                        Phys:AddVelocity(Force)
                     end
                 end
             end
@@ -1861,19 +1882,22 @@ GMM_S.Anomaly.Magnet = function()
         for i = 1, #Players do
             local Ply = Players[i]
             if IsValid(Ply) and Ply:Alive() and Ply:GetMoveType() == MOVETYPE_WALK then
-                local PlyPos = Ply:GetPos() + Vector(0, 0, 32)
+                local PlyPos  = Ply:GetPos() + Vector(0, 0, 32)
                 local DistSqr = PlyPos:DistToSqr(Pos)
 
                 if DistSqr < RadiusSqr and DistSqr > 64 then
-                    local Dist = math.sqrt(DistSqr)
+                    local Dist   = math.sqrt(DistSqr)
                     local Factor = 1.0 - (Dist / Radius)
-                    local Dir = (Pos - PlyPos):GetNormalized()
+                    local Dir    = (Pos - PlyPos):GetNormalized()
 
                     if not IsAttract then
                         Dir = Dir * -1
                     end
 
                     Ply:SetVelocity(Dir * (Strength * Factor * MagnetPushPlyMul * MagnetTickRate))
+
+                    -- 2. Дополнительно выдаем изучение, если игрока зацепило полем
+                    AwardMagnetAnomaly()
                 end
             end
         end
@@ -1883,7 +1907,16 @@ GMM_S.Anomaly.Magnet = function()
     timer.Simple(Duration, function()
         timer.Remove(TimerName)
 
-        sound.Play("ambient/levels/labs/electric_explosion1.wav", Pos, 90, math.random(85, 115), 1)
+        if IsSuper then
+            sound.Play("ambient/explosions/explode_4.wav", Pos, 110, 85, 1)
+            sound.Play("ambient/levels/labs/electric_explosion1.wav", Pos, 100, 70, 1)
+            util.ScreenShake(Pos, 22, 12, 1.8, Radius)
+        else
+            sound.Play("ambient/levels/labs/electric_explosion1.wav", Pos, 90, math.random(85, 115), 1)
+        end
+
+        -- 3. Закрепляем изучение на момент схлопывания
+        AwardMagnetAnomaly()
 
         net.Start(NetMagnet)
             net.WriteUInt(MagnetId, 32)
@@ -2187,146 +2220,3 @@ local TeleportModes = {
 GMM_S.Anomaly.Teleport = function()
     PickWeighted(TeleportModes)()
 end
-
--- ----------------------------------------------------------------------
--- Система обнаружения аномалий (Изучение при любом срабатывании)
--- ----------------------------------------------------------------------
-
-util.AddNetworkString("gmm_AnomalyDiscovered")
-
-GMM_S.Anomaly.PlayerUnlocked = GMM_S.Anomaly.PlayerUnlocked or {}
-
-local function GetPlayerKeyTable(Ply)
-    if not IsValid(Ply) then return {} end
-    local Id = Ply:SteamID64() or Ply:SteamID() or "SINGLEPLAYER"
-    if GMM_S.Anomaly.PlayerUnlocked[Id] == nil then
-        GMM_S.Anomaly.PlayerUnlocked[Id] = {}
-    end
-    return GMM_S.Anomaly.PlayerUnlocked[Id]
-end
-
-GMM_S.Anomaly.IsUnlockedFor = function(Ply, Key)
-    if not IsValid(Ply) then return true end
-    local Table = GetPlayerKeyTable(Ply)
-    return Table[Key] == true
-end
-
-GMM_S.Anomaly.UnlockAnomaly = function(Ply, Key)
-    if not IsValid(Ply) or Ply:IsBot() then return end
-
-    local Table = GetPlayerKeyTable(Ply)
-    if Table[Key] then return end
-    Table[Key] = true
-
-    local Entry = GMM_S.Anomaly.FindEntryOrNil(Key)
-    local Title = Key
-    if Entry ~= nil and Entry[3] ~= nil then
-        Title = Entry[3]
-    end
-
-    net.Start("gmm_AnomalyDiscovered")
-    net.WriteString(Key)
-    net.WriteString(Title)
-    net.Send(Ply)
-end
-
--- Моментально открывает аномалию всем игрокам на сервере
-GMM_S.Anomaly.CatchAll = function(Key)
-    local Players = player.GetAll()
-    for i = 1, #Players do
-        local Ply = Players[i]
-        if IsValid(Ply) and not Ply:IsBot() then
-            GMM_S.Anomaly.UnlockAnomaly(Ply, Key)
-        end
-    end
-end
-
--- Перенаправляем старые триггеры на поголовное изучение без проверок расстояния
-GMM_S.Anomaly.CatchNear = function(Key, Pos, Radius)
-    GMM_S.Anomaly.CatchAll(Key)
-end
-
-GMM_S.Anomaly.CatchPlayer = function(Key, Ply)
-    GMM_S.Anomaly.CatchAll(Key)
-end
-
--- ----------------------------------------------------------------------
--- Консольная команда принудительного вызова (Host / SuperAdmin Only)
--- ----------------------------------------------------------------------
-
-local function IsHostAllowed(Ply)
-    if not IsValid(Ply) then return true end
-    if game.SinglePlayer() then return true end
-    if Ply:IsListenServerHost() then return true end
-    if Ply:IsSuperAdmin() then return true end
-
-    return false
-end
-
-local function FindAnomalyKeyCaseInsensitive(InputKey)
-    if InputKey == nil or InputKey == "" then return nil end
-
-    local LowerInput = string.lower(string.Trim(InputKey))
-    local List       = GMM_S.Anomaly.List
-
-    for i = 1, #List do
-        local Key = List[i][2]
-        if string.lower(Key) == LowerInput then
-            return Key
-        end
-    end
-
-    return nil
-end
-
-local function PrintFeedback(Ply, Message)
-    if not IsValid(Ply) then
-        print("[GMM Anomaly] " .. Message)
-    else
-        Ply:PrintMessage(HUD_PRINTCONSOLE, "[GMM Anomaly] " .. Message .. "\n")
-    end
-end
-
-local function AnomalyAutoComplete(Cmd, ArgStr)
-    ArgStr = string.Trim(ArgStr)
-    local LowerArg = string.lower(ArgStr)
-    local Results  = {}
-    local List     = GMM_S.Anomaly.List
-
-    for i = 1, #List do
-        local Key = List[i][2]
-        if ArgStr == "" or string.sub(string.lower(Key), 1, #LowerArg) == LowerArg then
-            Results[#Results + 1] = Cmd .. " " .. Key
-        end
-    end
-
-    return Results
-end
-
-concommand.Add("gmm_anomaly", function(Ply, Cmd, Args, ArgStr)
-    if not IsHostAllowed(Ply) then
-        PrintFeedback(Ply, "ACCESS DENIED: Command is restricted to the server host.")
-        return
-    end
-
-    local Requested = Args[1]
-    if Requested == nil or Requested == "" then
-        PrintFeedback(Ply, "Usage: gmm_anomaly <AnomalyID>")
-        PrintFeedback(Ply, "Available IDs:")
-
-        local List = GMM_S.Anomaly.List
-        for i = 1, #List do
-            PrintFeedback(Ply, "  * " .. List[i][2] .. "  [" .. List[i][3] .. "]")
-        end
-        return
-    end
-
-    local RealKey = FindAnomalyKeyCaseInsensitive(Requested)
-    if RealKey == nil or not isfunction(GMM_S.Anomaly[RealKey]) then
-        PrintFeedback(Ply, "ERROR: Unknown anomaly ID '" .. tostring(Requested) .. "'. Type 'gmm_anomaly' for list.")
-        return
-    end
-
-    PrintFeedback(Ply, "Triggering anomaly: " .. RealKey)
-    GMM_S.Anomaly[RealKey]()
-end, AnomalyAutoComplete, "Forces execution of an anomaly by ID (Host only).")

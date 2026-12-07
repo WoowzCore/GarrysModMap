@@ -9,10 +9,6 @@ ENT.Spawnable = GMM.Func.DoEntitiesUnlock()
 
 ENT.IsGMMRadio = true
 
--- Хостинги для аудио
-local BaseURL_Pack1 = "https://woowzcore.github.io/Music/Music/Pack1/"
-local BaseURL_Site  = "https://woowz11.github.io/woowzsite/"
-
 local ControlCooldown = 0.2
 local LookDist        = 250
 local LookDistSqr     = LookDist * LookDist
@@ -32,18 +28,19 @@ local ActionNext   = 3
 local ActionMode   = 4
 local ActionRandom = 5
 
-local NaturalPlayChance = 0.1
+local NaturalPlayChance = 0.05
 
-local VariantMax = 6
+local VariantMax = 7
 
 local Variants = {
-    [0] = {Key = "Normal",  Title = "STANDARD (?)", Weight = 70, Volume = 5,    Rate = 1,   Color = Color(235, 235, 240), Tint = Color(255, 255, 255)},
-    [1] = {Key = "Loud",    Title = "LOUD",         Weight = 5,  Volume = 2000, Rate = 1,   Color = Color(255, 220, 40),  Tint = Color(255, 255, 0)},
-    [2] = {Key = "Fast",    Title = "FAST x1.5",    Weight = 8,  Volume = 5,    Rate = 1.5, Color = Color(70, 255, 90),   Tint = Color(130, 255, 130)},
-    [3] = {Key = "Slow",    Title = "SLOW x0.7",    Weight = 8,  Volume = 5,    Rate = 0.7, Color = Color(255, 60, 70),   Tint = Color(255, 110, 110)},
-    [4] = {Key = "Stutter", Title = "DJ GOLUCUBE",  Weight = 4,  Volume = 5,    Rate = 1,   Color = Color(60, 150, 255),  Tint = Color(110, 160, 255)},
-    [5] = {Key = "Warp",    Title = "~WARP~",       Weight = 5,  Volume = 5,    Rate = 1,   Color = Color(190, 90, 255),  Tint = Color(200, 130, 255)},
-    [6] = {Key = "Chaos",   Title = "CACOPHONY",    Weight = 2,  Volume = 3,    Rate = 1,   Color = Color(235, 235, 240), Tint = Color(25, 25, 28)}
+    [0] = {Key = "Normal",  Title = "STANDARD (?)",   Weight = 69, Volume = 5,    Rate = 1,   Color = Color(235, 235, 240), Tint = Color(255, 255, 255)},
+    [1] = {Key = "Loud",    Title = "LOUD",           Weight = 1,  Volume = 3000, Rate = 1,   Color = Color(255, 220, 40),  Tint = Color(255, 255, 0)},
+    [2] = {Key = "Fast",    Title = "FAST x1.5",      Weight = 8,  Volume = 5,    Rate = 1.5, Color = Color(70, 255, 90),   Tint = Color(130, 255, 130)},
+    [3] = {Key = "Slow",    Title = "SLOW x0.7",      Weight = 8,  Volume = 5,    Rate = 0.7, Color = Color(255, 60, 70),   Tint = Color(255, 110, 110)},
+    [4] = {Key = "Stutter", Title = "DJ GOLUCUBE",    Weight = 4,  Volume = 5,    Rate = 1,   Color = Color(60, 150, 255),  Tint = Color(110, 160, 255)},
+    [5] = {Key = "Warp",    Title = "~WARP~",         Weight = 5,  Volume = 5,    Rate = 1,   Color = Color(190, 90, 255),  Tint = Color(200, 130, 255)},
+    [6] = {Key = "Chaos",   Title = "CACOPHONY",      Weight = 2,  Volume = 3,    Rate = 1,   Color = Color(235, 235, 240), Tint = Color(25, 25, 28)},
+    [7] = {Key = "Sampler", Title = "RANDOM (SFX)",   Weight = 3,  Volume = 4,    Rate = 1,   Color = Color(255, 120, 255), Tint = Color(255, 255, 255)}
 }
 
 local function GetVariantDef(Index)
@@ -65,246 +62,155 @@ local function RollVariant()
     return 0
 end
 
--- ======================================================================
--- 1. ТРЕКИ ИЗ PACK 1 (woowzcore.github.io/Music/Music/Pack1/)
--- ======================================================================
-local Pack1Tracks = {
-    "009-Sound-System---Dreamscape",
-    "Anders-Baldwin,Brady-Hoffman,Alice-Shelton,Luke-Barker,Ruby-Terry---Soft-Hearted",
-    "ARENCI---Beuk-My-Stride",
-    "Art-Fact---Whom-Are-You-Dancing-For",
-    "Artur-Kordas---Darkwood",
-    "Asia-2001---Reykjavik",
-    "Avith-Ortega,Akira-Yamaoka---Betrayal",
-    "Avith-Ortega---Dopamine-for-Her-Professing-Edit",
-    "Avith-Ortega---Leisure-Time",
-    "Belladonnakillz---I-H8-Politixxx",
-    "Betatrip---useless",
-    "Blod-Besvimelse---Misanthrop",
-    "Brisk,Vagabond---Lift-Me-Up-Original-Mix",
-    "Broosnica---Black-Black-Heart-Rave-Mix",
-    "C418---Danny",
-    "Carlos-Esmeralda-Jalapeno---Korrekt-Schnitzel",
-    "Carlos-Esmeralda-Jalapeno---uajesbeedle",
-    "Castision---Null",
-    "Clan-Of-Xymox---She",
-    "Constant-Smiles---Restlessness-I-Dont-Sleep-Well",
-    "Consumer-Softproducts---Rent-Due",
-    "Cowgirl-Clue---Casual-Promises",
-    "Crescent,Yandere---ionwan2go",
-    "Critical-Mass---Happy-Generation-AleX-Tune-Future-Hardcore-Remix",
-    "crossing-bridges,Violet-A.-Foster---Deep-Under-the-Surface-of-Level-7",
-    "crossing-bridges,Violet-A.-Foster---Lighters",
-    "crossing-bridges,Violet-A.-Foster---WaterWorld43",
-    "Cult-Member,Mia-Martina---U-Werent-Here-I-Really-Miss-You",
-    "Cult-Member---Fantastic-Life",
-    "Cult-Member---The-Ravedeath-Still-Hurts",
-    "CXRGI---weeping-Slowed",
-    "Dargaard---The-Infinite",
-    "Dargaard---Thy-Fleeing-Time",
-    "Depressive-Silence---Dreams",
-    "DJ-DR4GM4SHROOM---INTERN3T-EXPLOR3R",
-    "Dottie-Evans,Audrey-Marsh---Tonight-You-Belong-to-Me",
-    "Drax-Ltd.-II---Amphetamine",
-    "dxnrm---restless-dreams",
-    "dxnrm---why-im-here",
-    "DXXDLY---Eerie",
-    "EDARUMA,homme-moire---Fractal-Reflections",
-    "EDARUMA---Recent-Past",
-    "Evilfeast---Solitude-Apotheosis",
-    "Exodia---825hp-Prismatic-Mix",
-    "fadinglight---company",
-    "FM-Skyline---bodytexture-render",
-    "FM-Skyline---Harlequin",
-    "foreveryaho,Animehk,svdst---STONER-PARK",
-    "Glwzbll---GLW2000",
-    "Grausamkeit---Kratze-Slowed-Best-Part",
-    "Green-House---Xylem",
-    "Grouper---Poison-Tree",
-    "HARDSIGN12---let-me-alone",
-    "Hardx,dmitry.rx---AGONY-Remix",
-    "harmful-logic,DJ-Kuroneko---B-With-XTC",
-    "Harold-Budd,Robin-Guthrie---LAventure",
-    "Herb-Ernst---Awakening-Stars",
-    "incasation---hyper-4sed",
-    "Incorporeal-Visions-Deluxe---Tropical-Somnium",
-    "Instupendo---Icarus",
-    "Kero-Kero-Bonito---Id-Rather-Sleep",
-    "KISYZ---Six-Forty-Seven",
-    "Kristina-Dzeytova---Land-of-Loney",
-    "latex-fruit---Loveme2",
-    "Lemane---Mind-Crush",
-    "Lemon-Demon---Brodyquest",
-    "lexycat---spiral",
-    "Lifeformed---Undiscovery",
-    "Lustre---Let-Go-Like-Leaves-of-Fall",
-    "Lustre---Petrichor",
-    "Lxury---Whatever-You-Need",
-    "M4-Vaporwave---MURDERED-STAR",
-    "Machine-Girl---Athoth-a-Go-Go",
-    "Machine-Girl---Xleepy",
-    "MAETHESA---A-World-Of-Madness-junglized",
-    "Marc-Acardipane---Return-to-Zero-Beztebya",
-    "mayten---self-reflection",
-    "Meth-Math---Aserje20202",
-    "Mietze-Conte,1tbsp---d-_-b-dreaming-of-your-latte-art-d-_-b",
-    "Mike-Klubnika---General-Release",
-    "Mild-High-Club---Homage",
-    "Molina,Late-Verlane---Hey-Kids",
-    "MRD,TDJ---Memories-of-You",
-    "myxtica---Old-Doll-out-of-tune-slowed",
-    "naran-ratan---Forevertime-Journeys-II",
-    "Nmesh---explore-zen-garden",
-    "Nmesh---heart-is-a-fern",
-    "Noisemaker---Magna-Aliqua",
-    "Oliver-Buckland---backroom-labyrinth",
-    "Oliver-Buckland---Dead-God-Graveyard",
-    "Oliver-Buckland---espial",
-    "Oliver-Buckland---vacillate",
-    "Oneheart,reidenshi---snowfall",
-    "Paavoharju---Pimeankarkelo",
-    "Paavoharju---Valo-tihkuu-kaiken-lapi",
-    "pathetic240px---escalator",
-    "PERMSKY-KRAY---The-Virus",
-    "Piers-Baron---The-Last-Night-on-Earth",
-    "Pilotredsun---Greetings",
-    "Polligopkalo,epellepsi---bloodyangel.mp666",
-    "Pye-Corner-Audio---Hollow-Earth",
-    "Raymond-Scott---Portofino-2",
-    "Robin-Guthrie---Imperial",
-    "rodr1se---Hardstyle-Drill-2009",
-    "Rory-in-early-20s---get-inside-that-box",
-    "Rory-in-early-20s---time-bathed-in-blood",
-    "Ruprecht-4500---Gehyrngebrochen68686",
-    "rvfzme---Char",
-    "S3RL,Mixie-Moon---Music-Is-My-Saviour-DJ-Edit",
-    "S3RL---Catchit",
-    "S3RL---Dealer",
-    "Sacre---An-Ending-Arena-Tv-Series",
-    "saraunh0ly---thinkingabtu",
-    "Saul-Stokes---Intra-Fantasy",
-    "Saul-Stokes---Spirit-Control",
-    "Saul-Stokes---The-Telecine-Ensemble",
-    "Seamoon---Six-Synergies",
-    "shadowmixed---battle-against-a-machine-slowed",
-    "Snow-Strippers---Fantasy",
-    "Snow-Strippers---Wont-Be-Back-Again",
-    "Spatial-Manufacture-Ltd.,Kurohitsugi---Light-from-the-window",
-    "Ssaliva---Arrow",
-    "Studio-EIM---Second-Warning",
-    "stvrshine---At-the-Speed-of-Light",
-    "stvrshine---Constant-Anxiety",
-    "Sunbeam---Outside-This-World-1994-Single-Edit",
-    "Surren-T---Near-Death",
-    "t-e-l-e-p-a-t-h,Televape---My-beloved-firearm",
-    "t-e-l-e-p-a-t-h---Glowing-eyes",
-    "t-e-l-e-p-a-t-h---Light-in-the-sky",
-    "t-e-l-e-p-a-t-h---Lonely-night",
-    "T.G.T.B.---Derelict",
-    "Tanin-Jazz,dmitry.rx,Hardx---Privet-Privet",
-    "Tom-Canning,Ray-Lynch---The-Oh-Of-Pleasure-Ray-Lynch",
-    "TPFL,Mike-Klubnika---Mafia-gun-Dance",
-    "Trym---Millenium-Kiyubi-The-fox-has-nine-tails-Mix-A1",
-    "Trym---Timelapse-Original-Mix",
-    "Tune-Up---Ravers-Fantasy-Radio-Edit",
-    "VAPERROR---Start-Up",
-    "VHS-Logos---Sony",
-    "Viselnik,Valeria-Reine---Dying-Nature",
-    "Visonia---La-Derniere-Valse",
-    "Visonia---The-Amethyst-City",
-    "Visonia---The-Moon-Doesnt-Want-to-Look-at-You",
-    "voidseer.---dark-fantasy",
-    "Wayne-Hill---Left-Bank-Two-Vision-On-Gallery-Theme",
-    "Whitewoods---Beat-Street",
-    "Xxtarlit---Gee-gee-gee-Zee-zee-zee",
-    "Yabujin---CHALICE-OF-MIND",
-    "Yandere---dreamcore",
-    "ZanZiglatore---its-just-burning-memory"
-}
+-- ============================================================================
+-- URL ENCODER (Устранение BASS_ERROR_FILEOPEN для русских названий)
+-- ============================================================================
 
--- ======================================================================
--- 2. ОСТАЛЬНЫЕ ТРЕКИ И ПРИКОЛЫ (woowz11.github.io/woowzsite/)
--- ======================================================================
+local function SafeUrlEncode(Url)
+    if not Url or Url == "" then return "" end
+
+    return string.gsub(Url, "[^%w%-%_%.%~%!%*%'%(%);%:%@%&%=%+%$,%/%?%%%#]", function(Char)
+        return string.format("%%%02X", string.byte(Char))
+    end)
+end
+
+-- ============================================================================
+-- КЭШ ЗВУКОВ ДВИЖКА
+-- ============================================================================
+
+local GameSounds = {}
+local GameSoundsScanned = false
+
+local function BuildGameSounds()
+    if GameSoundsScanned and #GameSounds > 0 then return GameSounds end
+    GameSoundsScanned = true
+
+    local SearchDirs = {
+        "ambient", "buttons", "doors", "npc", "physics",
+        "player", "ui", "vo", "weapons", "vehicles",
+        "items", "garrysmod", "common", "hl1"
+    }
+
+    local SoundsCollected = {}
+    local MaxSoundsLimit  = 3500
+
+    local function Crawl(Dir, Depth)
+        if Depth > 3 or #SoundsCollected >= MaxSoundsLimit then return end
+
+        local Files, Folders = file.Find("sound/" .. Dir .. "/*", "GAME")
+
+        if Files then
+            for i = 1, #Files do
+                local FName = Files[i]
+                local Ext = string.lower(string.sub(FName, -4))
+                if Ext == ".wav" or Ext == ".mp3" or Ext == ".ogg" then
+                    SoundsCollected[#SoundsCollected + 1] = Dir .. "/" .. FName
+                    if #SoundsCollected >= MaxSoundsLimit then return end
+                end
+            end
+        end
+
+        if Folders then
+            for i = 1, #Folders do
+                local Sub = Folders[i]
+                if Sub ~= "." and Sub ~= ".." and Sub ~= "commentary" then
+                    Crawl(Dir .. "/" .. Sub, Depth + 1)
+                    if #SoundsCollected >= MaxSoundsLimit then return end
+                end
+            end
+        end
+    end
+
+    for i = 1, #SearchDirs do
+        Crawl(SearchDirs[i], 1)
+        if #SoundsCollected >= MaxSoundsLimit then break end
+    end
+
+    if #SoundsCollected == 0 then
+        SoundsCollected = {
+            "buttons/button1.wav", "buttons/button9.wav", "buttons/button14.wav",
+            "ambient/energy/zap1.wav", "ambient/water/drip1.wav", "ambient/alarms/klaxon1.wav",
+            "weapons/pistol/pistol_fire2.wav", "weapons/shotgun/shotgun_fire7.wav",
+            "npc/stalker/stalker_scream1.wav", "npc/zombie/zombie_alert1.wav"
+        }
+    end
+
+    table.sort(SoundsCollected)
+    GameSounds = SoundsCollected
+    return GameSounds
+end
+
+-- ============================================================================
+-- МУЗЫКАЛЬНЫЕ ТРЕКИ
+-- ============================================================================
+
 local SiteTracks = {
-    "source/woowzcore/musics/special/oldebr_music_0",
-    "source/woowzcore/musics/special/oldebr_music_1",
-    "source/woowzcore/musics/special/oldebr_music_2",
-    "source/woowzcore/musics/special/oldebr_music_3",
-    "source/woowzcore/musics/special/oldebr_music_4",
-    "source/woowzcore/musics/special/oldebr_music_5",
-
-    "source/musica1",
-    "source/musica2",
-
-    "source/The Daniel Pemberton TV Orchestra - The Orb Of Dreamers",
-    "source/bass",
-    "source/sun",
-
-    "source/specialforrandomsite/f5a28bef9f2a712",
-    "source/specialforrandomsite/pern",
-    "source/specialforrandomsite/WoowzMegaHit",
-    "source/specialforrandomsite/TROLL_HIT_4",
-    "source/specialforrandomsite/28_M_Necro",
-    "source/specialforrandomsite/It's PINEAPPLE piizza tami(1)",
-    "source/specialforrandomsite/寻梦高粱红",
-    "source/specialforrandomsite/ВЫЙТИ НА УЛИЦУ ТАМ ЙОБАНЫ ЛОС",
-    "source/specialforrandomsite/what-the-song1",
-    "source/specialforrandomsite/spongebob-asking-are-you-pooping-made-with",
-    "source/specialforrandomsite/spo",
-    "source/specialforrandomsite/idiotic music",
-    "source/specialforrandomsite/gabber.bootleg",
-    "source/specialforrandomsite/Toilet-story",
-    "source/specialforrandomsite/Qahwah.Bootleg (feat. ilyhiryu)",
-    "source/specialforrandomsite/Mr. Trololo original upload",
-    "source/specialforrandomsite/Morning-Flower",
-    "source/specialforrandomsite/Cheetahmen",
-    "source/specialforrandomsite/ai_music_hits_pro/+Echoes of Poolrooms alt+",
-    "source/specialforrandomsite/ai_music_hits_pro/+Echoes of Poolrooms+",
-    "source/specialforrandomsite/ai_music_hits_pro/+Silent Hallways+",
-    "source/specialforrandomsite/ai_music_hits_pro/Белка на NASM",
-    "source/specialforrandomsite/ai_music_hits_pro/Я ХОЧУ СТАТЬ ИГРОЙ",
-    "source/specialforrandomsite/ai_music_hits_pro/СПАНЧ В ДУБАЙСКЕ",
-    "source/specialforrandomsite/ai_music_hits_pro/Дей — злая обезьяна 2 (Танцуй, маппер!)",
-
-    "source/specialforrandomsite/ai_music_hits_pro/ему не повезло в gmm",
-    "source/specialforrandomsite/ai_music_hits_pro/ему повезло в gmm",
-    "source/specialforrandomsite/ai_music_hits_pro/карта песеньки поёт",
-    "source/specialforrandomsite/ai_music_hits_pro/заманка",
+    "https://woowz11.github.io/woowzsite/source/bass.mp3",
+    "https://woowz11.github.io/woowzsite/source/specialforrandomsite/f5a28bef9f2a712.mp3",
+    "https://woowz11.github.io/woowzsite/source/specialforrandomsite/pern.mp3",
+    "https://woowz11.github.io/woowzsite/source/specialforrandomsite/what-the-song1.mp3",
+    "https://woowz11.github.io/woowzsite/source/specialforrandomsite/spongebob-asking-are-you-pooping-made-with.mp3",
+    "https://woowz11.github.io/woowzsite/source/specialforrandomsite/Morning-Flower.mp3"
 }
 
 local Tracks     = {}
 local TrackNames = {}
 
-local function EncodeUrlPath(Path)
-    return (string.gsub(Path, "[^A-Za-z0-9%-_%.~/]", function(Char)
-        return string.format("%%%02X", string.byte(Char))
-    end))
+local function FormatTrackName(Url, Fallback)
+    local Name = string.match(Url, "([^/]+)$") or tostring(Fallback or "Unknown")
+    Name = string.gsub(Name, "%.mp3$", "")
+    Name = string.gsub(Name, "%.wav$", "")
+    Name = string.gsub(Name, "%.ogg$", "")
+    Name = string.gsub(Name, "%%20", " ")
+    return Name
 end
 
-do
+local function BuildTrackList()
+    Tracks     = {}
+    TrackNames = {}
+
     local Seen = {}
 
     local function AddTrack(Url, DisplayName)
-        if Seen[Url] then return end
+        if not Url or Url == "" or Seen[Url] then return end
         Seen[Url] = true
 
-        Tracks    [#Tracks + 1]     = Url
+        Tracks[#Tracks + 1]         = Url
         TrackNames[#TrackNames + 1] = DisplayName
     end
 
-    -- 1. Добавляем треки из Pack1
-    for _, Name in ipairs(Pack1Tracks) do
-        local FinalUrl = BaseURL_Pack1 .. EncodeUrlPath(Name) .. ".mp3"
-        AddTrack(FinalUrl, Name)
+    local MusicEntries = {}
+    local SourceMusics = (GMM and GMM.Data and GMM.Data.Musics) or {}
+
+    for Id, Url in pairs(SourceMusics) do
+        MusicEntries[#MusicEntries + 1] = {
+            Id  = tostring(Id),
+            Url = tostring(Url)
+        }
     end
 
-    -- 2. Добавляем треки из старого хранилища
-    for _, Name in ipairs(SiteTracks) do
-        local FinalUrl = BaseURL_Site .. EncodeUrlPath(Name) .. ".mp3"
-        local Display  = string.match(Name, "([^/]+)$") or Name
-        AddTrack(FinalUrl, Display)
+    table.sort(MusicEntries, function(A, B)
+        if A.Id == B.Id then
+            return A.Url < B.Url
+        end
+        return A.Id < B.Id
+    end)
+
+    for i = 1, #MusicEntries do
+        local Entry   = MusicEntries[i]
+        local Display = FormatTrackName(Entry.Url, Entry.Id)
+        AddTrack(Entry.Url, Display)
+    end
+
+    for i = 1, #SiteTracks do
+        local Url     = tostring(SiteTracks[i])
+        local Display = FormatTrackName(Url, "SiteTrack_" .. i)
+        AddTrack(Url, Display)
     end
 end
+
+BuildTrackList()
+BuildGameSounds()
 
 function ENT:SetupDataTables()
     self:NetworkVar("Bool",  0, "Playing")
@@ -317,6 +223,14 @@ function ENT:SetupDataTables()
 
     self:NetworkVar("Float", 0, "PlayStart")
     self:NetworkVar("Float", 1, "PauseAt")
+end
+
+function ENT:GetTrackCount()
+    if self:GetVariant() == 7 then
+        local Sfx = BuildGameSounds()
+        if #Sfx > 0 then return #Sfx end
+    end
+    return #Tracks
 end
 
 function ENT:KeyValue(Key, Value)
@@ -335,7 +249,9 @@ function ENT:Initialize()
     self:SetSolid   (SOLID_VPHYSICS   )
 
     local PhysicsObject = self:GetPhysicsObject()
-    if IsValid(PhysicsObject) then PhysicsObject:Wake() end
+    if IsValid(PhysicsObject) then
+        PhysicsObject:Wake()
+    end
 
     if (self.PhysgunDisabled == nil) then
         local Allowed = (self.m_PlayerCreator ~= nil)
@@ -343,42 +259,69 @@ function ENT:Initialize()
         self.PhysgunDisabled = not Allowed
     end
 
+    if #Tracks == 0 then
+        BuildTrackList()
+    end
+    BuildGameSounds()
+
     if SERVER then
+        -- Инициализация сида случайных чисел при первом радио, чтобы исключить детерминированность карты
+        if not GMM_S.RandomSeeded then
+            math.randomseed(os.time())
+            GMM_S.RandomSeeded = true
+        end
+
         self:SetUseType(SIMPLE_USE)
 
         if not self:GetInit() then
-            self:SetVariant(RollVariant())
-            self:SetMode(ModeDefault)
+            local SelectedVariant = RollVariant()
+            self:SetVariant(SelectedVariant)
+
+            if SelectedVariant == 7 then
+                self:SetMode(ModeShuffle)
+            else
+                self:SetMode(ModeDefault)
+            end
+
             self:SetInit(true)
         end
 
+        local Count = self:GetTrackCount()
         local Index = self:GetTrackIndex()
-        if Index < 1 or Index > #Tracks then
-            self:SetTrackIndex(math.random(#Tracks))
+        if Count > 0 and (Index < 1 or Index > Count) then
+            self:SetTrackIndex(math.random(Count))
         end
 
         self:SetColor(GetVariantDef(self:GetVariant()).Tint)
 
         timer.Simple(0, function()
-            if (not IsValid(self)) then return end
+            if not IsValid(self) then return end
 
-            local IsNatural = (self.m_PlayerCreator == nil)
+            local IsAnomaly = (self.IsSpawnedFromAnomaly == true)
+            local IsNatural = (self.m_PlayerCreator == nil) or IsAnomaly
 
-            if (IsNatural and math.Rand(0, 1) <= NaturalPlayChance) then
+            if IsNatural and (math.Rand(0, 1) <= NaturalPlayChance) then
                 self:PlayTrack(self:GetTrackIndex(), true)
-                self:SetPlayStart(CurTime() - math.Rand(5, 45))
+
+                if IsAnomaly then
+                    -- Для аномального радио: начинаем воспроизведение с самого начала
+                    self:SetPlayStart(CurTime())
+                else
+                    -- Для радио с BSP карты: имитируем, что оно уже играло некоторое время
+                    self:SetPlayStart(CurTime() - math.Rand(5, 45))
+                end
             end
         end)
     end
 end
 
--- ----------------------------------------------------------------------
--- Сервер
--- ----------------------------------------------------------------------
+-- ============================================================================
+-- СЕРВЕРНАЯ ЧАСТЬ
+-- ============================================================================
 
 if SERVER then
-    util.AddNetworkString("gmm_radio_Action")
-    util.AddNetworkString("gmm_radio_Ended")
+    util.AddNetworkString("gmm_radio_action")
+    util.AddNetworkString("gmm_radio_ended")
 
     local HistoryLimit = 50
 
@@ -392,7 +335,7 @@ if SERVER then
     end
 
     function ENT:GetRandomIndex()
-        local Count = #Tracks
+        local Count = self:GetTrackCount()
         if Count <= 1 then return 1 end
 
         local Current = self:GetTrackIndex()
@@ -403,7 +346,10 @@ if SERVER then
     end
 
     function ENT:PlayTrack(Index, NoHistory)
-        Index = (Index - 1) % #Tracks + 1
+        local Count = self:GetTrackCount()
+        if Count == 0 then return end
+
+        Index = (Index - 1) % Count + 1
 
         if not NoHistory and self:GetSession() > 0 then
             local History = self.History
@@ -499,7 +445,7 @@ if SERVER then
 
         Activator:PickupObject(self)
 
-        if not GMM.Func.DoEntitiesUnlock() then
+        if GMM and GMM.Func and GMM.Func.DoEntitiesUnlock and not GMM.Func.DoEntitiesUnlock() then
             self:EmitSound("ambient/voices/squeal1.wav")
             return
         end
@@ -523,14 +469,14 @@ if SERVER then
         end
     end
 
-    net.Receive("gmm_radio_Action", function(Length, Ply)
+    net.Receive("gmm_radio_action", function(Length, Ply)
         local Ent    = net.ReadEntity()
         local Action = net.ReadUInt(4)
 
         if not IsValid(Ply) then return end
         if not IsValid(Ent) or not Ent.IsGMMRadio then return end
         if Ply:GetPos():DistToSqr(Ent:GetPos()) > MenuDistanceSqr then return end
-        if not GMM.Func.DoEntitiesUnlock() then return end
+        if GMM and GMM.Func and GMM.Func.DoEntitiesUnlock and not GMM.Func.DoEntitiesUnlock() then return end
 
         local Now = CurTime()
         if Now < (Ent.NextControl or 0) then return end
@@ -539,7 +485,7 @@ if SERVER then
         Ent:DoAction(Action)
     end)
 
-    net.Receive("gmm_radio_Ended", function(Length, Ply)
+    net.Receive("gmm_radio_ended", function(Length, Ply)
         local Ent     = net.ReadEntity()
         local Session = net.ReadInt(32)
 
@@ -547,16 +493,19 @@ if SERVER then
         if not IsValid(Ent) or not Ent.IsGMMRadio then return end
         if not Ent:GetPlaying() then return end
         if Ent:GetSession() ~= Session then return end
-        if CurTime() - Ent:GetPlayStart() < 1 then return end
-        if not GMM.Func.DoEntitiesUnlock() then return end
+        if GMM and GMM.Func and GMM.Func.DoEntitiesUnlock and not GMM.Func.DoEntitiesUnlock() then return end
+
+        local Now = CurTime()
+        if Now < (Ent.NextEndAdvance or 0) then return end
+        Ent.NextEndAdvance = Now + 0.1
 
         Ent:Advance()
     end)
 end
 
--- ----------------------------------------------------------------------
--- Клиент
--- ----------------------------------------------------------------------
+-- ============================================================================
+-- КЛИЕНТСКАЯ ЧАСТЬ
+-- ============================================================================
 
 if CLIENT then
     hook.Remove("HUDPaint", "gmm_radio_DrawMessage")
@@ -627,6 +576,31 @@ if CLIENT then
     local GlitchChars     = "#%&?@!/\\<>0123456789ABCDEF"
     local GlitchCharCount = #GlitchChars
     local GarbleCache     = {}
+
+    -- Плавное переливание случайными цветами RGB
+    local ShiftingCurColor  = Color(255, 80, 80)
+    local ShiftingNextColor = Color(80, 255, 120)
+    local ShiftingStartTime = 0
+    local ShiftingDuration  = 0.6
+
+    local function GetRandomShiftingColor()
+        local Now = RealTime()
+
+        if Now >= (ShiftingStartTime + ShiftingDuration) then
+            ShiftingCurColor  = Color(ShiftingNextColor.r, ShiftingNextColor.g, ShiftingNextColor.b)
+            ShiftingNextColor = Color(math.random(30, 255), math.random(30, 255), math.random(30, 255))
+            ShiftingStartTime = Now
+            ShiftingDuration  = math.Rand(0.35, 0.75)
+        end
+
+        local Fraction = math.Clamp((Now - ShiftingStartTime) / math.max(ShiftingDuration, 0.01), 0, 1)
+
+        local R = Lerp(Fraction, ShiftingCurColor.r, ShiftingNextColor.r)
+        local G = Lerp(Fraction, ShiftingCurColor.g, ShiftingNextColor.g)
+        local B = Lerp(Fraction, ShiftingCurColor.b, ShiftingNextColor.b)
+
+        return Color(math.floor(R), math.floor(G), math.floor(B))
+    end
 
     local function SetColor(Col, R, G, B, A)
         Col.r = R
@@ -713,6 +687,10 @@ if CLIENT then
         return GetVariantDef(Radio:GetVariant()).Key == "Chaos"
     end
 
+    local function IsSampler(Radio)
+        return GetVariantDef(Radio:GetVariant()).Key == "Sampler"
+    end
+
     local function ApplyWeirdness(Radio)
         if IsChaos(Radio) then
             Weirdness = ChaosWeirdness
@@ -727,6 +705,12 @@ if CLIENT then
     end
 
     local function GetTitleText(Radio, Index)
+        if IsSampler(Radio) then
+            local Sounds = BuildGameSounds()
+            local SfxPath = Sounds[Index] or Radio.SamplerCurrentSound or "SCANNING GAME SOUNDS..."
+            return "SFX // " .. FormatTrackName(SfxPath, "SFX_" .. Index)
+        end
+
         local Name = TrackNames[Index] or "???"
         if not IsChaos(Radio) then return Name end
 
@@ -769,6 +753,10 @@ if CLIENT then
 
         if not Radio:GetPlaying() then return ColorOff end
 
+        if IsSampler(Radio) then
+            return GetRandomShiftingColor()
+        end
+
         if IsChaos(Radio) then
             local Pick = 1 + math.floor(Hash(math.floor(RealTime() * 14) * 1.37) * #ChaosColors)
             return ChaosColors[Pick]
@@ -781,7 +769,9 @@ if CLIENT then
         if Radio.RadioError then return "Error" end
 
         if Radio:GetPlaying() then
-            if IsValid(Radio.RadioChannel) then return "Play" end
+            if IsValid(Radio.RadioChannel) or IsValid(Radio.SamplerChannel) or Radio.SamplerPatch ~= nil then
+                return "Play"
+            end
             return "Loading"
         end
 
@@ -817,6 +807,13 @@ if CLIENT then
         if IsValid(Channel) then
             Current = Channel:GetTime()
             Length  = Channel:GetLength()
+        elseif (Radio.SamplerDuration or 0) > 0 then
+            if Radio:GetPlaying() then
+                Current = math.Clamp(RealTime() - (Radio.SamplerPlayTime or RealTime()), 0, Radio.SamplerDuration)
+            else
+                Current = math.Clamp((Radio.SamplerPauseStart or RealTime()) - (Radio.SamplerPlayTime or RealTime()), 0, Radio.SamplerDuration)
+            end
+            Length = Radio.SamplerDuration
         end
 
         surface.SetDrawColor(255, 255, 255, 30 * Alpha)
@@ -853,6 +850,7 @@ if CLIENT then
     function ENT:RadioStop()
         self:GlitchReset()
         self:ChaosStop()
+        self:SamplerStop()
 
         self.RadioToken   = (self.RadioToken or 0) + 1
         self.RadioLoading = false
@@ -871,7 +869,7 @@ if CLIENT then
         local Url = Tracks[Index]
         if Url == nil then
             self.RadioError = true
-            print("[GMM] RADIO TRACK INDEX INVALID! INDEX: " .. tostring(Index))
+            print("[GMM] [ERROR] RADIO TRACK INDEX INVALID! INDEX: " .. tostring(Index))
             return
         end
 
@@ -880,7 +878,10 @@ if CLIENT then
         local Token = self.RadioToken
 
         self:GlitchReset()
-        sound.PlayURL(Url, "3d mono noblock", function(Channel, ErrorId, ErrorName)
+
+        local SafeUrl = SafeUrlEncode(Url)
+
+        sound.PlayURL(SafeUrl, "3d mono noblock", function(Channel, ErrorId, ErrorName)
             if not IsValid(self) or self.RadioToken ~= Token then
                 if IsValid(Channel) then Channel:Stop() end
                 return
@@ -890,7 +891,7 @@ if CLIENT then
 
             if not IsValid(Channel) then
                 self.RadioError = true
-                print("[GMM] RADIO LOAD ERROR! TRACK: " .. tostring(TrackNames[Index]) .. ", CODE: " .. tostring(ErrorId) .. ", " .. tostring(ErrorName) .. ", URL: " .. Url)
+                print("[GMM] [ERROR] RADIO LOAD ERROR! TRACK: " .. tostring(TrackNames[Index]) .. ", CODE: " .. tostring(ErrorId) .. ", " .. tostring(ErrorName) .. ", URL: " .. SafeUrl)
                 return
             end
 
@@ -922,11 +923,271 @@ if CLIENT then
         end)
     end
 
+    -- ----------------------------------------------------------------------
+    -- Подсистема вариации Sampler (Надёжное гибридное воспроизведение SFX)
+    -- ----------------------------------------------------------------------
+
+    function ENT:SamplerStop()
+        self.SamplerLoading     = false
+        self.SamplerLoadingTime = nil
+        self.SamplerNextPlay    = nil
+        self.SamplerEndTime     = nil
+        self.SamplerDuration    = nil
+        self.SamplerPlayTime    = nil
+        self.SamplerWasPaused   = nil
+        self.SamplerPauseStart  = nil
+        self.SamplerTimeLeft    = nil
+        self.SamplerPatchPaused = nil
+
+        local Channel = self.SamplerChannel
+        self.SamplerChannel = nil
+
+        if IsValid(Channel) then
+            Channel:Stop()
+        end
+
+        if self.SamplerPatch then
+            self.SamplerPatch:Stop()
+            self.SamplerPatch = nil
+        end
+
+        if self.RadioChannel == Channel then
+            self.RadioChannel = nil
+        end
+    end
+
+    function ENT:SamplerSkip()
+        self:SamplerStop()
+        local Now = RealTime()
+        if Now < (self.SamplerLastSkip or 0) then return end
+        self.SamplerLastSkip = Now + 0.15
+
+        local Session = self:GetSession()
+        self.RadioEndedSession = Session
+
+        net.Start("gmm_radio_ended")
+        net.WriteEntity(self)
+        net.WriteInt(Session, 32)
+        net.SendToServer()
+    end
+
+    function ENT:SamplerPlayCurrent()
+        if not self:GetPlaying() then return end
+
+        local Sounds = BuildGameSounds()
+        if not Sounds or #Sounds == 0 then return end
+
+        local CurrentIndex = self:GetTrackIndex()
+        if CurrentIndex < 1 or CurrentIndex > #Sounds then
+            CurrentIndex = ((CurrentIndex - 1) % #Sounds) + 1
+        end
+
+        local SfxRelPath = Sounds[CurrentIndex]
+        if not SfxRelPath then return end
+
+        self.SamplerLoading      = true
+        self.SamplerLoadingTime  = RealTime()
+        self.SamplerCurrentSound = SfxRelPath
+        self.RadioScrollStart    = CurTime()
+        self.RadioActiveSince    = CurTime()
+
+        local VariantDef = GetVariantDef(self:GetVariant())
+        local Token = (self.RadioToken or 0) + 1
+        self.RadioToken = Token
+
+        -- 1. Сначала пробуем запустить через BASS (чтобы работал эквалайзер)
+        sound.PlayFile("sound/" .. SfxRelPath, "3d mono noblock", function(Channel, ErrorId, ErrorName)
+            if not IsValid(self) or not IsSampler(self) or not self:GetPlaying() or self.RadioToken ~= Token then
+                if IsValid(Channel) then Channel:Stop() end
+                return
+            end
+
+            self.SamplerLoading = false
+
+            -- 2. Если BASS не справился (например, ADPCM формат), переключаемся на движок Source!
+            if not IsValid(Channel) then
+                local Dur = SoundDuration(SfxRelPath)
+                if Dur and Dur > 0.05 then
+                    local Patch = CreateSound(self, SfxRelPath)
+                    if Patch then
+                        Patch:SetSoundLevel(75)
+                        local Vol = math.Clamp(VariantDef.Volume * 0.2, 0, 1)
+                        local Pitch = math.Clamp(math.floor(VariantDef.Rate * 100), 20, 255)
+                        Patch:PlayEx(Vol, Pitch)
+
+                        self.SamplerPatch     = Patch
+                        self.SamplerEndTime   = RealTime() + math.min(Dur, 18.0) + 0.1
+                        self.SamplerDuration  = Dur
+                        self.SamplerPlayTime  = RealTime()
+                        self.RadioActiveSince = CurTime()
+                        return
+                    end
+                end
+
+                -- Если звук повреждён и движок не смог его прочесть, пропускаем
+                self:SamplerSkip()
+                return
+            end
+
+            if IsValid(self.SamplerChannel) then
+                self.SamplerChannel:Stop()
+            end
+
+            Channel:EnableLooping(false)
+            Channel:SetPos(self:GetPos())
+            Channel:SetVolume(VariantDef.Volume)
+            Channel:SetPlaybackRate(VariantDef.Rate)
+            Channel:Play()
+
+            self.SamplerChannel = Channel
+            self.RadioChannel   = Channel
+
+            local Duration = Channel:GetLength()
+
+            -- Защитный таймаут 18 сек только для бесконечных фоновых лупов
+            if not Duration or Duration <= 0.05 then
+                self.SamplerEndTime = RealTime() + 10.0
+            elseif Duration > 18.0 then
+                self.SamplerEndTime = RealTime() + 18.0
+            else
+                self.SamplerEndTime = RealTime() + Duration + 0.2
+            end
+
+            self.SamplerDuration = Duration
+            self.SamplerPlayTime = RealTime()
+        end)
+    end
+
+    function ENT:SamplerThink(Now)
+        local Playing = self:GetPlaying()
+
+        -- Обработка паузы для Sampler
+        if not Playing then
+            if not self.SamplerWasPaused then
+                self.SamplerWasPaused  = true
+                self.SamplerPauseStart = Now
+
+                if self.SamplerEndTime then
+                    self.SamplerTimeLeft = math.max(self.SamplerEndTime - Now, 0)
+                end
+
+                if IsValid(self.SamplerChannel) then
+                    self.SamplerChannel:Pause()
+                end
+
+                -- У CSoundPatch нет метода Pause() — останавливаем патч без ошибок
+                if self.SamplerPatch then
+                    self.SamplerPatch:Stop()
+                    self.SamplerPatch = nil
+                    self.SamplerPatchPaused = true
+                end
+            end
+            return
+        end
+
+        -- Снятие с паузы
+        if self.SamplerWasPaused then
+            self.SamplerWasPaused = nil
+
+            if self.SamplerTimeLeft then
+                self.SamplerEndTime  = Now + self.SamplerTimeLeft
+                self.SamplerTimeLeft = nil
+            end
+
+            if self.SamplerPlayTime and self.SamplerPauseStart then
+                self.SamplerPlayTime   = self.SamplerPlayTime + (Now - self.SamplerPauseStart)
+                self.SamplerPauseStart = nil
+            end
+
+            if self.SamplerPatchPaused then
+                self.SamplerPatchPaused = nil
+                self:SamplerPlayCurrent()
+                return
+            end
+        end
+
+        local TrackIndex = self:GetTrackIndex()
+        local Session    = self:GetSession()
+
+        -- Смена звука или перезапуск сессии
+        if self.SamplerLastIndex ~= TrackIndex or self.SamplerLastSession ~= Session then
+            local OldSession = self.SamplerLastSession
+            self.SamplerLastIndex   = TrackIndex
+            self.SamplerLastSession = Session
+            self:SamplerStop()
+            self.SamplerNextPlay = Now
+
+            if OldSession ~= nil then
+                NoticeChange(self)
+            end
+        end
+
+        -- Сторожевой таймер (Watchdog): не даёт зависнуть на "LOADING..." дольше 2 секунд!
+        if self.SamplerLoading and (Now > (self.SamplerLoadingTime or 0) + 2.0) then
+            self:SamplerSkip()
+            return
+        end
+
+        local Channel   = self.SamplerChannel
+        local Patch     = self.SamplerPatch
+        local IsPlaying = IsValid(Channel) or (Patch ~= nil)
+
+        if IsPlaying then
+            if IsValid(Channel) then
+                if Channel:GetState() == GMOD_CHANNEL_PAUSED then
+                    Channel:Play()
+                end
+                Channel:SetPos(self:GetPos())
+            end
+
+            local IsFinished = false
+            if IsValid(Channel) and Channel:GetState() == GMOD_CHANNEL_STOPPED then
+                IsFinished = true
+            end
+            if self.SamplerEndTime and Now >= self.SamplerEndTime then
+                IsFinished = true
+            end
+
+            if IsFinished then
+                self:SamplerStop()
+                self.SamplerNextPlay = Now + 0.05
+
+                -- Завершился звук — переключаем трек
+                if Session ~= self.RadioEndedSession then
+                    self.RadioEndedSession = Session
+                    net.Start("gmm_radio_ended")
+                    net.WriteEntity(self)
+                    net.WriteInt(Session, 32)
+                    net.SendToServer()
+                end
+            end
+        else
+            if not self.SamplerLoading then
+                if not self.SamplerNextPlay or Now >= self.SamplerNextPlay then
+                    self:SamplerPlayCurrent()
+                end
+            end
+        end
+    end
+
     function ENT:RadioSync()
         local TrackIndex = self:GetTrackIndex()
         local Session    = self:GetSession()
         local Playing    = self:GetPlaying()
         local Mode       = self:GetMode()
+
+        if IsSampler(self) then
+            if IsValid(self.RadioChannel) and self.RadioChannel ~= self.SamplerChannel then
+                self.RadioChannel:Stop()
+                self.RadioChannel = nil
+            end
+            self:SamplerThink(RealTime())
+            return
+        else
+            if self.SamplerChannel ~= nil or self.SamplerPatch ~= nil then
+                self:SamplerStop()
+            end
+        end
 
         if TrackIndex ~= self.RadioShownIndex then
             self.RadioShownIndex  = TrackIndex
@@ -987,7 +1248,7 @@ if CLIENT then
             if CurTime() - (self.RadioActiveSince or 0) > 1 and Channel:GetState() == GMOD_CHANNEL_STOPPED then
                 self.RadioEndedSession = Session
 
-                net.Start("gmm_radio_Ended")
+                net.Start("gmm_radio_ended")
                 net.WriteEntity(self)
                 net.WriteInt(Session, 32)
                 net.SendToServer()
@@ -1202,6 +1463,8 @@ if CLIENT then
 
     function ENT:ChaosPickIndex(Slot)
         local Count = #Tracks
+        if Count <= 1 then return 1 end
+
         local Index = 1 + math.floor(Hash(self:GetSession() * 13.7 + Slot * 91.3 + self:EntIndex() * 3.1) * Count)
 
         if Index == self:GetTrackIndex() then Index = Index % Count + 1 end
@@ -1256,10 +1519,11 @@ if CLIENT then
 
         self.ChaosVersion = (self.ChaosVersion or 0) + 1
 
-        local Serial = Layer.Serial
-        local Token  = self.ChaosToken
+        local Serial  = Layer.Serial
+        local Token   = self.ChaosToken
+        local SafeUrl = SafeUrlEncode(Url)
 
-        sound.PlayURL(Url, "3d mono noblock", function(Channel, ErrorId, ErrorName)
+        sound.PlayURL(SafeUrl, "3d mono noblock", function(Channel, ErrorId, ErrorName)
             if not IsValid(self) or self.ChaosToken ~= Token or Layer.Serial ~= Serial then
                 if IsValid(Channel) then Channel:Stop() end
                 return
@@ -1268,10 +1532,13 @@ if CLIENT then
             Layer.Loading = false
 
             if not IsValid(Channel) then
-                print("[GMM] RADIO CHAOS LOAD ERROR! TRACK: " .. tostring(TrackNames[Index]) .. ", CODE: " .. tostring(ErrorId) .. ", " .. tostring(ErrorName) .. ", URL: " .. Url)
+                print("[GMM] [ERROR] RADIO CHAOS LOAD ERROR! TRACK: " .. tostring(TrackNames[Index]) .. ", CODE: " .. tostring(ErrorId) .. ", " .. tostring(ErrorName) .. ", URL: " .. SafeUrl)
 
-                Layer.Index   = math.random(#Tracks)
-                Layer.StartAt = RealTime() + 5
+                local Count = #Tracks
+                if Count > 0 then
+                    Layer.Index   = math.random(Count)
+                    Layer.StartAt = RealTime() + 5
+                end
                 return
             end
 
@@ -1295,7 +1562,10 @@ if CLIENT then
     end
 
     function ENT:ChaosSwapLayer(Layer)
-        self:ChaosStartLayer(Layer, math.random(#Tracks))
+        local Count = #Tracks
+        if Count > 0 then
+            self:ChaosStartLayer(Layer, math.random(Count))
+        end
     end
 
     function ENT:ChaosStart()
@@ -1562,7 +1832,7 @@ if CLIENT then
             if Channel:FFT(FFTData, FFT_1024) > 0 then Fft = FFTData end
         end
 
-        local Loading = self:GetPlaying() and not IsValid(Channel) and not self.RadioError
+        local Loading = self:GetPlaying() and not IsValid(Channel) and not self.RadioError and (self.SamplerPatch == nil)
         local Time    = CurTime()
         local Frame   = FrameTime()
         local Delta   = math.min(Frame * 14, 1)
@@ -1579,6 +1849,8 @@ if CLIENT then
                 end
 
                 Target = math.min(math.sqrt(Peak) * EqGain * (0.7 + i / BarCount), 1)
+            elseif self.SamplerPatch ~= nil then
+                Target = math.min(0.25 + 0.55 * math.abs(math.sin(Time * 14 + i * 0.5)), 1)
             elseif Loading then
                 Target = 0.12 + 0.1 * math.sin(Time * 5 + i * 0.6)
             end
@@ -1597,6 +1869,10 @@ if CLIENT then
     end
 
     function ENT:Think()
+        if IsSampler(self) then
+            self:SetColor(GetRandomShiftingColor())
+        end
+
         self:RadioSync()
         self:RadioEffects()
         self:RadioUpdateBars()
@@ -1605,6 +1881,8 @@ if CLIENT then
     function ENT:OnRemove()
         local Channel = self.RadioChannel
         local Layers  = self.ChaosLayers
+
+        self:SamplerStop()
 
         timer.Simple(0, function()
             if IsValid(self) then return end
@@ -1619,7 +1897,7 @@ if CLIENT then
     end
 
     -- ----------------------------------------------------------------------
-    -- Отрисовка в мире
+    -- Отрисовка в мире (EQ)
     -- ----------------------------------------------------------------------
 
     function ENT:DrawFloatingEq()
@@ -1660,22 +1938,23 @@ if CLIENT then
     end
 
     -- ----------------------------------------------------------------------
-    -- Нижняя панель
+    -- Нижняя панель HUD
     -- ----------------------------------------------------------------------
 
     function ENT:DrawRadioPanel(Alpha)
         ApplyWeirdness(self)
 
-        local Playing   = self:GetPlaying()
-        local Index     = self:GetTrackIndex()
-        local Bars      = self.RadioBars
-        local Peaks     = self.RadioPeaks
-        local Time      = CurTime()
-        local Tick      = math.floor(Time * 12)
-        local Accent    = GetAccent(self)
-        local Variant   = GetVariantDef(self:GetVariant())
-        local StatusKey = GetStatusKey(self)
-        local Status    = Garble(PickWord(GetStatusWords(self, StatusKey), 2), 2)
+        local Playing    = self:GetPlaying()
+        local Index      = self:GetTrackIndex()
+        local TotalCount = self:GetTrackCount()
+        local Bars       = self.RadioBars
+        local Peaks      = self.RadioPeaks
+        local Time       = CurTime()
+        local Tick       = math.floor(Time * 12)
+        local Accent     = GetAccent(self)
+        local Variant    = GetVariantDef(self:GetVariant())
+        local StatusKey  = GetStatusKey(self)
+        local Status     = Garble(PickWord(GetStatusWords(self, StatusKey), 2), 2)
 
         local Burst = Weirdness > 0 and Hash(Tick * 2.3) > 1 - 0.1 * Weirdness
 
@@ -1690,17 +1969,16 @@ if CLIENT then
         local InnerX = X + 16
         local InnerW = PanelW - 32
 
-        -- Линейка и подписи над панелью
         surface.SetDrawColor(Accent.r, Accent.g, Accent.b, 90 * Alpha)
         for RulerX = 0, PanelW, 20 do
             local RulerH = (RulerX % 100 == 0) and 7 or 3
             surface.DrawRect(X + RulerX, Y - RulerH - 2, 1, RulerH)
         end
 
-        draw.SimpleText("CH." .. string.format("%03d", Index) .. " // 0x47554C", "gmm_radio_Tiny", X, Y - 24, SetColor(ColorTemp, 160, 160, 170, 90 * Alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-        draw.SimpleText(Garble(Variant.Title, 4), "gmm_radio_Tiny", X + PanelW, Y - 24, SetColor(ColorTemp, Variant.Color.r, Variant.Color.g, Variant.Color.b, 255 * Alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+        local ChFmt = (TotalCount >= 1000) and "%04d" or "%03d"
+        draw.SimpleText("CH." .. string.format(ChFmt, Index) .. " // 0x47554C", "gmm_radio_Tiny", X, Y - 24, SetColor(ColorTemp, 160, 160, 170, 90 * Alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+        draw.SimpleText(Garble(Variant.Title, 4), "gmm_radio_Tiny", X + PanelW, Y - 24, SetColor(ColorTemp, Accent.r, Accent.g, Accent.b, 255 * Alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
 
-        -- Рамки
         surface.SetDrawColor(Accent.r, Accent.g, Accent.b, 60 * Alpha)
         surface.DrawOutlinedRect(X + 5, Y - 4, PanelW, PanelH, 1)
 
@@ -1710,7 +1988,6 @@ if CLIENT then
         surface.SetDrawColor(Accent.r, Accent.g, Accent.b, 200 * Alpha)
         surface.DrawOutlinedRect(X, Y, PanelW, PanelH, 1)
 
-        -- Бегущая полоса
         local SweepY   = Y + (Time * 45) % (PanelH + 40) - 20
         local SweepTop = math.max(SweepY, Y + 1)
         local SweepBot = math.min(SweepY + 5, Y + PanelH - 1)
@@ -1720,7 +1997,6 @@ if CLIENT then
             surface.DrawRect(X + 1, SweepTop, PanelW - 2, SweepBot - SweepTop)
         end
 
-        -- Шапка
         local HeaderY = Y + 10
 
         if StatusKey == "Play" then
@@ -1744,13 +2020,13 @@ if CLIENT then
         end
 
         local ModeName = ModeNames[self:GetMode()] or "?"
-        local Counter  = Garble(ModeName .. "  " .. string.format("%03d / %03d", Index, #Tracks), 3)
+        local CountFmt = (TotalCount >= 1000) and "%04d / %04d" or "%03d / %03d"
+        local Counter  = Garble(ModeName .. "  " .. string.format(CountFmt, Index, TotalCount), 3)
 
         draw.SimpleText(Garble("RAD-10", 7), "gmm_radio_Small", InnerX + 20, HeaderY - 1, SetColor(ColorTemp, 160, 160, 170, 255 * Alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
         draw.SimpleText(Status, "gmm_radio_Small", InnerX + 82, HeaderY - 1, SetColor(ColorTemp, Accent.r, Accent.g, Accent.b, 255 * Alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
         draw.SimpleText(Counter, "gmm_radio_Small", InnerX + InnerW, HeaderY - 1, SetColor(ColorTemp, 160, 160, 170, 255 * Alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
 
-        -- Название
         local TitleY     = Y + 32
         local Title      = Garble(GetTitleText(self, Index), 1)
         local TitleAlpha = Playing and 255 or 140
@@ -1764,7 +2040,6 @@ if CLIENT then
         DrawMarquee(Title, "gmm_radio_Big", InnerX + 2, TitleY + 1, InnerW, Start, SetColor(ColorTemp, Accent.r, Accent.g, Accent.b, 70 * Alpha), 0, 0)
         DrawMarquee(Title, "gmm_radio_Big", InnerX, TitleY, InnerW, Start, SetColor(ColorTemp, 235, 235, 240, TitleAlpha * Alpha), 0, 0)
 
-        -- Эквалайзер
         if Bars ~= nil then
             local EqBottom = Y + 112
             local EqTotalW = BarCount * BarW + (BarCount - 1) * BarGap
@@ -1798,7 +2073,6 @@ if CLIENT then
             end
         end
 
-        -- Прогресс и подсказка
         DrawProgress(self, InnerX, Y + 122, InnerW, Alpha, Accent)
 
         draw.SimpleText(Garble("CTRL+E MENU   SHIFT+E >>   ALT+E <<   BOTH = PAUSE", 5), "gmm_radio_Tiny", InnerX + InnerW / 2, Y + 130, SetColor(ColorTemp, 110, 110, 120, 170 * Alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
@@ -1807,7 +2081,7 @@ if CLIENT then
         self:DrawChaosLayers(X, Y + PanelH + 6, PanelW, Alpha)
     end
 
-    hook.Add("HUDPaint", "gmm_radio_Hud", function()
+    hook.Add("HUDPaint", "gmm_radio_hud", function()
         if IsValid(GMM.RadioMenuPanel) then return end
 
         local Ply = LocalPlayer()
@@ -1833,13 +2107,13 @@ if CLIENT then
     end)
 
     -- ----------------------------------------------------------------------
-    -- Меню
+    -- Меню управления
     -- ----------------------------------------------------------------------
 
     local function SendAction(Radio, Action)
         if not IsValid(Radio) then return end
 
-        net.Start("gmm_radio_Action")
+        net.Start("gmm_radio_action")
         net.WriteEntity(Radio)
         net.WriteUInt(Action, 4)
         net.SendToServer()
@@ -1897,7 +2171,7 @@ if CLIENT then
     local function OpenMenu(Radio)
         if not IsValid(Radio) then return end
 
-        if not GMM.Func.DoEntitiesUnlock() then
+        if GMM and GMM.Func and GMM.Func.DoEntitiesUnlock and not GMM.Func.DoEntitiesUnlock() then
             surface.PlaySound("ambient/voices/squeal1.wav")
             return
         end
@@ -1954,11 +2228,12 @@ if CLIENT then
             if Time - Self.OpenTime < 0.2 and Hash(Time * 80) < 0.4 then return end
             if IsChaos(Target) and Hash(math.floor(Time * 30) * 1.3) < 0.08 then return end
 
-            local Accent    = GetAccent(Target)
-            local Variant   = GetVariantDef(Target:GetVariant())
-            local StatusKey = GetStatusKey(Target)
-            local Status    = Garble(PickWord(GetStatusWords(Target, StatusKey), 12), 12)
-            local Index     = Target:GetTrackIndex()
+            local Accent     = GetAccent(Target)
+            local Variant    = GetVariantDef(Target:GetVariant())
+            local StatusKey  = GetStatusKey(Target)
+            local Status     = Garble(PickWord(GetStatusWords(Target, StatusKey), 12), 12)
+            local Index      = Target:GetTrackIndex()
+            local TotalCount = Target:GetTrackCount()
 
             surface.SetDrawColor(8, 8, 12, 245)
             surface.DrawRect(0, 0, PaintW, PaintH)
@@ -1971,7 +2246,7 @@ if CLIENT then
 
             draw.SimpleText(Garble("RAD-10 :: MENU", 11), "gmm_radio_Small", 16, 12, SetColor(ColorTemp, 160, 160, 170, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
             draw.SimpleText(Status, "gmm_radio_Small", 150, 12, SetColor(ColorTemp, Accent.r, Accent.g, Accent.b, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-            draw.SimpleText(Garble(Variant.Title, 13), "gmm_radio_Small", PaintW - 48, 12, SetColor(ColorTemp, Variant.Color.r, Variant.Color.g, Variant.Color.b, 255), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+            draw.SimpleText(Garble(Variant.Title, 13), "gmm_radio_Small", PaintW - 48, 12, SetColor(ColorTemp, Accent.r, Accent.g, Accent.b, 255), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
 
             local ScreenX, ScreenY = Self:LocalToScreen(0, 0)
             local Title = Garble(GetTitleText(Target, Index), 10)
@@ -1981,7 +2256,8 @@ if CLIENT then
 
             DrawProgress(Target, 16, 78, InnerW, 1, Accent)
 
-            draw.SimpleText(string.format("%03d / %03d  //  %s", Index, #Tracks, ModeNames[Target:GetMode()] or "?"), "gmm_radio_Tiny", 16, PaintH - 28, SetColor(ColorTemp, 110, 110, 120, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            local CountFmt = (TotalCount >= 1000) and "%04d / %04d" or "%03d / %03d"
+            draw.SimpleText(string.format(CountFmt .. "  //  %s", Index, TotalCount, ModeNames[Target:GetMode()] or "?"), "gmm_radio_Tiny", 16, PaintH - 28, SetColor(ColorTemp, 110, 110, 120, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
             draw.SimpleText(Garble("MOVE AWAY TO CLOSE", 14), "gmm_radio_Tiny", PaintW - 16, PaintH - 28, SetColor(ColorTemp, 110, 110, 120, 200), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
             Target:DrawChaosNoise(0, 0, PaintW, PaintH, 1)
         end
@@ -2009,7 +2285,7 @@ if CLIENT then
         CreateMenuButton(Menu, MenuW - 36, 8, 26, 22, 26, function() return "X" end, function() Menu:Remove() end)
     end
 
-    hook.Add("PlayerBindPress", "gmm_radio_OpenMenu", function(Ply, Bind, Pressed)
+    hook.Add("PlayerBindPress", "gmm_radio_open_menu", function(Ply, Bind, Pressed)
         if not Pressed then return end
         if string.find(Bind, "+use", 1, true) == nil then return end
         if not IsValid(Ply) or not Ply:KeyDown(IN_DUCK) then return end

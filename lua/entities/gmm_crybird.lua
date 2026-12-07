@@ -1,13 +1,9 @@
 ﻿AddCSLuaFile()
 
 if SERVER then
-	AddCSLuaFile("gmm/data/crybird_talk.lua")
-
     util.AddNetworkString("gmm_CryBirdChat")
     util.AddNetworkString("gmm_CryBirdFarewell")
 end
-
-include("gmm/data/crybird_talk.lua")
 
 ENT.Type         = "anim"
 ENT.Base         = "base_anim"

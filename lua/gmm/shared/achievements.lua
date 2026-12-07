@@ -1,6 +1,6 @@
 ﻿-- ======================================================================
 -- GMM ACHIEVEMENTS SYSTEM (SHARED)
--- PURE LUA 5.1 ONLY. NO GLUA C-OPERATORS. ALL LOGS IN UPPERCASE ENGLISH.
+-- PURE STANDARD LUA 5.1 ONLY. NO GLUA C-OPERATORS.
 -- ======================================================================
 
 GMM                     = GMM or {}
@@ -11,19 +11,19 @@ GMM.Achievements.Order  = GMM.Achievements.Order or {}
 -- ----------------------------------------------------------------------
 -- REGISTRATION API
 -- ----------------------------------------------------------------------
-GMM.Achievements.Register = function(ID, Title, Description, Hint, Icon, ConditionFunc)
+GMM.Achievements.Register = function(ID, Title, Description, Hint, Icon, ConditionFunc, IsClientCondition)
     if not isstring(ID) or ID == "" then
-        error("[GMM] [ERROR] ACHIEVEMENT REGISTRATION FAILED: INVALID ID PROVIDED!")
         return
     end
 
     local AchievementData = {
-        ID          = ID,
-        Title       = Title or "UNKNOWN ACHIEVEMENT",
-        Description = Description or "NO DESCRIPTION PROVIDED.",
-        Hint        = Hint or "NO HINT AVAILABLE. nobody help you...",
-        Icon        = Icon or "gui/info",
-        Condition   = ConditionFunc or nil
+        ID              = ID,
+        Title           = Title or "UNKNOWN ACHIEVEMENT",
+        Description     = Description or "NO DESCRIPTION PROVIDED.",
+        Hint            = Hint or "NO HINT AVAILABLE. NO BODY HELP YOU.",
+        Icon            = Icon or "gui/info",
+        Condition       = ConditionFunc or nil,
+        ClientCondition = (IsClientCondition == true)
     }
 
     if GMM.Achievements.List[ID] == nil then
@@ -33,12 +33,10 @@ GMM.Achievements.Register = function(ID, Title, Description, Hint, Icon, Conditi
     GMM.Achievements.List[ID] = AchievementData
 end
 
--- Получение всех зарегистрированных достижений (для меню в будущем)
 GMM.Achievements.GetAll = function()
     return GMM.Achievements.List, GMM.Achievements.Order
 end
 
--- Получение данных конкретного достижения
 GMM.Achievements.Get = function(ID)
     return GMM.Achievements.List[ID]
 end
@@ -49,11 +47,8 @@ end
 if SERVER then
     util.AddNetworkString("gmm_achievement_unlock_notify")
     util.AddNetworkString("gmm_achievement_sync_data")
-    util.AddNetworkString("gmm_achievement_reset_request")
+    util.AddNetworkString("gmm_achievement_claim")
 
-    -- ------------------------------------------------------------------
-    -- DATA MANAGEMENT (SAVING VIA PDATA)
-    -- ------------------------------------------------------------------
     local function GetPlayerUnlockedTable(Player)
         if not IsValid(Player) then return {} end
         local RawData = Player:GetPData("gmm_achievements_json", "{}")
@@ -70,46 +65,81 @@ if SERVER then
         Player:SetPData("gmm_achievements_json", JsonString)
     end
 
-    -- ------------------------------------------------------------------
-    -- UNLOCK LOGIC
-    -- ------------------------------------------------------------------
     GMM.Achievements.Has = function(Player, ID)
         if not IsValid(Player) then return false end
         local Unlocked = GetPlayerUnlockedTable(Player)
         return Unlocked[ID] == true
     end
 
+    GMM.Achievements.Lock = function(Player, ID)
+        if not IsValid(Player) or not Player:IsPlayer() then return end
+
+        local Unlocked = GetPlayerUnlockedTable(Player)
+        if not Unlocked[ID] and not Unlocked["all_achievements"] then return end
+
+        Unlocked[ID] = nil
+
+        -- Если сброшено любое достижение, то "все достижения" также блокируются
+        if ID ~= "all_achievements" then
+            Unlocked["all_achievements"] = nil
+        end
+
+        SavePlayerUnlockedTable(Player, Unlocked)
+
+        net.Start("gmm_achievement_sync_data")
+        net.WriteTable(Unlocked)
+        net.Send(Player)
+    end
+
     GMM.Achievements.Unlock = function(Player, ID)
         if not IsValid(Player) or not Player:IsPlayer() then return end
 
         local Achievement = GMM.Achievements.List[ID]
-        if not Achievement then
-            print("[GMM] [WARN] ATTEMPT TO UNLOCK UNREGISTERED ACHIEVEMENT: [" .. tostring(ID) .. "]")
-            return
-        end
+        if not Achievement then return end
 
         local Unlocked = GetPlayerUnlockedTable(Player)
-        if Unlocked[ID] then
-            return
-        end
+        if Unlocked[ID] == true then return end
 
         Unlocked[ID] = true
         SavePlayerUnlockedTable(Player, Unlocked)
 
-        print("[GMM] [ACHIEVEMENT] PLAYER [" .. string.upper(Player:Nick()) .. "] UNLOCKED [" .. string.upper(ID) .. "]!")
-
-        -- Оповещаем всех клиентов
         net.Start("gmm_achievement_unlock_notify")
         net.WriteEntity(Player)
         net.WriteString(ID)
         net.Broadcast()
+
+        if ID ~= "all_achievements" then
+            local MetaAchievement = GMM.Achievements.List["all_achievements"]
+            if MetaAchievement and isfunction(MetaAchievement.Condition) then
+                if not GMM.Achievements.Has(Player, "all_achievements") then
+                    if MetaAchievement.Condition(Player) == true then
+                        GMM.Achievements.Unlock(Player, "all_achievements")
+                    end
+                end
+            end
+        end
     end
 
-    -- ------------------------------------------------------------------
-    -- RESET LOGIC
-    -- ------------------------------------------------------------------
-    GMM.Achievements.Reset = function(Player)
+    net.Receive("gmm_achievement_claim", function(Length, Player)
+        if not IsValid(Player) or not Player:IsPlayer() then return end
+
+        local ID = net.ReadString()
+        local Achievement = GMM.Achievements.Get(ID)
+
+        if Achievement ~= nil and Achievement.ClientCondition == true then
+            GMM.Achievements.Unlock(Player, ID)
+        end
+    end)
+
+    -- Сброс: всех достижений либо одного конкретного ID
+    GMM.Achievements.Reset = function(Player, TargetID)
         if not IsValid(Player) then return end
+
+        if isstring(TargetID) and TargetID ~= "" and TargetID ~= "all" then
+            GMM.Achievements.Lock(Player, TargetID)
+            print("[GMM] [ACHIEVEMENT] RESET SINGLE [" .. string.upper(TargetID) .. "] FOR: [" .. string.upper(Player:Nick()) .. "]")
+            return
+        end
 
         SavePlayerUnlockedTable(Player, {})
 
@@ -117,24 +147,36 @@ if SERVER then
         net.WriteTable({})
         net.Send(Player)
 
-        print("[GMM] [ACHIEVEMENT] PROGRESS HAS BEEN FULLY RESET FOR: [" .. string.upper(Player:Nick()) .. "]")
+        print("[GMM] [ACHIEVEMENT] ALL ACHIEVEMENTS FULLY RESET FOR: [" .. string.upper(Player:Nick()) .. "]")
     end
 
-    local function CommandResetAchievements(Player, Command, Arguments)
+    concommand.Add("gmm_reset_achievements", function(Player, Command, Arguments)
         if not IsValid(Player) then
             print("[GMM] [WARN] THIS COMMAND CAN ONLY BE EXECUTED BY A VALID PLAYER!")
             return
         end
 
-        GMM.Achievements.Reset(Player)
-        Player:ChatPrint("[GMM] YOUR ACHIEVEMENTS HAVE BEEN RESET.")
-    end
+        local TargetID = Arguments and Arguments[1]
 
-    concommand.Add("gmm_reset_achievements", CommandResetAchievements)
+        -- Если аргумент не указан или указано "all" - сбрасываем всё
+        if not isstring(TargetID) or TargetID == "" or TargetID == "all" then
+            GMM.Achievements.Reset(Player)
+            Player:ChatPrint("[GMM] ALL ACHIEVEMENTS HAVE BEEN RESET.")
+            return
+        end
 
-    -- ------------------------------------------------------------------
-    -- HOOKS (SERVER)
-    -- ------------------------------------------------------------------
+        TargetID = string.lower(string.Trim(TargetID))
+        local Achievement = GMM.Achievements.Get(TargetID)
+
+        if Achievement == nil then
+            Player:ChatPrint("[GMM] ACHIEVEMENT '" .. TargetID .. "' NOT FOUND!")
+            return
+        end
+
+        GMM.Achievements.Reset(Player, TargetID)
+        Player:ChatPrint("[GMM] ACHIEVEMENT [" .. TargetID .. "] HAS BEEN RESET.")
+    end)
+
     hook.Add("PlayerInitialSpawn", "gmm_achievements_player_sync", function(Player)
         timer.Simple(1, function()
             if IsValid(Player) then
@@ -146,7 +188,6 @@ if SERVER then
         end)
     end)
 
-    -- Периодическая проверка условий
     local LastConditionCheck = 0
     hook.Add("Think", "gmm_achievements_condition_evaluator", function()
         local CurrentTime = CurTime()
@@ -158,16 +199,14 @@ if SERVER then
             local Pl = Players[i]
             if IsValid(Pl) and Pl:Alive() then
                 for ID, Data in pairs(GMM.Achievements.List) do
-                    if isfunction(Data.Condition) then
+                    if isfunction(Data.Condition) and not Data.ClientCondition then
                         if not GMM.Achievements.Has(Pl, ID) then
                             local Success = false
-                            local Status, ErrorMessage = pcall(function()
+                            local Status = pcall(function()
                                 Success = Data.Condition(Pl)
                             end)
 
-                            if not Status then
-                                print("[GMM] [ERROR] CONDITION EVALUATION FAILED FOR [" .. string.upper(ID) .. "]: " .. string.upper(tostring(ErrorMessage)))
-                            elseif Success then
+                            if Status and Success == true then
                                 GMM.Achievements.Unlock(Pl, ID)
                             end
                         end
@@ -182,8 +221,8 @@ end
 -- CLIENT SIDE LOGIC
 -- ======================================================================
 if CLIENT then
-    GMM_C                     = GMM_C or {}
-    GMM_C.Achievements        = GMM_C.Achievements or {}
+    GMM_C                       = GMM_C or {}
+    GMM_C.Achievements          = GMM_C.Achievements or {}
     GMM_C.Achievements.Unlocked = GMM_C.Achievements.Unlocked or {}
     GMM_C.Achievements.Queue    = GMM_C.Achievements.Queue or {}
     GMM_C.Achievements.Current  = nil
@@ -213,9 +252,42 @@ if CLIENT then
         return GMM_C.Achievements.Unlocked[ID] == true
     end
 
-    -- ------------------------------------------------------------------
-    -- NET RECEIVERS
-    -- ------------------------------------------------------------------
+    local function WrapText(Text, Font, MaxWidth)
+        surface.SetFont(Font)
+        local Words = string.Explode(" ", Text)
+        local Lines = {}
+        local CurrentLine = ""
+
+        for i = 1, #Words do
+            local Word = Words[i]
+            local TestLine = ""
+            if CurrentLine == "" then
+                TestLine = Word
+            else
+                TestLine = CurrentLine .. " " .. Word
+            end
+
+            local LineWidth = surface.GetTextSize(TestLine)
+            if LineWidth > MaxWidth then
+                if CurrentLine ~= "" then
+                    table.insert(Lines, CurrentLine)
+                    CurrentLine = Word
+                else
+                    table.insert(Lines, Word)
+                    CurrentLine = ""
+                end
+            else
+                CurrentLine = TestLine
+            end
+        end
+
+        if CurrentLine ~= "" then
+            table.insert(Lines, CurrentLine)
+        end
+
+        return Lines
+    end
+
     net.Receive("gmm_achievement_sync_data", function()
         GMM_C.Achievements.Unlocked = net.ReadTable()
     end)
@@ -227,7 +299,6 @@ if CLIENT then
 
         local TitleText = Achievement and Achievement.Title or AchievementID
 
-        -- Оповещение в общий чат
         if IsValid(UnlockedPlayer) then
             chat.AddText(
                     Color(180, 180, 180), "[GMM] ",
@@ -237,7 +308,6 @@ if CLIENT then
             )
         end
 
-        -- Всплывающее окно и звук для локального игрока
         if UnlockedPlayer == LocalPlayer() then
             GMM_C.Achievements.Unlocked[AchievementID] = true
             surface.PlaySound("woowz11/other/tada.wav")
@@ -245,21 +315,72 @@ if CLIENT then
             table.insert(GMM_C.Achievements.Queue, {
                 ID        = AchievementID,
                 Data      = Achievement,
-                StartTime = -1
+                StartTime = -1,
+                Lines     = nil
             })
         end
     end)
 
+    -- Регулярная проверка клиентских условий
+    local LastClientConditionCheck = 0
+    hook.Add("Think", "gmm_achievements_client_evaluator", function()
+        local CurrentTime = RealTime()
+        if CurrentTime - LastClientConditionCheck < 1 then return end
+        LastClientConditionCheck = CurrentTime
+
+        local Ply = LocalPlayer()
+        if not IsValid(Ply) then return end
+
+        for ID, Data in pairs(GMM.Achievements.List) do
+            if Data.ClientCondition == true and isfunction(Data.Condition) then
+                if not GMM.Achievements.Has(Ply, ID) then
+                    local Success = false
+                    local Status = pcall(function()
+                        Success = Data.Condition(Ply)
+                    end)
+
+                    if Status and Success == true then
+                        net.Start("gmm_achievement_claim")
+                        net.WriteString(ID)
+                        net.SendToServer()
+                    end
+                end
+            end
+        end
+    end)
+
     -- ------------------------------------------------------------------
-    -- RENDER HUD NOTIFICATION (BOTTOM-RIGHT POPUP)
+    -- ОТРИСОВКА ВСПЛЫВАЮЩЕЙ ПЛАШКИ (ДИНАМИЧЕСКАЯ ШИРИНА)
     -- ------------------------------------------------------------------
     GMM_C.Achievements.RenderNotification = function()
         local CurrentItem = GMM_C.Achievements.Current
 
-        -- Извлечение из очереди
+        -- Извлечение из очереди и расчет размеров
         if CurrentItem == nil and #GMM_C.Achievements.Queue > 0 then
-            CurrentItem = table.remove(GMM_C.Achievements.Queue, 1)
+            CurrentItem           = table.remove(GMM_C.Achievements.Queue, 1)
             CurrentItem.StartTime = RealTime()
+
+            local Title = CurrentItem.Data and CurrentItem.Data.Title or CurrentItem.ID
+
+            -- Измеряем ширину заголовка и подзаголовка
+            surface.SetFont("GMM_Achievement_Title")
+            local TitleWidth = surface.GetTextSize(Title)
+
+            surface.SetFont("GMM_Achievement_Sub")
+            local SubWidth = surface.GetTextSize("ACHIEVEMENT UNLOCKED")
+
+            -- Базовый левый отступ для текста: 66px (иконка 48 + отступы) + правый паддинг 20px
+            local RequiredWidth = 66 + math.max(TitleWidth, SubWidth) + 20
+            local MinWidth      = 300
+            local MaxWidth      = ScrW() - 40
+
+            CurrentItem.PanelWidth = math.Clamp(math.max(MinWidth, RequiredWidth), MinWidth, MaxWidth)
+
+            -- Формируем перенос строк под динамическую ширину
+            local DescText = CurrentItem.Data and CurrentItem.Data.Description or ""
+            local AvailableTextWidth = CurrentItem.PanelWidth - 76
+            CurrentItem.Lines = WrapText(DescText, "GMM_Achievement_Desc", AvailableTextWidth)
+
             GMM_C.Achievements.Current = CurrentItem
         end
 
@@ -274,7 +395,6 @@ if CLIENT then
             return
         end
 
-        -- Вычисление скольжения
         local SlideFraction = 1
         if TimePassed < TransitionTime then
             SlideFraction = TimePassed / TransitionTime
@@ -283,7 +403,7 @@ if CLIENT then
         end
         SlideFraction = math.Clamp(SlideFraction, 0, 1)
 
-        local PanelWidth  = 300
+        local PanelWidth  = CurrentItem.PanelWidth or 300
         local PanelHeight = 64
         local MarginX     = 20
         local MarginY     = 20
@@ -293,10 +413,8 @@ if CLIENT then
         local DrawY   = Lerp(SlideFraction, HiddenY, TargetY)
         local DrawX   = ScrW() - PanelWidth - MarginX
 
-        -- Подложка
+        -- Тёмный фон
         draw.RoundedBox(0, DrawX, DrawY, PanelWidth, PanelHeight, Color(12, 12, 12, 240))
-        surface.SetDrawColor(180, 140, 40, 255)
-        surface.DrawOutlinedRect(DrawX, DrawY, PanelWidth, PanelHeight)
 
         -- Иконка
         local IconMaterial = Material(CurrentItem.Data and CurrentItem.Data.Icon or "gui/info")
@@ -307,15 +425,28 @@ if CLIENT then
         surface.SetDrawColor(80, 80, 80, 255)
         surface.DrawOutlinedRect(DrawX + 8, DrawY + 8, 48, 48)
 
-        -- Текстовая информация
+        -- Заголовок и подзаголовок
         local TextX = DrawX + 66
         draw.SimpleText("ACHIEVEMENT UNLOCKED", "GMM_Achievement_Sub", TextX, DrawY + 8, Color(220, 160, 40, 255), TEXT_ALIGN_LEFT)
 
         local Title = CurrentItem.Data and CurrentItem.Data.Title or CurrentItem.ID
         draw.SimpleText(Title, "GMM_Achievement_Title", TextX, DrawY + 22, Color(240, 240, 240, 255), TEXT_ALIGN_LEFT)
 
-        local Description = CurrentItem.Data and CurrentItem.Data.Description or ""
-        draw.SimpleText(Description, "GMM_Achievement_Desc", TextX, DrawY + 42, Color(160, 160, 160, 255), TEXT_ALIGN_LEFT)
+        -- Обрезка описания
+        render.SetScissorRect(DrawX + 66, DrawY + 38, DrawX + PanelWidth - 6, DrawY + PanelHeight - 4, true)
+
+        if CurrentItem.Lines ~= nil then
+            for i = 1, #CurrentItem.Lines do
+                local LineY = DrawY + 38 + (i - 1) * 14
+                draw.SimpleText(CurrentItem.Lines[i], "GMM_Achievement_Desc", TextX, LineY, Color(160, 160, 160, 255), TEXT_ALIGN_LEFT)
+            end
+        end
+
+        render.SetScissorRect(0, 0, 0, 0, false)
+
+        -- Рамка
+        surface.SetDrawColor(180, 140, 40, 255)
+        surface.DrawOutlinedRect(DrawX, DrawY, PanelWidth, PanelHeight)
     end
 
     hook.Add("HUDPaint", "gmm_achievements_render_notification", function()
@@ -324,36 +455,169 @@ if CLIENT then
 end
 
 -- ======================================================================
--- DEFAULT ACHIEVEMENTS REGISTRATION
--- Arguments: ID, Title, Description, Hint, Icon, ConditionFunc
+-- РЕГИСТРАЦИЯ ВСЕХ ДОСТИЖЕНИЙ
 -- ======================================================================
+
 GMM.Achievements.Register(
-        "enter_the_void",
-        "THE DEEPEST DREAM",
-        "Fall beyond the boundaries of reality.",
-        "Drop down into the deepest abyss beneath the world.",
-        "icon16/world.png",
-        function(Player)
-            return Player:GetPos().z < -4500
-        end
+    "welcome",
+    "ДОБРО ПОЖАЛОВАТЬ!",
+    "ДОБРО ПОЖАЛОВАТЬ В GMM! ВЫ ТУТ НЕ НАВСЕГДА! МЫ ВАС НЕ ИЗУЧЕМ, И НЕ РЕШИМ. ЗАБИРАТЬ ВАС ИЛИ НЕТ! ИГРАЙТЕ СЕБЕ СПОКОЙНО :)",
+    "Этот текст невозможно увидеть",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/welcome.png",
+    function(Player)
+        return GMM.Valid and GMM_C.Func.HasAcceptedWarning()
+    end,
+    true
 )
 
 GMM.Achievements.Register(
-        "first_awakening",
-        "FIRST AWAKENING",
-        "Connect and step into the empty halls.",
-        "Spawn on any map and start walking around.",
-        "icon16/door_in.png",
-        function(Player)
-            return Player:Alive() and (Player:GetVelocity():Length() > 50)
+    "all_achievements",
+    "ТЫ ЧЕМПИОН!!! (сок)",
+    "Ну чё..... ну всё наверное, удаляй мод ты всё прошёл, тебе делать больше нечего",
+    "Откройте все остальные достижения в GMM",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/all.png",
+    function(Player)
+        local TotalOther = 0
+
+        for ID, Data in pairs(GMM.Achievements.List) do
+            if ID ~= "all_achievements" then
+                TotalOther = TotalOther + 1
+                if not GMM.Achievements.Has(Player, ID) then
+                    return false
+                end
+            end
         end
+
+        return TotalOther > 0
+    end,
+    false
 )
 
 GMM.Achievements.Register(
-        "stare_into_abyss",
-        "ANOMALOUS CONTACT",
-        "Encounter an unexplainable entity.",
-        "Find and look directly at an elusive anomaly.",
-        "icon16/eye.png",
-        nil
+    "maze_completed",
+    "Я нашёл нечто странное",
+    "Увиденное вами не принесло вам никакого удовольствия, вы считаете это потерянное время",
+    "Найдите выход из Goofy лабиринта",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/maze.png",
+    function()
+        return GMM.Func ~= nil and isfunction(GMM.Func.MazeCompleted) and GMM.Func.MazeCompleted() == true and GMM.Maps.f5099cd
+    end,
+    true
+)
+
+GMM.Achievements.Register(
+    "core_completed",
+    "Задания от GOLU?",
+    "Не... не думаю что это ЛИЧНО golu писал вам, скорее какой-то вувз мбмб",
+    "Завершите вкладку Core",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/core.png",
+    function()
+        return GMM.Func ~= nil and isfunction(GMM.Func.CoreCompleted) and GMM.Func.CoreCompleted()
+    end,
+    true
+)
+
+GMM.Achievements.Register(
+    "level0_completed",
+    "Вверный пароль.",
+    "Это было придумано ради прикола, да ведь?",
+    "Ну поспрашивайте чела, мб скажет он пароль нормально? Вы знали если вы будете спамить в поле для ввода пароля, ВЫ ВЗОРВЁТЕСЬ? попробуйте медленее",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/level0.png",
+    function()
+        return GMM.Func ~= nil and isfunction(GMM.Func.Level0Completed) and GMM.Func.Level0Completed() == true
+    end,
+    true
+)
+
+GMM.Achievements.Register(
+    "all_anomalies",
+    "Наблюдатель",
+    "Вы видели каждую бреш в живости GMM, она это запомнила)))",
+    "Изучите или переживите все типы аномалий (сначала выполните Core)",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/all_anomalies.png",
+    function()
+        if not (GMM.Func ~= nil and isfunction(GMM.Func.CoreCompleted) and GMM.Func.CoreCompleted()) then
+            return false
+        end
+
+        local List = GMM.Anomaly and GMM.Anomaly.List
+        if not istable(List) then return false end
+
+        local Discovered = (GMM_C and GMM_C.Anomaly and GMM_C.Anomaly.Discovered)
+                or (GMM_C and GMM_C.AnomalyState and GMM_C.AnomalyState.Unlocked)
+        if not istable(Discovered) then return false end
+
+        local TotalRequired = 0
+        local TotalFound    = 0
+
+        for i = 1, #List do
+            local Item = List[i]
+            local Key  = istable(Item) and Item[2] or Item
+
+            if isstring(Key) and Key ~= "" then
+                TotalRequired = TotalRequired + 1
+                if Discovered[Key] == true then
+                    TotalFound = TotalFound + 1
+                end
+            end
+        end
+
+        if TotalRequired == 0 then
+            return false
+        end
+
+        return TotalFound >= TotalRequired
+    end,
+    true
+)
+
+GMM.Achievements.Register(
+    "console_master",
+    "В GMM есть команды?",
+    "Я скажу вам честно, половина команд вас убьёт",
+    "Введите нужную консольную команду, что-бы разблокировать",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/console.png",
+    nil
+)
+
+GMM.Achievements.Register(
+    "darkmaze_completed",
+    "DARKMAZE - WoowzCore Java Unlocked?",
+    "а?",
+    "Пройдите i_will_never_see_it_again.bsp",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/darkmaze.png",
+    nil
+)
+
+GMM.Achievements.Register(
+    "darkmaze_big_completed",
+    "Это ничего не даёт, просто для галочки)",
+    "Это было НУУУУУУДНОООО.........",
+    "Пройдите i_will_never_see_it_again.bsp, но на редкой вариации...",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/darkmaze_big.png",
+    nil
+)
+
+GMM.Achievements.Register(
+    "goofy",
+    "HELPME",
+    "Мне этот форк больше всех остальных карт нравится... попробуйте мод на doudou поставить",
+    "Зайдите на \"адекватную\" версию...",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/goofy.png",
+    function()
+        return GMM.Maps ~= nil and GMM.Maps.Goofy == true and GMM_C.Func.HasAcceptedWarning()
+    end,
+    true
+)
+
+GMM.Achievements.Register(
+    "toiletmap",
+    "TOILETMAP",
+    "Сука ты сделОН СДЕЛАЛ НАВМЕШ!!! УРА!!!амим опять всё делать???",
+    "Зайдите на туалетную карту...",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/toilet.png",
+    function()
+        return GMM.Maps ~= nil and GMM.Maps.SToilet == true and GMM_C.Func.HasAcceptedWarning()
+    end,
+    true
 )

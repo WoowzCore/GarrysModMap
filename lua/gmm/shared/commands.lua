@@ -19,7 +19,7 @@ if SERVER then
     end)
 
     concommand.Add("gmm_reset_verification", function(Ply)
-        local SaveFileName = "gmm_terminal_access.txt"
+        local SaveFileName = "gmm/terminal_access.txt"
 
         if file.Exists(SaveFileName, "DATA") then
             file.Delete(SaveFileName)
@@ -31,7 +31,7 @@ if SERVER then
     end)
 
     concommand.Add("gmm_reset_maze", function(Ply, Cmd, Args)
-        local ExitPassFile = "gmm_exit_pass.txt"
+        local ExitPassFile = "gmm/maze_completed.dat"
 
         if IsValid(Ply) and not Ply:IsSuperAdmin() then return end
         if not file.Exists(ExitPassFile, "DATA") then
@@ -40,5 +40,41 @@ if SERVER then
         end
         file.Delete(ExitPassFile)
         print("[GMM] MAZE EXIT PASS RESET!")
+    end)
+
+    concommand.Add("gmm_achievement_unlock", function(Player, Command, Arguments)
+        if not IsValid(Player) or not Player:IsPlayer() then
+            print("[GMM] THIS COMMAND MUST BE EXECUTED BY A PLAYER!")
+            return
+        end
+
+        GMM.Achievements.Unlock(Player, "console_master")
+    end)
+
+    local function AutoCompleteReset(Cmd, ArgStr)
+        ArgStr = string.Trim(ArgStr)
+        if ArgStr == "" or string.sub("confirm", 1, #ArgStr) == string.lower(ArgStr) then
+            return { Cmd .. " confirm" }
+        end
+        return {}
+    end
+
+    concommand.Add("gmm_reset_all", function(Player, Command, Arguments)
+        if not IsValid(Player) or not Player:IsPlayer() then return end
+
+        local Confirmation = string.lower(tostring(Arguments[1] or ""))
+        if Confirmation ~= "confirm" then
+            Player:ChatPrint("[GMM] Для подтверждения введите: gmm_reset_all confirm")
+            return
+        end
+        
+        Player:ConCommand("gmm_reset_verification")
+        Player:ConCommand("gmm_reset_core")
+        Player:ConCommand("gmm_reset_maze")
+        Player:ConCommand("gmm_reset_anomalies")
+        Player:ConCommand("gmm_reset_warning")
+        Player:ConCommand("gmm_reset_achievements")
+
+        Player:ChatPrint("[GMM] ВЕСЬ ВАШ ПРОГРЕСС И ДОСТИЖЕНИЯ ПОЛНОСТЬЮ СБРОШЕНЫ.")
     end)
 end

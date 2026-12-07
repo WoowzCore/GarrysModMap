@@ -1,11 +1,6 @@
-GMM_S = {
-    Func = {}
-}
+GMM_S.Func = GMM_S.Func or {}
 
 resource.AddFile("resource/fonts/bloodraw.ttf")
-
-include("gmm/data/anomaly_sounds.lua")
-include("gmm/data/anomaly_spawn.lua")
 
 include("gmm/server/doors.lua")
 include("gmm/server/props.lua")
@@ -25,7 +20,7 @@ local Start = function()
     end
 
     include("gmm/server/network.lua")
-    include("gmm/server/anomalies.lua")
+    include("gmm/server/anomalies_core.lua")
 
     -- ----------------------------------------------------------------------
 
@@ -45,9 +40,6 @@ local Start = function()
     end
 
     -- ----------------------------------------------------------------------
-
-    include("gmm/server/anomaly_core.lua")
-    include("gmm/server/network_anomaly.lua")
 
     include("gmm/server/prikols.lua")
 end

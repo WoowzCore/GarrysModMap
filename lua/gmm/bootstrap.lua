@@ -76,10 +76,6 @@ GMM.Func.DoEntitiesUnlock = function()
     return GMM.Valid or GMM.ConVars.GetBool("entities_unlock")
 end
 
-GMM.DoSettingsUnlock = function()
-    return GMM.Valid or GMM.ConVars.GetBool("settings_unlock")
-end
-
 GMM.Func.DoVoid = function()
     local Mode = GMM.ConVars.GetInt("void")
 
@@ -183,6 +179,24 @@ GMM.Extra = {
     HelpMe = GMM.Func.IsExtraLoaded("3776326993", {"goofy"})
 }
 
+GMM.Func.MazeCompleted = function()
+    return file.Exists("gmm/maze_completed.dat", "DATA")
+end
+
+GMM.Func.CoreCompleted = function()
+    if file.Exists("gmm/core_completed.dat", "DATA") then
+        return true
+    elseif CLIENT then
+        return GMM_C.CoreTab.IsCompleted()
+    end
+
+    return false
+end
+
+GMM.Func.Level0Completed = function()
+    return GMM.Func.CoreCompleted() and file.Exists("gmm/terminal_access.txt", "DATA")
+end
+
 -- ----------------------------------------------------------------------
 
 GMM.Constant = {}
@@ -203,20 +217,31 @@ GMM.Constant.HUD = {
 
 -- ----------------------------------------------------------------------
 
+if SERVER then GMM_S = GMM_S or {} end
+if CLIENT then GMM_C = GMM_C or {} end
+
 local function IncludeBoth(ScriptName)
     if SERVER then AddCSLuaFile(ScriptName) end
     include(ScriptName)
 end
 
+IncludeBoth("gmm/data/anomaly_sounds.lua")
+IncludeBoth("gmm/data/anomaly_spawn.lua")
+IncludeBoth("gmm/data/crybird_talk.lua")
+IncludeBoth("gmm/data/map_assets.lua")
+IncludeBoth("gmm/data/musics.lua")
+IncludeBoth("gmm/data/tablet_content.lua")
+IncludeBoth("gmm/data/toiletman_talk.lua")
+
 IncludeBoth("gmm/shared/convars.lua")
 IncludeBoth("gmm/shared/playermodels.lua")
 IncludeBoth("gmm/shared/graphic_zones.lua")
 IncludeBoth("gmm/shared/commands.lua")
+IncludeBoth("gmm/shared/anomalies.lua")
 
 IncludeBoth("gmm/shared/map_woowzcore_unity.lua")
 
 if GMM.Maps.f5099cd then IncludeBoth("gmm/shared/map_f5099cd.lua") end
-if GMM.Maps.NeverSee then IncludeBoth("gmm/shared/map_never_see.lua") end
 
 if SERVER then
     for _, ScriptName in ipairs(file.Find("gmm/client/*.lua", "LUA")) do
@@ -235,3 +260,5 @@ end
 
 IncludeBoth("gmm/shared/other.lua")
 IncludeBoth("gmm/shared/achievements.lua")
+
+if GMM.Maps.NeverSee then IncludeBoth("gmm/shared/map_never_see.lua") end

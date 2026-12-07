@@ -1,17 +1,28 @@
-GMM_C = {
-    Func = {},
-    
-	Debug = nil
-}
+GMM_C.Func = GMM_C.Func or {}
 
 list.Set("ContentCategoryIcons", "GMM", "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/category")
 
-include("gmm/data/map_assets.lua")
-
-include("gmm/client/utilities.lua")
-include("gmm/client/utilities_core.lua")
+include("gmm/client/virus_detect.lua")
 include("gmm/client/warning.lua")
 include("gmm/client/hud.lua")
+
+-- ----------------------------------------------------------------------
+
+include("gmm/client/network.lua")
+include("gmm/client/environment.lua")
+include("gmm/client/particle.lua")
+include("gmm/client/debug.lua")
+include("gmm/client/graphic.lua")
+include("gmm/client/void.lua")
+include("gmm/client/anomaly_render.lua")
+
+-- ----------------------------------------------------------------------
+
+include("gmm/client/utilities_core.lua")
+include("gmm/client/utilities_convars.lua")
+include("gmm/client/utilities_anomalies.lua")
+include("gmm/client/utilities_achievements.lua")
+include("gmm/client/utilities.lua")
 
 GMM_C.Func.VoidPower = function()
     local Power = GMM.ConVars.GetFloat("void_power")
@@ -19,16 +30,8 @@ GMM_C.Func.VoidPower = function()
     return Power
 end
 
-GMM_C.Func.CoreCompleted = function()
-    return GMM_C.Func.MazeCompleted() and GMM_C.CoreTab.IsCompleted()
-end
-
-GMM_C.Func.MazeCompleted = function()
-    return file.Exists("gmm_exit_pass.txt", "DATA")
-end
-
-GMM_C.Func.Level0Completed = function()
-    return GMM_C.Func.CoreCompleted() and file.Exists("gmm_terminal_access.txt", "DATA")
+GMM_C.DoSettingsUnlock = function()
+    return GMM.Valid or (GMM.ConVars.GetBool("settings_unlock") and GMM.Func.CoreCompleted()) 
 end
 
 local Start = function()
@@ -41,17 +44,6 @@ local Start = function()
     GMM_C.CameraPosition = Vector(0, 0, 0)
 
     GMM_C.Player = nil
-
-    -- ----------------------------------------------------------------------
-
-    include("gmm/client/network.lua")
-    include("gmm/client/environment.lua")
-    include("gmm/client/particle.lua")
-    include("gmm/client/debug.lua")
-    include("gmm/client/graphic.lua")
-    include("gmm/client/void.lua")
-    include("gmm/client/anomaly_glitch.lua")
-    include("gmm/client/anomalies.lua")
 
     -- ----------------------------------------------------------------------
     

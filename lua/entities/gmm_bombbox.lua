@@ -6,6 +6,7 @@ ENT.PrintName = "Wнat тbe бox?"
 ENT.Author    = "Woowz11"
 ENT.Category  = "GMM"
 ENT.Spawnable = GMM.Func.DoEntitiesUnlock()
+
 ENT.GMMFreezeImmune = true
 
 if CLIENT then

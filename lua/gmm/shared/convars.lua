@@ -66,7 +66,7 @@ end
 -- ----------------------------------------------------------------------
 
 GMM.ConVars.AddCondition("Core", function()
-    return GMM_C ~= nil and GMM_C.Func ~= nil and GMM_C.Func.CoreCompleted() == true
+    return GMM.Func.CoreCompleted() == true
 end, Color(205, 25, 38, 255))
 
 GMM.ConVars.AddCondition("NoGoofy", function()
@@ -501,12 +501,17 @@ GMM.ConVars.AddEnum(false, "void", 1, "Отображать эффект Void", 
 })
 GMM.ConVars.Add(false, "Float", "void_power", 1, "Сила эффекта Void", 0.01, 30, {Condition = "NoGoofy"})
 GMM.ConVars.Add(false, "Bool", "goofy_flashlight", 1, "Использовать крутой фонарик от Goofy™", {Condition = "HasGoofy"})
-GMM.ConVars.AddEnum(false, "hud", GMM.Constant.HUD.Default, "Какой интерфейс отображать?", {
+GMM.ConVars.AddEnum(false, "hud", GMM.Constant.HUD.Default, "Какой интерфейс отображать? TODDDDDDDDDDDDOOOOOOOO", { -- TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! 
     {"Дефолтный"         , GMM.Constant.HUD.Default},
     {"Насильно дефолтный", GMM.Constant.HUD.ForceDefault},
     {"f5099cd"           , GMM.Constant.HUD.f5099cd},
     {"WoowzCore Unity"   , GMM.Constant.HUD.WoowzCoreUnity},
     {"SIGTERM"           , GMM.Constant.HUD.SIGTERM}
+})
+GMM.ConVars.AddEnum(false, "kaspersky_help_me", 1, "Касперский помогает тебе? Звуки свиньи при ошибках", {
+    {"Никогда"     , 0},
+    {"Только с GMM", 1},
+    {"Всегда"      , 2}
 })
 GMM.ConVars.Add(false, "Bool", "debug_f3", 0, "Отображать экран отладки")
 GMM.ConVars.AddFlags(false, "debug_f3_flags", "Модули отображения экрана отладки F3", {

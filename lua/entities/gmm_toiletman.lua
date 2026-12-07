@@ -1,10 +1,5 @@
 ﻿AddCSLuaFile()
 
-if SERVER then
-    local Ok, Err = pcall(include, "gmm/data/toiletman_talk.lua")
-    if not Ok then print("[GMM] TOILETMAN TALK DATA FAILED! " .. tostring(Err)) end
-end
-
 ENT.Type	  = "nextbot"
 ENT.Base	  = "base_nextbot"
 ENT.PrintName = "TOILET LIVING MAN"
@@ -629,6 +624,12 @@ if SERVER then
 					"models/props_lab/harddrive01.mdl",
 					"models/props_c17/computer01_keyboard.mdl",
 					"models/props_junk/Shoe001a.mdl",
+                    "models/golu/skull_hud.mdl",
+                    "models/woowz11/other/broken_statue.mdl",
+                    "models/woowz11/cardboard_lifesize_person.mdl",
+                    "models/woowz11/barrel_metal.mdl",
+                    "models/woowz11/box_cardboard.mdl",
+                    "models/woowz11/box_cardboard_open.mdl",
 					
 					"!weapon_crowbar",
 					"!weapon_frag",

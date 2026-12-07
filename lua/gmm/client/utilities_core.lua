@@ -1357,6 +1357,12 @@ local function UnlockPage(Index)
     Flash(Pages[Index].Title, 1.8)
     Say("Что-то изменилось.")
     surface.PlaySound("ambient/energy/zap9.wav")
+
+    if ArgState.Unlocked >= #Pages then
+        if not file.IsDir("gmm", "DATA") then file.CreateDir("gmm") end
+        file.Write("gmm/core_completed.dat", "1")
+    end
+
     if not WasCompleted and ArgState.Unlocked >= #Pages then
         RunConsoleCommand("spawnmenu_reload")
     end
@@ -1677,7 +1683,7 @@ Conditions[2] = function(Ply)
 end
 
 Conditions[3] = function(Ply)
-    return GMM_C.Func.MazeCompleted()
+    return GMM.Func.MazeCompleted()
 end
 
 Conditions[4] = function(Ply)

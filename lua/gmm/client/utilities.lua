@@ -10,39 +10,41 @@ surface.CreateFont("gmm_UI_Value", {font = "Consolas", size = 16, weight = 500, 
 surface.CreateFont("gmm_UI_Text" , {font = "Consolas", size = 15, weight = 400, extended = true})
 surface.CreateFont("gmm_UI_Small", {font = "Consolas", size = 13, weight = 400, extended = true})
 
-local ColorText          = Color(34 , 38 , 46 , 255)
-local ColorTitle         = Color(30 , 57 , 91 , 255)
-local ColorTitleGlow     = Color(255, 255, 255, 200)
-local ColorDim           = Color(98 , 108, 122, 255)
-local ColorPrefix        = Color(124, 138, 158, 255)
-local ColorWarn          = Color(176, 90 , 0  , 255)
-local ColorWhite         = Color(255, 255, 255, 255)
-local ColorCardFill      = Color(252, 253, 255, 255)
-local ColorCardFillHot   = Color(243, 249, 255, 255)
-local ColorCardBorder    = Color(163, 181, 204, 255)
-local ColorCardBorderHot = Color(100, 150, 200, 255)
-local ColorInnerLight    = Color(255, 255, 255, 255)
-local ColorShadow        = Color(40 , 70 , 110, 38)
-local ColorGlassTop      = Color(241, 248, 255, 255)
-local ColorGlassBottom   = Color(212, 228, 247, 255)
-local ColorDisabledVeil  = Color(252, 253, 255, 150)
-local ColorCheck         = Color(33 , 87 , 160, 255)
-local ColorGrooveBorder  = Color(160, 168, 178, 255)
-local ColorGrooveBack    = Color(232, 236, 240, 255)
-local ColorGrooveFill    = Color(110, 175, 228, 255)
-local ColorEntryBorder   = Color(171, 173, 179, 255)
-local ColorEntryHot      = Color(87 , 148, 191, 255)
-local ColorEntryFocus    = Color(51 , 153, 255, 255)
-local ColorEntryFill     = Color(255, 255, 255, 255)
-local ColorEntryReadOnly = Color(240, 240, 240, 255)
-local ColorProgressBorder= Color(172, 172, 172, 255)
-local ColorProgressBack  = Color(232, 232, 232, 255)
-local ColorBarGreen      = Color(6  , 176, 37 , 255)
-local ColorBarOrange     = Color(240, 160, 30 , 255)
-local ColorBadgeFill     = Color(74 , 144, 200, 255)
-local ColorBadgeBorder   = Color(44 , 98 , 139, 255)
-local ColorBadgeWarnFill = Color(228, 138, 24 , 255)
+local ColorText            = Color(34 , 38 , 46 , 255)
+local ColorTitle           = Color(30 , 57 , 91 , 255)
+local ColorTitleGlow       = Color(255, 255, 255, 200)
+local ColorDim             = Color(98 , 108, 122, 255)
+local ColorPrefix          = Color(124, 138, 158, 255)
+local ColorWarn            = Color(176, 90 , 0  , 255)
+local ColorWhite           = Color(255, 255, 255, 255)
+local ColorCardFill        = Color(252, 253, 255, 255)
+local ColorCardFillHot     = Color(243, 249, 255, 255)
+local ColorCardBorder      = Color(163, 181, 204, 255)
+local ColorCardBorderHot   = Color(100, 150, 200, 255)
+local ColorInnerLight      = Color(255, 255, 255, 255)
+local ColorShadow          = Color(40 , 70 , 110, 38)
+local ColorGlassTop        = Color(241, 248, 255, 255)
+local ColorGlassBottom     = Color(212, 228, 247, 255)
+local ColorDisabledVeil    = Color(252, 253, 255, 150)
+local ColorCheck           = Color(33 , 87 , 160, 255)
+local ColorGrooveBorder    = Color(160, 168, 178, 255)
+local ColorGrooveBack      = Color(232, 236, 240, 255)
+local ColorGrooveFill      = Color(110, 175, 228, 255)
+local ColorEntryBorder     = Color(171, 173, 179, 255)
+local ColorEntryHot        = Color(87 , 148, 191, 255)
+local ColorEntryFocus      = Color(51 , 153, 255, 255)
+local ColorEntryFill       = Color(255, 255, 255, 255)
+local ColorEntryReadOnly   = Color(240, 240, 240, 255)
+local ColorProgressBorder  = Color(172, 172, 172, 255)
+local ColorProgressBack    = Color(232, 232, 232, 255)
+local ColorBarGreen        = Color(6  , 176, 37 , 255)
+local ColorBarOrange       = Color(240, 160, 30 , 255)
+local ColorBadgeFill       = Color(74 , 144, 200, 255)
+local ColorBadgeBorder     = Color(44 , 98 , 139, 255)
+local ColorBadgeWarnFill   = Color(228, 43 , 24 , 255)
 local ColorBadgeWarnBorder = Color(160, 90 , 10 , 255)
+local ColorBadgeGoldFill   = Color(210, 150, 20 , 255)
+local ColorBadgeGoldBorder = Color(140, 95 , 10 , 255)
 
 local ButtonStyles = {
     Normal   = {Border = Color(112, 112, 112), Top = Color(242, 242, 242), Bottom = Color(219, 219, 219), Text = ColorText},
@@ -56,17 +58,17 @@ local ItemStyles = {
     Hover    = {Border = Color(184, 214, 251), Top = Color(250, 252, 255), Bottom = Color(235, 244, 253)}
 }
 
-local Pad          = 12
-local PadY         = 10
-local TitleH       = 26
-local TagH         = 16
-local LineH        = 17
-local GapY         = 8
-local FooterH      = 24
-local EnumLineH    = 26
-local ValueW       = 70
-local CornerRadius = 4
-local ResetW       = 84
+local Pad              = 12
+local PadY             = 10
+local TitleH           = 26
+local TagH             = 16
+local LineH            = 17
+local GapY             = 8
+local FooterH          = 24
+local EnumLineH        = 26
+local ValueW           = 70
+local CornerRadius     = 4
+local ResetW           = 84
 local ConVarNamePrefix = "gmm_convar_"
 
 -- ----------------------------------------------------------------------
@@ -784,7 +786,6 @@ local AnomalySourceNames = {
 
 local AnomalyListStatuses = {Normal = true, Fast = true, Rare = true}
 
--- Экспортируем таблицу состояния в глобальную область GMM_C, чтобы debug.lua имел к ней доступ
 GMM_C.AnomalyState = GMM_C.AnomalyState or {
     Status          = "Unknown",
     EndsAt          = 0,
@@ -880,7 +881,6 @@ local function SaveStudiedAnomalies()
     file.Write(ClientSaveFile, util.TableToJSON(ExportTable, true))
 end
 
--- Отправка клиентского списка серверу
 local function SendStudiedAnomaliesToServer()
     LoadStudiedAnomalies()
 
@@ -902,7 +902,6 @@ local function SendStudiedAnomaliesToServer()
     net.SendToServer()
 end
 
--- Загружаем базу сразу
 LoadStudiedAnomalies()
 
 hook.Add("InitPostEntity", "gmm_Anomaly_ClientInit", function()
@@ -930,26 +929,20 @@ net.Receive("gmm_AnomalyDiscovered", function()
 
     if Key == nil or Key == "" then return end
 
-    -- Если эта аномалия уже изучена этим клиентом — не спамим
     if AnomalyState.Unlocked[Key] == true then
         return
     end
 
-    -- Запоминаем заголовок
     if Title ~= nil and Title ~= "" then
         AnomalyState.KnownTitles[Key] = Title
     else
         Title = FindAnomalyTitle(Key)
     end
 
-    -- Помечаем и немедленно сохраняем на жесткий диск клиента
     AnomalyState.Unlocked[Key] = true
     SaveStudiedAnomalies()
-
-    -- Синхронизируем добавленный ключ с сессией сервера
     SendStudiedAnomaliesToServer()
 
-    -- Эффекты обнаружения
     surface.PlaySound("ambient/energy/zap1.wav")
     surface.PlaySound("buttons/bell1.wav")
 
@@ -1096,9 +1089,6 @@ local CreateAnomalyCard = function(Panel, Rebuild)
     Card.__ShownKey    = GetAnomalyLayoutKey()
     Card.__StatusKey   = GetAnomalyStatusKey(Card, Now)
     Card.__Rebuilding  = false
-
-    Card.PerformLayout = function(self, w, h)
-    end
 
     Card.Think = function(self)
         local CurrentTime = RealTime()
@@ -1326,7 +1316,6 @@ FillAnomalyPanel = function(Panel)
     RandomButton.DoClick = function(self)
         if not CanFire then return end
 
-        -- Клиент сам ищет изученные аномалии
         local UnlockedKeys = {}
         for i = 1, #List do
             if AnomalyState.Unlocked[List[i].Key] then
@@ -1339,7 +1328,6 @@ FillAnomalyPanel = function(Panel)
             return
         end
 
-        -- Клиент сам выбирает случайную из изученных и шлет серверу конкретный ключ
         local PickedKey  = UnlockedKeys[math.random(#UnlockedKeys)]
         local EntryTitle = FindAnomalyTitle(PickedKey)
 
@@ -1359,14 +1347,220 @@ FillAnomalyPanel = function(Panel)
 end
 
 -- ----------------------------------------------------------------------
+-- Вкладка Достижений (Achievements UI Subsystem - Dynamic & Live)
+-- ----------------------------------------------------------------------
+
+local CreateAchievementHeader = function(Panel, InitialUnlocked, TotalCount)
+    local Header = vgui.Create("DPanel")
+    Header:SetPaintBackground(false)
+    Header:SetTall(86)
+
+    Header.__UnlockedCount = InitialUnlocked
+    Header.__TotalCount    = TotalCount
+    Header.__NextCheck     = 0
+
+    Header.Think = function(self)
+        local Now = RealTime()
+        if Now < self.__NextCheck then return end
+        self.__NextCheck = Now + 0.3
+
+        local Ply = LocalPlayer()
+        if not IsValid(Ply) then return end
+
+        if GMM.Achievements == nil or GMM.Achievements.GetAll == nil then return end
+
+        local List, Order = GMM.Achievements.GetAll()
+        local Count = 0
+        for i = 1, #Order do
+            if GMM.Achievements.Has(Ply, Order[i]) then
+                Count = Count + 1
+            end
+        end
+
+        self.__UnlockedCount = Count
+        self.__TotalCount    = #Order
+    end
+
+    Header.Paint = function(self, w, h)
+        DrawGlassBack(w, h)
+        local TitleY = PadY + TitleH / 2
+        DrawTitleText(":ACHIEVEMENTS:", "gmm_UI_Title", Pad, TitleY)
+
+        local Unlocked   = self.__UnlockedCount
+        local Total      = self.__TotalCount
+        local CountBadge = tostring(Unlocked) .. " / " .. tostring(Total)
+        DrawBadge(CountBadge, "gmm_UI_Small", w - Pad, TitleY, ColorBadgeGoldFill, ColorBadgeGoldBorder)
+
+        local Fraction = 0
+        if Total > 0 then
+            Fraction = math.Clamp(Unlocked / Total, 0, 1)
+        end
+
+        local PercentText = string.format("%.0f%% COMPLETED", Fraction * 100)
+        draw.SimpleText(PercentText, "gmm_UI_Text", Pad, 42, ColorDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+        DrawProgress(Pad, 56, w - Pad * 2, 14, Fraction, ColorBarGreen, 255)
+    end
+
+    Panel:AddItem(Header)
+    return Header
+end
+
+local CreateAchievementRow = function(Panel, Item, InitialUnlocked, Index)
+    local Row = vgui.Create("DPanel")
+    Row:SetPaintBackground(false)
+    Row:SetTall(68)
+
+    local IconMaterial = Material(Item.Icon or "gui/info")
+    local IconSize     = 48
+
+    Row.__ItemID       = Item.ID
+    Row.__Item         = Item
+    Row.__IsUnlocked   = InitialUnlocked
+    Row.__IconMaterial = IconMaterial
+    Row.__DescLines    = {}
+    Row.__WrapWidth    = -1
+    Row.__NextCheck    = 0
+
+    Row.PerformLayout = function(self, w, h)
+        if w < 60 then return end
+        local ContentX    = Pad + IconSize + 12
+        local RightBadgeW = 105
+        local InnerW      = math.max(w - ContentX - RightBadgeW - Pad, 60)
+
+        if self.__WrapWidth ~= InnerW then
+            self.__WrapWidth = InnerW
+            local Text = self.__Item.Description
+            if not self.__IsUnlocked then
+                Text = self.__Item.Hint or "Секретное условие."
+            end
+            self.__DescLines = WrapLines(Text, "gmm_UI_Text", InnerW)
+        end
+
+        local ContentH = PadY + TitleH + #self.__DescLines * LineH + PadY
+        local Needed   = math.max(IconSize + PadY * 2, ContentH)
+        if self:GetTall() ~= Needed then
+            self:SetTall(Needed)
+        end
+    end
+
+    Row.Think = function(self)
+        local Now = RealTime()
+        if Now < self.__NextCheck then return end
+        self.__NextCheck = Now + 0.3
+
+        local Ply = LocalPlayer()
+        if not IsValid(Ply) then return end
+
+        if GMM.Achievements == nil or GMM.Achievements.Has == nil then return end
+
+        local Unlocked = GMM.Achievements.Has(Ply, self.__ItemID)
+        if Unlocked ~= self.__IsUnlocked then
+            self.__IsUnlocked = Unlocked
+            self.__WrapWidth  = -1
+            self:InvalidateLayout(true)
+        end
+    end
+
+    Row.Paint = function(self, w, h)
+        local Hot = self:IsHovered()
+        DrawCardBack(w, h, Hot)
+
+        local IconX = Pad
+        local IconY = PadY
+
+        -- Отрисовка иконки
+        if self.__IsUnlocked then
+            surface.SetDrawColor(255, 255, 255, 255)
+            surface.SetMaterial(self.__IconMaterial)
+            surface.DrawTexturedRect(IconX, IconY, IconSize, IconSize)
+
+            surface.SetDrawColor(ColorCardBorder)
+            surface.DrawOutlinedRect(IconX, IconY, IconSize, IconSize)
+        else
+            -- Чёрный квадрат со знаком вопроса
+            draw.RoundedBox(2, IconX, IconY, IconSize, IconSize, Color(16, 16, 18, 255))
+            surface.SetDrawColor(ColorCardBorder)
+            surface.DrawOutlinedRect(IconX, IconY, IconSize, IconSize)
+
+            draw.SimpleText("?", "gmm_UI_Big", IconX + IconSize / 2, IconY + IconSize / 2, Color(180, 180, 180, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        end
+
+        -- Текстовые данные
+        local ContentX  = IconX + IconSize + 12
+        local TitleText = self.__Item.Title
+        local TitleCol  = ColorTitle
+        local DescCol   = ColorText
+
+        if not self.__IsUnlocked then
+            TitleText = "??? [LOCKED]"
+            TitleCol  = ColorDim
+            DescCol   = ColorWarn
+        end
+
+        draw.SimpleText(TitleText, "gmm_UI_Name", ContentX, PadY + 11, TitleCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+        -- Отрисовка перенесённых строк подсказки / описания
+        local Lines      = self.__DescLines
+        local DescStartY = PadY + TitleH + 2
+        for i = 1, #Lines do
+            draw.SimpleText(Lines[i], "gmm_UI_Text", ContentX, DescStartY + (i - 1) * LineH + LineH / 2, DescCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        end
+
+        -- Бейдж статуса справа (центрирован по высоте ячейки)
+        if self.__IsUnlocked then
+            DrawBadge("UNLOCKED", "gmm_UI_Small", w - Pad, h / 2, ColorBadgeFill, ColorBadgeBorder)
+        else
+            DrawBadge("LOCKED", "gmm_UI_Small", w - Pad, h / 2, Color(140, 140, 140, 255), Color(90, 90, 90, 255))
+        end
+    end
+
+    Panel:AddItem(Row)
+    return Row
+end
+
+local function FillAchievementsPanel(Panel)
+    Panel:ClearControls()
+
+    if GMM.Achievements == nil or GMM.Achievements.GetAll == nil then
+        CreateHeader(Panel, ":ACHIEVEMENTS:", 0, "ACHIEVEMENTS SYSTEM NOT LOADED!", true)
+        return
+    end
+
+    local List, Order   = GMM.Achievements.GetAll()
+    local TotalCount    = #Order
+    local UnlockedCount = 0
+
+    local Ply = LocalPlayer()
+    for i = 1, TotalCount do
+        local ID = Order[i]
+        if GMM.Achievements.Has(Ply, ID) then
+            UnlockedCount = UnlockedCount + 1
+        end
+    end
+
+    CreateAchievementHeader(Panel, UnlockedCount, TotalCount)
+
+    -- Отрисовываем достижения в порядке их регистрации
+    for i = 1, TotalCount do
+        local ID   = Order[i]
+        local Item = List[ID]
+        if Item ~= nil then
+            local IsUnlocked = GMM.Achievements.Has(Ply, ID)
+            CreateAchievementRow(Panel, Item, IsUnlocked, i)
+        end
+    end
+end
+
+-- ----------------------------------------------------------------------
 -- Кастомный рендер пунктов GMM в меню Utilities
 -- ----------------------------------------------------------------------
 
 local ToolItemSpecs = {
-    ["CORE"] = {
+    ["01_CORE"] = {
         Title     = ":: CORE ::",
         Badge     = "KERNEL",
-        BadgeFill = ColorBadgeFill,
+        BadgeFill = Color(0, 0, 255, 255),
         BadgeBord = ColorBadgeBorder,
         Draw      = function(Panel, w, h, Spec)
             local Pulse     = math.abs(math.sin(RealTime() * 3))
@@ -1380,7 +1574,7 @@ local ToolItemSpecs = {
             DrawBadge(Spec.Badge, "gmm_UI_Small", w - 8, math.floor(h / 2) + YOffset, Spec.BadgeFill, Spec.BadgeBord)
         end
     },
-    ["ANOMALIES"] = {
+    ["02_ANOMALIES"] = {
         Title     = "! ANOMALIES",
         Badge     = "WARN",
         BadgeFill = ColorBadgeWarnFill,
@@ -1401,10 +1595,10 @@ local ToolItemSpecs = {
             DrawBadge(Spec.Badge, "gmm_UI_Small", w - 8, math.floor(h / 2) + YOffset, Spec.BadgeFill, Spec.BadgeBord)
         end
     },
-    ["CONVAR_SERVER"] = {
-        Title     = ".server config",
+    ["03_CONVAR_SERVER"] = {
+        Title     = ".config Server",
         Badge     = "SV",
-        BadgeFill = Color(60, 120, 180, 255),
+        BadgeFill = Color(3, 169, 244, 255),
         BadgeBord = Color(35, 75 , 120, 255),
         Draw      = function(Panel, w, h, Spec)
             local YOffset = 0
@@ -1413,10 +1607,10 @@ local ToolItemSpecs = {
             DrawBadge(Spec.Badge, "gmm_UI_Small", w - 8, math.floor(h / 2) + YOffset, Spec.BadgeFill, Spec.BadgeBord)
         end
     },
-    ["CONVAR_CLIENT"] = {
-        Title     = ".client config",
+    ["04_CONVAR_CLIENT"] = {
+        Title     = ".config Client",
         Badge     = "CL",
-        BadgeFill = Color(70, 150, 110, 255),
+        BadgeFill = Color(222, 169, 9, 255),
         BadgeBord = Color(40, 95 , 70 , 255),
         Draw      = function(Panel, w, h, Spec)
             local YOffset = 0
@@ -1424,7 +1618,19 @@ local ToolItemSpecs = {
             draw.SimpleText(Spec.Title, "gmm_UI_Text", 8, math.floor(h / 2) + YOffset, ColorText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             DrawBadge(Spec.Badge, "gmm_UI_Small", w - 8, math.floor(h / 2) + YOffset, Spec.BadgeFill, Spec.BadgeBord)
         end
-    }
+    },
+    ["05_ACHIEVEMENTS"] = {
+        Title     = "? ACHIEV.",
+        Badge     = "LIST",
+        BadgeFill = Color(128, 128, 128, 255),
+        BadgeBord = ColorBadgeGoldBorder,
+        Draw      = function(Panel, w, h, Spec)
+            local YOffset = 0
+            if Panel:IsDown() then YOffset = 1 end
+            draw.SimpleText(Spec.Title, "gmm_UI_Name", 8, math.floor(h / 2) + YOffset, ColorTitle, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            DrawBadge(Spec.Badge, "gmm_UI_Small", w - 8, math.floor(h / 2) + YOffset, Spec.BadgeFill, Spec.BadgeBord)
+        end
+    },
 }
 
 local function MatchToolSpec(Panel)
@@ -1513,7 +1719,7 @@ end)
 hook.Add("PopulateToolMenu", "gmm_PopulateTools", function()
     if not GMM.DoSettingsUnlock() then return end
 
-    spawnmenu.AddToolMenuOption("Utilities", "GMM", "gmm_Menu_Main", "CORE", "", "", function(Panel)
+    spawnmenu.AddToolMenuOption("Utilities", "GMM", "gmm_Menu_Main", "01_CORE", "", "", function(Panel)
         if GMM_C.CoreTab == nil then
             Panel:Help("CORE TAB FAILED TO LOAD!")
             return
@@ -1521,19 +1727,23 @@ hook.Add("PopulateToolMenu", "gmm_PopulateTools", function()
         GMM_C.CoreTab.Build(Panel)
     end)
 
-    spawnmenu.AddToolMenuOption("Utilities", "GMM", "gmm_Menu_ServerConVars", "CONVAR_SERVER", "", "", function(Panel)
-        FillConVarPanel(Panel, true)
-    end)
-
-    spawnmenu.AddToolMenuOption("Utilities", "GMM", "gmm_Menu_ClientConVars", "CONVAR_CLIENT", "", "", function(Panel)
-        FillConVarPanel(Panel, false)
-    end)
-
     if IsAnomaliesUnlocked() then
-        spawnmenu.AddToolMenuOption("Utilities", "GMM", "gmm_Menu_Anomalies", "ANOMALIES", "", "", function(Panel)
+        spawnmenu.AddToolMenuOption("Utilities", "GMM", "gmm_Menu_Anomalies", "02_ANOMALIES", "", "", function(Panel)
             FillAnomalyPanel(Panel)
         end)
     end
+    
+    spawnmenu.AddToolMenuOption("Utilities", "GMM", "gmm_Menu_ServerConVars", "03_CONVAR_SERVER", "", "", function(Panel)
+        FillConVarPanel(Panel, true)
+    end)
+
+    spawnmenu.AddToolMenuOption("Utilities", "GMM", "gmm_Menu_ClientConVars", "04_CONVAR_CLIENT", "", "", function(Panel)
+        FillConVarPanel(Panel, false)
+    end)
+    
+    spawnmenu.AddToolMenuOption("Utilities", "GMM", "gmm_Menu_Achievements", "05_ACHIEVEMENTS", "", "", function(Panel)
+        FillAchievementsPanel(Panel)
+    end)
 
     timer.Simple(0, function()
         ScanAllToolMenus()

@@ -40,7 +40,7 @@
         local BaseScroll1 = Vector(0.03, 0.06, 0)
         local BaseScroll2 = Vector(-0.05, 0.01, 0)
 
-        hook.Add("Think", "GMM_WaterGlitch", function()
+        hook.Add("Think", "gmm_WaterGlitch", function()
             local Now = CurTime()
 
             if Now < FrozenUntil then

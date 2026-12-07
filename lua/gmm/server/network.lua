@@ -46,7 +46,7 @@ GMM_S.DetectMapEntities = function()
             if IsValid(Entity) then
                 GMM_S.Data["Positions"][ID] = Entity:GetPos()
             else
-                GMM_S.Data["Positions"][ID] = ErrorPosition
+                GMM_S.Data["Positions"][ID] = GMM.Constant.ErrorPosition
             end
         end
 

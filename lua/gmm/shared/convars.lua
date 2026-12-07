@@ -501,6 +501,13 @@ GMM.ConVars.AddEnum(false, "void", 1, "Отображать эффект Void", 
 })
 GMM.ConVars.Add(false, "Float", "void_power", 1, "Сила эффекта Void", 0.01, 30, {Condition = "NoGoofy"})
 GMM.ConVars.Add(false, "Bool", "goofy_flashlight", 1, "Использовать крутой фонарик от Goofy™", {Condition = "HasGoofy"})
+GMM.ConVars.AddEnum(false, "hud", GMM.Constant.HUD.Default, "Какой интерфейс отображать?", {
+    {"Дефолтный"         , GMM.Constant.HUD.Default},
+    {"Насильно дефолтный", GMM.Constant.HUD.ForceDefault},
+    {"f5099cd"           , GMM.Constant.HUD.f5099cd},
+    {"WoowzCore Unity"   , GMM.Constant.HUD.WoowzCoreUnity},
+    {"SIGTERM"           , GMM.Constant.HUD.SIGTERM}
+})
 GMM.ConVars.Add(false, "Bool", "debug_f3", 0, "Отображать экран отладки")
 GMM.ConVars.AddFlags(false, "debug_f3_flags", "Модули отображения экрана отладки F3", {
     {"Performance"   , "FPS (мгновенный и секундный) и пинг"  , true },

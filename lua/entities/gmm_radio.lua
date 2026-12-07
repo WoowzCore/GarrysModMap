@@ -9,7 +9,9 @@ ENT.Spawnable = GMM.Func.DoEntitiesUnlock()
 
 ENT.IsGMMRadio = true
 
-local BaseURL = "https://woowz11.github.io/woowzsite/"
+-- Хостинги для аудио
+local BaseURL_Pack1 = "https://woowzcore.github.io/Music/Music/Pack1/"
+local BaseURL_Site  = "https://woowz11.github.io/woowzsite/"
 
 local ControlCooldown = 0.2
 local LookDist        = 250
@@ -63,111 +65,173 @@ local function RollVariant()
     return 0
 end
 
-local WoowzCoreTracks = {
-    "source/woowzcore/musics/Avith Ortega - Dopamine for Her Professing - Edit",
-    "source/woowzcore/musics/Avith Ortega - Leisure Time",
-    "source/woowzcore/musics/EDARUMA - Recent Past",
-    "source/woowzcore/musics/fadinglight - company",
-    "source/woowzcore/musics/Glwzbll - GLW2000",
-    "source/woowzcore/musics/latex fruit - Loveme2",
-    "source/woowzcore/musics/Lemon Demon - Brodyquest",
-    "source/woowzcore/musics/Seamoon - Six Synergies",
-    "source/woowzcore/musics/Spatial Manufacture Ltd.",
-    "source/woowzcore/musics/t e l e p a t h - track",
-    "source/woowzcore/musics/Visonia - The Amethyst City",
-    "source/woowzcore/musics/Visonia - The Moon Doesn't Want to Look at You",
-    "source/woowzcore/musics/rodr1se - Hardstyle Drill 2009",
-    "source/woowzcore/musics/Rory in early 20s - track",
-    "source/woowzcore/musics/t e l e p a t h - track 2",
-    "source/woowzcore/musics/t e l e p a t h - track 3",
-    "source/woowzcore/musics/t e l e p a t h - track 4",
-    "source/woowzcore/musics/T.G.T.B. - Derelict",
-    "source/woowzcore/musics/Seamoon - Six Synergies",
-    "source/woowzcore/musics/M4 Vaporwave - Murderer Star",
-    "source/woowzcore/musics/mayten - self reflection",
-    "source/woowzcore/musics/Nmesh - track",
-    "source/woowzcore/musics/Oliver Buckland - espial",
-    "source/woowzcore/musics/Oneheart - snowfall",
-    "source/woowzcore/musics/permskiy krai - The Virus",
-    "source/woowzcore/musics/Polligopkalo - bloodyangel.mp666",
-    "source/woowzcore/musics/crossing bridges - Deep Under the Surface of Level 7",
-    "source/woowzcore/musics/Cult Member - The Ravedeath Still Hurts",
-    "source/woowzcore/musics/DJ DR4GM4SHROOM - INTERN3T EXPLOR3R",
-    "source/woowzcore/musics/FM Skyline - body_texture render",
-    "source/woowzcore/musics/FM Skyline - Harlequin",
-    "source/woowzcore/musics/Harold Budd - LAventure",
-    "source/woowzcore/musics/KISYZ - Six Forty Seven",
-    "source/woowzcore/musics/Wayne Hill - Left Bank Two (Vision On Gallery Theme)",
-    "source/woowzcore/musics/Whitewoods - Beat Street",
-    "source/woowzcore/musics/Xxtarlit",
-    "source/woowzcore/musics/yandere - dreamcore",
-    "source/woowzcore/musics/Ray Lynch",
-    "source/woowzcore/musics/alone land",
-    "source/woowzcore/musics/Constant Smiles - Restlessness (I Dont Sleep Well)",
-    "source/woowzcore/musics/Pathetic - escalator",
-    "source/woowzcore/musics/Piers Baron - The Last Night on Earth",
-    "source/woowzcore/musics/Rory in early 20s - track 2",
-    "source/woowzcore/musics/rvfzme - Char",
-    "source/woowzcore/musics/Snow Strippers - Fantasy",
-    "source/woowzcore/musics/Snow Strippers - Wont Be Back Again",
-    "source/woowzcore/musics/VHS Logos - Sony",
-    "source/woowzcore/musics/Noisemaker - Magna Aliqua",
-    "source/woowzcore/musics/Oliver Buckland - vacillate",
-    "source/woowzcore/musics/Betatrip - useless",
-    "source/woowzcore/musics/dxnrm - why i'm here",
-    "source/woowzcore/musics/Lustre - Let Go Like Leaves of Fall",
-    "source/woowzcore/musics/Marc Acardipane - Return to Zero Beztebya",
-    "source/woowzcore/musics/Mietze Conte - d(-_-)b dreaming of your latte art d(-_-)b",
-    "source/woowzcore/musics/Viselnik - Dying Nature",
-    "source/woowzcore/musics/ZanZiglatore",
-    "source/woowzcore/musics/Avith Ortega - Betrayal",
-    "source/woowzcore/musics/Dargaard - Thy Fleeing Time",
-    "source/woowzcore/musics/Green-House - Xylem",
-    "source/woowzcore/musics/Molina - Hey Kids",
-    "source/woowzcore/musics/Nmesh - track 2",
-    "source/woowzcore/musics/naran ratan - Forevertime Journeys II",
-    "source/woowzcore/musics/Oliver Buckland - backroom labyrinth",
-    "source/woowzcore/musics/Oliver Buckland - Dead God Graveyard",
-    "source/woowzcore/musics/Raymond Scott - Portofino 2",
-    "source/woowzcore/musics/Robin Guthrie - Imperial",
-    "source/woowzcore/musics/Sacre - An Ending (Arena Tv Series)",
-    "source/woowzcore/musics/Ssaliva - Arrow",
-    "source/woowzcore/musics/Dottie Evans - Tonight You Belong to Me",
-    "source/woowzcore/musics/dxnrm - restless dreams",
-    "source/woowzcore/musics/Grouper - Poison Tree",
-    "source/woowzcore/musics/Kero Kero Bonito - I'd Rather Sleep",
-    "source/woowzcore/musics/Lifeformed - Undiscovery",
-    "source/woowzcore/musics/Lustre - Petrichor",
-    "source/woowzcore/musics/Mild High Club - Homage",
-    "source/woowzcore/musics/Art Fact - Whom Are You Dancing For_",
-    "source/woowzcore/musics/crossing bridges - Lighters",
-    "source/woowzcore/musics/crossing bridges - WaterWorld43",
-    "source/woowzcore/musics/CXRGI - weeping (Slowed)",
+-- ======================================================================
+-- 1. ТРЕКИ ИЗ PACK 1 (woowzcore.github.io/Music/Music/Pack1/)
+-- ======================================================================
+local Pack1Tracks = {
+    "009-Sound-System---Dreamscape",
+    "Anders-Baldwin,Brady-Hoffman,Alice-Shelton,Luke-Barker,Ruby-Terry---Soft-Hearted",
+    "ARENCI---Beuk-My-Stride",
+    "Art-Fact---Whom-Are-You-Dancing-For",
+    "Artur-Kordas---Darkwood",
+    "Asia-2001---Reykjavik",
+    "Avith-Ortega,Akira-Yamaoka---Betrayal",
+    "Avith-Ortega---Dopamine-for-Her-Professing-Edit",
+    "Avith-Ortega---Leisure-Time",
+    "Belladonnakillz---I-H8-Politixxx",
+    "Betatrip---useless",
+    "Blod-Besvimelse---Misanthrop",
+    "Brisk,Vagabond---Lift-Me-Up-Original-Mix",
+    "Broosnica---Black-Black-Heart-Rave-Mix",
+    "C418---Danny",
+    "Carlos-Esmeralda-Jalapeno---Korrekt-Schnitzel",
+    "Carlos-Esmeralda-Jalapeno---uajesbeedle",
+    "Castision---Null",
+    "Clan-Of-Xymox---She",
+    "Constant-Smiles---Restlessness-I-Dont-Sleep-Well",
+    "Consumer-Softproducts---Rent-Due",
+    "Cowgirl-Clue---Casual-Promises",
+    "Crescent,Yandere---ionwan2go",
+    "Critical-Mass---Happy-Generation-AleX-Tune-Future-Hardcore-Remix",
+    "crossing-bridges,Violet-A.-Foster---Deep-Under-the-Surface-of-Level-7",
+    "crossing-bridges,Violet-A.-Foster---Lighters",
+    "crossing-bridges,Violet-A.-Foster---WaterWorld43",
+    "Cult-Member,Mia-Martina---U-Werent-Here-I-Really-Miss-You",
+    "Cult-Member---Fantastic-Life",
+    "Cult-Member---The-Ravedeath-Still-Hurts",
+    "CXRGI---weeping-Slowed",
+    "Dargaard---The-Infinite",
+    "Dargaard---Thy-Fleeing-Time",
+    "Depressive-Silence---Dreams",
+    "DJ-DR4GM4SHROOM---INTERN3T-EXPLOR3R",
+    "Dottie-Evans,Audrey-Marsh---Tonight-You-Belong-to-Me",
+    "Drax-Ltd.-II---Amphetamine",
+    "dxnrm---restless-dreams",
+    "dxnrm---why-im-here",
+    "DXXDLY---Eerie",
+    "EDARUMA,homme-moire---Fractal-Reflections",
+    "EDARUMA---Recent-Past",
+    "Evilfeast---Solitude-Apotheosis",
+    "Exodia---825hp-Prismatic-Mix",
+    "fadinglight---company",
+    "FM-Skyline---bodytexture-render",
+    "FM-Skyline---Harlequin",
+    "foreveryaho,Animehk,svdst---STONER-PARK",
+    "Glwzbll---GLW2000",
+    "Grausamkeit---Kratze-Slowed-Best-Part",
+    "Green-House---Xylem",
+    "Grouper---Poison-Tree",
+    "HARDSIGN12---let-me-alone",
+    "Hardx,dmitry.rx---AGONY-Remix",
+    "harmful-logic,DJ-Kuroneko---B-With-XTC",
+    "Harold-Budd,Robin-Guthrie---LAventure",
+    "Herb-Ernst---Awakening-Stars",
+    "incasation---hyper-4sed",
+    "Incorporeal-Visions-Deluxe---Tropical-Somnium",
+    "Instupendo---Icarus",
+    "Kero-Kero-Bonito---Id-Rather-Sleep",
+    "KISYZ---Six-Forty-Seven",
+    "Kristina-Dzeytova---Land-of-Loney",
+    "latex-fruit---Loveme2",
+    "Lemane---Mind-Crush",
+    "Lemon-Demon---Brodyquest",
+    "lexycat---spiral",
+    "Lifeformed---Undiscovery",
+    "Lustre---Let-Go-Like-Leaves-of-Fall",
+    "Lustre---Petrichor",
+    "Lxury---Whatever-You-Need",
+    "M4-Vaporwave---MURDERED-STAR",
+    "Machine-Girl---Athoth-a-Go-Go",
+    "Machine-Girl---Xleepy",
+    "MAETHESA---A-World-Of-Madness-junglized",
+    "Marc-Acardipane---Return-to-Zero-Beztebya",
+    "mayten---self-reflection",
+    "Meth-Math---Aserje20202",
+    "Mietze-Conte,1tbsp---d-_-b-dreaming-of-your-latte-art-d-_-b",
+    "Mike-Klubnika---General-Release",
+    "Mild-High-Club---Homage",
+    "Molina,Late-Verlane---Hey-Kids",
+    "MRD,TDJ---Memories-of-You",
+    "myxtica---Old-Doll-out-of-tune-slowed",
+    "naran-ratan---Forevertime-Journeys-II",
+    "Nmesh---explore-zen-garden",
+    "Nmesh---heart-is-a-fern",
+    "Noisemaker---Magna-Aliqua",
+    "Oliver-Buckland---backroom-labyrinth",
+    "Oliver-Buckland---Dead-God-Graveyard",
+    "Oliver-Buckland---espial",
+    "Oliver-Buckland---vacillate",
+    "Oneheart,reidenshi---snowfall",
+    "Paavoharju---Pimeankarkelo",
+    "Paavoharju---Valo-tihkuu-kaiken-lapi",
+    "pathetic240px---escalator",
+    "PERMSKY-KRAY---The-Virus",
+    "Piers-Baron---The-Last-Night-on-Earth",
+    "Pilotredsun---Greetings",
+    "Polligopkalo,epellepsi---bloodyangel.mp666",
+    "Pye-Corner-Audio---Hollow-Earth",
+    "Raymond-Scott---Portofino-2",
+    "Robin-Guthrie---Imperial",
+    "rodr1se---Hardstyle-Drill-2009",
+    "Rory-in-early-20s---get-inside-that-box",
+    "Rory-in-early-20s---time-bathed-in-blood",
+    "Ruprecht-4500---Gehyrngebrochen68686",
+    "rvfzme---Char",
+    "S3RL,Mixie-Moon---Music-Is-My-Saviour-DJ-Edit",
+    "S3RL---Catchit",
+    "S3RL---Dealer",
+    "Sacre---An-Ending-Arena-Tv-Series",
+    "saraunh0ly---thinkingabtu",
+    "Saul-Stokes---Intra-Fantasy",
+    "Saul-Stokes---Spirit-Control",
+    "Saul-Stokes---The-Telecine-Ensemble",
+    "Seamoon---Six-Synergies",
+    "shadowmixed---battle-against-a-machine-slowed",
+    "Snow-Strippers---Fantasy",
+    "Snow-Strippers---Wont-Be-Back-Again",
+    "Spatial-Manufacture-Ltd.,Kurohitsugi---Light-from-the-window",
+    "Ssaliva---Arrow",
+    "Studio-EIM---Second-Warning",
+    "stvrshine---At-the-Speed-of-Light",
+    "stvrshine---Constant-Anxiety",
+    "Sunbeam---Outside-This-World-1994-Single-Edit",
+    "Surren-T---Near-Death",
+    "t-e-l-e-p-a-t-h,Televape---My-beloved-firearm",
+    "t-e-l-e-p-a-t-h---Glowing-eyes",
+    "t-e-l-e-p-a-t-h---Light-in-the-sky",
+    "t-e-l-e-p-a-t-h---Lonely-night",
+    "T.G.T.B.---Derelict",
+    "Tanin-Jazz,dmitry.rx,Hardx---Privet-Privet",
+    "Tom-Canning,Ray-Lynch---The-Oh-Of-Pleasure-Ray-Lynch",
+    "TPFL,Mike-Klubnika---Mafia-gun-Dance",
+    "Trym---Millenium-Kiyubi-The-fox-has-nine-tails-Mix-A1",
+    "Trym---Timelapse-Original-Mix",
+    "Tune-Up---Ravers-Fantasy-Radio-Edit",
+    "VAPERROR---Start-Up",
+    "VHS-Logos---Sony",
+    "Viselnik,Valeria-Reine---Dying-Nature",
+    "Visonia---La-Derniere-Valse",
+    "Visonia---The-Amethyst-City",
+    "Visonia---The-Moon-Doesnt-Want-to-Look-at-You",
+    "voidseer.---dark-fantasy",
+    "Wayne-Hill---Left-Bank-Two-Vision-On-Gallery-Theme",
+    "Whitewoods---Beat-Street",
+    "Xxtarlit---Gee-gee-gee-Zee-zee-zee",
+    "Yabujin---CHALICE-OF-MIND",
+    "Yandere---dreamcore",
+    "ZanZiglatore---its-just-burning-memory"
+}
+
+-- ======================================================================
+-- 2. ОСТАЛЬНЫЕ ТРЕКИ И ПРИКОЛЫ (woowz11.github.io/woowzsite/)
+-- ======================================================================
+local SiteTracks = {
     "source/woowzcore/musics/special/oldebr_music_0",
     "source/woowzcore/musics/special/oldebr_music_1",
     "source/woowzcore/musics/special/oldebr_music_2",
     "source/woowzcore/musics/special/oldebr_music_3",
     "source/woowzcore/musics/special/oldebr_music_4",
     "source/woowzcore/musics/special/oldebr_music_5",
-    "source/woowzcore/musics/special/woowzcore_music",
-    "source/woowzcore/musics/stvrshine - Constant Anxiety",
-    "source/woowzcore/musics/TPFL - track",
-    "source/woowzcore/musics/VAPERROR - Start Up",
-    "source/woowzcore/musics/Yabujin - CHALICE OF MIND",
-    "source/woowzcore/musics/LobotomyCorporation OST  - Second Warning",
-    "source/woowzcore/musics/Mega Degrod - Xleepy",
-    "source/woowzcore/musics/myxtica - Old Doll (out of tune) (slowed)",
-    "source/woowzcore/musics/Paavoharju - Valo tihkuu kaiken lapi",
-    "source/woowzcore/musics/Saul Stokes - Spirit Control",
-    "source/woowzcore/musics/stvrshine - At the Speed of Light",
-    "source/woowzcore/musics/Saul Stokes - The Telecine Ensemble",
-    "source/woowzcore/musics/Blod Besvimelse - Misanthrop",
-    "source/woowzcore/musics/Cult Member - U Weren't Here I Really Miss You",
-    "source/woowzcore/musics/DXXDLY - Eerie",
-    "source/woowzcore/musics/Mega Degrod - Athoth a go!! go!!!",
-    "source/woowzcore/musics/Dargaard - The Infinite",
-    "source/woowzcore/musics/Pye Corner Audio - Hollow Earth",
-    "source/woowzcore/musics/Saul Stokes - Intra-Fantasy",
 
     "source/musica1",
     "source/musica2",
@@ -201,6 +265,11 @@ local WoowzCoreTracks = {
     "source/specialforrandomsite/ai_music_hits_pro/Я ХОЧУ СТАТЬ ИГРОЙ",
     "source/specialforrandomsite/ai_music_hits_pro/СПАНЧ В ДУБАЙСКЕ",
     "source/specialforrandomsite/ai_music_hits_pro/Дей — злая обезьяна 2 (Танцуй, маппер!)",
+
+    "source/specialforrandomsite/ai_music_hits_pro/ему не повезло в gmm",
+    "source/specialforrandomsite/ai_music_hits_pro/ему повезло в gmm",
+    "source/specialforrandomsite/ai_music_hits_pro/карта песеньки поёт",
+    "source/specialforrandomsite/ai_music_hits_pro/заманка",
 }
 
 local Tracks     = {}
@@ -215,13 +284,25 @@ end
 do
     local Seen = {}
 
-    for _, Name in ipairs(WoowzCoreTracks) do
-        if not Seen[Name] then
-            Seen[Name] = true
+    local function AddTrack(Url, DisplayName)
+        if Seen[Url] then return end
+        Seen[Url] = true
 
-            Tracks    [#Tracks + 1]     = BaseURL .. EncodeUrlPath(Name) .. ".mp3"
-            TrackNames[#TrackNames + 1] = string.match(Name, "([^/]+)$") or Name
-        end
+        Tracks    [#Tracks + 1]     = Url
+        TrackNames[#TrackNames + 1] = DisplayName
+    end
+
+    -- 1. Добавляем треки из Pack1
+    for _, Name in ipairs(Pack1Tracks) do
+        local FinalUrl = BaseURL_Pack1 .. EncodeUrlPath(Name) .. ".mp3"
+        AddTrack(FinalUrl, Name)
+    end
+
+    -- 2. Добавляем треки из старого хранилища
+    for _, Name in ipairs(SiteTracks) do
+        local FinalUrl = BaseURL_Site .. EncodeUrlPath(Name) .. ".mp3"
+        local Display  = string.match(Name, "([^/]+)$") or Name
+        AddTrack(FinalUrl, Display)
     end
 end
 
@@ -877,7 +958,7 @@ if CLIENT then
             end
 
             self:ChaosSetPlaying(Playing)
-            
+
             if Old ~= nil then NoticeChange(self) end
         end
 

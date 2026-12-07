@@ -13,7 +13,6 @@ end
 GMM = {}
 GMM.Func = {}
 
-GMM.CustomDebug = GMM_DEBUG or false
 GMM.CurrentMap = game.GetMap()
 
 GMM.Func.ThatMap = function(Map) return GMM.CurrentMap == Map end
@@ -186,11 +185,21 @@ GMM.Extra = {
 
 -- ----------------------------------------------------------------------
 
-Woowz11 = "STEAM_0:0:158204257"
+GMM.Constant = {}
 
-Woowz11_Discord = "god_of_lithium_universe"
+GMM.Constant.Woowz11 = "STEAM_0:0:158204257"
 
-ErrorPosition = Vector(-100000, -100000, -100000)
+GMM.Constant.Woowz11_Discord = "god_of_lithium_universe"
+
+GMM.Constant.ErrorPosition = Vector(-100000, -100000, -100000)
+
+GMM.Constant.HUD = {
+    Default        = 0,
+    ForceDefault   = 1,
+    f5099cd        = 2,
+    WoowzCoreUnity = 3,
+    SIGTERM        = 4
+}
 
 -- ----------------------------------------------------------------------
 
@@ -204,8 +213,9 @@ IncludeBoth("gmm/shared/playermodels.lua")
 IncludeBoth("gmm/shared/graphic_zones.lua")
 IncludeBoth("gmm/shared/commands.lua")
 
+IncludeBoth("gmm/shared/map_woowzcore_unity.lua")
+
 if GMM.Maps.f5099cd then IncludeBoth("gmm/shared/map_f5099cd.lua") end
-if GMM.Maps.WoowzCoreUnityLevel0 then IncludeBoth("gmm/shared/map_woowzcore_unity.lua") end
 if GMM.Maps.NeverSee then IncludeBoth("gmm/shared/map_never_see.lua") end
 
 if SERVER then
@@ -224,3 +234,4 @@ if CLIENT then
 end
 
 IncludeBoth("gmm/shared/other.lua")
+IncludeBoth("gmm/shared/achievements.lua")

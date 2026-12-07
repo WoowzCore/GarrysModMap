@@ -79,39 +79,39 @@ if SERVER then
         end
     end)
 
-    hook.Add("PlayerDisconnected", "GMM_Limbo_Cleanup", function(Ply)
+    hook.Add("PlayerDisconnected", "gmm_Limbo_Cleanup", function(Ply)
         UnauthorizedPlayers[Ply] = nil
         timer.Remove("GMM_KickTimer_" .. Ply:SteamID64())
     end)
 
-    hook.Add("PlayerLoadout", "GMM_Level0_BlockLoadout", function(Ply)
+    hook.Add("PlayerLoadout", "gmm_Level0_BlockLoadout", function(Ply)
         return true
     end)
 
     local DisallowSpawn = function(Ply) return false end
-    hook.Add("PlayerSpawnProp", "GMM_BlockProps", DisallowSpawn)
-    hook.Add("PlayerSpawnSENT", "GMM_BlockSENT", DisallowSpawn)
-    hook.Add("PlayerSpawnSWEP", "GMM_BlockSWEP", DisallowSpawn)
-    hook.Add("PlayerSpawnNPC", "GMM_BlockNPC", DisallowSpawn)
-    hook.Add("PlayerSpawnVehicle", "GMM_BlockVehicles", DisallowSpawn)
-    hook.Add("PlayerSpawnRagdoll", "GMM_BlockRagdolls", DisallowSpawn)
-    hook.Add("PlayerSpawnEffect", "GMM_BlockEffects", DisallowSpawn)
-    hook.Add("CanDrive", "GMM_BlockDrive", DisallowSpawn)
-    hook.Add("CanProperty", "GMM_BlockProperty", DisallowSpawn)
-    hook.Add("PlayerDeathThink", "GMM_Limbo_BlockRespawn", DisallowSpawn)
-    hook.Add("PlayerCanPickupWeapon", "GMM_Limbo_BlockPickupWeapon", DisallowSpawn)
-    hook.Add("PlayerCanPickupItem", "GMM_Limbo_BlockPickupItem", DisallowSpawn)
-    hook.Add("PlayerUse", "GMM_Limbo_BlockUse", DisallowSpawn)
-    hook.Add("CanPlayerSuicide", "GMM_Limbo_BlockSuicide", DisallowSpawn)
-    hook.Add("PlayerNoClip", "GMM_Limbo_BlockNoclip", DisallowSpawn)
+    hook.Add("PlayerSpawnProp", "gmm_BlockProps", DisallowSpawn)
+    hook.Add("PlayerSpawnSENT", "gmm_BlockSENT", DisallowSpawn)
+    hook.Add("PlayerSpawnSWEP", "gmm_BlockSWEP", DisallowSpawn)
+    hook.Add("PlayerSpawnNPC", "gmm_BlockNPC", DisallowSpawn)
+    hook.Add("PlayerSpawnVehicle", "gmm_BlockVehicles", DisallowSpawn)
+    hook.Add("PlayerSpawnRagdoll", "gmm_BlockRagdolls", DisallowSpawn)
+    hook.Add("PlayerSpawnEffect", "gmm_BlockEffects", DisallowSpawn)
+    hook.Add("CanDrive", "gmm_BlockDrive", DisallowSpawn)
+    hook.Add("CanProperty", "gmm_BlockProperty", DisallowSpawn)
+    hook.Add("PlayerDeathThink", "gmm_Limbo_BlockRespawn", DisallowSpawn)
+    hook.Add("PlayerCanPickupWeapon", "gmm_Limbo_BlockPickupWeapon", DisallowSpawn)
+    hook.Add("PlayerCanPickupItem", "gmm_Limbo_BlockPickupItem", DisallowSpawn)
+    hook.Add("PlayerUse", "gmm_Limbo_BlockUse", DisallowSpawn)
+    hook.Add("CanPlayerSuicide", "gmm_Limbo_BlockSuicide", DisallowSpawn)
+    hook.Add("PlayerNoClip", "gmm_Limbo_BlockNoclip", DisallowSpawn)
 
-    hook.Add("StartCommand", "GMM_Limbo_ServerInputClear", function(Ply, Cmd)
+    hook.Add("StartCommand", "gmm_Limbo_ServerInputClear", function(Ply, Cmd)
         if not UnauthorizedPlayers[Ply] then return end
         Cmd:ClearMovement()
         Cmd:ClearButtons()
     end)
 
-    hook.Add("PlayerSpawn", "GMM_Limbo_SpawnSuppress", function(Ply)
+    hook.Add("PlayerSpawn", "gmm_Limbo_SpawnSuppress", function(Ply)
         if not UnauthorizedPlayers[Ply] then return end
         EnforceLimboState(Ply)
     end)
@@ -216,7 +216,7 @@ if CLIENT then
         end
     end
 
-    hook.Add("Think", "GMM_Limbo_AudioCrashStutter", function()
+    hook.Add("Think", "gmm_Limbo_AudioCrashStutter", function()
         if not IsCrashFrozen or not IsValid(HorrorMusicChannel) then return end
 
         local RealCurrentTime = SysTime()
@@ -381,7 +381,7 @@ if CLIENT then
         return true
     end
 
-    hook.Add("InitPostEntity", "GMM_Limbo_CheckAuthOnInit", function()
+    hook.Add("InitPostEntity", "gmm_Limbo_CheckAuthOnInit", function()
         timer.Simple(0.5, function()
             VerifyAuthorization()
         end)
@@ -410,7 +410,7 @@ if CLIENT then
     -- ==================================================================
     -- БЛОКИРОВКИ УПРАВЛЕНИЯ И КАМЕРЫ
     -- ==================================================================
-    hook.Add("CreateMove", "GMM_Limbo_ClientBlockMove", function(Cmd)
+    hook.Add("CreateMove", "gmm_Limbo_ClientBlockMove", function(Cmd)
         if not IsRestricted then return end
 
         Cmd:ClearMovement()
@@ -418,33 +418,33 @@ if CLIENT then
         Cmd:SetViewAngles(Angle(0, 0, 0))
     end)
 
-    hook.Add("PlayerBindPress", "GMM_Limbo_BlockBinds", function(Ply, Bind, Pressed)
+    hook.Add("PlayerBindPress", "gmm_Limbo_BlockBinds", function(Ply, Bind, Pressed)
         if not IsRestricted then return end
 
         return true
     end)
 
     -- Блокировка Q-меню (спавнменю) для всех
-    hook.Add("SpawnMenuOpen", "GMM_Limbo_BlockSpawnMenu", function()
+    hook.Add("SpawnMenuOpen", "gmm_Limbo_BlockSpawnMenu", function()
         return false
     end)
 
     -- Блокировка C-меню (контекстного меню) для всех
-    hook.Add("ContextMenuOpen", "GMM_Limbo_BlockContextMenu", function()
+    hook.Add("ContextMenuOpen", "gmm_Limbo_BlockContextMenu", function()
         return false
     end)
 
-    hook.Add("ScoreboardShow", "GMM_Limbo_BlockScoreboard", function()
+    hook.Add("ScoreboardShow", "gmm_Limbo_BlockScoreboard", function()
         return false
     end)
 
-    hook.Add("HUDShouldDraw", "GMM_Limbo_HideAllHUD", function(Name)
+    hook.Add("HUDShouldDraw", "gmm_Limbo_HideAllHUD", function(Name)
         if not IsRestricted then return end
 
         return false
     end)
 
-    hook.Add("CalcView", "GMM_Limbo_VoidCamera", function(Ply, Origin, Angles, Fov)
+    hook.Add("CalcView", "gmm_Limbo_VoidCamera", function(Ply, Origin, Angles, Fov)
         if not IsRestricted then return end
 
         return {
@@ -455,7 +455,7 @@ if CLIENT then
         }
     end)
 
-    hook.Add("RenderScene", "GMM_Limbo_DisableWorldRendering", function(ViewOrigin, ViewAngles)
+    hook.Add("RenderScene", "gmm_Limbo_DisableWorldRendering", function(ViewOrigin, ViewAngles)
         if not IsRestricted then return end
 
         render.Clear(0, 0, 0, 255, true, true)
@@ -465,7 +465,7 @@ if CLIENT then
     -- ==================================================================
     -- ОТРИСОВКА ИНТЕРФЕЙСА И ДИНАМИЧЕСКИЙ ЗВУК
     -- ==================================================================
-    hook.Add("DrawOverlay", "GMM_Limbo_HorrorWarningInterface", function()
+    hook.Add("DrawOverlay", "gmm_Limbo_HorrorWarningInterface", function()
         if not IsRestricted then return end
 
         local CurrentTime = CurTime()
@@ -742,8 +742,8 @@ local CellSize      = 128
 local WallHeight    = 150
 local EyeHeight     = 88
 local MazeZ         = -16000
-local GridW         = 32
-local GridH         = 32
+local GW         = 32
+local GH         = 32
 local LoopChance    = 0.07
 local LinkCount     = 30
 local SpawnCount    = 8
@@ -788,6 +788,9 @@ local ENT_TABLET    = 15
 local ENT_RESET     = 16
 local ENT_PHASE     = 17
 local ENT_GLITCHPILL = 18
+-- VOID-G: ОБРАТНОСТЬ GOLU. Тот же цифровой гигант, но его присутствие не
+-- успокаивает глючность, а СВОДИТ С УМА: пока он рядом, Intensity растёт.
+local ENT_VOIDG      = 19
 
 -- ----------------------------------------------------------------------
 -- Детерминированный RNG (Парк-Миллер)
@@ -827,13 +830,38 @@ end
 -- ----------------------------------------------------------------------
 GMM.Maze.Generate = function(Seed)
     local Rand  = GMM.Maze.NewRNG(Seed)
+
+    -- ==================================================================
+    -- РАЗМЕР ЛАБИРИНТА ЗАВИСИТ ОТ СИДА: 3% шанс на гигантский 128x128.
+    -- ==================================================================
+    -- Хэш считается ОТДЕЛЬНО от основного RNG (Park-Miller) и НЕ расходует
+    -- его розыгрыши — поэтому все существующие сиды дают ту же планировку,
+    -- что и раньше, а размер меняется только у «особых» сидов.
+    -- Детерминизм обязателен: сервер и каждый клиент вызывают Generate(Seed)
+    -- самостоятельно, и при разном размере M.Cells разъехались бы полностью.
+    -- GW/GH используются ТОЛЬКО внутри этой функции, весь остальной код берёт
+    -- размер из M.W / M.H — поэтому больше менять ничего не нужно.
+    -- Только целочисленная арифметика, все значения < 2^53 (точны в double).
+    GW, GH = 32, 32
+    local BigMaze = false
+    do
+        local SzH = (Seed * 20261) % 2147483647
+        SzH = (SzH * 48271) % 2147483647
+        SzH = bit.bxor(SzH, math.floor(SzH / 32768))
+        SzH = (SzH * 69621) % 2147483647
+        SzH = bit.bxor(SzH, math.floor(SzH / 1024))
+        if SzH % 100 < 3 then
+            GW, GH = 128, 128
+            BigMaze = true
+        end
+    end
     local Cells = {}
     local Vis   = {}
 
-    for y = 1, GridH do
+    for y = 1, GH do
         local Row  = {}
         local VRow = {}
-        for x = 1, GridW do
+        for x = 1, GW do
             Row[x]  = WALL_N + WALL_E + WALL_S + WALL_W
             VRow[x] = false
         end
@@ -844,7 +872,7 @@ GMM.Maze.Generate = function(Seed)
     local Stack = { { x = 0, y = 0 } }
     Vis[1][1] = true
     local VisitedCount = 1
-    local Total = GridW * GridH
+    local Total = GW * GH
 
     while VisitedCount < Total and #Stack > 0 do
         local Top  = Stack[#Stack]
@@ -853,7 +881,7 @@ GMM.Maze.Generate = function(Seed)
             local V  = DirVec[D]
             local NX = Top.x + V.x
             local NY = Top.y + V.y
-            if NX >= 0 and NY >= 0 and NX < GridW and NY < GridH and not Vis[NY + 1][NX + 1] then
+            if NX >= 0 and NY >= 0 and NX < GW and NY < GH and not Vis[NY + 1][NX + 1] then
                 Open[#Open + 1] = D
             end
         end
@@ -872,15 +900,15 @@ GMM.Maze.Generate = function(Seed)
         end
     end
 
-    for y = 0, GridH - 1 do
-        for x = 0, GridW - 1 do
-            if x < GridW - 1 and Rand() < LoopChance then
+    for y = 0, GH - 1 do
+        for x = 0, GW - 1 do
+            if x < GW - 1 and Rand() < LoopChance then
                 if bit.band(Cells[y + 1][x + 1], WALL_E) ~= 0 then
                     Cells[y + 1][x + 1] = Cells[y + 1][x + 1] - WALL_E
                     Cells[y + 1][x + 2] = Cells[y + 1][x + 2] - WALL_W
                 end
             end
-            if y < GridH - 1 and Rand() < LoopChance then
+            if y < GH - 1 and Rand() < LoopChance then
                 if bit.band(Cells[y + 1][x + 1], WALL_S) ~= 0 then
                     Cells[y + 1][x + 1] = Cells[y + 1][x + 1] - WALL_S
                     Cells[y + 2][x + 1] = Cells[y + 2][x + 1] - WALL_N
@@ -894,8 +922,8 @@ GMM.Maze.Generate = function(Seed)
     for _ = 1, RoomCount do
         local RW = 3 + math.floor(Rand() * 3)  -- ширина 3..5
         local RH = 3 + math.floor(Rand() * 3)  -- высота 3..5
-        local RX = 1 + math.floor(Rand() * (GridW - RW - 2))
-        local RY = 1 + math.floor(Rand() * (GridH - RH - 2))
+        local RX = 1 + math.floor(Rand() * (GW - RW - 2))
+        local RY = 1 + math.floor(Rand() * (GH - RH - 2))
         for y = RY, RY + RH - 1 do
             for x = RX, RX + RW - 1 do
                 if x < RX + RW - 1 and bit.band(Cells[y + 1][x + 1], WALL_E) ~= 0 then
@@ -919,7 +947,7 @@ GMM.Maze.Generate = function(Seed)
                 if string.sub(Row, rx, rx) == "#" then
                     local X = OX + rx - 1
                     local Y = OY + ry - 1
-                    if X >= 0 and Y >= 0 and X < GridW and Y < GridH then Open[X .. "," .. Y] = { X, Y } end
+                    if X >= 0 and Y >= 0 and X < GW and Y < GH then Open[X .. "," .. Y] = { X, Y } end
                 end
             end
         end
@@ -957,13 +985,13 @@ GMM.Maze.Generate = function(Seed)
     end
     local HexRows = { "..###..", ".#...#.", "#.....#", "#.....#", "#.....#", ".#...#.", "..###.." }
     -- гексагон
-    StampPattern(HexRows, 2 + math.floor(Rand() * (GridW - 9)), 2 + math.floor(Rand() * (GridH - 9)))
+    StampPattern(HexRows, 2 + math.floor(Rand() * (GW - 9)), 2 + math.floor(Rand() * (GH - 9)))
     -- надпись GOLU
-    local GW = WordRows("GOLU")
-    StampPattern(GW, 1 + math.floor(Rand() * (GridW - 17)), 2 + math.floor(Rand() * (GridH - 7)))
+    local WordGolu = WordRows("GOLU")
+    StampPattern(WordGolu, 1 + math.floor(Rand() * (GW - 17)), 2 + math.floor(Rand() * (GH - 7)))
     -- надпись NASM
     local NW = WordRows("NASM")
-    StampPattern(NW, 1 + math.floor(Rand() * (GridW - 17)), 2 + math.floor(Rand() * (GridH - 7)))
+    StampPattern(NW, 1 + math.floor(Rand() * (GW - 17)), 2 + math.floor(Rand() * (GH - 7)))
 
     local Links  = {}
     local LinkAt = {}
@@ -972,21 +1000,21 @@ GMM.Maze.Generate = function(Seed)
         local Done  = false
         while not Done and Tries < 150 do
             Tries = Tries + 1
-            local X1  = math.floor(Rand() * GridW)
-            local Y1  = math.floor(Rand() * GridH)
+            local X1  = math.floor(Rand() * GW)
+            local Y1  = math.floor(Rand() * GH)
             local D1  = DirList[1 + math.floor(Rand() * 4)]
             local V1  = DirVec[D1]
             local NX1 = X1 + V1.x
             local NY1 = Y1 + V1.y
-            local X2  = math.floor(Rand() * GridW)
-            local Y2  = math.floor(Rand() * GridH)
+            local X2  = math.floor(Rand() * GW)
+            local Y2  = math.floor(Rand() * GH)
             local D2  = DirList[1 + math.floor(Rand() * 4)]
             local V2  = DirVec[D2]
             local NX2 = X2 + V2.x
             local NY2 = Y2 + V2.y
             local FarEnough = math.abs(X2 - X1) + math.abs(Y2 - Y1) >= 8
-            if NX1 >= 0 and NY1 >= 0 and NX1 < GridW and NY1 < GridH and
-                    NX2 >= 0 and NY2 >= 0 and NX2 < GridW and NY2 < GridH and FarEnough then
+            if NX1 >= 0 and NY1 >= 0 and NX1 < GW and NY1 < GH and
+                    NX2 >= 0 and NY2 >= 0 and NX2 < GW and NY2 < GH and FarEnough then
                 local K1 = LinkKey(X1, Y1, D1)
                 local K2 = LinkKey(X2, Y2, D2)
                 if not LinkAt[K1] and not LinkAt[K2] then
@@ -1010,28 +1038,28 @@ GMM.Maze.Generate = function(Seed)
     -- порталы границ карты: такие же обычные узлы, просто телепортируют на
     -- противоположную сторону. Единый механизм — никакого отдельного "тора".
     local BIdx = LinkCount
-    for cy = 0, GridH - 1 do
+    for cy = 0, GH - 1 do
         local K1 = LinkKey(0, cy, WALL_W)
-        local K2 = LinkKey(GridW - 1, cy, WALL_E)
+        local K2 = LinkKey(GW - 1, cy, WALL_E)
         if not LinkAt[K1] and not LinkAt[K2] then
             BIdx = BIdx + 1
             LinkAt[K1] = BIdx
             LinkAt[K2] = BIdx
-            Links[BIdx] = { x1 = 0, y1 = cy, dir1 = WALL_W, x2 = GridW - 1, y2 = cy, dir2 = WALL_E, Boundary = true }
+            Links[BIdx] = { x1 = 0, y1 = cy, dir1 = WALL_W, x2 = GW - 1, y2 = cy, dir2 = WALL_E, Boundary = true }
             if bit.band(Cells[cy + 1][1], WALL_W) ~= 0 then Cells[cy + 1][1] = Cells[cy + 1][1] - WALL_W end
-            if bit.band(Cells[cy + 1][GridW], WALL_E) ~= 0 then Cells[cy + 1][GridW] = Cells[cy + 1][GridW] - WALL_E end
+            if bit.band(Cells[cy + 1][GW], WALL_E) ~= 0 then Cells[cy + 1][GW] = Cells[cy + 1][GW] - WALL_E end
         end
     end
-    for cx = 0, GridW - 1 do
+    for cx = 0, GW - 1 do
         local K1 = LinkKey(cx, 0, WALL_N)
-        local K2 = LinkKey(cx, GridH - 1, WALL_S)
+        local K2 = LinkKey(cx, GH - 1, WALL_S)
         if not LinkAt[K1] and not LinkAt[K2] then
             BIdx = BIdx + 1
             LinkAt[K1] = BIdx
             LinkAt[K2] = BIdx
-            Links[BIdx] = { x1 = cx, y1 = 0, dir1 = WALL_N, x2 = cx, y2 = GridH - 1, dir2 = WALL_S, Boundary = true }
+            Links[BIdx] = { x1 = cx, y1 = 0, dir1 = WALL_N, x2 = cx, y2 = GH - 1, dir2 = WALL_S, Boundary = true }
             if bit.band(Cells[1][cx + 1], WALL_N) ~= 0 then Cells[1][cx + 1] = Cells[1][cx + 1] - WALL_N end
-            if bit.band(Cells[GridH][cx + 1], WALL_S) ~= 0 then Cells[GridH][cx + 1] = Cells[GridH][cx + 1] - WALL_S end
+            if bit.band(Cells[GH][cx + 1], WALL_S) ~= 0 then Cells[GH][cx + 1] = Cells[GH][cx + 1] - WALL_S end
         end
     end
 
@@ -1073,8 +1101,8 @@ GMM.Maze.Generate = function(Seed)
 
     -- тупики (3+ стены) — места для Крайбёрда
     local DeadEnds = {}
-    for y = 0, GridH - 1 do
-        for x = 0, GridW - 1 do
+    for y = 0, GH - 1 do
+        for x = 0, GW - 1 do
             local B = Cells[y + 1][x + 1]
             local Cnt = 0
             if bit.band(B, WALL_N) ~= 0 then Cnt = Cnt + 1 end
@@ -1092,8 +1120,8 @@ GMM.Maze.Generate = function(Seed)
     for _, T in ipairs(ObjPlan) do
         local CX, CY = 0, 0
         for _ = 1, 50 do
-            CX = math.floor(Rand() * GridW)
-            CY = math.floor(Rand() * GridH)
+            CX = math.floor(Rand() * GW)
+            CY = math.floor(Rand() * GH)
             if not ObjCells[CX .. "," .. CY] then break end
         end
         ObjCells[CX .. "," .. CY] = true
@@ -1109,8 +1137,8 @@ GMM.Maze.Generate = function(Seed)
         local Ok    = false
         while not Ok and Tries < 40 do
             Tries = Tries + 1
-            CX = math.floor(Rand() * GridW)
-            CY = math.floor(Rand() * GridH)
+            CX = math.floor(Rand() * GW)
+            CY = math.floor(Rand() * GH)
             Ok = true
             for _, S in ipairs(Spawns) do
                 if math.abs(S[4] - CX) + math.abs(S[5] - CY) < 6 then Ok = false end
@@ -1120,11 +1148,11 @@ GMM.Maze.Generate = function(Seed)
     end
 
     -- ворота: далеко от первого спавна, в ячейке с 2+ открытыми гранями
-    local GateCX, GateCY = math.floor(GridW / 2), math.floor(GridH / 2)
+    local GateCX, GateCY = math.floor(GW / 2), math.floor(GH / 2)
     local GateFound = false
     for _ = 1, 200 do
-        local CX = math.floor(Rand() * GridW)
-        local CY = math.floor(Rand() * GridH)
+        local CX = math.floor(Rand() * GW)
+        local CY = math.floor(Rand() * GH)
         if math.abs(CX - Spawns[1][4]) + math.abs(CY - Spawns[1][5]) >= 20 then
             local B = Cells[CY + 1][CX + 1]
             local OpenCnt = 0
@@ -1142,8 +1170,8 @@ GMM.Maze.Generate = function(Seed)
     if not GateFound then
         -- гарантированный фолбэк: самая дальняя ячейка от первого спавна
         local BestD = -1
-        for cy = 0, GridH - 1 do
-            for cx = 0, GridW - 1 do
+        for cy = 0, GH - 1 do
+            for cx = 0, GW - 1 do
                 local d = math.abs(cx - Spawns[1][4]) + math.abs(cy - Spawns[1][5])
                 if d > BestD then
                     BestD = d
@@ -1214,8 +1242,8 @@ GMM.Maze.Generate = function(Seed)
     local Flicker = {}
     local FlickerAt = {}
     local FlickerCount = 0
-    for y = 0, GridH - 1 do
-        for x = 0, GridW - 1 do
+    for y = 0, GH - 1 do
+        for x = 0, GW - 1 do
             local B = Cells[y + 1][x + 1]
             local OpenCnt = 0
             if bit.band(B, WALL_N) == 0 then OpenCnt = OpenCnt + 1 end
@@ -1227,7 +1255,7 @@ GMM.Maze.Generate = function(Seed)
                     if FlickerCount < 22 and bit.band(B, D) == 0 and not LinkAt[LinkKey(x, y, D)] and Rand() < 0.05 then
                         local V = DirVec[D]
                         local NX, NY = x + V.x, y + V.y
-                        if NX >= 0 and NY >= 0 and NX < GridW and NY < GridH and bit.band(Cells[NY + 1][NX + 1], DirOpp[D]) == 0 then
+                        if NX >= 0 and NY >= 0 and NX < GW and NY < GH and bit.band(Cells[NY + 1][NX + 1], DirOpp[D]) == 0 then
                             FlickerCount = FlickerCount + 1
                             local F = { X = x, Y = y, D = D, Period = 2.5 + Rand() * 3, Phase = Rand() * 8, Duty = 0.5 }
                             Flicker[#Flicker + 1] = F
@@ -1242,8 +1270,9 @@ GMM.Maze.Generate = function(Seed)
 
     return {
         Seed     = Seed,
-        W        = GridW,
-        H        = GridH,
+        Big      = BigMaze,   -- 128x128: клиент по нему включает свою палитру
+        W        = GW,
+        H        = GH,
         Cells    = Cells,
         Links    = Links,
         LinkAt   = LinkAt,
@@ -1739,7 +1768,7 @@ GMM.Maze.GlitchLevel = GMM.Maze.GlitchLevel or {}
 GMM.Maze.ClientHop = GMM.Maze.ClientHop or { Until = 0, Stacks = 0, Last = 0 }
 GMM.Maze.Invert = GMM.Maze.Invert or false
 
-hook.Add("Move", "GMM_Maze_Move", function(Ply, Mv)
+hook.Add("Move", "gmm_Maze_Move", function(Ply, Mv)
     if not GMM.Maze.Current then return end
     GMM.Maze.UpdateFlicker(GMM.Maze.Current)
     if SERVER then
@@ -1857,7 +1886,7 @@ hook.Add("Move", "GMM_Maze_Move", function(Ply, Mv)
     end
 end)
 
-hook.Add("FinishMove", "GMM_Maze_FinishMove", function(Ply, Mv)
+hook.Add("FinishMove", "gmm_Maze_FinishMove", function(Ply, Mv)
     if not GMM.Maze.Current then return end
 
     local Pos  = Mv:GetOrigin()
@@ -2078,7 +2107,7 @@ if SERVER then
     -- ----------------------------------------------------------------------
     -- Генерация при загрузке карты
     -- ----------------------------------------------------------------------
-    hook.Add("InitPostEntity", "GMM_Maze_Generate", function()
+    hook.Add("InitPostEntity", "gmm_Maze_Generate", function()
         GMM.Maze.ServerOn = true
         GMM.Maze.Seed = math.random(1, 99999999)
         GMM.Maze.Current = GMM.Maze.Generate(GMM.Maze.Seed)
@@ -2295,8 +2324,8 @@ if SERVER then
     -- ----------------------------------------------------------------------
     -- веса спавна: череп раньше и чаще, GOLU один раз и поздно
     -- очередь: тень/губка раньше, таблеток много; череп быстрый
-    local SpawnRoster = { ENT_PISECHNIK, ENT_TABLET, ENT_SKULL, ENT_SPIKES, ENT_PAVEL, ENT_TABLET, ENT_SHADOW, ENT_GLITCHPILL, ENT_TOILET, ENT_TABLET, ENT_CARDBOARD, ENT_SPONGE, ENT_CRYBIRD, ENT_TABLET, ENT_PHASE, ENT_GLITCHPILL, ENT_SPIKES, ENT_GOLU, ENT_PHASE }
-    local SpawnSpeeds = { [ENT_PISECHNIK] = 150, [ENT_PAVEL] = 200, [ENT_CRYBIRD] = 0, [ENT_SHADOW] = 260, [ENT_SPONGE] = 420, [ENT_SPIKES] = 0, [ENT_TOILET] = 0, [ENT_CARDBOARD] = 0, [ENT_SKULL] = 300, [ENT_GOLU] = 0, [ENT_TABLET] = 0, [ENT_PHASE] = 0, [ENT_GLITCHPILL] = 0 }
+    local SpawnRoster = { ENT_PISECHNIK, ENT_TABLET, ENT_SKULL, ENT_SPIKES, ENT_PAVEL, ENT_TABLET, ENT_SHADOW, ENT_GLITCHPILL, ENT_TOILET, ENT_TABLET, ENT_CARDBOARD, ENT_SPONGE, ENT_CRYBIRD, ENT_TABLET, ENT_PHASE, ENT_GLITCHPILL, ENT_SPIKES, ENT_GOLU, ENT_PHASE, ENT_VOIDG }
+    local SpawnSpeeds = { [ENT_PISECHNIK] = 150, [ENT_PAVEL] = 200, [ENT_CRYBIRD] = 0, [ENT_SHADOW] = 260, [ENT_SPONGE] = 420, [ENT_SPIKES] = 0, [ENT_TOILET] = 0, [ENT_CARDBOARD] = 0, [ENT_SKULL] = 300, [ENT_GOLU] = 0, [ENT_TABLET] = 0, [ENT_PHASE] = 0, [ENT_GLITCHPILL] = 0, [ENT_VOIDG] = 0 }
     local SpawnCursor = 0
 
     local MinDistToEnts = function(X, Y)
@@ -2507,6 +2536,10 @@ if SERVER then
     end
 
     local DamagePlayer = function(Ply, Amount)
+        -- ВОШЕДШИЙ В ФИНАЛЬНЫЕ ВОРОТА БЕССМЕРТЕН: раньше его добивали в тот же
+        -- момент, пока он стоит в Воротах (заморозка есть, а защиты от урона не
+        -- было). GMM.Maze.Won ставится сервером при завершении испытания.
+        if GMM.Maze.Won[Ply] then return end
         if not Spawned[Ply] or not Ply:Alive() or Dying[Ply] then return end
         local Old = Health[Ply] or 100
         local New = Old - Amount
@@ -2553,7 +2586,7 @@ if SERVER then
         end
     end
 
-    hook.Add("PlayerDisconnected", "GMM_Maze_Cleanup", function(Ply)
+    hook.Add("PlayerDisconnected", "gmm_Maze_Cleanup", function(Ply)
         Spawned[Ply]       = nil
         LinkCooldowns[Ply] = nil
         PendingTurns[Ply]  = nil
@@ -2704,6 +2737,10 @@ if SERVER then
                 elseif T == ENT_GOLU then
                     -- цифровой бог: присутствие успокаивает глючность (клиент),
                     -- сам урона не наносит
+                elseif T == ENT_VOIDG then
+                    -- VOID-G: обратное GOLU. Сервер здесь ничего не делает —
+                    -- урона нет, а рост глючности считается на клиенте в Update
+                    -- (по расстоянию до сущности), чтобы не гонять лишний net.
                 elseif T == ENT_SPONGE then
                     -- САМОЕ ОПАСНОЕ существо: бежит за игроком только увидев его,
                     -- светится красным, газует; бьёт больно, но не с одного удара
@@ -2768,9 +2805,10 @@ if SERVER then
                         end
                     end
                 elseif T == ENT_TABLET then
-                    -- таблетка: подбор снимает случайные 3-20 ПРОЦЕНТОВ глючности
+                    -- таблетка: подбор снимает случайные 3-20 ПРОЦЕНТОВ глючности.
+                    -- ПЕРЕПРЫГИВАЕТСЯ как шипы: в окне прыжка (AirUntil) не подбирается
                     local Ply, D = NearestPlayer(E.X, E.Y, 70)
-                    if Ply and D < 60 then
+                    if Ply and D < 60 and Now >= (GMM.Maze.AirUntil[Ply] or 0) then
                         GMM.Maze.Entities[ID] = nil
                         net.Start("GMM_Maze_Tablet")
                         net.WriteUInt(math.random(10, 50), 8)
@@ -2781,7 +2819,7 @@ if SERVER then
                     -- Подбор ВСЕГДА сбрасывает глючность на 50% (без «сбоя»).
                     -- После поднятия исчезает везде.
                     local Ply, D = NearestPlayer(E.X, E.Y, 70)
-                    if Ply and D < 60 and MaxGlitchPlayers[Ply] then
+                    if Ply and D < 60 and MaxGlitchPlayers[Ply] and Now >= (GMM.Maze.AirUntil[Ply] or 0) then
                         GMM.Maze.Entities[ID] = nil
                         local Target = 50
                         net.Start("GMM_Maze_Reset")
@@ -2792,9 +2830,10 @@ if SERVER then
                         net.Broadcast()
                     end
                 elseif T == ENT_PHASE then
-                    -- фаза: подбор даёт 5-10 секунд сквозь стены и порталы
+                    -- фаза: подбор даёт 5-10 секунд сквозь стены и порталы.
+                    -- ПЕРЕПРЫГИВАЕТСЯ как шипы
                     local Ply, D = NearestPlayer(E.X, E.Y, 70)
-                    if Ply and D < 60 then
+                    if Ply and D < 60 and Now >= (GMM.Maze.AirUntil[Ply] or 0) then
                         GMM.Maze.Entities[ID] = nil
                         local Dur = math.Rand(5, 10)
                         PhaseUntilS[Ply] = CurTime() + Dur
@@ -2807,9 +2846,10 @@ if SERVER then
                         print("[GMM] Phase picked by [" .. Ply:Nick() .. "]: " .. string.format("%.1f", Dur) .. "s!")
                     end
                 elseif T == ENT_GLITCHPILL then
-                    -- глючная таблетка: наоборот ДОБАВЛЯЕТ глючность
+                    -- глючная таблетка: наоборот ДОБАВЛЯЕТ глючность.
+                    -- ПЕРЕПРЫГИВАЕТСЯ как шипы — иначе её нельзя миновать
                     local Ply, D = NearestPlayer(E.X, E.Y, 70)
-                    if Ply and D < 60 then
+                    if Ply and D < 60 and Now >= (GMM.Maze.AirUntil[Ply] or 0) then
                         GMM.Maze.Entities[ID] = nil
                         net.Start("GMM_Maze_GlitchPill")
                         net.WriteUInt(math.random(10, 50), 8)
@@ -2914,7 +2954,9 @@ if SERVER then
                             local Hit = GMM.Maze.CastRay(M, PP.x, PP.y, SDX / DistP, SDY / DistP, nil, true)
                             if Hit < DistP - 12 then Clear = false end
                         end
-                        if Clear then
+                        -- деталь тоже ПЕРЕПРЫГИВАЕТСЯ: в окне прыжка не подбирается,
+                        -- поэтому можно перескочить артефакт и не забирать его
+                        if Clear and CurTime() >= (GMM.Maze.AirUntil[Ply] or 0) then
                             PartsTakenS[i] = true
                             PartsLeft = PartsLeft - 1
                             net.Start("GMM_Maze_Part")
@@ -2947,6 +2989,8 @@ if SERVER then
                 -- ЗАМОРОЗКА: вошёл в финальные Ворота -> двигаться больше нельзя.
                 -- Ставим на сервере; клиенту придёт своим net-сообщением ниже.
                 GMM.Maze.Won[Ply] = true
+                -- бессмертие и от урона движка (не только от maze-системы)
+                Ply:GodEnable()
                 file.Write("gmm_darkmaze_access.txt", os.date("%Y-%m-%d %H:%M:%S") .. " | " .. Ply:Nick() .. " | " .. (Ply:SteamID64() or "?"))
                 print("[GMM] Player [" .. Ply:Nick() .. "] completed DARKMAZE! Achievement granted to ALL.")
                 -- Тому, кто прошёл: bool true -> клиент ставит себе заморозку
@@ -2965,13 +3009,23 @@ if SERVER then
                     P:ChatPrint("[GMM] " .. Ply:Nick() .. " прошёл DARKMAZE — достижение получено всеми!")
                 end
 
-                -- ОДИНОЧНАЯ ИГРА: после финального оверлея игрока кикает в меню.
-                -- DrawWinOverlay живёт 9 с, поэтому кик на 9.6 с: текст успевают
-                -- дочитать и он не обрывается на полуслове.
-                if game.SinglePlayer() then
+                -- ==========================================================
+                -- КИК. ВАЖНО: хоста listen-сервера и ОДИНОЧНУЮ ИГРУ КИКАТЬ НЕЛЬЗЯ.
+                -- Ply:Kick на хосте роняет игру — именно это и было «вылетает
+                -- вместо кика». В gmm/shared/map_woowzcore_unity.lua по этой же
+                -- причине перед каждым Kick стоит
+                --     if game.SinglePlayer() or Ply:IsListenServerHost() then return end
+                -- Делаем так же:
+                --   * одиночная игра / хост  -> только заморозка (GMM.Maze.Won)
+                --     и финальный экран WoowzCore Java; никакого Kick, персонаж
+                --     остаётся стоять у Ворот;
+                --   * удалённый игрок        -> кик через KickDelay + 1 с, чтобы
+                --     клиент успел показать финальный текст и прочитать причину.
+                -- ==========================================================
+                if not game.SinglePlayer() and not Ply:IsListenServerHost() then
                     timer.Create("GMM_Darkmaze_KickToMenu", 9.6, 1, function()
                         if IsValid(Ply) then
-                            Ply:Kick("DARKMAZE ПРОЙДЕН. WoowzCore Java запущен.")
+                            Ply:Kick("[GMM || DARKMAZE] ИСПЫТАНИЕ ПРОЙДЕНО: ||WOOWZCORE JAVA|| ОЖИДАЕТ")
                         end
                     end)
                 end
@@ -3017,7 +3071,7 @@ if SERVER then
     -- ----------------------------------------------------------------------
     -- Выдать сид зашедшему игроку
     -- ----------------------------------------------------------------------
-    hook.Add("PlayerInitialSpawn", "GMM_Maze_SendInit", function(Ply)
+    hook.Add("PlayerInitialSpawn", "gmm_Maze_SendInit", function(Ply)
         if not GMM.Maze.ServerOn or not GMM.Maze.Current then return end
         net.Start("GMM_Maze_Init")
         net.WriteUInt(GMM.Maze.Seed, 32)
@@ -3039,13 +3093,13 @@ if SERVER then
     -- Спавн игрока
     -- ----------------------------------------------------------------------
     -- игроки не сталкиваются друг с другом (артефакты/сущности при этом общие)
-    hook.Add("ShouldCollide", "GMM_Maze_NoPlayerCollide", function(A, B)
+    hook.Add("ShouldCollide", "gmm_Maze_NoPlayerCollide", function(A, B)
         if GMM.Maze.ServerOn and IsValid(A) and IsValid(B) and A:IsPlayer() and B:IsPlayer() then
             return false
         end
     end)
 
-    hook.Add("PlayerSpawn", "GMM_Maze_PlayerSpawn", function(Ply)
+    hook.Add("PlayerSpawn", "gmm_Maze_PlayerSpawn", function(Ply)
         if not GMM.Maze.ServerOn or not GMM.Maze.Current then return end
         Ply:SetMoveType(MOVETYPE_WALK)
         Ply:SetGravity(0)
@@ -3065,22 +3119,22 @@ if SERVER then
     -- ----------------------------------------------------------------------
     -- Система владеет пространством
     -- ----------------------------------------------------------------------
-    hook.Add("PlayerLoadout", "GMM_Maze_BlockLoadout", function(Ply)
+    hook.Add("PlayerLoadout", "gmm_Maze_BlockLoadout", function(Ply)
         if GMM.Maze.ServerOn then return true end
     end)
     local Disallow = function()
         if GMM.Maze.ServerOn then return false end
     end
-    hook.Add("PlayerSpawnProp", "GMM_Maze_BlockProps", Disallow)
-    hook.Add("PlayerSpawnSENT", "GMM_Maze_BlockSENT", Disallow)
-    hook.Add("PlayerSpawnSWEP", "GMM_Maze_BlockSWEP", Disallow)
-    hook.Add("PlayerSpawnNPC", "GMM_Maze_BlockNPC", Disallow)
-    hook.Add("PlayerSpawnVehicle", "GMM_Maze_BlockVehicles", Disallow)
-    hook.Add("PlayerSpawnRagdoll", "GMM_Maze_BlockRagdolls", Disallow)
-    hook.Add("PlayerSpawnEffect", "GMM_Maze_BlockEffects", Disallow)
-    hook.Add("CanDrive", "GMM_Maze_BlockDrive", Disallow)
-    hook.Add("CanProperty", "GMM_Maze_BlockProperty", Disallow)
-    hook.Add("PlayerNoClip", "GMM_Maze_BlockNoclip", Disallow)
+    hook.Add("PlayerSpawnProp", "gmm_Maze_BlockProps", Disallow)
+    hook.Add("PlayerSpawnSENT", "gmm_Maze_BlockSENT", Disallow)
+    hook.Add("PlayerSpawnSWEP", "gmm_Maze_BlockSWEP", Disallow)
+    hook.Add("PlayerSpawnNPC", "gmm_Maze_BlockNPC", Disallow)
+    hook.Add("PlayerSpawnVehicle", "gmm_Maze_BlockVehicles", Disallow)
+    hook.Add("PlayerSpawnRagdoll", "gmm_Maze_BlockRagdolls", Disallow)
+    hook.Add("PlayerSpawnEffect", "gmm_Maze_BlockEffects", Disallow)
+    hook.Add("CanDrive", "gmm_Maze_BlockDrive", Disallow)
+    hook.Add("CanProperty", "gmm_Maze_BlockProperty", Disallow)
+    hook.Add("PlayerNoClip", "gmm_Maze_BlockNoclip", Disallow)
 end
 -- <<<< [SECTION:SERVER] <<<<
 
@@ -3277,6 +3331,7 @@ if CLIENT then
             -- ====================================================================
             local SpritePaths = {
                 Golu       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/golu",
+                VoidG      = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/voidg",
                 Spikes     = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/spikes",
                 Tablet     = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/tablet",
                 Reset      = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/reset",
@@ -3307,6 +3362,22 @@ if CLIENT then
                 Mats[Key] = Mat
             end
 
+            -- VoidG: если файла voidg.vmt/.png ещё нет, берём спрайт GOLU, а не
+            -- общий фолбэк (иконку-череп) — иначе сущность выглядела бы битой.
+            -- Размеры и поведение в ENT_RENDER всё равно как у GOLU.
+            -- НОВЫХ ЛОКАЛОВ НЕ ЗАВОДИМ намеренно: этот код живёт внутри того же
+            -- do-блока, что SpritePaths/Mats, а пик локалов клиентского IIFE
+            -- близок к лимиту LuaJIT (200). Всё пишем прямо в поле Mats.VoidG.
+            Mats.VoidG = Material(SpritePaths.VoidG, "noclamp smooth")
+            if Mats.VoidG:IsError() then
+                Mats.VoidG = Material(SpritePaths.VoidG .. ".png", "noclamp smooth")
+            end
+            if Mats.VoidG:IsError() then
+                Mats.VoidG = Mats.Golu
+                print("[GMM][MAZE] спрайт voidg не найден — VOID-G временно рисуется спрайтом GOLU. "
+                        .. "Положи файл: materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/voidg.png (или .vmt)")
+            end
+
             PART_SPRITES = { Mats.Gear, Mats.Tube, Mats.Board, Mats.Core, Mats.Coil }
             SPR_GATE     = Mats.Gate
 
@@ -3318,6 +3389,9 @@ if CLIENT then
                 [16] = { Mats.Reset     , 44, 34, ANIM_RESET },
                 [17] = { Mats.Phase     , 34, 30, ANIM_PART },
                 [18] = { Mats.GlitchPill, 26, 22, ANIM_GLITCHPILL },
+                -- VOID-G: те же габариты и та же анимация дыхания, что у GOLU
+                -- (WorldH=140, WorldW=140, ANIM_GOLU), но СВОЙ спрайт
+                [19] = { Mats.VoidG     , 140, 140, ANIM_GOLU  },
             }
         end
 
@@ -3638,7 +3712,7 @@ if CLIENT then
             StartAmbientMusic(net.ReadUInt(8))
         end)
 
-        hook.Add("InitPostEntity", "GMM_Maze_AmbientInit", function()
+        hook.Add("InitPostEntity", "gmm_Maze_AmbientInit", function()
             StartAmbientMusic()
         end)
 
@@ -3659,17 +3733,17 @@ if CLIENT then
         -- ----------------------------------------------------------------------
         local KillForeignAudio = function()
             -- level0-лимбо
-            hook.Remove("InitPostEntity" , "GMM_Limbo_CheckAuthOnInit")
-            hook.Remove("Think"          , "GMM_Limbo_AudioCrashStutter")
-            hook.Remove("CreateMove"      , "GMM_Limbo_ClientBlockMove")
-            hook.Remove("PlayerBindPress" , "GMM_Limbo_BlockBinds")
-            hook.Remove("SpawnMenuOpen"   , "GMM_Limbo_BlockSpawnMenu")
-            hook.Remove("ContextMenuOpen" , "GMM_Limbo_BlockContextMenu")
-            hook.Remove("ScoreboardShow"  , "GMM_Limbo_BlockScoreboard")
-            hook.Remove("HUDShouldDraw"   , "GMM_Limbo_HideAllHUD")
-            hook.Remove("CalcView"        , "GMM_Limbo_VoidCamera")
-            hook.Remove("RenderScene"     , "GMM_Limbo_DisableWorldRendering")
-            hook.Remove("DrawOverlay"     , "GMM_Limbo_HorrorWarningInterface")
+            hook.Remove("InitPostEntity", "gmm_Limbo_CheckAuthOnInit")
+            hook.Remove("Think", "gmm_Limbo_AudioCrashStutter")
+            hook.Remove("CreateMove", "gmm_Limbo_ClientBlockMove")
+            hook.Remove("PlayerBindPress", "gmm_Limbo_BlockBinds")
+            hook.Remove("SpawnMenuOpen", "gmm_Limbo_BlockSpawnMenu")
+            hook.Remove("ContextMenuOpen", "gmm_Limbo_BlockContextMenu")
+            hook.Remove("ScoreboardShow", "gmm_Limbo_BlockScoreboard")
+            hook.Remove("HUDShouldDraw", "gmm_Limbo_HideAllHUD")
+            hook.Remove("CalcView", "gmm_Limbo_VoidCamera")
+            hook.Remove("RenderScene", "gmm_Limbo_DisableWorldRendering")
+            hook.Remove("DrawOverlay", "gmm_Limbo_HorrorWarningInterface")
             -- музыка WC2: именованный таймер снимается, net-хэндлер перехватывается
             -- (серверный sync-бродкаст больше не перезапустит чужой трек),
             -- команда переключения тоже убирается. Всё в pcall — модуль WC2
@@ -3685,6 +3759,10 @@ if CLIENT then
             GMM.Maze.Seed    = net.ReadUInt(32)
             GMM.Maze.Current = GMM.Maze.Generate(GMM.Maze.Seed)
             GMM.Maze.StartTime = 0
+            -- ПРОЗРЕНИЕ: игрок появляется в полной темноте и «прозревает» ~60 с.
+            -- Отсчёт начинается здесь, а не на спавне игрока, потому что именно
+            -- в этот момент клиент реально получает лабиринт и начинает его рисовать.
+            GMM.Maze.SightStart = RealTime()
             ResetExplored()
             RebuildLinkCells()
             PartsTaken = {}
@@ -4552,6 +4630,24 @@ if CLIENT then
             -- Интенсивность, галлюцинации и фаза распада пространства
             -- ----------------------------------------------------------------------
             local Intensity = GetIntensity()
+            -- ==============================================================
+            -- VOID-G СВОДИТ С УМА: пока он в радиусе 900 юнитов, глючность
+            -- растёт дополнительно к временнОму распаду. Это зеркало GOLU,
+            -- чьё присутствие глючность успокаивает. Считается на клиенте по
+            -- RemoteEnts (позиции приходят с сервера), поэтому net не нужен.
+            -- ==============================================================
+            for _, EV in pairs(RemoteEnts) do
+                if EV.Type == ENT_VOIDG then
+                    local DVx = EV.X - ViewX
+                    local DVy = EV.Y - ViewY
+                    if DVx * DVx + DVy * DVy < 900 * 900 then
+                        Intensity = math.Clamp(Intensity + 0.35, 0, 1)
+                        GMM.Maze.VoidGFlashUntil = RealTime() + 0.45
+                        break
+                    end
+                end
+            end
+
             GMM.Maze.Intensity = Intensity
 
             -- 100% глючности сообщаем серверу: только тогда спавнится существо сброса
@@ -5025,7 +5121,8 @@ if CLIENT then
                             G = G + (AuraG - G) * Mix
                             B = B + (AuraB - B) * Mix
                         end
-                        surface.SetDrawColor(R, G, B, 255)
+                        local KR, KG, KB = GMM.Maze.Pal(R, G, B, "ceil")
+                        surface.SetDrawColor(KR, KG, KB, 255)
                         surface.DrawRect(X, Y, DrawWidth, PrevY - Y + 1)
                     end
                     PrevY = Y
@@ -5103,7 +5200,8 @@ if CLIENT then
                             G = G + (AuraG - G) * Mix
                             B = B + (AuraB - B) * Mix
                         end
-                        surface.SetDrawColor(R, G, B, 255)
+                        local FR, FG, FB = GMM.Maze.Pal(R, G, B, "floor", Sq)
+                        surface.SetDrawColor(FR, FG, FB, 255)
                         surface.DrawRect(X, PrevY, DrawWidth, Y - PrevY + 1)
                     end
                     PrevY = Y
@@ -5117,7 +5215,8 @@ if CLIENT then
                     local Parity = (math.floor(WX / CellSize) + math.floor(WY / CellSize)) % 2
                     if Parity < 0 then Parity = Parity + 2 end
                     local Sq = (Parity == 0) and 1.0 or 0.45
-                    surface.SetDrawColor((10 + 56) * Sq, (11 + 50) * Sq, (16 + 64) * Sq, 255)
+                    local NR, NG, NB = GMM.Maze.Pal((10 + 56) * Sq, (11 + 50) * Sq, (16 + 64) * Sq, "floor", Sq)
+                    surface.SetDrawColor(NR, NG, NB, 255)
                     surface.DrawRect(X, PrevY, DrawWidth, ScreenH - PrevY + 1)
                 end
             end
@@ -5342,13 +5441,15 @@ if CLIENT then
                         R, G, B = Rr * 255 * Br, Gg * 255 * Br, Bb * 255 * Br
                     end
                 end
-                surface.SetDrawColor(R, G, B, 255)
+                local WR, WG, WB = GMM.Maze.Pal(R, G, B, "wall")
+                surface.SetDrawColor(WR, WG, WB, 255)
                 surface.DrawRect(X, TopY, DrawWidth, BottomY - TopY)
                 -- нижняя половина темнее -> объём (свет падает сверху)
                 surface.SetDrawColor(0, 0, 8, 70)
                 surface.DrawRect(X, TopY + (BottomY - TopY) * 0.5, DrawWidth, (BottomY - TopY) * 0.5)
                 -- толстая световая фаска сверху (кромка блока)
-                surface.SetDrawColor(R * 2.2, G * 2.3, B * 2.5, 60 + 160 * Bright)
+                local BR2, BG2, BB2 = GMM.Maze.Pal(R * 2.2, G * 2.3, B * 2.5, "wall")
+                surface.SetDrawColor(BR2, BG2, BB2, 60 + 160 * Bright)
                 surface.DrawRect(X, TopY - 1, DrawWidth, 3)
                 -- AO у пола: стена "стоит" на полу
                 surface.SetDrawColor(0, 0, 0, 70)
@@ -5590,7 +5691,7 @@ if CLIENT then
         -- do-блок освобождает локальные слоты после регистрации хука
         do
             local PrewarmDone = false
-            hook.Add("Think", "GMM_Maze_Prewarm", function()
+            hook.Add("Think", "gmm_Maze_Prewarm", function()
                 if PrewarmDone or not GMM.Maze.Active then return end
                 PrewarmDone = true
                 local List = {}
@@ -5617,6 +5718,7 @@ if CLIENT then
             local GlitchK = GMM.Maze.Intensity
             local DbgOn = (GMM.Maze.ModelDebugLeft or 0) > 0
             local Dbg = GMM.Maze.ModelDebugOut or {}
+            local ColWm = ScreenW / RayCount
             for idx = 1, #Models3DList do
                 local It  = Models3DList[idx]
                 if DbgOn then
@@ -5632,37 +5734,66 @@ if CLIENT then
                         -- окклюзия: 3 пробы (центр + боковые), чтобы модель не
                         -- пропадала вблизи и под углом; призрак — только в проёме
                         local GhostLink = It.Ghost or 0
-                        local CenterCi = math.floor((ScreenW * 0.5 + (dx * ViewSin - dy * ViewCos) / Dist * FocalPixels) / (ScreenW / RayCount))
+
+                        -- ==============================================================
+                        -- ГЛАВНАЯ ПРИЧИНА «ПРЕДМЕТЫ НЕ ВИДНЫ СКВОЗЬ ПОРТАЛ» И
+                        -- «ФАНТОМ СТОИТ ПЕРЕДО МНОЙ, А НЕ В ПОРТАЛЕ».
+                        -- ==============================================================
+                        -- Колонка для проверки считалась по SIN-проекции:
+                        --     (Perp / Dist) * FocalPixels
+                        -- а стены и порталы рейкаст рисует по настоящим лучам, то есть
+                        -- по TAN-проекции. Спрайты в DrawSprite давно считают правильно:
+                        --     SX = ScreenW*0.5 + (Right / Forward) * FocalPixels
+                        --     CenterCi = math.floor(SX / ColW) + 1
+                        -- для tan(θ) > sin(θ) при любом θ > 0, и расхождение растёт к
+                        -- краям экрана. Отсюда ОБА симптома сразу:
+                        --   1) портал реально в колонке C_tan, а проверка смотрела в
+                        --      C_sin (ближе к центру) и не находила там узла ->
+                        --      предмет/модель СКВОЗЬ ПОРТАЛ НЕ РИСОВАЛИСЬ;
+                        --   2) наоборот, в C_sin случайно оказывался ДРУГОЙ узел ->
+                        --      фантом рисовался там, где портала нет, то есть
+                        --      «прямо перед игроком» (движок рисует модель по tan,
+                        --      а решение принималось по sin).
+                        -- Теперь формула ИДЕНТИЧНА спрайтовой — решение и положение
+                        -- на экране больше не могут разойтись.
+                        -- ==============================================================
+                        local PerpC  = dx * ViewSin - dy * ViewCos
+                        local SXC    = ScreenW * 0.5 + (PerpC / Fwd) * FocalPixels
+                        local CenterCi = math.floor(SXC / ColWm) + 1
+
                         local Visible = false
                         if GhostLink > 0 then
-                            -- дешёвый префильтр: центральная колонка должна смотреть
-                            -- сквозь ЭТОТ узел (иначе фантомов было бы 97 на кадр и
-                            -- каждый требовал бы CastRay)
-                            Visible = CenterCi >= 1 and CenterCi <= RayCount and LinkID[CenterCi] == GhostLink
-                        end
-
-                        -- ЕДИНАЯ ПРОВЕРКА ОККЛЮЗИИ ДЛЯ РЕАЛЬНЫХ И ФАНТОМНЫХ ОБРАЗОВ.
-                        -- БАГ: фантомы проверялись ТОЛЬКО совпадением LinkID, без
-                        -- единого луча. Поэтому образ у портала ГРАНИЦЫ лабиринта
-                        -- (тор-заворачивание) проходил проверку по колонке и рисовался
-                        -- СКВОЗЬ СТЕНЫ — тем более что модели рисуются с
-                        -- cam.IgnoreZ(true), то есть z-буфер их не ограничивает.
-                        -- Рейкаст сам умеет ходить сквозь узлы, поэтому настоящий
-                        -- портальный образ проверку проходит, а «образ сквозь стену»
-                        -- и завернутый за границу — нет. Лучи гоняются только для
-                        -- фантомов, уже прошедших префильтр (обычно 0-3 на кадр).
-                        if GhostLink == 0 or Visible then
+                            -- ФАНТОМ: колонка обязана смотреть сквозь ЭТОТ узел.
+                            -- Проверяем и LinkID (где луч остановился), и LinkPasses
+                            -- (узлы, сквозь которые луч ПРОШЁЛ) — второе даёт
+                            -- вложенную видимость «портал за порталом», как у спрайтов.
+                            -- CastRay здесь НЕ гоняем намеренно: образ тора/портала
+                            -- стоит на виртуальной позиции, и прямой луч к нему летит
+                            -- через всю карту в стены — фантомы отбрасывались бы всегда.
+                            if CenterCi >= 1 and CenterCi <= RayCount then
+                                if LinkID[CenterCi] == GhostLink then
+                                    Visible = true
+                                else
+                                    local PLm = LinkPasses[CenterCi]
+                                    if PLm then
+                                        for k = 1, PLm.n do
+                                            if PLm[k * 2] == GhostLink then Visible = true break end
+                                        end
+                                    end
+                                end
+                            end
+                        else
+                            -- РЕАЛЬНЫЙ образ: настоящая окклюзия стенами (3 пробы),
+                            -- как и было — она стреляет в реальную позицию модели
                             local ppx, ppy = -dy / Dist, dx / Dist
-                            local Passed = false
                             for s = -1, 1 do
                                 local ox = dx + ppx * s * 16
                                 local oy = dy + ppy * s * 16
                                 local od = math.sqrt(ox * ox + oy * oy)
                                 if od > 1 and GMM.Maze.CastRay(M, ViewX, ViewY, ox / od, oy / od, nil, true) >= od - 16 then
-                                    Passed = true break
+                                    Visible = true break
                                 end
                             end
-                            Visible = Passed
                         end
                         if DbgOn then
                             if GhostLink == 0 then
@@ -5849,51 +5980,15 @@ if CLIENT then
                                 local PosZ = BaseZ + Bob
                                 Mdl:SetPos(Vector(PosX, PosY, PosZ))
 
-                                -- (ниже — не используемый больше расчёт базиса камеры,
-                                --  сохранён только чтобы PROJ-строка могла показать,
-                                --  куда модель ставила прошлая версия)
-                                local Dep   = Fwd + PushOut                  -- == Dist
-                                local Dz    = (BaseZ + Bob) - ViewZ
-                                local PerpV = dx * ViewSin - dy * ViewCos
-                                local PR    = math.rad(math.Clamp(ViewPitch, -89, 89))
-                                local CosP  = math.cos(PR)
-                                local SinP  = math.sin(PR)
-                                local Upv   = Dz + ShearZ
-                                -- Рейкаст требует:  x = W/2 + (Perp/Dist)*Focal
-                                --                   y = HorizonY - (dz/Dist)*Focal
-                                -- Движок с повёрнутой камерой даёт:
-                                --                   x = W/2 + (R/Dep)*Focal
-                                --                   y = H/2   - (U/Dep)*Focal
-                                -- где Dep/R/U — компоненты смещения модели в базисе
-                                -- камеры (Forward/Right/Up). Решаем систему:
-                                --   Dep = Dist                    (размер = как у спрайта)
-                                --   R   = Perp                    (тот же столбец экрана)
-                                --   U   = dz + (H/2 - HorizonY)*Dist/Focal
-                                --       = dz + ShearZ             (тот же горизонт)
-                                -- и возвращаемся в мир: Pos = Eye + f*Dep + r*R + u*U.
-                                -- При питче 0 формула вырождается ровно в прошлый
-                                -- фикс (PushOut + ShearZ), так что совпадение с
-                                -- рейкастом сохранено, но модель теперь рассматривается
-                                -- под настоящим углом: при взгляде сверху виден ВЕРХ
-                                -- ящика, а не его бок.
-                                -- ============================================
-                                local Dep   = Fwd + PushOut                  -- == Dist
-                                local Dz    = (BaseZ + Bob) - ViewZ
-                                local PerpV = dx * ViewSin - dy * ViewCos
-                                local PR    = math.rad(math.Clamp(ViewPitch, -89, 89))
-                                local CosP  = math.cos(PR)
-                                local SinP  = math.sin(PR)
-                                local Upv   = Dz + ShearZ
-                                -- базис камеры GMod (pitch>0 = смотрим вниз):
-                                --   Forward = ( cos p * cos y,  cos p * sin y, -sin p)
-                                --   Right   = (         sin y,         -cos y,      0)
-                                --   Up      = (-sin p * cos y, -sin p * sin y,  cos p)
-                                -- базис камеры больше НЕ применяется к позиции:
-                                -- значения Dep/Upv нужны исключительно для строки
-                                -- PROJ в отладке (показать, куда ставила прошлая версия)
-                                local OldX = ViewX + CosP * ViewCos * Dep + ViewSin * PerpV + (-SinP * ViewCos) * Upv
-                                local OldY = ViewY + CosP * ViewSin * Dep + (-ViewCos) * PerpV + (-SinP * ViewSin) * Upv
-                                local OldZ = ViewZ + (-SinP) * Dep + CosP * Upv
+                                -- Расчёт базиса камеры (Dep/Dz/PerpV/PR/CosP/SinP/Upv
+                                -- и OldX/OldY/OldZ) УДАЛЁН: он был продублирован
+                                -- дважды и выполнялся для КАЖДОЙ видимой модели КАЖДЫЙ
+                                -- кадр, хотя нужен был только отладочной строке PROJ.
+                                -- Отладочная команда gmm_maze_modeldebug удалена, поэтому
+                                -- блок был чистым расходом: ~14 локалов и ~20 операций
+                                -- с плавающей точкой на модель на кадр. Значения для PROJ
+                                -- (PerpV, SoftX, EngX, SoftY, EngY) считаются внутри
+                                -- собственного guard-а if DbgOn — см. ниже.
                                 Mdl:SetAngles(Angle(PitchS, (It.Yaw or 0) + (MD.YawOffset or 0), RollS))
                                 -- clientside-модель с SetNoDraw не получает авто-костей:
                                 -- без SetupBones анимированные модели не рисуются
@@ -6347,6 +6442,7 @@ if CLIENT then
             local M = GMM.Maze.Current
             if not M then return end
 
+
             -- статичные объекты: реальный образ + портальные призраки (гнутая окклюзия)
             for i = 1, #M.Objects do
                 local O  = M.Objects[i]
@@ -6559,6 +6655,16 @@ if CLIENT then
             end
 
             -- GOLU: тёплая красная дымка
+            -- VOID-G: фиолетово-чёрная пульсация поверх экрана, пока он рядом.
+            -- У GOLU вспышка красная (200,30,40) и короткая; здесь наоборот —
+            -- холодный цвет и она держится, пока сущность в радиусе действия.
+            local VoidGLeft = (GMM.Maze.VoidGFlashUntil or 0) - Now
+            if VoidGLeft > 0 then
+                local VT = VoidGLeft / 0.45
+                surface.SetDrawColor(70 + math.floor(40 * math.sin(Now * 9)), 20, 120, 70 * VT)
+                surface.DrawRect(0, 0, ScreenW, ScreenH)
+            end
+
             local GoluLeft = GMM.Maze.GoluFlashUntil - Now
             if GoluLeft > 0 then
                 local T = GoluLeft / 1.2
@@ -6859,8 +6965,19 @@ if CLIENT then
                             MapQuad[2].x = Bx MapQuad[2].y = By
                             MapQuad[3].x = Cx MapQuad[3].y = Cy
                             MapQuad[4].x = Dx MapQuad[4].y = Dy
-                            -- шахматный фон как на полу: плитки совпадают с видимыми
-                            if ((x - 1) + (y - 1)) % 2 == 0 then
+                            -- шахматный фон как на полу: плитки совпадают с видимыми.
+                            -- Паритет тот же, что у рейкаста пола: (x-1)+(y-1) % 2 == 0
+                            -- -> Sq = 1.0 -> «светлая» плитка. У гигантского лабиринта
+                            -- миникарта повторяет его палитру: ярко-красная плитка
+                            -- и тёмно-серая, поэтому вид карты совпадает с тем,
+                            -- что реально под ногами.
+                            if M.Big == true then
+                                if ((x - 1) + (y - 1)) % 2 == 0 then
+                                    surface.SetDrawColor(206, 44, 48, 235)
+                                else
+                                    surface.SetDrawColor(88, 90, 100, 235)
+                                end
+                            elseif ((x - 1) + (y - 1)) % 2 == 0 then
                                 surface.SetDrawColor(66, 72, 98, 225)
                             else
                                 surface.SetDrawColor(34, 38, 54, 225)
@@ -6869,11 +6986,43 @@ if CLIENT then
 
                             -- все 4 стены клетки рисуем в НЕЙ (иначе кажется, что проход)
                             local B = M.Cells[y][x]
-                            surface.SetDrawColor(150, 160, 195, 210)
-                            if bit.band(B, WALL_N) ~= 0 then MapLine(Ax, Ay, Bx, By) end
-                            if bit.band(B, WALL_E) ~= 0 then MapLine(Bx, By, Cx, Cy) end
-                            if bit.band(B, WALL_S) ~= 0 then MapLine(Dx, Dy, Cx, Cy) end
-                            if bit.band(B, WALL_W) ~= 0 then MapLine(Ax, Ay, Dx, Dy) end
+                            -- МЕРЦАЮЩИЕ ВОРОТА НА МИНИКАРТЕ — УНИКАЛЬНЫМ ЦВЕТОМ,
+                            -- и цвет показывает их ТЕКУЩЕЕ состояние (F.Solid
+                            -- выставляет UpdateFlicker тем же расписанием, что и стены):
+                            --   закрыты -> янтарный (255,176,60)
+                            --   открыты -> зелёный  (110,255,150)
+                            -- Обычные стены остаются прежними (150,160,195).
+                            local FA = M.FlickerAt
+                            local KX, KY = x - 1, y - 1
+                            local FN = FA and FA[LinkKey(KX, KY, WALL_N)] or nil
+                            local FE = FA and FA[LinkKey(KX, KY, WALL_E)] or nil
+                            local FS = FA and FA[LinkKey(KX, KY, WALL_S)] or nil
+                            local FW = FA and FA[LinkKey(KX, KY, WALL_W)] or nil
+
+                            if bit.band(B, WALL_N) ~= 0 then
+                                if FN == nil then surface.SetDrawColor(150, 160, 195, 210)
+                                elseif FN.Solid == false then surface.SetDrawColor(110, 255, 150, 245)
+                                else surface.SetDrawColor(255, 176, 60, 245) end
+                                MapLine(Ax, Ay, Bx, By)
+                            end
+                            if bit.band(B, WALL_E) ~= 0 then
+                                if FE == nil then surface.SetDrawColor(150, 160, 195, 210)
+                                elseif FE.Solid == false then surface.SetDrawColor(110, 255, 150, 245)
+                                else surface.SetDrawColor(255, 176, 60, 245) end
+                                MapLine(Bx, By, Cx, Cy)
+                            end
+                            if bit.band(B, WALL_S) ~= 0 then
+                                if FS == nil then surface.SetDrawColor(150, 160, 195, 210)
+                                elseif FS.Solid == false then surface.SetDrawColor(110, 255, 150, 245)
+                                else surface.SetDrawColor(255, 176, 60, 245) end
+                                MapLine(Dx, Dy, Cx, Cy)
+                            end
+                            if bit.band(B, WALL_W) ~= 0 then
+                                if FW == nil then surface.SetDrawColor(150, 160, 195, 210)
+                                elseif FW.Solid == false then surface.SetDrawColor(110, 255, 150, 245)
+                                else surface.SetDrawColor(255, 176, 60, 245) end
+                                MapLine(Ax, Ay, Dx, Dy)
+                            end
 
                             -- граница тора: уникальный бирюзовый цвет (не белый)
                             surface.SetDrawColor(70, 225, 210, 240)
@@ -7855,6 +8004,42 @@ if CLIENT then
             GMM.Maze.StageError = GMM.Maze.StageError or {}
             GMM.Maze.StageErrorAt = GMM.Maze.StageErrorAt or {}
 
+            -- ==============================================================
+            -- ПАЛИТРА ГИГАНТСКОГО ЛАБИРИНТА 128x128 (M.Big == true)
+            -- ==============================================================
+            -- Обычный лабиринт НЕ трогается: функция возвращает цвет как есть.
+            --   пол     -> тёмно-серая шахматка, причём «светлая» плитка КРАСНАЯ
+            --   стены   -> темнее обычных
+            --   потолок -> чисто тёмно-красный
+            -- Яркость оригинала сохраняется как множитель L, поэтому градиент
+            -- глубины, мерцание и глитч-эффекты продолжают работать как раньше.
+            -- Плитка пола определяется по Sq (1.0 / 0.45), а НЕ по яркости:
+            -- яркость меняется с расстоянием, и красные плитки мигали бы серым.
+            -- ==============================================================
+            GMM.Maze.Pal = function(R, G, B, Kind, Sq)
+                local M = GMM.Maze.Current
+                if M == nil or M.Big ~= true then return R, G, B end
+                local L = (R * 0.30 + G * 0.59 + B * 0.11) / 255
+                -- ПОТОЛОК: сплошной тёмно-красный. «Сплошной» означает почти без
+                -- градиента, поэтому вклад яркости L минимальный — иначе полосы
+                -- потолка читаются как отдельные плиты.
+                if Kind == "ceil" then
+                    return 132 + 22 * L, 26 + 5 * L, 28 + 5 * L
+                    -- СТЕНЫ: темнее обычных, но НЕ чёрные — силуэт коридора обязан
+                    -- читаться. Оставляем долю исходного цвета (0.62), чтобы градиент
+                    -- глубины и глитч-переливы продолжали работать.
+                elseif Kind == "wall" then
+                    return R * 0.62 + 40, G * 0.62 + 40, B * 0.66 + 48
+                end
+                -- ПОЛ: шахматка, «светлая» плитка ЯРКО-КРАСНАЯ, «тёмная» — тёмно-серая.
+                -- Обе заметно светлее прошлой версии (раньше в лабиринте было
+                -- невозможно ничего разглядеть).
+                if Sq ~= nil and Sq > 0.7 then
+                    return 206 + 44 * L, 40 + 12 * L, 44 + 12 * L
+                end
+                return 92 + 22 * L, 94 + 22 * L, 104 + 24 * L
+            end
+
             GMM.Maze.SafeStage = function(Name, Fn, A, B)
                 local Ok, Err = pcall(Fn, A, B)
                 if Ok then
@@ -8034,6 +8219,25 @@ if CLIENT then
             Stage("Hints", DrawHints, Now)
             Stage("DeathOverlay", DrawDeathOverlay, Now)
             Stage("WinOverlay", DrawWinOverlay, Now)
+
+            -- ==============================================================
+            -- ПРОЗРЕНИЕ: сплошной чёрный квад поверх ВСЕГО — и сцены, и HUD,
+            -- поэтому рисуется последним, после всех оверлеев. За 60 секунд
+            -- альфа уходит с 255 до 0, и кажется, что игрок постепенно
+            -- обретает зрение. Кривая не линейная: первые секунды темнота
+            -- держится плотнее, к концу светлеет быстрее — так естественнее.
+            -- ==============================================================
+            local SightStart = GMM.Maze.SightStart
+            if SightStart ~= nil and SightStart > 0 then
+                local K = (Now - SightStart) / 60
+                if K < 1 then
+                    GMM.Maze.ResetSurfaceState()
+                    local A = math.Clamp(1 - K, 0, 1)
+                    A = A * A * (3 - 2 * A)          -- smoothstep: плавный вход и выход
+                    surface.SetDrawColor(0, 0, 0, math.floor(A * 255))
+                    surface.DrawRect(0, 0, ScreenW, ScreenH)
+                end
+            end
         end
 
         GMM.Maze.Draw = function()
@@ -8083,7 +8287,7 @@ if CLIENT then
         -- то есть персонаж гарантированно стоит на месте. Прыжок тоже безопасен:
         -- он лишь ставит AirUntil/стек, а перемещения не даёт.
         -- ==================================================================
-        hook.Add("CreateMove", "GMM_Maze_ShowroomInput", function(Cmd)
+        hook.Add("CreateMove", "gmm_Maze_ShowroomInput", function(Cmd)
             if GMM.Maze.Showroom ~= true then return end
             if Cmd.ClearMovement ~= nil then Cmd:ClearMovement() end
         end)
@@ -8108,6 +8312,7 @@ if CLIENT then
                 [ENT_RESET]      = "Существо сброса",
                 [ENT_PHASE]      = "ФАЗА (5-10 с сквозь стены)",
                 [ENT_GLITCHPILL] = "Глитч-таблетка",
+                [ENT_VOIDG]      = "VOID-G (обратное GOLU: сводит с ума)",
             }
             GMM.Maze.__ShowPartNames = { "Шестерня", "Лампа", "Плата", "Ядро", "Катушка" }
         end
@@ -8404,12 +8609,12 @@ if CLIENT then
                 end
             end
 
-            hook.Add("Think", "GMM_Maze_SmoothCleanup", function()
+            hook.Add("Think", "gmm_Maze_SmoothCleanup", function()
                 SafeRun("Think", CleanupSmooth)
             end)
         end
 
-        hook.Add("RenderScene", "GMM_Maze_Render", function()
+        hook.Add("RenderScene", "gmm_Maze_Render", function()
             if not GMM.Maze.Current then return end
             -- экран лимбо ("ДОСТУП ЗАПРЕЩЁН") важнее лабиринта
             if GMM.Limbo and GMM.Limbo.Restricted then return end
@@ -8434,7 +8639,7 @@ if CLIENT then
                 end
             end
 
-            hook.Add("DrawOverlay", "GMM_Maze_Overlay", function()
+            hook.Add("DrawOverlay", "gmm_Maze_Overlay", function()
                 if not GMM.Maze.Current then return end
                 if GMM.Limbo and GMM.Limbo.Restricted then return end
                 -- отладочная комната полностью заменяет кадр лабиринта
@@ -8495,20 +8700,21 @@ if CLIENT then
             end)
         end
 
-        hook.Add("HUDShouldDraw", "GMM_Maze_HideHUD", function()
+        hook.Add("HUDShouldDraw", "gmm_Maze_HideHUD", function()
             if GMM.Maze.Current then return false end
         end)
 
-        hook.Add("SpawnMenuOpen", "GMM_Maze_BlockSpawnMenu", function()
+        hook.Add("SpawnMenuOpen", "gmm_Maze_BlockSpawnMenu", function()
             if GMM.Maze.Current then return false end
         end)
 
-        hook.Add("ContextMenuOpen", "GMM_Maze_BlockContextMenu", function()
+        hook.Add("ContextMenuOpen", "gmm_Maze_BlockContextMenu", function()
             if GMM.Maze.Current then return false end
         end)
 
-        hook.Add("ScoreboardShow", "GMM_Maze_BlockScoreboard", function()
+        hook.Add("ScoreboardShow", "gmm_Maze_BlockScoreboard", function()
             if GMM.Maze.Current then return false end
         end)
     end)()
 end
+-- <<<< [SECTION:CLIENT] <<<<

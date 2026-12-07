@@ -1,12 +1,7 @@
-"VertexLitGeneric"
-{
+"VertexLitGeneric" {
 	"$baseTexture" "Models/Weapons/V_physcannon/v_physcannon_sheet"
-	// "$envmap" "env_cubemap"
-	// "$envmapmask" "Models/Weapons/V_physcannon/v_physcannon_mask"
-	// "$envmapcontrast" ".7"
-	// "$envmapsaturation" "[.8 .8 .8]"
 	
-	$detail Models/Weapons/V_physcannon/v_physcannon_detail
+	$detail "Models/Weapons/V_physcannon/v_physcannon_detail"
 	$detailscale 1
 	$detailblendfactor 1
 	$detailblendmode 0
@@ -15,13 +10,11 @@
 	
 	"$phong" "1"
 	"$phongtint" "[1 1 1]"
-	"$phongboost" "5"
-	"$phongexponent" "10"
-	"$phongfresnelranges" "[10 0.6 1]"
+	"$phongboost" "500"
+	"$phongexponent" "1"
+	"$phongfresnelranges" "[0 0.001 1]"
 	
 	"$rimlight" "0"
 	
 	"$selfillum" "1"
-	
-	Proxies
 }

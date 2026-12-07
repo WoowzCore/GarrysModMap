@@ -6,10 +6,10 @@
 
     local MusicPatch = nil
 
-    surface.CreateFont("GMM_Integration_Title", { font = "Consolas", size = 26, weight = 900, antialias = true, extended = true })
-    surface.CreateFont("GMM_Integration_Text",  { font = "Consolas", size = 18, weight = 600, antialias = true, extended = true })
-    surface.CreateFont("GMM_Integration_Code",  { font = "Consolas", size = 22, weight = 800, antialias = true, extended = true })
-    surface.CreateFont("GMM_Integration_Tiny",  { font = "Consolas", size = 13, weight = 700, antialias = true, extended = true })
+    surface.CreateFont("gmm_Integration_Title", { font = "Consolas", size = 26, weight = 900, antialias = true, extended = true })
+    surface.CreateFont("gmm_Integration_Text",  { font = "Consolas", size = 18, weight = 600, antialias = true, extended = true })
+    surface.CreateFont("gmm_Integration_Code",  { font = "Consolas", size = 22, weight = 800, antialias = true, extended = true })
+    surface.CreateFont("gmm_Integration_Tiny",  { font = "Consolas", size = 13, weight = 700, antialias = true, extended = true })
 
     local function PlayNoticeMusic()
         if (NoticeMusicPath and NoticeMusicPath ~= "") then
@@ -55,7 +55,7 @@
         local ColorLime   = Color(115, 245, 45)
         local ColorYellow = Color(255, 225, 25)
         local ColorCardBg = Color(225, 230, 226, 255)
-        local DiscordTag  = Woowz11_Discord
+        local DiscordTag  = GMM.Constant.Woowz11_Discord
         local CopiedText  = false
 
         Frame.Paint = function(Self, Width, Height)
@@ -117,8 +117,8 @@
             surface.SetDrawColor(180, 195, 185, 120)
             surface.DrawOutlinedRect(CardX + 12, CardY + 12, CardW - 24, CardH - 24, 1)
 
-            draw.SimpleText("// GMM :: MAP INTEGRATION PROTOCOL", "GMM_Integration_Tiny", CardX + 28, CardY + 24, Color(80, 110, 85, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-            draw.SimpleText("ИНТЕГРАЦИЯ КАРТЫ В СИСТЕМУ -> GMM", "GMM_Integration_Title", CardX + 28, CardY + 42, Color(22, 28, 24, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            draw.SimpleText("// GMM :: MAP INTEGRATION PROTOCOL", "gmm_Integration_Tiny", CardX + 28, CardY + 24, Color(80, 110, 85, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            draw.SimpleText("ИНТЕГРАЦИЯ КАРТЫ В СИСТЕМУ -> GMM", "gmm_Integration_Title", CardX + 28, CardY + 42, Color(22, 28, 24, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 
             surface.SetDrawColor(160, 175, 165, 35)
             surface.DrawRect(CardX + 28, CardY + 76, CardW - 56, 2)
@@ -127,9 +127,9 @@
             local Message2 = "Сначала свяжитесь с автором GarrysModMap что-бы обсудить добавление в систему!"
             local Message3 = "КАРТА МОЖЕТ ПОЛУЧИТЬ СВОЙ КУСОЧЕК ЛОРА WOOWZCORE..."
 
-            draw.SimpleText(Message1, "GMM_Integration_Text", CardX + 28, CardY + 98 , Color(35, 45 , 38, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-            draw.SimpleText(Message2, "GMM_Integration_Text", CardX + 28, CardY + 124, Color(35, 45 , 38, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-            draw.SimpleText(Message3, "GMM_Integration_Text", CardX + 28, CardY + 150, Color(85, 105, 90, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            draw.SimpleText(Message1, "gmm_Integration_Text", CardX + 28, CardY + 98 , Color(35, 45 , 38, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            draw.SimpleText(Message2, "gmm_Integration_Text", CardX + 28, CardY + 124, Color(35, 45 , 38, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            draw.SimpleText(Message3, "gmm_Integration_Text", CardX + 28, CardY + 150, Color(85, 105, 90, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 
             local DiscBoxY = CardY + 196
             local DiscBoxW = CardW - 56
@@ -140,8 +140,8 @@
             surface.SetDrawColor(120, 160, 130, 255)
             surface.DrawOutlinedRect(CardX + 28, DiscBoxY, DiscBoxW, DiscBoxH, 1)
 
-            draw.SimpleText("DISCORD ДЛЯ СВЯЗИ С АВТОРОМ:", "GMM_Integration_Tiny", CardX + 44, DiscBoxY + 16, Color(75, 100, 80, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-            draw.SimpleText(DiscordTag, "GMM_Integration_Code", CardX + 44, DiscBoxY + 38, Color(18, 24, 20, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            draw.SimpleText("DISCORD ДЛЯ СВЯЗИ С АВТОРОМ:", "gmm_Integration_Tiny", CardX + 44, DiscBoxY + 16, Color(75, 100, 80, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            draw.SimpleText(DiscordTag, "gmm_Integration_Code", CardX + 44, DiscBoxY + 38, Color(18, 24, 20, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
         end
 
         local CardW = math.min(840, ScrWVal - 80)
@@ -168,7 +168,7 @@
 
             local LabelText  = CopiedText and "СКОПИРОВАНО!" or "СКОПИРОВАТЬ..."
             local LabelColor = CopiedText and Color(15, 25, 18, 255) or Color(245, 248, 245, 255)
-            draw.SimpleText(LabelText, "GMM_Integration_Tiny", Width / 2, Height / 2, LabelColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(LabelText, "gmm_Integration_Tiny", Width / 2, Height / 2, LabelColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
 
         CopyBtn.DoClick = function(Self)
@@ -184,14 +184,14 @@
         end
     end
 
-    hook.Add("CreateMove", "GMM_Integration_BlockInput", function(Cmd)
+    hook.Add("CreateMove", "gmm_Integration_BlockInput", function(Cmd)
         if (IsValid(GMM_IntegrationFrame)) then
             Cmd:ClearMovement()
             Cmd:ClearButtons()
         end
     end)
 
-    hook.Add("PlayerBindPress", "GMM_Integration_BlockBinds", function(Ply, Bind, Pressed)
+    hook.Add("PlayerBindPress", "gmm_Integration_BlockBinds", function(Ply, Bind, Pressed)
         if (IsValid(GMM_IntegrationFrame)) then
             return true
         end
@@ -206,7 +206,7 @@
     if (IsValid(LocalPlayer())) then
         CheckAndTriggerNotice()
     else
-        hook.Add("InitPostEntity", "GMM_Integration_InstantNotice", function()
+        hook.Add("InitPostEntity", "gmm_Integration_InstantNotice", function()
             CheckAndTriggerNotice()
         end)
     end

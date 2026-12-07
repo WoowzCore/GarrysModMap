@@ -9,6 +9,7 @@ GMM_S.Anomaly.List = {
     {1 , "Magnet"      , "GraV1-TOPhoresis"},
     {4 , "Vanish"      , "DEL;TE-tions"},
     {1 , "RenderGlitch", "GlLiCHtceesi1on"},
+    {12, "Teleport"    , "D1SL0cat1on_Sh1ft"},
 }
 
 GMM_S.Anomaly.Spawned = {}
@@ -46,6 +47,13 @@ end
 -- Общие функции
 -- ----------------------------------------------------------------------
 
+local DefaultHullMins = Vector(-16, -16, 0)
+local DefaultHullMaxs = Vector(16, 16, 72)
+
+local function IsInSolid(Pos)
+    return bit.band(util.PointContents(Pos), CONTENTS_SOLID) ~= 0
+end
+
 local function GetAlivePlayers()
     local Result  = {}
     local Players = player.GetAll()
@@ -78,6 +86,169 @@ local function PickWeighted(List)
     end
 
     return List[#List][2]
+end
+
+local function ClearLightingAnchor(Ent)
+    if not IsValid(Ent) then return end
+
+    if IsValid(Ent.GMM_LightAnchor) then
+        Ent.GMM_LightAnchor:Remove()
+        Ent.GMM_LightAnchor = nil
+    end
+
+    Ent:Fire("SetLightingOrigin", "", 0)
+end
+
+local function ApplyLightingAnchor(Ent, LightPos)
+    if not IsValid(Ent) then return end
+
+    local Anchor     = Ent.GMM_LightAnchor
+    local AnchorName = "gmm_light_" .. tostring(Ent:EntIndex())
+
+    if not IsValid(Anchor) then
+        Anchor = ents.Create("info_target")
+        if not IsValid(Anchor) then return end
+
+        Anchor:SetName(AnchorName)
+        Anchor:SetPos(LightPos)
+        Anchor:Spawn()
+        Anchor:Activate()
+
+        Ent.GMM_LightAnchor = Anchor
+
+        Ent:CallOnRemove("gmm_clean_light_anchor", function()
+            if IsValid(Anchor) then
+                Anchor:Remove()
+            end
+        end)
+    else
+        Anchor:SetPos(LightPos)
+    end
+
+    Ent:SetKeyValue("lightingorigin", AnchorName)
+    Ent:Fire("SetLightingOrigin", AnchorName, 0)
+
+    -- Форсируем пересчет теней и светового кэша на клиенте
+    Ent:DrawShadow(false)
+    timer.Simple(0, function()
+        if IsValid(Ent) then
+            Ent:DrawShadow(true)
+        end
+    end)
+end
+
+local function MovePropSafely(Prop, NewPos, NewAngles)
+    if not IsValid(Prop) then return end
+
+    ClearLightingAnchor(Prop)
+
+    -- Небольшой подъем на 2 юнита, чтобы база пропа не утопала в микрошероховатостях пола
+    local SafePos = NewPos + Vector(0, 0, 2)
+
+    Prop:SetPos(SafePos)
+    if NewAngles ~= nil then
+        Prop:SetAngles(NewAngles)
+    end
+
+    local Phys = Prop:GetPhysicsObject()
+    if IsValid(Phys) then
+        Phys:SetPos(SafePos)
+        if NewAngles ~= nil then
+            Phys:SetAngles(NewAngles)
+        end
+        Phys:Wake()
+    end
+
+    Prop:DrawShadow(false)
+    timer.Simple(0, function()
+        if IsValid(Prop) then
+            Prop:DrawShadow(true)
+        end
+    end)
+end
+
+local function EmbedEntityInSurface(Ent, SurfacePos, SurfaceNormal)
+    if not IsValid(Ent) then return false end
+
+    local Mins, Maxs = Ent:GetModelBounds()
+    if Mins == nil or Maxs == nil or Maxs:LengthSqr() < 1 then
+        Mins = DefaultHullMins
+        Maxs = DefaultHullMaxs
+    end
+
+    local CenterLocal = (Mins + Maxs) * 0.5
+    local Corners     = {
+        Vector(Mins.x, Mins.y, Mins.z),
+        Vector(Mins.x, Mins.y, Maxs.z),
+        Vector(Mins.x, Maxs.y, Mins.z),
+        Vector(Mins.x, Maxs.y, Maxs.z),
+        Vector(Maxs.x, Mins.y, Mins.z),
+        Vector(Maxs.x, Mins.y, Maxs.z),
+        Vector(Maxs.x, Maxs.y, Mins.z),
+        Vector(Maxs.x, Maxs.y, Maxs.z)
+    }
+
+    local Angles    = AngleRand()
+    local RotCenter = Vector(CenterLocal.x, CenterLocal.y, CenterLocal.z)
+    RotCenter:Rotate(Angles)
+
+    local MinDot = math.huge
+    local MaxDot = -math.huge
+
+    for j = 1, 8 do
+        local Corner = Vector(Corners[j].x, Corners[j].y, Corners[j].z)
+        Corner:Rotate(Angles)
+        local Dot = Corner:Dot(SurfaceNormal)
+        if Dot < MinDot then MinDot = Dot end
+        if Dot > MaxDot then MaxDot = Dot end
+    end
+
+    local CenterDot = RotCenter:Dot(SurfaceNormal)
+    local HalfDepth = CenterDot - MinDot
+
+    if HalfDepth <= 4 then return false end
+
+    local Offset  = math.Clamp(HalfDepth * math.Rand(0.35, 0.65), 4, math.max(4, HalfDepth - 4))
+    local PosDist = Offset - CenterDot
+
+    if PosDist < 4 then
+        Offset = Offset + (4 - PosDist)
+    end
+
+    local CenterPos = SurfacePos + SurfaceNormal * Offset
+    local Pos       = CenterPos - RotCenter
+
+    if not IsInSolid(CenterPos) and not IsInSolid(Pos) and (Offset - HalfDepth) < -2 then
+        Ent:SetPos(Pos)
+        Ent:SetAngles(Angles)
+        Ent.PhysgunDisabled = true
+
+        local Phys = Ent:GetPhysicsObject()
+        if not IsValid(Phys) then
+            Ent:Spawn()
+            Ent:Activate()
+            Phys = Ent:GetPhysicsObject()
+        end
+
+        if IsValid(Phys) then
+            Phys:SetPos(Pos)
+            Phys:SetAngles(Angles)
+            Phys:EnableMotion(false)
+            Phys:Sleep()
+        end
+
+        -- Точка замера освещения: строго в воздушном пространстве комнаты перед поверхностью
+        local SafeLightPos = SurfacePos + SurfaceNormal * 20
+        if IsInSolid(SafeLightPos) then
+            SafeLightPos = SurfacePos + SurfaceNormal * 4
+        end
+
+        ApplyLightingAnchor(Ent, SafeLightPos)
+
+        return true
+    end
+
+    return false
 end
 
 -- ----------------------------------------------------------------------
@@ -617,17 +788,12 @@ local SpawnWallChance  = 0.04
 local SpawnWallMinDist = 250
 local SpawnWallReach   = 1500
 local SpawnWallTries   = 12
-local SpawnWallDepth   = 12
 
 local SpawnMinDistSqr     = SpawnMinDist * SpawnMinDist
 local SpawnWallMinDistSqr = SpawnWallMinDist * SpawnWallMinDist
 
 local DefaultHullMins = Vector(-16, -16, 0)
 local DefaultHullMaxs = Vector(16, 16, 72)
-
-local function IsInSolid(Pos)
-    return bit.band(util.PointContents(Pos), CONTENTS_SOLID) ~= 0
-end
 
 local function IsFarFromPlayers(Pos, Players, MinSqr)
     for i = 1, #Players do
@@ -811,28 +977,9 @@ end
 
 local function PlaceInWall(Ent, Target, Players)
     local Origin = Target:GetPos() + Vector(0, 0, math.Rand(24, 64))
-    local Mins, Maxs = Ent:GetModelBounds()
-
-    if Mins == nil or Maxs == nil or Maxs:LengthSqr() < 1 then
-        Mins = DefaultHullMins
-        Maxs = DefaultHullMaxs
-    end
-
-    local CenterLocal = (Mins + Maxs) * 0.5
-    local Corners = {
-        Vector(Mins.x, Mins.y, Mins.z),
-        Vector(Mins.x, Mins.y, Maxs.z),
-        Vector(Mins.x, Maxs.y, Mins.z),
-        Vector(Mins.x, Maxs.y, Maxs.z),
-        Vector(Maxs.x, Mins.y, Mins.z),
-        Vector(Maxs.x, Mins.y, Maxs.z),
-        Vector(Maxs.x, Maxs.y, Mins.z),
-        Vector(Maxs.x, Maxs.y, Maxs.z)
-    }
 
     for i = 1, SpawnWallTries do
-        local Dir = Angle(math.Rand(-20, 20), math.random(0, 359), 0):Forward()
-
+        local Dir   = Angle(math.Rand(-20, 20), math.random(0, 359), 0):Forward()
         local Trace = util.TraceLine({
             start  = Origin,
             endpos = Origin + Dir * SpawnWallReach,
@@ -840,57 +987,10 @@ local function PlaceInWall(Ent, Target, Players)
         })
 
         if Trace.Hit and not Trace.HitSky and not Trace.HitNoDraw and IsFarFromPlayers(Trace.HitPos, Players, SpawnWallMinDistSqr) then
-            local Normal    = Trace.HitNormal
-            local Angles    = AngleRand()
-            local RotCenter = Vector(CenterLocal.x, CenterLocal.y, CenterLocal.z)
-            RotCenter:Rotate(Angles)
-
-            local MinDot = math.huge
-            local MaxDot = -math.huge
-
-            for j = 1, 8 do
-                local Corner = Vector(Corners[j].x, Corners[j].y, Corners[j].z)
-                Corner:Rotate(Angles)
-                local Dot = Corner:Dot(Normal)
-                if Dot < MinDot then MinDot = Dot end
-                if Dot > MaxDot then MaxDot = Dot end
-            end
-
-            local CenterDot = RotCenter:Dot(Normal)
-            local HalfDepth = CenterDot - MinDot
-
-            if HalfDepth > 4 then
-                -- Выдвигаем центр пропа наружу из стены в сторону комнаты
-                local Offset  = math.Clamp(HalfDepth * math.Rand(0.35, 0.65), 4, math.max(4, HalfDepth - 4))
-                local PosDist = Offset - CenterDot
-
-                -- Гарантируем, что base origin пропа также не утоплен в стену
-                if PosDist < 4 then
-                    Offset = Offset + (4 - PosDist)
-                end
-
-                local CenterPos = Trace.HitPos + Normal * Offset
-                local Pos       = CenterPos - RotCenter
-
-                -- Проверяем: центр и ориджин не в солиде, а задняя часть гарантированно торчит внутри стены
-                if not IsInSolid(CenterPos) and not IsInSolid(Pos) and (Offset - HalfDepth) < -2 then
-                    Ent:SetPos(Pos)
-                    Ent:SetAngles(Angles)
-
-                    Ent.PhysgunDisabled = true
-
-                    Ent:Spawn()
-                    Ent:Activate()
-
-                    local Phys = Ent:GetPhysicsObject()
-                    if IsValid(Phys) then Phys:EnableMotion(false) end
-
-                    TrackSpawned(Ent)
-
-                    GMM_S.Anomaly.CatchNear("SpawnEntity", Pos, 900)
-                    
-                    return true
-                end
+            if EmbedEntityInSurface(Ent, Trace.HitPos, Trace.HitNormal) then
+                TrackSpawned(Ent)
+                GMM_S.Anomaly.CatchNear("SpawnEntity", Ent:GetPos(), 900)
+                return true
             end
         end
     end
@@ -1790,6 +1890,302 @@ GMM_S.Anomaly.Magnet = function()
             net.WriteBool(false)
         net.Broadcast()
     end)
+end
+
+-- ----------------------------------------------------------------------
+-- Телепортация (Дислокация / Смещение)
+-- ----------------------------------------------------------------------
+
+local TeleportPlayerMinDist    = 1000
+local TeleportPlayerMaxDist    = 3500
+local TeleportAreaRadius       = 700
+local TeleportAreaMinDist      = 1200
+local TeleportAreaMaxDist      = 3000
+local TeleportPropSwapMinDist  = 600
+local TeleportFloorSinkMaxDist = 800
+local TeleportFloorDropCheck   = 400
+
+local TeleportPlayerMinDistSqr   = TeleportPlayerMinDist * TeleportPlayerMinDist
+local TeleportPropSwapMinDistSqr = TeleportPropSwapMinDist * TeleportPropSwapMinDist
+
+local function TriggerTeleportFX(Pos)
+    sound.Play("ambient/machines/teleport" .. math.random(1, 3) .. ".wav", Pos, 85, math.random(90, 115), 1)
+
+    local Effect = EffectData()
+    Effect:SetOrigin(Pos + Vector(0, 0, 24))
+    Effect:SetMagnitude(2)
+    Effect:SetScale(1.2)
+    Effect:SetRadius(4)
+    util.Effect("Sparks", Effect, true, true)
+end
+
+local function FindSafeFloorPosition(Origin, MinDist, MaxDist)
+    local MinDistSqr = MinDist * MinDist
+
+    if navmesh.IsLoaded() then
+        local Areas = navmesh.Find(Origin, MaxDist, 250, 250)
+        if #Areas > 0 then
+            for Attempt = 1, 20 do
+                local Area  = Areas[math.random(#Areas)]
+                local Point = Area:GetRandomPoint()
+
+                if Point:DistToSqr(Origin) >= MinDistSqr then
+                    local Candidate = Point + Vector(0, 0, 8)
+                    local FreeTrace = util.TraceHull({
+                        start  = Candidate,
+                        endpos = Candidate,
+                        mins   = DefaultHullMins,
+                        maxs   = DefaultHullMaxs,
+                        mask   = MASK_PLAYERSOLID
+                    })
+
+                    if not FreeTrace.StartSolid and not FreeTrace.Hit then
+                        return Candidate
+                    end
+                end
+            end
+        end
+    end
+
+    for Attempt = 1, 28 do
+        local Rad   = math.rad(math.random(0, 359))
+        local Dist  = math.Rand(MinDist, MaxDist)
+        local Start = Origin + Vector(math.cos(Rad) * Dist, math.sin(Rad) * Dist, math.Rand(64, 256))
+
+        local DownTrace = util.TraceHull({
+            start  = Start,
+            endpos = Start - Vector(0, 0, 1200),
+            mins   = DefaultHullMins,
+            maxs   = DefaultHullMaxs,
+            mask   = MASK_SOLID_BRUSHONLY
+        })
+
+        if DownTrace.Hit and not DownTrace.HitSky and not DownTrace.StartSolid and DownTrace.HitNormal.z > 0.85 then
+            local Candidate = DownTrace.HitPos + Vector(0, 0, 4)
+
+            if Candidate:DistToSqr(Origin) >= MinDistSqr and util.IsInWorld(Candidate) then
+                local FreeTrace = util.TraceHull({
+                    start  = Candidate,
+                    endpos = Candidate,
+                    mins   = DefaultHullMins,
+                    maxs   = DefaultHullMaxs,
+                    mask   = MASK_PLAYERSOLID
+                })
+
+                if not FreeTrace.StartSolid and not FreeTrace.Hit then
+                    return Candidate
+                end
+            end
+        end
+    end
+
+    return nil
+end
+
+-- Вариант 1 (Редкий): Телепортация игрока
+local function TeleportPlayerVariant()
+    local Target = GetRandomPlayerOrNil()
+    if Target == nil then return end
+
+    local Origin = Target:GetPos()
+    local Dest   = FindSafeFloorPosition(Origin, TeleportPlayerMinDist, TeleportPlayerMaxDist)
+    if Dest == nil then return end
+
+    local HasEffects = (math.random() < 0.5)
+
+    if HasEffects then
+        TriggerTeleportFX(Origin)
+    end
+
+    Target:SetPos(Dest)
+    Target:SetVelocity(-Target:GetVelocity())
+
+    if HasEffects then
+        TriggerTeleportFX(Dest)
+        Target:ScreenFade(SCREENFADE.IN, Color(255, 255, 255, 90), 0.25, 0)
+    end
+
+    GMM_S.Anomaly.CatchAll("Teleport")
+end
+
+-- Вариант 2: Перемешивание пропов в двух зонах
+local function TeleportAreaShuffleVariant()
+    local Target = GetRandomPlayerOrNil()
+    local CenterA = nil
+
+    if Target ~= nil and math.random() < 0.7 then
+        CenterA = Target:GetPos()
+    else
+        local Props = GMM_S.Func.GetPhysicsProps()
+        if #Props == 0 then return end
+        CenterA = Props[math.random(#Props)]:GetPos()
+    end
+
+    local CenterB = FindSafeFloorPosition(CenterA, TeleportAreaMinDist, TeleportAreaMaxDist)
+    if CenterB == nil then return end
+
+    local PropsA = GetPropsNear(CenterA, TeleportAreaRadius, 10)
+    local PropsB = GetPropsNear(CenterB, TeleportAreaRadius, 10)
+
+    if #PropsA == 0 and #PropsB == 0 then return end
+
+    local HasEffects = (math.random() < 0.45)
+
+    if HasEffects then
+        TriggerTeleportFX(CenterA)
+        TriggerTeleportFX(CenterB)
+    end
+
+    local SwapLimit = math.min(#PropsA, #PropsB)
+    for i = 1, SwapLimit do
+        local PropA = PropsA[i]
+        local PropB = PropsB[i]
+
+        if IsValid(PropA) and IsValid(PropB) and not PropA:IsPlayerHolding() and not PropB:IsPlayerHolding() then
+            local PosA = PropA:GetPos()
+            local AngA = PropA:GetAngles()
+            local PosB = PropB:GetPos()
+            local AngB = PropB:GetAngles()
+
+            MovePropSafely(PropA, PosB, AngB)
+            MovePropSafely(PropB, PosA, AngA)
+        end
+    end
+
+    if #PropsA > SwapLimit then
+        for i = SwapLimit + 1, #PropsA do
+            local Prop = PropsA[i]
+            if IsValid(Prop) and not Prop:IsPlayerHolding() then
+                local Offset = Prop:GetPos() - CenterA
+                MovePropSafely(Prop, CenterB + Offset + Vector(0, 0, 8), nil)
+            end
+        end
+    end
+
+    if Target ~= nil and Target:GetPos():DistToSqr(CenterA) < (450 * 450) and math.random() < 0.25 then
+        Target:SetPos(CenterB + Vector(0, 0, 16))
+        Target:SetVelocity(-Target:GetVelocity())
+
+        if HasEffects then
+            Target:ScreenFade(SCREENFADE.IN, Color(200, 200, 255, 110), 0.3, 0)
+        end
+    end
+
+    GMM_S.Anomaly.CatchAll("Teleport")
+end
+
+-- Вариант 3: Одиночный обмен местами двух пропов
+local function TeleportPropSwapVariant()
+    local Props = GMM_S.Func.GetPhysicsProps()
+    if #Props < 2 then return end
+
+    local Movable = {}
+    for i = 1, #Props do
+        local Prop = Props[i]
+        if IsValid(Prop) and not Prop:IsPlayerHolding() and GetMovablePhysOrNil(Prop) ~= nil then
+            Movable[#Movable + 1] = Prop
+        end
+    end
+
+    if #Movable < 2 then return end
+
+    local PropA = Movable[math.random(#Movable)]
+    local PosA  = PropA:GetPos()
+    local PropB = nil
+
+    for i = 1, #Movable do
+        local Candidate = Movable[i]
+        if Candidate ~= PropA and Candidate:GetPos():DistToSqr(PosA) >= TeleportPropSwapMinDistSqr then
+            PropB = Candidate
+            break
+        end
+    end
+
+    if PropB == nil then return end
+
+    local HasEffects = (math.random() < 0.35)
+    local PosB       = PropB:GetPos()
+    local AngA       = PropA:GetAngles()
+    local AngB       = PropB:GetAngles()
+
+    local PhysA = PropA:GetPhysicsObject()
+    local PhysB = PropB:GetPhysicsObject()
+    local VelA  = IsValid(PhysA) and PhysA:GetVelocity() or Vector()
+    local VelB  = IsValid(PhysB) and PhysB:GetVelocity() or Vector()
+
+    if HasEffects then
+        TriggerTeleportFX(PosA)
+        TriggerTeleportFX(PosB)
+    end
+
+    MovePropSafely(PropA, PosB, AngB)
+    MovePropSafely(PropB, PosA, AngA)
+
+    PhysA = PropA:GetPhysicsObject()
+    PhysB = PropB:GetPhysicsObject()
+
+    if IsValid(PhysA) then
+        PhysA:SetVelocity(VelB)
+    end
+
+    if IsValid(PhysB) then
+        PhysB:SetVelocity(VelA)
+    end
+
+    GMM_S.Anomaly.CatchAll("Teleport")
+end
+
+-- Вариант 4: Втапливание пропов в пол (Floor Sink)
+local function TeleportFloorSinkVariant()
+    local Target = GetRandomPlayerOrNil()
+    if Target == nil then return end
+
+    local Center = Target:GetPos()
+    local Props  = GetPropsNear(Center, TeleportFloorSinkMaxDist, 5)
+    if #Props == 0 then return end
+
+    local Count      = math.random(1, math.min(#Props, 3))
+    local HasEffects = (math.random() < 0.35)
+
+    for i = 1, Count do
+        local Prop = Props[i]
+        if IsValid(Prop) and not Prop:IsPlayerHolding() then
+            local PropCenter = Prop:WorldSpaceCenter()
+            local FloorTrace = util.TraceLine({
+                start  = PropCenter,
+                endpos = PropCenter - Vector(0, 0, TeleportFloorDropCheck),
+                mask   = MASK_SOLID_BRUSHONLY,
+                filter = Prop
+            })
+
+            if FloorTrace.Hit and not FloorTrace.HitSky and FloorTrace.HitNormal.z > 0.75 then
+                if EmbedEntityInSurface(Prop, FloorTrace.HitPos, FloorTrace.HitNormal) then
+                    if HasEffects then
+                        sound.Play("physics/concrete/concrete_break" .. math.random(2, 3) .. ".wav", FloorTrace.HitPos, 80, math.random(75, 95), 1)
+
+                        local Effect = EffectData()
+                        Effect:SetOrigin(FloorTrace.HitPos)
+                        Effect:SetMagnitude(1.5)
+                        Effect:SetScale(0.8)
+                        util.Effect("Sparks", Effect, true, true)
+                    end
+                end
+            end
+        end
+    end
+
+    GMM_S.Anomaly.CatchAll("Teleport")
+end
+
+local TeleportModes = {
+    {12, TeleportPlayerVariant},
+    {38, TeleportPropSwapVariant},
+    {35, TeleportAreaShuffleVariant},
+    {15, TeleportFloorSinkVariant}
+}
+
+GMM_S.Anomaly.Teleport = function()
+    PickWeighted(TeleportModes)()
 end
 
 -- ----------------------------------------------------------------------

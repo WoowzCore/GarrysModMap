@@ -379,7 +379,7 @@ local ColorFaint    = Color(52,  50,  52,  255)
 local ColorRed      = Color(205, 25,  38,  255)
 local ColorRedDark  = Color(88,  10,  16,  255)
 local ColorSplitR   = Color(255, 0,   60,  150)
-local ColorSplitC   = Color(0,   230, 255, 150)
+local ColorSplitC   = Color(255, 255, 60,  150)
 local ColorChatTag  = Color(205, 25,  38,  255)
 local ColorChatText = Color(208, 202, 190, 255)
 local WaveColors    = {ColorSplitC, ColorSplitR, ColorBone}
@@ -2858,8 +2858,8 @@ local function CreateActions(Banner)
         local Target = 1
         if ArgState.Unlocked >= #Pages then
             Target = 2
-            if self:IsHovered() then Target = 5 end
-            if self:IsDown() then Target = 8 end
+            if self:IsHovered() then Target = 20 end
+            if self:IsDown() then Target = 70 end
         end
         self.OpenNow = self.OpenNow + (Target - self.OpenNow) * 0.12
     end

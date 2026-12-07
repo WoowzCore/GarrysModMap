@@ -898,7 +898,7 @@ end)
 -- ХУКИ РЕНДЕРА (РАСШИРЕННЫЙ НАБОР)
 -- ----------------------------------------------------------------------
 
-hook.Add("Think", "GMM_Anomaly_RenderGlitch_Think", function()
+hook.Add("Think", "gmm_Anomaly_RenderGlitch_Think", function()
     local Now = CurTime()
     UpdateLongMaterials(Now)
 
@@ -908,7 +908,7 @@ hook.Add("Think", "GMM_Anomaly_RenderGlitch_Think", function()
 end)
 
 -- 1. Смещение камеры и FOV
-hook.Add("CalcView", "GMM_Anomaly_RenderGlitch_CalcView", function(Ply, Pos, Angles, FOV)
+hook.Add("CalcView", "gmm_Anomaly_RenderGlitch_CalcView", function(Ply, Pos, Angles, FOV)
     if not G.Active then return end
 
     return {
@@ -920,7 +920,7 @@ hook.Add("CalcView", "GMM_Anomaly_RenderGlitch_CalcView", function(Ply, Pos, Ang
 end)
 
 -- 2. Экраны, разрывы и фильтры
-hook.Add("RenderScreenspaceEffects", "GMM_Anomaly_RenderGlitch_ScreenFX", function()
+hook.Add("RenderScreenspaceEffects", "gmm_Anomaly_RenderGlitch_ScreenFX", function()
     if not G.Active then return end
 
     local W = ScrW()
@@ -972,7 +972,7 @@ hook.Add("RenderScreenspaceEffects", "GMM_Anomaly_RenderGlitch_ScreenFX", functi
 end)
 
 -- 3. Генерация RT и режим освещения
-hook.Add("PreRender", "GMM_Anomaly_RenderGlitch_PreRender", function()
+hook.Add("PreRender", "gmm_Anomaly_RenderGlitch_PreRender", function()
     local Now = CurTime()
 
     if not RtPainted or RtForceAll then
@@ -998,7 +998,7 @@ hook.Add("PreRender", "GMM_Anomaly_RenderGlitch_PreRender", function()
     G.LitActive = true
 end)
 
-hook.Add("PostRender", "GMM_Anomaly_RenderGlitch_PostRender", function()
+hook.Add("PostRender", "gmm_Anomaly_RenderGlitch_PostRender", function()
     if G.LitActive then
         render.SetLightingMode(0)
         G.LitActive = false
@@ -1006,28 +1006,28 @@ hook.Add("PostRender", "GMM_Anomaly_RenderGlitch_PostRender", function()
 end)
 
 -- 4. Выключение слоев рендера
-hook.Add("PreDrawSkyBox", "GMM_Anomaly_RenderGlitch_DropSky", function()
+hook.Add("PreDrawSkyBox", "gmm_Anomaly_RenderGlitch_DropSky", function()
     if G.Active and G.DropKind == "sky" then return true end
 end)
 
-hook.Add("PreDrawOpaqueRenderables", "GMM_Anomaly_RenderGlitch_DropOpaque", function()
+hook.Add("PreDrawOpaqueRenderables", "gmm_Anomaly_RenderGlitch_DropOpaque", function()
     if G.Active and G.DropKind == "opaque" then return true end
 end)
 
-hook.Add("PrePlayerDraw", "GMM_Anomaly_RenderGlitch_DropPlayers", function()
+hook.Add("PrePlayerDraw", "gmm_Anomaly_RenderGlitch_DropPlayers", function()
     if G.Active and G.DropKind == "players" then return true end
 end)
 
-hook.Add("PreDrawTranslucentRenderables", "GMM_Anomaly_RenderGlitch_DropTrans", function()
+hook.Add("PreDrawTranslucentRenderables", "gmm_Anomaly_RenderGlitch_DropTrans", function()
     if G.Active and G.DropKind == "translucent" then return true end
 end)
 
-hook.Add("PreDrawEffects", "GMM_Anomaly_RenderGlitch_DropEffects", function()
+hook.Add("PreDrawEffects", "gmm_Anomaly_RenderGlitch_DropEffects", function()
     if G.Active and G.DropKind == "effects" then return true end
 end)
 
 -- 5. Поломка рук и оружия (ViewModel)
-hook.Add("PreDrawViewModel", "GMM_Anomaly_RenderGlitch_PreVM", function(VM, Ply, Weapon)
+hook.Add("PreDrawViewModel", "gmm_Anomaly_RenderGlitch_PreVM", function(VM, Ply, Weapon)
     if not G.Active or G.ViewModelBreak == 0 then return end
 
     if G.ViewModelBreak == 1 then
@@ -1048,14 +1048,14 @@ hook.Add("PreDrawViewModel", "GMM_Anomaly_RenderGlitch_PreVM", function(VM, Ply,
     end
 end)
 
-hook.Add("PostDrawViewModel", "GMM_Anomaly_RenderGlitch_PostVM", function(VM)
+hook.Add("PostDrawViewModel", "gmm_Anomaly_RenderGlitch_PostVM", function(VM)
     if not G.Active or G.ViewModelBreak == 0 then return end
     VM:DisableMatrix("RenderMultiply")
     render.MaterialOverride(nil)
 end)
 
 -- 6. Глитч тумана карты
-hook.Add("SetupWorldFog", "GMM_Anomaly_RenderGlitch_WorldFog", function()
+hook.Add("SetupWorldFog", "gmm_Anomaly_RenderGlitch_WorldFog", function()
     if not G.Active or not G.FogGlitch then return end
 
     render.FogMode(MATERIAL_FOG_LINEAR)
@@ -1066,7 +1066,7 @@ hook.Add("SetupWorldFog", "GMM_Anomaly_RenderGlitch_WorldFog", function()
     return true
 end)
 
-hook.Add("SetupSkyboxFog", "GMM_Anomaly_RenderGlitch_SkyFog", function(Scale)
+hook.Add("SetupSkyboxFog", "gmm_Anomaly_RenderGlitch_SkyFog", function(Scale)
     if not G.Active or not G.FogGlitch then return end
 
     render.FogMode(MATERIAL_FOG_LINEAR)
@@ -1078,13 +1078,13 @@ hook.Add("SetupSkyboxFog", "GMM_Anomaly_RenderGlitch_SkyFog", function(Scale)
 end)
 
 -- 7. Рывки Motion Blur
-hook.Add("GetMotionBlurValues", "GMM_Anomaly_RenderGlitch_MotionBlur", function(H, V, F, R)
+hook.Add("GetMotionBlurValues", "gmm_Anomaly_RenderGlitch_MotionBlur", function(H, V, F, R)
     if not G.Active or G.BlurStrength <= 0 then return end
     return G.BlurStrength * RandRange(-1, 1), G.BlurStrength * RandRange(-1, 1), F, R + G.BlurStrength * 0.5
 end)
 
 -- 8. Глитч-ореолы (Halos)
-hook.Add("PreDrawHalos", "GMM_Anomaly_RenderGlitch_Halos", function()
+hook.Add("PreDrawHalos", "gmm_Anomaly_RenderGlitch_Halos", function()
     if not G.Active or G.Strength < 0.8 then return end
 
     local Pool = GetNearbyEntities(false)
@@ -1099,6 +1099,6 @@ hook.Add("PreDrawHalos", "GMM_Anomaly_RenderGlitch_Halos", function()
 end)
 
 -- Очистка при перезагрузке карты или выходе
-hook.Add("ShutDown", "GMM_Anomaly_RenderGlitch_ShutDown", function()
+hook.Add("ShutDown", "gmm_Anomaly_RenderGlitch_ShutDown", function()
     G.StopAll()
 end)

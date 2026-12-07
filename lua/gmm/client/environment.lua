@@ -168,13 +168,13 @@ GMM_C.Environment.Update = function()
                     if TypeID(Position) ~= TYPE_VECTOR then
                         if Working then print("[GMM] [ERROR] FAILED SET TARGET TO SOUND [" .. SoundFile .. "]! TARGET [" .. Target .. "] IS NOT VECTOR!") end
                         Working = false
-                        Position = ErrorPosition
+                        Position = GMM.Constant.ErrorPosition
                     end
                 else
-                    Position = ErrorPosition
+                    Position = GMM.Constant.ErrorPosition
                 end
             else
-                Position = ErrorPosition
+                Position = GMM.Constant.ErrorPosition
             end
         end
 

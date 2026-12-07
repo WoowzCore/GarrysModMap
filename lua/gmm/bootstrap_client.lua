@@ -10,8 +10,8 @@ include("gmm/data/map_assets.lua")
 
 include("gmm/client/utilities.lua")
 include("gmm/client/utilities_core.lua")
-
 include("gmm/client/warning.lua")
+include("gmm/client/hud.lua")
 
 GMM_C.Func.VoidPower = function()
     local Power = GMM.ConVars.GetFloat("void_power")
@@ -35,10 +35,6 @@ local Start = function()
     if GMM.Valid then
         print("[GMM] CLIENT LOADED")
     end
-
-    GMM_C.Debug = (true and (LocalPlayer():SteamID() == Woowz11)) or GMM.CustomDebug
-    
-    if GMM_C.Debug then print("[GMM] DEBUG VERSION") end
 
     -- ----------------------------------------------------------------------
 

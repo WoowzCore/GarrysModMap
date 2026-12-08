@@ -1225,3 +1225,59 @@ do
         end
     end)
 end
+
+-- ----------------------------------------------------------------------
+-- Клиентская подсветка Halo для оживших пропов и рэгдоллов
+-- ----------------------------------------------------------------------
+
+local NetAwakenSync = "gmm_anomaly_awaken_sync"
+local ActiveHalos   = {}
+
+net.Receive(NetAwakenSync, function()
+    local Ent      = net.ReadEntity()
+    local IsActive = net.ReadBool()
+
+    if not IsActive then
+        ActiveHalos[Ent] = nil
+        return
+    end
+
+    local HasHalo = net.ReadBool()
+    if HasHalo then
+        local R = net.ReadUInt(8)
+        local G = net.ReadUInt(8)
+        local B = net.ReadUInt(8)
+
+        ActiveHalos[Ent] = Color(R, G, B, 255)
+    else
+        ActiveHalos[Ent] = nil
+    end
+end)
+
+hook.Add("PreDrawHalos", "gmm_awaken_predrawhalos", function()
+    -- Группируем по цветам для производительности отрисовки
+    local ColorGroups = {}
+
+    for Ent, Col in pairs(ActiveHalos) do
+        if not IsValid(Ent) then
+            ActiveHalos[Ent] = nil
+        else
+            local Key = Col.r .. "_" .. Col.g .. "_" .. Col.b
+            if ColorGroups[Key] == nil then
+                ColorGroups[Key] = {
+                    Color = Col,
+                    List  = {}
+                }
+            end
+
+            local Group = ColorGroups[Key]
+            Group.List[#Group.List + 1] = Ent
+        end
+    end
+
+    for _, Group in pairs(ColorGroups) do
+        if #Group.List > 0 then
+            halo.Add(Group.List, Group.Color, 2, 2, 1, true, false)
+        end
+    end
+end)

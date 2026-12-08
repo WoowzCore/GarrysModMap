@@ -3,11 +3,52 @@
 -- STRICT PURE LUA 5.1 ONLY. NO GLUA OPERATORS.
 -- ======================================================================
 
-GMM_C = GMM_C or {}
+GMM_C              = GMM_C or {}
 GMM_C.AnomaliesTab = GMM_C.AnomaliesTab or {}
 
-local UI = GMM_C.UI
-local AnomalyState = GMM_C.AnomalyState
+surface.CreateFont("gmm_UI_FastBadge", {
+    font      = "Arial",
+    size      = 11,
+    weight    = 900,
+    antialias = true,
+    extended  = true
+})
+
+-- ----------------------------------------------------------------------
+-- СТИЛИ КНОПОК FAST (ОРАНЖЕВЫЕ) И STOP (ПОЛНОСТЬЮ КРАСНЫЕ ГЛЯНЦЕВЫЕ)
+-- СТРОГО СОДЕРЖАТ: Border, Top, Bottom, Text ДЛЯ UI.DrawGlossBox
+-- ----------------------------------------------------------------------
+local FastOrangeStyles = {
+    Normal   = {Border = Color(190, 100, 20 ), Top = Color(245, 155, 45 ), Bottom = Color(215, 105, 15 ), Text = Color(255, 255, 255)},
+    Hover    = {Border = Color(225, 120, 25 ), Top = Color(255, 180, 75 ), Bottom = Color(235, 125, 25 ), Text = Color(255, 255, 255)},
+    Down     = {Border = Color(150, 75 , 10 ), Top = Color(195, 95 , 10 ), Bottom = Color(165, 75 , 5  ), Text = Color(230, 230, 230)},
+    Disabled = {Border = Color(173, 178, 181), Top = Color(235, 235, 235), Bottom = Color(215, 215, 215), Text = Color(150, 150, 150)}
+}
+
+local FastStopStyles = {
+    Normal   = {Border = Color(160, 25 , 25 ), Top = Color(240, 55 , 55 ), Bottom = Color(185, 20 , 20 ), Text = Color(255, 255, 255)},
+    Hover    = {Border = Color(195, 30 , 30 ), Top = Color(255, 80 , 80 ), Bottom = Color(215, 30 , 30 ), Text = Color(255, 255, 255)},
+    Down     = {Border = Color(130, 15 , 15 ), Top = Color(175, 20 , 20 ), Bottom = Color(140, 10 , 10 ), Text = Color(230, 230, 230)},
+    Disabled = {Border = Color(173, 178, 181), Top = Color(235, 235, 235), Bottom = Color(215, 215, 215), Text = Color(150, 150, 150)}
+}
+
+local function GetUI()
+    return GMM_C.UI or (GMM and GMM.UI) or {}
+end
+
+local function GetAnomalyState()
+    return GMM_C.AnomalyState or {}
+end
+
+local function CanManageAnomalies()
+    local Ply = LocalPlayer()
+    if not IsValid(Ply) then return false end
+    if game.SinglePlayer() then return true end
+    if Ply:IsListenServerHost() then return true end
+    if Ply:IsSuperAdmin() then return true end
+    if Ply:IsAdmin() then return true end
+    return false
+end
 
 local function IsAnomaliesUnlocked()
     if GMM ~= nil and GMM.Func ~= nil and isfunction(GMM.Func.CoreCompleted) then
@@ -47,14 +88,17 @@ local AnomalyListStatuses = {Normal = true, Fast = true, Rare = true}
 
 local function FindAnomalyTitle(Key)
     if Key == nil or Key == "" then return "" end
-    if AnomalyState.KnownTitles[Key] ~= nil then
+    local AnomalyState = GetAnomalyState()
+    if AnomalyState.KnownTitles and AnomalyState.KnownTitles[Key] ~= nil then
         return AnomalyState.KnownTitles[Key]
     end
     local List = AnomalyState.List
     if List ~= nil then
         for i = 1, #List do
             if List[i].Key == Key then
-                AnomalyState.KnownTitles[Key] = List[i].Title
+                if AnomalyState.KnownTitles then
+                    AnomalyState.KnownTitles[Key] = List[i].Title
+                end
                 return List[i].Title or Key
             end
         end
@@ -63,31 +107,35 @@ local function FindAnomalyTitle(Key)
 end
 
 local function GetFastSubject()
-    local Key = AnomalyState.FastKey
+    local AnomalyState = GetAnomalyState()
+    local Key = AnomalyState.FastKey or ""
     if Key == "" then return "---" end
     if not IsAnomalyUnlocked(Key) then
         return "???"
     end
-    local Title = AnomalyState.FastTitle
+    local Title = AnomalyState.FastTitle or ""
     if Title == "" then Title = FindAnomalyTitle(Key) end
     return Title .. " (" .. Key .. ")"
 end
 
 local function GetLastSubject()
-    local Key = AnomalyState.LastKey
+    local AnomalyState = GetAnomalyState()
+    local Key = AnomalyState.LastKey or ""
     if Key == "" then return "---" end
     if not IsAnomalyUnlocked(Key) then
         return "???"
     end
-    local Title = AnomalyState.LastTitle
+    local Title = AnomalyState.LastTitle or ""
     if Title == "" then Title = FindAnomalyTitle(Key) end
     return Title .. " (" .. Key .. ")"
 end
 
 local function GetLastSourceText()
-    local Text = AnomalySourceNames[AnomalyState.LastSource] or AnomalyState.LastSource
-    if AnomalyState.LastSource == "Manual" and AnomalyState.LastWho ~= "" then
-        Text = Text .. ": " .. AnomalyState.LastWho
+    local AnomalyState = GetAnomalyState()
+    local Source = AnomalyState.LastSource or ""
+    local Text = AnomalySourceNames[Source] or Source
+    if Source == "Manual" and AnomalyState.LastWho ~= "" then
+        Text = Text .. ": " .. tostring(AnomalyState.LastWho)
     end
     if not AnomalyState.LastOk then Text = Text .. " / ERROR!" end
     return Text
@@ -95,20 +143,57 @@ end
 
 local function GetAnomalyStatusKey(Card, Now)
     if not IsAnomaliesUnlocked() then return "Locked" end
-    local Silence = Now - math.max(AnomalyState.LastReply, Card and Card.__CreatedAt or 0)
+    local AnomalyState = GetAnomalyState()
+    local Silence = Now - math.max(AnomalyState.LastReply or 0, Card and Card.__CreatedAt or 0)
     if Silence > 3.5 then return "NoReply" end
-    return AnomalyState.Status
+    return AnomalyState.Status or "Unknown"
 end
 
 local function GetAnomalyLayoutKey()
     if not IsAnomaliesUnlocked() then return "Locked" end
+    local AnomalyState = GetAnomalyState()
     local Show = "N"
     if AnomalyListStatuses[AnomalyState.Status] then Show = "L" end
-    return Show .. #AnomalyState.List
+    local Count = AnomalyState.List and #AnomalyState.List or 0
+    return Show .. Count
 end
 
+-- ----------------------------------------------------------------------
+-- ТОЧНАЯ ОТРИСОВКА СКОШЕННОЙ КНОПКИ (45 ГРАДУСОВ С ЦЕНТРИРОВАНИЕМ VGUI)
+-- ----------------------------------------------------------------------
+local function DrawAngledButton(Btn, w, h, Label, Style)
+    local UI = GetUI()
+    if UI.DrawGlossBox ~= nil then
+        UI.DrawGlossBox(0, 0, w, h, Style, UI.CornerRadius or 4)
+    else
+        surface.SetDrawColor(Style.Top)
+        surface.DrawRect(0, 0, w, h)
+    end
+
+    local ScreenX, ScreenY = Btn:LocalToScreen(0, 0)
+    local CenterX   = ScreenX + math.floor(w * 0.5)
+    local CenterY   = ScreenY + math.floor(h * 0.5)
+    local TextColor = Style.Text or Color(255, 255, 255)
+
+    DisableClipping(true)
+    local Mat = Matrix()
+    Mat:Translate(Vector(CenterX, CenterY, 0))
+    Mat:Rotate(Angle(0, -45, 0))
+    Mat:Translate(Vector(-CenterX, -CenterY, 0))
+
+    cam.PushModelMatrix(Mat)
+    draw.SimpleText(Label, "gmm_UI_FastBadge", math.floor(w * 0.5), math.floor(h * 0.5), TextColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    cam.PopModelMatrix()
+    DisableClipping(false)
+end
+
+-- ----------------------------------------------------------------------
+-- КАРТОЧКА СОСТОЯНИЯ И ТАЙМЕРА
+-- ----------------------------------------------------------------------
 local function CreateAnomalyCard(Panel, Rebuild)
-    local Card = vgui.Create("DPanel")
+    local UI           = GetUI()
+    local AnomalyState = GetAnomalyState()
+    local Card         = vgui.Create("DPanel")
     Card:SetPaintBackground(false)
     Card:SetTall(160)
     local Now = RealTime()
@@ -146,67 +231,77 @@ local function CreateAnomalyCard(Panel, Rebuild)
         local CurrentTime = RealTime()
         local Info        = AnomalyStatusInfo[self.__StatusKey] or AnomalyStatusInfo.Unknown
         local Fast        = (self.__StatusKey == "Fast")
-        UI.DrawGlassBack(w, h)
-        local TitleY = UI.PadY + UI.TitleH / 2
-        UI.DrawTitleText(":ANOMALIES:", "gmm_UI_Title", UI.Pad, TitleY)
+        if UI.DrawGlassBack then UI.DrawGlassBack(w, h) end
 
-        if Info.Warn then
-            UI.DrawBadge(Info.Tag, "gmm_UI_Small", w - UI.Pad, TitleY, UI.ColorBadgeWarnFill, UI.ColorBadgeWarnBorder)
-        else
-            UI.DrawBadge(Info.Tag, "gmm_UI_Small", w - UI.Pad, TitleY, UI.ColorBadgeFill, UI.ColorBadgeBorder)
+        local TitleY = (UI.PadY or 8) + (UI.TitleH or 20) / 2
+        if UI.DrawTitleText then
+            UI.DrawTitleText(":ANOMALIES:", "gmm_UI_Title", UI.Pad or 8, TitleY)
+        end
+
+        if UI.DrawBadge then
+            if Info.Warn then
+                UI.DrawBadge(Info.Tag, "gmm_UI_Small", w - (UI.Pad or 8), TitleY, UI.ColorBadgeWarnFill, UI.ColorBadgeWarnBorder)
+            else
+                UI.DrawBadge(Info.Tag, "gmm_UI_Small", w - (UI.Pad or 8), TitleY, UI.ColorBadgeFill, UI.ColorBadgeBorder)
+            end
         end
 
         if Info.Timer then
-            local Left = math.max(AnomalyState.EndsAt - CurrentTime, 0)
-            local TimeColor = UI.ColorTitle
-            local BarColor  = UI.ColorBarGreen
+            local Left = math.max((AnomalyState.EndsAt or 0) - CurrentTime, 0)
+            local TimeColor = UI.ColorTitle or Color(255, 255, 255)
+            local BarColor  = UI.ColorBarGreen or Color(60, 200, 60)
             if Info.Warn then
-                TimeColor = UI.ColorWarn
-                BarColor  = UI.ColorBarOrange
+                TimeColor = UI.ColorWarn or Color(255, 120, 40)
+                BarColor  = UI.ColorBarOrange or Color(245, 140, 20)
             end
-            draw.SimpleText(string.format("%.2f", Left) .. " sec.", "gmm_UI_Big", UI.Pad, 50, TimeColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-            local Total    = AnomalyState.Total
+            draw.SimpleText(string.format("%.2f", Left) .. " sec.", "gmm_UI_Big", UI.Pad or 8, 50, TimeColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            local Total    = AnomalyState.Total or 0
             local Fraction = 0
-            if Fast then Total = AnomalyState.FastTotal end
+            if Fast then Total = AnomalyState.FastTotal or 0 end
             if Total > 0 then
                 Fraction = math.Clamp(Left / Total, 0, 1)
                 if not Fast then Fraction = 1 - Fraction end
-                UI.DrawProgress(UI.Pad, 68, w - UI.Pad * 2, 10, Fraction, BarColor, 255)
+                if UI.DrawProgress then
+                    UI.DrawProgress(UI.Pad or 8, 68, w - (UI.Pad or 8) * 2, 10, Fraction, BarColor, 255)
+                end
             else
-                UI.DrawProgress(UI.Pad, 68, w - UI.Pad * 2, 10, 1, BarColor, 150 + 105 * math.abs(math.sin(CurrentTime * 6)))
+                if UI.DrawProgress then
+                    UI.DrawProgress(UI.Pad or 8, 68, w - (UI.Pad or 8) * 2, 10, 1, BarColor, 150 + 105 * math.abs(math.sin(CurrentTime * 6)))
+                end
             end
         else
-            draw.SimpleText(Info.Text, "gmm_UI_Text", UI.Pad, 56, UI.ColorText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(Info.Text, "gmm_UI_Text", UI.Pad or 8, 56, UI.ColorText or Color(200, 200, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
 
         if Fast then
             surface.SetFont("gmm_UI_Text")
             local SubW = surface.GetTextSize("Аномалия: ")
-            draw.SimpleText("Аномалия: "     , "gmm_UI_Text", UI.Pad       , 92, UI.ColorDim , TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-            draw.SimpleText(GetFastSubject(), "gmm_UI_Name", UI.Pad + SubW, 92, UI.ColorWarn, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText("Аномалия: "     , "gmm_UI_Text", UI.Pad or 8       , 92, UI.ColorDim or Color(160, 160, 160), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(GetFastSubject(), "gmm_UI_Name", (UI.Pad or 8) + SubW, 92, UI.ColorWarn or Color(255, 120, 40), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         elseif Info.Timer then
-            draw.SimpleText(Info.Text, "gmm_UI_Text", UI.Pad, 92, UI.ColorDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(Info.Text, "gmm_UI_Text", UI.Pad or 8, 92, UI.ColorDim or Color(160, 160, 160), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
 
-        local HasLast = IsAnomaliesUnlocked() and AnomalyState.LastClock > 0 and (self.__StatusKey ~= "NoReply")
+        local HasLast = IsAnomaliesUnlocked() and (AnomalyState.LastClock or 0) > 0 and (self.__StatusKey ~= "NoReply")
         if HasLast then
             surface.SetFont("gmm_UI_Text")
             local LastW = surface.GetTextSize("Последняя: ")
             local IsStudied = IsAnomalyUnlocked(AnomalyState.LastKey)
-            local SubColor  = UI.ColorTitle
+            local SubColor  = UI.ColorTitle or Color(255, 255, 255)
             if not IsStudied then
-                SubColor = UI.ColorDim
+                SubColor = UI.ColorDim or Color(160, 160, 160)
             elseif not AnomalyState.LastOk then
-                SubColor = UI.ColorWarn
+                SubColor = UI.ColorWarn or Color(255, 120, 40)
             end
-            local Ago = math.max(CurrentTime - AnomalyState.LastAt, 0)
-            local ClockText = os.date("%H:%M:%S", AnomalyState.LastClock) .. " (" .. UI.FormatAgo(Ago) .. ") / " .. GetLastSourceText()
-            draw.SimpleText("Последняя: "   , "gmm_UI_Text" , UI.Pad        , 120, UI.ColorDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-            draw.SimpleText(GetLastSubject(), "gmm_UI_Name" , UI.Pad + LastW, 120, SubColor   , TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-            draw.SimpleText(ClockText       , "gmm_UI_Small", UI.Pad        , 140, UI.ColorDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        elseif AnomalyState.ResultText ~= "" and (self.__StatusKey ~= "Locked") then
-            local ResultColor = AnomalyState.ResultOk and UI.ColorDim or UI.ColorWarn
-            draw.SimpleText(AnomalyState.ResultText, "gmm_UI_Small", UI.Pad, 130, ResultColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            local Ago = math.max(CurrentTime - (AnomalyState.LastAt or 0), 0)
+            local AgoStr = (UI.FormatAgo and UI.FormatAgo(Ago)) or (math.floor(Ago) .. "s ago")
+            local ClockText = os.date("%H:%M:%S", AnomalyState.LastClock) .. " (" .. AgoStr .. ") / " .. GetLastSourceText()
+            draw.SimpleText("Последняя: "   , "gmm_UI_Text" , UI.Pad or 8        , 120, UI.ColorDim or Color(160, 160, 160), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(GetLastSubject(), "gmm_UI_Name" , (UI.Pad or 8) + LastW, 120, SubColor                          , TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(ClockText       , "gmm_UI_Small", UI.Pad or 8        , 140, UI.ColorDim or Color(160, 160, 160), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        elseif (AnomalyState.ResultText or "") ~= "" and (self.__StatusKey ~= "Locked") then
+            local ResultColor = AnomalyState.ResultOk and (UI.ColorDim or Color(160, 160, 160)) or (UI.ColorWarn or Color(255, 120, 40))
+            draw.SimpleText(AnomalyState.ResultText, "gmm_UI_Small", UI.Pad or 8, 130, ResultColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
     end
 
@@ -214,10 +309,14 @@ local function CreateAnomalyCard(Panel, Rebuild)
     return Card
 end
 
+-- ----------------------------------------------------------------------
+-- СТРОКА ОДНОЙ АНОМАЛИИ В СПИСКЕ
+-- ----------------------------------------------------------------------
 local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
-    local Row = vgui.Create("DButton")
-    Row:SetText("")
-    Row:SetTextColor(Color(0, 0, 0, 0))
+    local UI           = GetUI()
+    local AnomalyState = GetAnomalyState()
+    local Row          = vgui.Create("DPanel")
+    Row:SetPaintBackground(false)
     Row:SetTall(52)
 
     local Percent = 0
@@ -228,41 +327,94 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
     local StudiedTag = Entry.Key .. " / W: " .. Entry.Weight .. " / " .. PercentStr .. "%"
     local LockedTag  = "Шанс появления: " .. PercentStr .. "%"
 
+    local FastBtn = vgui.Create("DButton", Row)
+    FastBtn:SetText("")
+    FastBtn:SetTextColor(Color(0, 0, 0, 0))
+
+    local RunBtn = vgui.Create("DButton", Row)
+    RunBtn:SetText("")
+    RunBtn:SetTextColor(Color(0, 0, 0, 0))
+
     Row.Paint = function(self, w, h)
         local IsStudied = IsAnomalyUnlocked(Entry.Key)
         local Allowed   = CanFire and IsStudied
-        local Hot       = Allowed and self:IsHovered()
-        UI.DrawCardBack(w, h, Hot)
+        local Hot       = Allowed and (RunBtn:IsHovered() or FastBtn:IsHovered())
+        if UI.DrawCardBack then UI.DrawCardBack(w, h, Hot) end
 
         local TitleText = Entry.Title
         local TagText   = StudiedTag
-        local TitleCol  = UI.ColorTitle
-        local TagCol    = UI.ColorDim
+        local TitleCol  = UI.ColorTitle or Color(255, 255, 255)
+        local TagCol    = UI.ColorDim or Color(160, 160, 160)
 
         if not IsStudied then
-            TitleText = GMM.ConVars.GetGlitchText(Entry.Key .. "_lock", 14) .. " [ANONYMOUS]"
+            if GMM ~= nil and GMM.ConVars ~= nil and isfunction(GMM.ConVars.GetGlitchText) then
+                TitleText = GMM.ConVars.GetGlitchText(Entry.Key .. "_lock", 14) .. " [ANONYMOUS]"
+            else
+                TitleText = "??? [ANONYMOUS]"
+            end
             TagText   = LockedTag
-            TitleCol  = UI.ColorDim
-            TagCol    = UI.ColorWarn
+            TitleCol  = UI.ColorDim or Color(160, 160, 160)
+            TagCol    = UI.ColorWarn or Color(255, 120, 40)
         end
 
-        draw.SimpleText(TitleText, "gmm_UI_Name" , UI.Pad, 17, TitleCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText(TagText  , "gmm_UI_Small", UI.Pad, 36, TagCol  , TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(TitleText, "gmm_UI_Name" , UI.Pad or 8, 17, TitleCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(TagText  , "gmm_UI_Small", UI.Pad or 8, 36, TagCol  , TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+    end
+
+    FastBtn.Paint = function(self, w, h)
+        local IsStudied  = IsAnomalyUnlocked(Entry.Key)
+        local IsFastMode = (AnomalyState.Status == "Fast")
+        local IsRareMode = (AnomalyState.Status == "Rare")
+        local Allowed    = CanFire and IsStudied and (not IsFastMode) and (not IsRareMode)
 
         local State = "Normal"
         if not Allowed then
             State = "Disabled"
         elseif self:IsDown() then
             State = "Down"
-        elseif Hot then
+        elseif self:IsHovered() then
             State = "Hover"
         end
 
-        local Style   = UI.ButtonStyles[State]
-        local ButtonW = 104
-        local ButtonH = 26
-        local ButtonX = w - UI.Pad - ButtonW
-        local ButtonY = math.floor((h - 2 - ButtonH) / 2)
+        local Style = FastOrangeStyles[State]
+        DrawAngledButton(self, w, h, "FAST", Style)
+    end
+
+    FastBtn.DoClick = function(self)
+        local IsFastMode = (AnomalyState.Status == "Fast")
+        local IsRareMode = (AnomalyState.Status == "Rare")
+        if IsFastMode or IsRareMode then return end
+
+        local IsStudied = IsAnomalyUnlocked(Entry.Key)
+        if not CanFire then return end
+        if not IsStudied then
+            surface.PlaySound("buttons/button10.wav")
+            return
+        end
+
+        AnomalyState.ResultOk   = true
+        AnomalyState.ResultText = "Вспышка: " .. Entry.Title .. "..."
+        AnomalyState.ResultAt   = RealTime()
+        net.Start("gmm_AnomalyFire")
+        net.WriteString(Entry.Key)
+        net.WriteUInt(1, 8)
+        net.SendToServer()
+    end
+
+    RunBtn.Paint = function(self, w, h)
+        local IsStudied = IsAnomalyUnlocked(Entry.Key)
+        local Allowed   = CanFire and IsStudied
+
+        local State = "Normal"
+        if not Allowed then
+            State = "Disabled"
+        elseif self:IsDown() then
+            State = "Down"
+        elseif self:IsHovered() then
+            State = "Hover"
+        end
+
+        local Style = (UI.ButtonStyles and UI.ButtonStyles[State]) or FastOrangeStyles.Disabled
         local Label = "RUN"
         if not CanFire then
             Label = "ONLY ADMIN"
@@ -270,11 +422,13 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
             Label = "LOCKED"
         end
 
-        UI.DrawGlossBox(ButtonX, ButtonY, ButtonW, ButtonH, Style, UI.CornerRadius)
-        draw.SimpleText(Label, "gmm_UI_Text", ButtonX + ButtonW / 2, ButtonY + ButtonH / 2, Style.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        if UI.DrawGlossBox then
+            UI.DrawGlossBox(0, 0, w, h, Style, UI.CornerRadius or 4)
+        end
+        draw.SimpleText(Label, "gmm_UI_Text", w * 0.5, h * 0.5, Style.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 
-    Row.DoClick = function(self)
+    RunBtn.DoClick = function(self)
         local IsStudied = IsAnomalyUnlocked(Entry.Key)
         if not CanFire then return end
         if not IsStudied then
@@ -287,34 +441,136 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
         AnomalyState.ResultAt   = RealTime()
         net.Start("gmm_AnomalyFire")
         net.WriteString(Entry.Key)
+        net.WriteUInt(0, 8)
         net.SendToServer()
+    end
+
+    Row.PerformLayout = function(self, w, h)
+        local ButtonH = 26
+        local ButtonY = math.floor((h - 2 - ButtonH) * 0.5)
+        local FastW   = 28
+        local RunW    = 76
+        local Gap     = 4
+
+        local RightEdge = w - (UI.Pad or 8)
+        local RunX      = RightEdge - RunW
+        local FastX     = RunX - Gap - FastW
+
+        if IsValid(RunBtn) then
+            RunBtn:SetPos(RunX, ButtonY)
+            RunBtn:SetSize(RunW, ButtonH)
+        end
+        if IsValid(FastBtn) then
+            FastBtn:SetPos(FastX, ButtonY)
+            FastBtn:SetSize(FastW, ButtonH)
+        end
     end
 
     Panel:AddItem(Row)
     return Row
 end
 
+-- ----------------------------------------------------------------------
+-- ГЛАВНАЯ ФУНКЦИЯ ПОСТРОЕНИЯ (ВЫЗЫВАЕТСЯ ИЗ UTILITIES.LUA)
+-- ----------------------------------------------------------------------
 function GMM_C.AnomaliesTab.Build(Panel)
     Panel:ClearControls()
     CreateAnomalyCard(Panel, GMM_C.AnomaliesTab.Build)
     if not IsAnomaliesUnlocked() then return end
+
+    local AnomalyState = GetAnomalyState()
     if not AnomalyListStatuses[AnomalyState.Status] then return end
 
-    local List        = AnomalyState.List
+    local List        = AnomalyState.List or {}
     local TotalWeight = 0
     for i = 1, #List do
         TotalWeight = TotalWeight + List[i].Weight
     end
 
-    local Ply     = LocalPlayer()
-    local CanFire = IsValid(Ply) and Ply:IsAdmin()
+    local CanFire = CanManageAnomalies()
+    local UI      = GetUI()
 
-    local RandomButton = vgui.Create("DButton")
-    RandomButton:SetText("")
-    RandomButton:SetTextColor(Color(0, 0, 0, 0))
-    RandomButton:SetTall(28)
+    -- ------------------------------------------------------------------
+    -- ВЕРХНЯЯ ПАНЕЛЬ СЛУЧАЙНОЙ АНОМАЛИИ [ FAST / STOP ] [ RUN RANDOM ]
+    -- ------------------------------------------------------------------
+    local RandomBar = vgui.Create("DPanel")
+    RandomBar:SetTall(28)
+    RandomBar:SetPaintBackground(false)
 
-    RandomButton.Paint = function(self, w, h)
+    local RandFastBtn = vgui.Create("DButton", RandomBar)
+    RandFastBtn:SetText("")
+    RandFastBtn:SetTextColor(Color(0, 0, 0, 0))
+
+    local RandRunBtn = vgui.Create("DButton", RandomBar)
+    RandRunBtn:SetText("")
+    RandRunBtn:SetTextColor(Color(0, 0, 0, 0))
+
+    RandFastBtn.Paint = function(self, w, h)
+        local UnlockedCount = 0
+        for i = 1, #List do
+            if IsAnomalyUnlocked(List[i].Key) then
+                UnlockedCount = UnlockedCount + 1
+            end
+        end
+
+        local IsFast  = (AnomalyState.Status == "Fast")
+        local IsRare  = (AnomalyState.Status == "Rare")
+        local Allowed = CanFire and (not IsRare) and (IsFast or (UnlockedCount > 0))
+
+        local State = "Normal"
+        if not Allowed then
+            State = "Disabled"
+        elseif self:IsDown() then
+            State = "Down"
+        elseif self:IsHovered() then
+            State = "Hover"
+        end
+
+        local Style = IsFast and FastStopStyles[State] or FastOrangeStyles[State]
+        local Label = IsFast and "STOP" or "FAST"
+
+        DrawAngledButton(self, w, h, Label, Style)
+    end
+
+    RandFastBtn.DoClick = function(self)
+        if not CanFire then return end
+        if AnomalyState.Status == "Rare" then return end
+
+        if AnomalyState.Status == "Fast" then
+            AnomalyState.ResultOk   = true
+            AnomalyState.ResultText = "Останавливаю вспышку..."
+            AnomalyState.ResultAt   = RealTime()
+            net.Start("gmm_AnomalyFire")
+            net.WriteString("")
+            net.WriteUInt(2, 8)
+            net.SendToServer()
+            return
+        end
+
+        local UnlockedKeys = {}
+        for i = 1, #List do
+            if IsAnomalyUnlocked(List[i].Key) then
+                UnlockedKeys[#UnlockedKeys + 1] = List[i].Key
+            end
+        end
+
+        if #UnlockedKeys == 0 then
+            surface.PlaySound("buttons/button10.wav")
+            return
+        end
+
+        local PickedKey  = UnlockedKeys[math.random(#UnlockedKeys)]
+        local EntryTitle = FindAnomalyTitle(PickedKey)
+        AnomalyState.ResultOk   = true
+        AnomalyState.ResultText = "Вспышка: " .. EntryTitle .. "..."
+        AnomalyState.ResultAt   = RealTime()
+        net.Start("gmm_AnomalyFire")
+        net.WriteString(PickedKey)
+        net.WriteUInt(1, 8)
+        net.SendToServer()
+    end
+
+    RandRunBtn.Paint = function(self, w, h)
         local UnlockedCount = 0
         for i = 1, #List do
             if IsAnomalyUnlocked(List[i].Key) then
@@ -332,13 +588,19 @@ function GMM_C.AnomaliesTab.Build(Panel)
             State = "Hover"
         end
 
-        local Style = UI.ButtonStyles[State]
-        UI.DrawGlossBox(0, 0, w, h, Style, UI.CornerRadius)
+        local Style = (UI.ButtonStyles and UI.ButtonStyles[State]) or FastOrangeStyles.Disabled
+        if UI.DrawGlossBox then
+            UI.DrawGlossBox(0, 0, w, h, Style, UI.CornerRadius or 4)
+        end
+
         local Label = "RUN RANDOM (" .. UnlockedCount .. "/" .. #List .. ")"
-        draw.SimpleText(Label, "gmm_UI_Text", w / 2, h / 2, Style.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        if not CanFire then
+            Label = "RANDOM (ONLY ADMIN)"
+        end
+        draw.SimpleText(Label, "gmm_UI_Text", w * 0.5, h * 0.5, Style.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 
-    RandomButton.DoClick = function(self)
+    RandRunBtn.DoClick = function(self)
         if not CanFire then return end
 
         local UnlockedKeys = {}
@@ -360,10 +622,28 @@ function GMM_C.AnomaliesTab.Build(Panel)
         AnomalyState.ResultAt   = RealTime()
         net.Start("gmm_AnomalyFire")
         net.WriteString(PickedKey)
+        net.WriteUInt(0, 8)
         net.SendToServer()
     end
-    Panel:AddItem(RandomButton)
 
+    RandomBar.PerformLayout = function(self, w, h)
+        local FastW = 32
+        local Gap   = 4
+        if IsValid(RandFastBtn) then
+            RandFastBtn:SetPos(0, 0)
+            RandFastBtn:SetSize(FastW, h)
+        end
+        if IsValid(RandRunBtn) then
+            RandRunBtn:SetPos(FastW + Gap, 0)
+            RandRunBtn:SetSize(math.max(w - FastW - Gap, 10), h)
+        end
+    end
+
+    Panel:AddItem(RandomBar)
+
+    -- ------------------------------------------------------------------
+    -- СТРОКИ АНОМАЛИЙ
+    -- ------------------------------------------------------------------
     for i = 1, #List do
         CreateAnomalyRow(Panel, List[i], i, TotalWeight, CanFire)
     end

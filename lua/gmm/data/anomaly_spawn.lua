@@ -14,7 +14,7 @@ GMM.Data.AnomalySpawn.Rare = {
     "npc_crow", "npc_grenade_frag", "sent_ball", "npc_clawscanner",
     "npc_manhack", "npc_cscanner", "npc_stalker", "npc_metropolice",
     "npc_pigeon", "npc_seagull", "npc_headcrab", "npc_antlion_grub",
-    "npc_headcrab_fast", "npc_zombie", "npc_citizen", "Refugee",
+    "npc_headcrab_fast", "npc_zombie", "npc_citizen",
     "npc_gman", "weapon_crowbar", "gmm_download_map", "gmm_toiletman",
     "gmm_pavelzombie", "gmm_crybird", "npc_rollermine", "npc_antlion",
     "gmm_bombbox", "npc_rollermine_friendly", "gmm_magnet"

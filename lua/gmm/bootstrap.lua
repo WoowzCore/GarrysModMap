@@ -209,10 +209,10 @@ GMM.Constant.ErrorPosition = Vector(-100000, -100000, -100000)
 
 GMM.Constant.HUD = {
     Default        = 0,
-    ForceDefault   = 1,
-    f5099cd        = 2,
-    WoowzCoreUnity = 3,
-    SIGTERM        = 4
+    f5099cd        = 1,
+    WoowzCoreUnity = 2,
+    SIGTERM        = 3,
+    GOLU           = 4
 }
 
 -- ----------------------------------------------------------------------
@@ -238,10 +238,10 @@ IncludeBoth("gmm/shared/playermodels.lua")
 IncludeBoth("gmm/shared/graphic_zones.lua")
 IncludeBoth("gmm/shared/commands.lua")
 IncludeBoth("gmm/shared/anomalies.lua")
+IncludeBoth("gmm/shared/hud_golu.lua")
 
 IncludeBoth("gmm/shared/map_woowzcore_unity.lua")
-
-if GMM.Maps.f5099cd then IncludeBoth("gmm/shared/map_f5099cd.lua") end
+IncludeBoth("gmm/shared/map_f5099cd.lua")
 
 if SERVER then
     for _, ScriptName in ipairs(file.Find("gmm/client/*.lua", "LUA")) do

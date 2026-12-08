@@ -18,7 +18,8 @@ GMM.Anomaly.List = {
     { 1 , "Magnet",       "GraV1-TOPhoresis" },
     { 4 , "Vanish",       "DEL;TE-tions"     },
     { 1 , "RenderGlitch", "GlLiCHtceesi1on"  },
-    { 12, "Teleport",     "D1SL0cat1on_Sh1ft"}
+    { 12, "Teleport",     "D1SL0cat1on_Sh1ft"},
+    { 3 , "Awaken",       "L1FE-UNL1FE"      }
 }
 
 GMM.Anomaly.GetList = function()
@@ -52,6 +53,22 @@ if SERVER then
     -- ------------------------------------------------------------------
     -- 3. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ И ИНТЕРВАЛЫ
     -- ------------------------------------------------------------------
+    local function CanStudyAnomalies(Ply)
+        if GMM ~= nil and GMM.Func ~= nil and isfunction(GMM.Func.CoreCompleted) then
+            local Completed = false
+            if IsValid(Ply) then
+                Completed = GMM.Func.CoreCompleted(Ply)
+            end
+            if Completed == nil or not isbool(Completed) then
+                Completed = GMM.Func.CoreCompleted()
+            end
+            if not Completed then
+                return false
+            end
+        end
+        return true
+    end
+
     GMM_S.Func.GetAnomalyInterval = function()
         if GMM.Maps ~= nil and GMM.Maps.Goofy then return 0.5 end
         if GMM.ConVars ~= nil and isfunction(GMM.ConVars.GetFloat) then
@@ -99,6 +116,15 @@ if SERVER then
         return math.Rand(10, 1000)
     end
 
+    local function CanManageAnomaliesServer(Ply)
+        if not IsValid(Ply) then return true end
+        if game.SinglePlayer() then return true end
+        if Ply:IsListenServerHost() then return true end
+        if Ply:IsSuperAdmin() then return true end
+        if Ply:IsAdmin() then return true end
+        return false
+    end
+
     -- ------------------------------------------------------------------
     -- 4. ПОИСК ЗАПИСЕЙ И РАНДОМИЗАТОР
     -- ------------------------------------------------------------------
@@ -130,7 +156,6 @@ if SERVER then
         return GMM_S.Func.FindEntryByFunctionOrNil(State.FastAnomaly)
     end
 
-    -- Взвешенный случайный выбор аномалии по весам (рулетка)
     GMM_S.Anomaly.GetRandom = function()
         local List = GMM.Anomaly.List
         if #List == 0 then return nil end
@@ -167,7 +192,7 @@ if SERVER then
     end
 
     -- ------------------------------------------------------------------
-    -- 5. ЗАПУСК АНОМАЛИЙ
+    -- 5. ЗАПУСК И ОСТАНОВКА АНОМАЛИЙ
     -- ------------------------------------------------------------------
     GMM_S.Func.FireAnomaly = function(AllowFast)
         local State   = GMM_S.AnomalyState
@@ -240,6 +265,58 @@ if SERVER then
         return Entry[2], Ok, Text
     end
 
+    GMM_S.Func.StopFastAnomaly = function()
+        local State = GMM_S.AnomalyState
+        if State == nil or State.FastAnomaly == nil then
+            return false, "NO ACTIVE FAST EVENT!"
+        end
+
+        local Entry = GMM_S.Func.FindFastEntryOrNil()
+        local StoppedKey = (Entry ~= nil) and Entry[2] or ""
+
+        State.FastAnomaly = nil
+        State.FastEndTime = 0
+        State.NextTick    = CurTime() + GMM_S.Func.GetAnomalyInterval()
+
+        GMM_S.Func.SendAnomalyState(nil, false)
+        return true, StoppedKey
+    end
+
+    GMM_S.Func.StartFastAnomaly = function(Key, Who)
+        local State = GMM_S.AnomalyState
+        if State == nil then return false, "NO STATE!", "" end
+
+        local TargetEntry = nil
+        local TargetFunc  = nil
+
+        if Key == nil or Key == "" then
+            if isfunction(GMM_S.Anomaly.GetRandom) then
+                TargetFunc  = GMM_S.Anomaly.GetRandom()
+                TargetEntry = GMM_S.Func.FindEntryByFunctionOrNil(TargetFunc)
+            end
+        else
+            TargetEntry = GMM_S.Anomaly.FindEntryOrNil(Key)
+            if TargetEntry ~= nil then
+                TargetFunc = GMM_S.Anomaly[TargetEntry[2]]
+            end
+        end
+
+        if not isfunction(TargetFunc) or TargetEntry == nil then
+            return false, "CANNOT START FAST: INVALID ANOMALY!", ""
+        end
+
+        local Duration = math.random(5, 30)
+        State.FastAnomaly = TargetFunc
+        State.FastEndTime = CurTime() + Duration
+        State.NextTick    = CurTime()
+
+        local Ok, Error = pcall(TargetFunc)
+        GMM_S.Func.RememberAnomaly(TargetEntry, "Fast", Who, Ok)
+
+        GMM_S.Func.SendAnomalyState(nil, false)
+        return true, tostring(Duration), TargetEntry[2]
+    end
+
     GMM_S.Func.GetAnomalyStatus = function()
         local Regular = GMM_S.Func.IsRegularAnomalies()
         local Rare    = GMM_S.Func.IsRareAnomalies()
@@ -252,8 +329,8 @@ if SERVER then
         end
 
         if #GMM.Anomaly.List == 0 then return "Empty" end
-        if Rare then return "Rare" end
         if GMM_S.AnomalyState.FastAnomaly ~= nil then return "Fast" end
+        if Rare then return "Rare" end
 
         return "Normal"
     end
@@ -316,7 +393,11 @@ if SERVER then
             end
         end
 
-        net.Send(Player)
+        if IsValid(Player) then
+            net.Send(Player)
+        else
+            net.Broadcast()
+        end
     end
 
     -- ------------------------------------------------------------------
@@ -338,6 +419,7 @@ if SERVER then
 
                 State.FastAnomaly = nil
                 State.NextTick    = T + Interval
+                GMM_S.Func.SendAnomalyState(nil, false)
                 return
             end
 
@@ -348,8 +430,11 @@ if SERVER then
             return
         end
 
-        State.FastAnomaly = nil
-        State.NextTick    = T + Interval
+        if State.FastAnomaly ~= nil then
+            State.FastAnomaly = nil
+            GMM_S.Func.SendAnomalyState(nil, false)
+        end
+        State.NextTick = T + Interval
 
         if not GMM_S.Func.IsRareAnomalies() then
             State.NextRare = 0
@@ -376,6 +461,7 @@ if SERVER then
     -- ------------------------------------------------------------------
     GMM_S.Anomaly.UnlockAnomaly = function(Ply, Key)
         if not IsValid(Ply) or Ply:IsBot() then return end
+        if not CanStudyAnomalies(Ply) then return end
 
         local Entry = GMM_S.Anomaly.FindEntryOrNil(Key)
         local Title = Key
@@ -390,16 +476,13 @@ if SERVER then
     end
 
     GMM_S.Anomaly.CatchAll = function(Key)
-        local Entry = GMM_S.Anomaly.FindEntryOrNil(Key)
-        local Title = Key
-        if Entry ~= nil and Entry[3] ~= nil then
-            Title = Entry[3]
+        local Players = player.GetAll()
+        for i = 1, #Players do
+            local Ply = Players[i]
+            if IsValid(Ply) and not Ply:IsBot() then
+                GMM_S.Anomaly.UnlockAnomaly(Ply, Key)
+            end
         end
-
-        net.Start("gmm_AnomalyDiscovered")
-        net.WriteString(Key)
-        net.WriteString(Title)
-        net.Broadcast()
     end
 
     GMM_S.Anomaly.CatchNear = function(Key, Pos, Radius)
@@ -428,6 +511,7 @@ if SERVER then
     -- ------------------------------------------------------------------
     net.Receive("gmm_AnomalyStudyAnnounce", function(Len, Player)
         if not IsValid(Player) then return end
+        if not CanStudyAnomalies(Player) then return end
 
         local Key = net.ReadString()
         local Entry = GMM_S.Anomaly.FindEntryOrNil(Key)
@@ -455,14 +539,45 @@ if SERVER then
         GMM_S.Func.SendAnomalyState(Player, WithList)
     end)
 
-    net.Receive("gmm_AnomalyFire", function(L, Player)
+    net.Receive("gmm_AnomalyFire", function(Len, Player)
         if not IsValid(Player) then return end
-        if not Player:IsAdmin() then return end
+        if not CanManageAnomaliesServer(Player) then return end
 
-        local Key = net.ReadString()
+        local Key        = net.ReadString()
+        local Action     = 0
+        local MinBits    = (#Key + 1) * 8 + 8
+
+        if Len >= MinBits then
+            Action = net.ReadUInt(8)
+        end
+
         local Now = CurTime()
         if Now < (Player.__GMM_NextFire or 0) then return end
-        Player.__GMM_NextFire = Now + 0.25
+        Player.__GMM_NextFire = Now + 0.20
+
+        if Action == 2 then
+            local Ok, StoppedKey = GMM_S.Func.StopFastAnomaly()
+            net.Start("gmm_AnomalyFireResult")
+            net.WriteString(StoppedKey)
+            net.WriteBool(Ok)
+            net.WriteString(Ok and "FAST EVENT STOPPED." or "NO ACTIVE FAST EVENT!")
+            net.Send(Player)
+            print("[GMM] [STATUS] " .. Player:Nick() .. " STOPPED FAST ANOMALY.")
+            return
+        end
+
+        if Action == 1 then
+            local Ok, DurationOrErr, TargetKey = GMM_S.Func.StartFastAnomaly(Key, Player:Nick())
+            net.Start("gmm_AnomalyFireResult")
+            net.WriteString(TargetKey or Key)
+            net.WriteBool(Ok)
+            net.WriteString(Ok and ("FAST EVENT STARTED (" .. DurationOrErr .. "S)") or DurationOrErr)
+            net.Send(Player)
+
+            local LogKey = (Key == "") and "RANDOM" or Key
+            print("[GMM] [STATUS] " .. Player:Nick() .. " STARTED FAST ANOMALY " .. LogKey)
+            return
+        end
 
         local Ok     = false
         local Text   = "ANOMALIES ARE DISABLED!"
@@ -489,14 +604,6 @@ if SERVER then
     -- ------------------------------------------------------------------
     -- 10. КОНСОЛЬНАЯ КОМАНДА И СБРОС
     -- ------------------------------------------------------------------
-    local function IsHostAllowed(Ply)
-        if not IsValid(Ply) then return true end
-        if game.SinglePlayer() then return true end
-        if Ply:IsListenServerHost() then return true end
-        if Ply:IsSuperAdmin() then return true end
-        return false
-    end
-
     local function FindAnomalyKeyCaseInsensitive(InputKey)
         if InputKey == nil or InputKey == "" then return nil end
         local LowerInput = string.lower(string.Trim(InputKey))
@@ -533,8 +640,8 @@ if SERVER then
     end
 
     concommand.Add("gmm_anomaly", function(Ply, Cmd, Args, ArgStr)
-        if not IsHostAllowed(Ply) then
-            PrintFeedback(Ply, "ACCESS DENIED: COMMAND IS RESTRICTED TO SERVER HOST.")
+        if not CanManageAnomaliesServer(Ply) then
+            PrintFeedback(Ply, "ACCESS DENIED: COMMAND IS RESTRICTED TO ADMINS.")
             return
         end
 
@@ -557,7 +664,7 @@ if SERVER then
 
         PrintFeedback(Ply, "Triggering anomaly: " .. RealKey)
         GMM_S.Anomaly[RealKey]()
-    end, AnomalyAutoComplete, "Forces execution of an anomaly by ID (Host only).")
+    end, AnomalyAutoComplete, "Forces execution of an anomaly by ID (Admins only).")
 
     GMM_S.Anomaly.Reset = function(Player, ClearMapEntities)
         if IsValid(Player) then
@@ -568,7 +675,7 @@ if SERVER then
             net.Broadcast()
         end
 
-        if ClearMapEntities == true or game.SinglePlayer() or (IsValid(Player) and (Player:IsListenServerHost() or Player:IsSuperAdmin())) then
+        if ClearMapEntities == true or game.SinglePlayer() or (IsValid(Player) and CanManageAnomaliesServer(Player)) then
             local SpawnedList = GMM_S.Anomaly.Spawned or {}
             for i = #SpawnedList, 1, -1 do
                 local Ent = SpawnedList[i]
@@ -624,6 +731,19 @@ if CLIENT then
 
     GMM_C.Anomaly.GetList = function()
         return GMM.Anomaly.List
+    end
+
+    local function CanClientStudyAnomalies()
+        if GMM ~= nil and GMM.Func ~= nil and isfunction(GMM.Func.CoreCompleted) then
+            local Completed = GMM.Func.CoreCompleted(LocalPlayer())
+            if Completed == nil or not isbool(Completed) then
+                Completed = GMM.Func.CoreCompleted()
+            end
+            if not Completed then
+                return false
+            end
+        end
+        return true
     end
 
     -- ------------------------------------------------------------------
@@ -682,6 +802,7 @@ if CLIENT then
 
     GMM_C.Anomaly.Discover = function(Key, Title)
         if not isstring(Key) or Key == "" then return end
+        if not CanClientStudyAnomalies() then return end
         if GMM_C.Anomaly.Discovered[Key] == true then return end
 
         GMM_C.Anomaly.Discovered[Key] = true
@@ -702,7 +823,6 @@ if CLIENT then
 
         GMM_C.Anomaly.Save()
 
-        -- Запрос серверу на объявление в общий чат
         net.Start("gmm_AnomalyStudyAnnounce")
         net.WriteString(Key)
         net.SendToServer()
@@ -730,6 +850,7 @@ if CLIENT then
     net.Receive("gmm_AnomalyDiscovered", function()
         local Key   = net.ReadString()
         local Title = net.ReadString()
+        if not CanClientStudyAnomalies() then return end
         if Key ~= "" then
             GMM_C.Anomaly.Discover(Key, Title)
         end
@@ -830,7 +951,7 @@ if CLIENT then
         end
 
         if Key == "" then
-            Title = "RANDOM"
+            Title = "СЛУЧАЙНАЯ"
         elseif not GMM_C.Anomaly.IsDiscovered(Key) then
             Title = "???"
         end
@@ -838,11 +959,11 @@ if CLIENT then
         AnomalyState.ResultOk = Ok
         AnomalyState.ResultAt = RealTime()
         if Ok then
-            AnomalyState.ResultText = Title .. ": Successfully launched!"
+            AnomalyState.ResultText = Title .. ": " .. Text
             return
         end
 
-        AnomalyState.ResultText = "ERROR! " .. Title .. ": " .. Text
+        AnomalyState.ResultText = "ОШИБКА! " .. Title .. ": " .. Text
         print("[GMM] [ERROR] ANOMALY FIRE ERROR! KEY: " .. Key .. ", TEXT: " .. Text)
     end)
 
@@ -851,7 +972,7 @@ if CLIENT then
     -- ------------------------------------------------------------------
     local function RequestServerState()
         net.Start("gmm_AnomalyStateRequest")
-        net.WriteBool(not AnomalyState.ListReceived)
+            net.WriteBool(not AnomalyState.ListReceived)
         net.SendToServer()
     end
 

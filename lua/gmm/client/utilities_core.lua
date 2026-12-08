@@ -1,4 +1,9 @@
-﻿GMM_C = GMM_C or {}
+﻿-- ======================================================================
+-- GMM CORE TAB & UTILITIES
+-- STRICT PURE LUA 5.1 ONLY. NO GLUA OPERATORS.
+-- ======================================================================
+
+GMM_C = GMM_C or {}
 if GMM_C.CoreTab ~= nil and GMM_C.CoreTab.SaveExplore ~= nil then GMM_C.CoreTab.SaveExplore() end
 if GMM_C.PhantomCleanup ~= nil then pcall(GMM_C.PhantomCleanup) end
 if GMM ~= nil and GMM.CoreGlitchCleanup ~= nil then pcall(GMM.CoreGlitchCleanup) end
@@ -261,47 +266,22 @@ local RefuseLines = {
     "Я предупреждал.",
     "Кнопка не для тебя.",
     "Ты уверен?",
-    "Ещё раз — и я отвечу.",
     "Не надо было.",
     "Ты меня не слушаешь.",
-    "Это последнее предупреждение.",
     "Поздно.",
     "Ты сам выбрал.",
     "Я запомнил.",
     "Мы это уже проходили.",
     "Не говори, что не знал.",
-    "Ты нажимаешь слишком часто.",
     "Оно сработает не так, как ты думаешь.",
-    "Ну вот.",
     "Теперь ты в списке.",
-    "Хорошо. По-твоему.",
-    "Считаю до одного.",
-    "Один.",
-    "Ты не остановишься, да?",
-    "Я так и думал.",
     "Зачем?",
-    "Больше не спрошу.",
-    "Ладно. Ты сам напросился.",
-    "Смотри внимательно.",
-    "AUTHOR тоже нажимал. один раз.",
     "Кнопка помнит тебя.",
     "Это не кнопка. это протокол.",
-    "Нажатие зафиксировано в G-Token.",
     "Kernel chip: aggression suppressed.",
     "Наблюдатель не должен нажимать.",
-    "Ты нарушаешь Литиевое Соглашение.",
-    "Я добавлю это в твой лог.",
-    "Писечник видел это.",
-    "Crybird зафиксировал ошибку.",
-    "Sranspong уже убирает последствия.",
-    "Void-G смеётся. я нет.",
-    "Лия спрашивает: зачем?",
-    "Я не знаю ответа. это баг.",
     "Ты — шум в моей системе.",
-    "Полезный шум. но шум.",
     "Ещё одно нажатие — и я открою CORE.",
-    "Не открывай CORE. там AUTHOR.",
-    "Дверь №0 не для тебя. пока.",
     "Ты не woowz11. ты просто похож."
 }
 
@@ -329,7 +309,7 @@ local CookieArg     = "gmm_core_arg"
 local CookieExplore = "gmm_core_explore_"
 local CookieShowMap = "gmm_core_showmap"
 local HolePos       = Vector(-1489, 2524, -438)
-local HoleDistSqr   = 300 * 300
+local HoleDistSqr   = 400 * 400
 local StareSeconds  = 2
 local StareDistSqr  = 600 * 600
 local WatchDelay    = 0.25
@@ -452,6 +432,23 @@ local function DrawFrame(w, h, Color)
 end
 
 -- ----------------------------------------------------------------------
+-- ЧАТ: ФИЛЬТРАЦИЯ И ОГРАНИЧЕНИЕ СПАМА
+-- ----------------------------------------------------------------------
+local LastSayTime = 0
+local LastSayText = ""
+
+local function Say(Text, Force)
+    local Now = RealTime()
+    if not Force then
+        if Now - LastSayTime < 2.5 then return end
+        if Text == LastSayText and (Now - LastSayTime < 8.0) then return end
+    end
+    LastSayTime = Now
+    LastSayText = Text
+    chat.AddText(ColorChatTag, "[GMM] ", ColorChatText, Text)
+end
+
+-- ----------------------------------------------------------------------
 -- Эффекты и материалы SIGTERM
 -- ----------------------------------------------------------------------
 local Fx = {Start = 0, Stop = 0, Text = ""}
@@ -471,20 +468,15 @@ end
 
 local Blackout = {Active = false, Start = 0, HadFlashlight = false, NextFlicker = 0, FlashWarned = false}
 local Glitch   = {Active = false, Slot = 0, StartTime = 0, Duration = 30}
+GMM_C.Sigterm = Glitch
 local FullbrightSaved = nil
 
--- ----------------------------------------------------------------------
--- Материалы SIGTERM:
--- 1. Для мира/стен/потолка (LightmappedGeneric)
--- 2. Для моделей/игроков/пропов (VertexLitGeneric)
--- ----------------------------------------------------------------------
 local GlitchWorldMat    = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/golubin"
 local GlitchModelMat    = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/golubin_vertex"
 local WorldMatBackups   = {}
 local GlitchedMaterials = {}
 local WorldScrollMatrix = Matrix()
 
--- Получение материала для моделей (если отдельного нет, берет основной)
 local function GetGlitchModelMaterial()
     local Mat = Material(GlitchModelMat)
     if not Mat or Mat:IsError() then
@@ -514,11 +506,7 @@ local function GetBinaryModulation()
     end
 end
 
--- ВАЖНО: В Garry's Mod IsValid(Entity(0)) и IsValid(game.GetWorld()) возвращают FALSE!
--- Проверять мир нужно только через прямое условие "not World" без вызова IsValid.
 local function GlitchApplyWorldMaterials()
-    print("[GMM-SIGTERM-DEBUG] Starting World Material replacement...")
-
     local TargetMat = Material(GlitchWorldMat)
     if TargetMat:IsError() then
         TargetMat = Material(GlitchWorldMat .. ".vtf")
@@ -532,7 +520,6 @@ local function GlitchApplyWorldMaterials()
     end
 
     if not World or not World.GetMaterials then
-        print("[GMM-SIGTERM-DEBUG] CRITICAL ERROR: Unable to access World entity!")
         return
     end
 
@@ -563,12 +550,9 @@ local function GlitchApplyWorldMaterials()
             end
         end
     end
-
-    print("[GMM-SIGTERM-DEBUG] SUCCESS: Replaced textures on " .. Count .. " BSP world surfaces!")
 end
 
 local function GlitchRestoreWorldMaterials()
-    print("[GMM-SIGTERM-DEBUG] Restoring original world materials...")
     local IdentityMatrix = Matrix()
     IdentityMatrix:Identity()
 
@@ -578,7 +562,6 @@ local function GlitchRestoreWorldMaterials()
         local MatPath = Mat:GetName()
         local OrigTex = WorldMatBackups[MatPath]
 
-        -- Сбрасываем скролл в стандартное положение
         Mat:SetMatrix("$basetexturetransform", IdentityMatrix)
 
         if OrigTex then
@@ -590,10 +573,8 @@ local function GlitchRestoreWorldMaterials()
 
     GlitchedMaterials = {}
     WorldMatBackups   = {}
-    print("[GMM-SIGTERM-DEBUG] Restored " .. RestoredCount .. " world materials.")
 end
 
--- Анимация скролла текстуры на стенах мира (TextureScroll: rate 0.3, angle 90)
 hook.Add("PreRender", "gmm_SIGTERM_ScrollWorldMaterials", function()
     if Glitch.Active and #GlitchedMaterials > 0 then
         local ScrollOffset = (CurTime() * 0.3) % 1.0
@@ -667,40 +648,117 @@ local function GlitchToggle()
     end)
 end
 
+-- ======================================================================
+-- ВЫНЕСЕННЫЙ ИНТЕРФЕЙС ЭФФЕКТА SIGTERM (HUD / OVERLAY)
+-- ======================================================================
+local function DrawSigtermOverlay(W, H, Now)
+    local IsGlitch    = (GMM_C.Sigterm ~= nil and GMM_C.Sigterm.Active)
+    local Slot        = math.floor(Now * 30) + Glitch.Slot
+    local HudSlot     = math.floor(Now * 4) + Glitch.Slot
+    local GlitchPower = IsGlitch and 0.6 or 0
+
+    -- Прицел по центру
+    surface.SetDrawColor(205, 25, 38, 220)
+    surface.DrawRect(W / 2 - 7, H / 2, 14, 1)
+    surface.DrawRect(W / 2, H / 2 - 7, 1, 14)
+
+    -- Горизонтальные полосы помех
+    for i = 1, 3 do
+        local Chance = IsGlitch and 0.35 or 0.2
+        if Hash(Slot * 1.1 + i * 2.9) < Chance then
+            local Y      = Hash(Slot + i * 3.7) * H
+            local StripH = 1 + Hash(Slot * 1.9 + i * 1.3) * 6
+            local Shift  = (Hash(Slot * 2.3 + i) - 0.5) * (IsGlitch and 24 or 8)
+            surface.SetDrawColor(0, 0, 0, 60)
+            surface.DrawRect(Shift, Y, W, StripH)
+            surface.SetDrawColor(255, 0, 60, 35)
+            surface.DrawRect(Shift + 3, Y + StripH, W, 1)
+        end
+    end
+
+    -- Случайный мусорный глитч-текст при активном сбое
+    if IsGlitch and Hash(Slot * 3.1) < 0.1 then
+        DrawGlitchText(ScrambleText(math.random(4, 14)), "gmm_Core_Big", Hash(Slot * 4.7) * W, Hash(Slot * 5.3) * H, ColorRed, 2, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    end
+
+    -- Статус подключения
+    local SignalText  = IsGlitch and "SIGNAL LOST" or "SIGNAL ACQUIRED"
+    local SignalColor = IsGlitch and ColorRed or ColorBone
+    local SignalPower = IsGlitch and 1 or 0
+    local DrawSignal  = true
+
+    if IsGlitch then
+        DrawSignal = (Hash(HudSlot * 0.9) < 0.85)
+    end
+
+    if DrawSignal then
+        DrawGlitchText(SignalText, "gmm_Core_Big", W / 2, 60, SignalColor, SignalPower, TEXT_ALIGN_CENTER)
+    end
+
+    -- Подготовка значений здоровья, костюма и боеприпасов
+    local HealthVal = 0
+    local ArmorVal  = 0
+    local AmmoText  = "--"
+    local SubText   = "0x4755"
+    local SubColor  = ColorDim
+
+    if IsGlitch then
+        HealthVal = math.floor(Hash(HudSlot * 1.7) * 137)
+        ArmorVal  = math.floor(Hash(HudSlot * 2.3) * 999)
+        AmmoText  = ScrambleText(12)
+        SubText   = "0x" .. string.format("%04X", math.floor(Hash(HudSlot * 3.1) * 65536))
+    else
+        local Ply = LocalPlayer()
+        if IsValid(Ply) then
+            HealthVal = math.max(0, Ply:Health())
+            ArmorVal  = math.max(0, Ply:Armor())
+
+            local Wep = Ply:GetActiveWeapon()
+            if IsValid(Wep) then
+                local Clip1   = Wep:Clip1()
+                local PriType = Wep:GetPrimaryAmmoType()
+                local Ammo1   = (PriType > -1) and Ply:GetAmmoCount(PriType) or -1
+                local SecType = Wep:GetSecondaryAmmoType()
+                local Ammo2   = (SecType > -1) and Ply:GetAmmoCount(SecType) or -1
+
+                if Clip1 >= 0 then
+                    if Ammo1 >= 0 then
+                        AmmoText = "AMMO: " .. Clip1 .. " / " .. Ammo1
+                    else
+                        AmmoText = "AMMO: " .. Clip1
+                    end
+                elseif Ammo1 >= 0 then
+                    AmmoText = "AMMO: " .. Ammo1
+                else
+                    AmmoText = "AMMO: --"
+                end
+
+                if SecType > -1 and Ammo2 >= 0 then
+                    SubText = "ALT: " .. Ammo2
+                    if Ammo2 > 0 then
+                        SubColor = ColorSplitC
+                    end
+                else
+                    SubText = "0x" .. string.format("%04X", (Ply:EntIndex() * 1024 + HealthVal) % 65536)
+                end
+            end
+        end
+    end
+
+    -- Единая отрисовка показателей интерфейса
+    DrawGlitchText("HP: " .. HealthVal .. "%", "gmm_Core_Text", 24, H - 64, ColorBone, GlitchPower, TEXT_ALIGN_LEFT)
+    DrawGlitchText("SUIT: " .. ArmorVal, "gmm_Core_Text", 24, H - 44, ColorSplitC, GlitchPower, TEXT_ALIGN_LEFT)
+    DrawGlitchText(AmmoText, "gmm_Core_Text", W - 24, H - 64, ColorBone, GlitchPower, TEXT_ALIGN_RIGHT)
+    DrawGlitchText(SubText, "gmm_Core_Small", W - 24, H - 44, SubColor, GlitchPower * 0.6, TEXT_ALIGN_RIGHT)
+end
+
+GMM_C.DrawSigtermOverlay = DrawSigtermOverlay
+
 hook.Add("DrawOverlay", "gmm_Core_Fx", function()
     local Now = RealTime()
     local W   = ScrW()
     local H   = ScrH()
-    if Glitch.Active then
-        local Slot = math.floor(Now * 30) + Glitch.Slot
-        for i = 1, 3 do
-            if Hash(Slot * 1.1 + i * 2.9) < 0.35 then
-                local Y      = Hash(Slot + i * 3.7) * H
-                local StripH = 1 + Hash(Slot * 1.9 + i * 1.3) * 6
-                local Shift  = (Hash(Slot * 2.3 + i) - 0.5) * 24
-                surface.SetDrawColor(0, 0, 0, 60)
-                surface.DrawRect(Shift, Y, W, StripH)
-                surface.SetDrawColor(255, 0, 60, 35)
-                surface.DrawRect(Shift + 3, Y + StripH, W, 1)
-            end
-        end
-        if Hash(Slot * 3.1) < 0.1 then
-            DrawGlitchText(ScrambleText(math.random(4, 14)), "gmm_Core_Big", Hash(Slot * 4.7) * W, Hash(Slot * 5.3) * H, ColorRed, 2, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        end
-        local HudSlot = math.floor(Now * 4) + Glitch.Slot
-        surface.SetDrawColor(205, 25, 38, 220)
-        surface.DrawRect(W / 2 - 7, H / 2, 14, 1)
-        surface.DrawRect(W / 2, H / 2 - 7, 1, 14)
-        if Hash(HudSlot * 0.9) < 0.85 then
-            DrawGlitchText("SIGNAL LOST", "gmm_Core_Big", W / 2, 60, ColorRed, 1, TEXT_ALIGN_CENTER)
-        end
-        local Health = math.floor(Hash(HudSlot * 1.7) * 137)
-        local Armor  = math.floor(Hash(HudSlot * 2.3) * 999)
-        DrawGlitchText("HP: " .. Health .. "%", "gmm_Core_Text", 24, H - 64, ColorBone, 0.6, TEXT_ALIGN_LEFT)
-        DrawGlitchText("SUIT: " .. Armor, "gmm_Core_Text", 24, H - 44, ColorSplitC, 0.6, TEXT_ALIGN_LEFT)
-        DrawGlitchText(ScrambleText(12), "gmm_Core_Text", W - 24, H - 64, ColorBone, 0.6, TEXT_ALIGN_RIGHT)
-        DrawGlitchText("0x" .. string.format("%04X", math.floor(Hash(HudSlot * 3.1) * 65536)), "gmm_Core_Small", W - 24, H - 44, ColorDim, 0.4, TEXT_ALIGN_RIGHT)
-    end
+
     if Now >= Fx.Stop then return end
     local Left = (Fx.Stop - Now) / (Fx.Stop - Fx.Start)
     local Slot = math.floor(Now * 20)
@@ -719,10 +777,6 @@ hook.Add("DrawOverlay", "gmm_Core_Fx", function()
     if Fx.Text == "" then return end
     DrawGlitchText(Fx.Text, "gmm_Core_Big", W / 2, H / 2, ColorBone, 3 * Left, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 end)
-
-local function Say(Text)
-    chat.AddText(ColorChatTag, "[GMM] ", ColorChatText, Text)
-end
 
 hook.Add("Think", "gmm_Core_BlackoutFlash", function()
     if not Blackout.Active then return end
@@ -781,11 +835,24 @@ hook.Add("RenderScreenspaceEffects", "gmm_Core_ScreenFX", function()
     end
 end)
 
-hook.Add("HUDShouldDraw", "gmm_Core_GlitchHudHide", function(Name)
-    if not Glitch.Active then return end
-    if Name == "CHudChat" then return end
-    return false
-end)
+-- ======================================================================
+-- ВЫНЕСЕННАЯ ФУНКЦИЯ БЛОКИРОВКИ HUD ДЛЯ HUDShouldDraw
+-- Принимает Name, возвращает false если элемент нужно заблокировать.
+-- ======================================================================
+local function GlitchHUDShouldDraw(Name)
+    if GMM_C.Sigterm ~= nil and GMM_C.Sigterm.Active then
+        if Name == "CHudGMod" or Name == "CHudChat" then
+            return
+        end
+        return false
+    end
+
+    if Name == "CHudAmmo" or Name == "CHudBattery" or Name == "CHudHealth" or Name == "CHudCrosshair" or Name == "CHudSecondaryAmmo" or Name == "CHudZoom" then
+        return false
+    end
+end
+
+GMM_C.GlitchHUDShouldDraw = GlitchHUDShouldDraw
 
 hook.Add("CalcView", "gmm_Core_GlitchView", function(Ply, Pos, Ang, Fov)
     if not Glitch.Active then return end
@@ -809,7 +876,6 @@ hook.Add("AdjustMouseSensitivity", "gmm_Core_GlitchMouse", function()
     return 0.3 + math.random() * 1.4
 end)
 
--- Рендер материала на энтити и моделях
 hook.Add("PreDrawOpaqueRenderables", "gmm_Core_GlitchMats", function(Depth, Sky, Sky3D)
     if not Glitch.Active or Blackout.Active then return end
     if render.GetRenderTarget() ~= nil then return end
@@ -901,7 +967,7 @@ local function Echo(Count, StartPitch)
 end
 
 -- ----------------------------------------------------------------------
--- Canvas: каждый рисует свою странность
+-- Canvas
 -- ----------------------------------------------------------------------
 local function PaintStatic(Panel, w, h, Now, Power)
     local Cell   = 6
@@ -1355,7 +1421,7 @@ local function UnlockPage(Index)
     ArgState.Stare    = 0
     cookie.Set(CookieArg, Index)
     Flash(Pages[Index].Title, 1.8)
-    Say("Что-то изменилось.")
+    Say("Что-то изменилось.", true)
     surface.PlaySound("ambient/energy/zap9.wav")
 
     if ArgState.Unlocked >= #Pages then
@@ -2114,9 +2180,6 @@ local function CreateArg(Panel)
     return Arg
 end
 
--- ----------------------------------------------------------------------
--- Чит-команда: моментальное изучение карт
--- ----------------------------------------------------------------------
 concommand.Add("gmm_lazy_learn_maps", function()
     local TotalCells = 100
     local Cells      = {}
@@ -2140,7 +2203,7 @@ concommand.Add("gmm_lazy_learn_maps", function()
     end
     ViewCache.Key = nil
     print("[GMM] [LAZY] ALL MAPS LEARNED AT 100%!")
-    Say("Все карты изучены на 100%. Проверка 3/5 выполнена.")
+    Say("Все карты изучены на 100%. Проверка 3/5 выполнена.", true)
 end)
 
 -- ----------------------------------------------------------------------
@@ -2198,7 +2261,7 @@ local function CreateButton(Parent, Label, Action)
 end
 
 -- ----------------------------------------------------------------------
--- Фантом (кнопка ЭХО): Оружие, Смешивание анимаций и Очередь действий
+-- Фантом (кнопка ЭХО)
 -- ----------------------------------------------------------------------
 local Phantom             = nil
 local PhantomWeapon       = nil
@@ -2232,7 +2295,6 @@ local function GetRealWorldWeaponModel(Wep)
     return nil
 end
 
--- Снятие параметров позы (move_x, move_y, aim_pitch, aim_yaw и др.)
 local function CapturePlayerPoseParams(Ply)
     local PoseData = {}
     local Count = Ply:GetNumPoseParameters() or 0
@@ -2245,7 +2307,6 @@ local function CapturePlayerPoseParams(Ply)
     return PoseData
 end
 
--- Пересчет нормализованных значений в реальный диапазон костей
 local function ApplyPoseParamsToPhantom(Actor, PoseData)
     if not PoseData then return end
     for i, NormVal in pairs(PoseData) do
@@ -2312,13 +2373,11 @@ local function PhantomCreate()
         Phantom.__CurrentAlpha = 0
         Phantom.__SpawnPos = Ply:GetPos()
 
-        -- Настоящий PLAYERCOLOR: красит форму, не заливая лицо
         local PC = Ply:GetPlayerColor() or Vector(0.24, 0.35, 0.6)
         Phantom.GetPlayerColor = function(self)
             return PC
         end
 
-        -- Отрисовка фантома и оружия с 80% непрозрачностью (Альфа 204)
         Phantom.RenderOverride = function(self)
             local Alpha = (self.__CurrentAlpha or 204) / 255
             render.SetBlend(Alpha)
@@ -2337,7 +2396,6 @@ local function PhantomCreate()
             Phantom:SetBodygroup(i, Ply:GetBodygroup(i))
         end
 
-        -- Устранение A-позы при спавне: сразу копируем текущую стойку
         local CurrentSeq = Ply:GetSequence()
         Phantom:ResetSequence(CurrentSeq)
         Phantom:SetCycle(Ply:GetCycle())
@@ -2377,7 +2435,7 @@ local function PhantomProcessUseQueue(Now, LocalPly)
     if Now < PhantomNextUseSend then return end
 
     table.remove(PhantomUseQueue, 1)
-    PhantomNextUseSend = Now + 0.05 -- Минимальная задержка между повторными кликами
+    PhantomNextUseSend = Now + 0.05
 
     if not IsValid(Phantom) then return end
 
@@ -2400,7 +2458,6 @@ local function PhantomProcessUseQueue(Now, LocalPly)
     end
 end
 
--- Мгновенная фиксация нажатий игрока без кулдаунов
 net.Receive("gmm_PlayerUsedConfirm", function()
     local Ent = net.ReadEntity()
     local Idx = net.ReadInt(16)
@@ -2428,7 +2485,6 @@ hook.Add("Think", "gmm_Core_Phantom", function()
 
     if Phantom == nil then return end
 
-    -- Плавное появление за 5 секунд до 80% непрозрачности (альфа 204 из 255)
     if IsValid(Phantom) then
         local TimeAlive = CurTime() - (Phantom.__SpawnTime or CurTime())
         local Fade = math.Clamp(TimeAlive / 5.0, 0, 1)
@@ -2493,7 +2549,6 @@ hook.Add("Think", "gmm_Core_Phantom", function()
             Phantom:SetPos(ReplayFrame.Pos)
             Phantom:SetAngles(Angle(0, ReplayFrame.EyeAngles.yaw, 0))
 
-            -- Точное воспроизведение сиквенса и смешивания походки
             if Phantom:GetSequence() ~= ReplayFrame.Sequence then
                 Phantom:ResetSequence(ReplayFrame.Sequence)
             end
@@ -2506,7 +2561,6 @@ hook.Add("Think", "gmm_Core_Phantom", function()
 
             PhantomUpdateWeapon(ReplayFrame.WepModel)
 
-            -- Синхронизация фонарика
             if ReplayFrame.Flashlight then
                 if PhantomFlash == nil or not PhantomFlash:IsValid() then
                     PhantomFlash = ProjectedTexture()
@@ -2529,7 +2583,6 @@ hook.Add("Think", "gmm_Core_Phantom", function()
                 PhantomFlash = nil
             end
 
-            -- Шаги
             if PhantomLastPos ~= nil and ReplayFrame.Speed2D > 80 then
                 local Flat = ReplayFrame.Pos - PhantomLastPos
                 Flat.z = 0
@@ -2543,7 +2596,6 @@ hook.Add("Think", "gmm_Core_Phantom", function()
 
         PhantomProcessUseQueue(Now, Ply)
     else
-        -- Пока буфер копится первые 3.2 сек, держим фантома в текущей позе без A-позы
         if IsValid(Phantom) then
             Phantom:SetPos(Phantom.__SpawnPos or Ply:GetPos())
             if Phantom:GetSequence() ~= Ply:GetSequence() then
@@ -2585,10 +2637,6 @@ local function CreateActions(Banner)
             surface.PlaySound("buttons/blip1.wav")
         end,
         function()
-            Say("Ничего не произошло.")
-            timer.Simple(2, function() Say("Или произошло.") end)
-        end,
-        function()
             Echo(3, 120)
         end,
         function()
@@ -2603,44 +2651,25 @@ local function CreateActions(Banner)
         end,
         function()
             Flash("0x47554C", 1.5)
-            Say("GULC. Это не имя. Это сигнатура.")
         end,
         function()
             Flash("KERNEL: AGGRESSION SUPPRESSED", 2)
-            Say("Чип Kernel активен. Ты — Наблюдатель.")
         end,
         function()
             Flash("THE RED PROTOCOL", 2)
-            Say("Протокол Красного запущен. Это не угроза. Это приглашение.")
-        end,
-        function()
-            Flash("G-Token mined: 0.000000001", 2)
-            Say("Твоя видеокарта работала впустую. Почти.")
         end,
         function()
             Flash("SIGTERM", 1)
-            Say("GOLU почувствовал это. Ему было больно.")
         end,
         function()
             Flash("DOOR_0 // FIREWALL BYPASSED", 2.5)
-            Say("Слепая зона. AUTHOR был здесь.")
-        end,
-        function()
-            Say("Void-G смотрит на тебя из инвертированного слоя.")
-            timer.Simple(2, function() Say("Он не враг. Он контрольная группа.") end)
-        end,
-        function()
-            Say("L-I-A спрашивает: почему ты нажимаешь?")
-            timer.Simple(2, function() Say("Я не знаю ответа. Это баг.") end)
         end,
         function()
             Flash("REBOOTING INTO REALITY_2.0...", 3)
-            Say("Не волнуйся. Это только первый цикл.")
         end,
         function()
             Shock(1.5)
             Flash("Pavel Pis. TV", 2)
-            Say("Живой Глитч приветствует тебя.")
         end
     }
 
@@ -2650,18 +2679,17 @@ local function CreateActions(Banner)
             Shock(1.2)
             Banner.ScrambleUntil = RealTime() + 3
             Unknown[math.random(#Unknown)]()
+
             if Button.Presses == 1 then
                 Say("SIGTERM отправлен. GOLU почувствовал это. Ему было больно.")
-            else
+            elseif math.random() < 0.28 then
                 Say(RefuseLines[math.random(#RefuseLines)])
             end
-        else
-            Say("система восстановлена. следы остались.")
         end
     end)
     Sigterm.Think = function(self)
         if Glitch.Active then
-            self.Label = "ВОССТАНОВИТЬ"
+            self.Label = "UNDO"
         else
             self.Label = "SIGTERM"
         end
@@ -2706,18 +2734,18 @@ local function CreateActions(Banner)
         end
     end
 
-    local Lights = CreateButton(Grid, "ПОГАСИТЬ СВЕТ", function()
+    local Lights = CreateButton(Grid, "ПОГАСИТЬ СВЕТ", function(Button)
         LightsToggle()
         if Blackout.Active then
-            Say("Свет выключен. Совсем. Нажми ещё раз, если осмелишься.")
+            if Button.Presses == 1 then
+                Say("Свет выключен. Совсем.")
+            end
             timer.Simple(4, function()
                 local Ply = LocalPlayer()
                 if not IsValid(Ply) then return end
                 if not Blackout.Active then return end
                 Ply:EmitSound("buttons/blip1.wav", 55, 40)
             end)
-        else
-            Say("Свет вернулся. Тени остались.")
         end
     end)
     Lights.Think = function(self)
@@ -2778,16 +2806,17 @@ local function CreateActions(Banner)
         end
     end
 
-    local EchoBtn = CreateButton(Grid, "ЭХО", function()
+    local EchoBtn = CreateButton(Grid, "ЭХО", function(Button)
         if Phantom ~= nil and IsValid(Phantom) then
             PhantomRemove()
             Echo(2, 90)
-            Say("эхо отпустило тебя.")
             return
         end
         PhantomCreate()
         Echo(3, 140)
-        Say("эхо обрело тело. оно идёт за тобой.")
+        if Button.Presses == 1 then
+            Say("эхо обрело тело. оно идёт за тобой.")
+        end
     end)
     EchoBtn.Think = function(self)
         if Phantom ~= nil and IsValid(Phantom) then
@@ -2848,7 +2877,7 @@ local function CreateActions(Banner)
             return
         end
         Flash("ВХОД В ДВЕРЬ №0", 3)
-        Say("Перемещение на Уровень 0...")
+        Say("Перемещение на Уровень 0...", true)
         surface.PlaySound("ambient/machines/teleport4.wav")
         timer.Simple(2, function()
             RunConsoleCommand("changelevel", "woowzcore_unity_level_0")
@@ -3053,20 +3082,7 @@ end
 
 net.Receive("gmm_CoreReset", function()
     GMM_C.CoreTab.Reset()
-    Say("Прогресс сброшен.")
-end)
-
-concommand.Add("gmm_test_sigterm", function(Ply, Cmd, Args)
-    local Enable = tostring(Args[1]) ~= "0"
-    Glitch.Active = Enable
-    if Enable then
-        Glitch.StartTime = CurTime()
-        GlitchApplyWorldMaterials()
-        print("[GMM-SIGTERM] Test mode ENABLED.")
-    else
-        GlitchRestoreWorldMaterials()
-        print("[GMM-SIGTERM] Test mode DISABLED.")
-    end
+    Say("Прогресс сброшен.", true)
 end)
 
 net.Receive("gmm_AnomalyTriggered", function()

@@ -20,7 +20,7 @@ local ModeShuffle = 1
 local ModeRepeat  = 2
 local ModeDefault = ModeOrder
 
-local ModeNames = {[0] = "ORDER", [1] = "SHUFFLE", [2] = "REPEAT"}
+local ModeNames = {[ModeOrder] = "ORDER", [ModeShuffle] = "SHUFFLE", [ModeRepeat] = "REPEAT"}
 
 local ActionPrev   = 1
 local ActionToggle = 2

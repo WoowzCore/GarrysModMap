@@ -86,7 +86,8 @@ if CLIENT then
         CHudAmmo          = true,
         CHudSecondaryAmmo = true,
         CHudCrosshair     = true,
-        CHudDeathNotice   = true
+        CHudDeathNotice   = true,
+        CHudZoom          = true
     }
 
     local ColorInfo     = Color(120, 120, 120, 235)

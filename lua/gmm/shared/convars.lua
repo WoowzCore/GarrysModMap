@@ -77,6 +77,10 @@ GMM.ConVars.AddCondition("HasGoofy", function()
     return GMM ~= nil and GMM.Extra ~= nil and GMM.Extra.HelpMe
 end, Color(0, 255, 0, 255))
 
+GMM.ConVars.AddCondition("Maze", function()
+    return GMM.Func.MazeCompleted() == true
+end, Color(255, 0, 203, 255))
+
 -- ----------------------------------------------------------------------
 
 GMM.ConVars.CanUse = function(Def)
@@ -501,13 +505,14 @@ GMM.ConVars.AddEnum(false, "void", 1, "Отображать эффект Void", 
 })
 GMM.ConVars.Add(false, "Float", "void_power", 1, "Сила эффекта Void", 0.01, 30, {Condition = "NoGoofy"})
 GMM.ConVars.Add(false, "Bool", "goofy_flashlight", 1, "Использовать крутой фонарик от Goofy™", {Condition = "HasGoofy"})
-GMM.ConVars.AddEnum(false, "hud", GMM.Constant.HUD.Default, "Какой интерфейс отображать? TODDDDDDDDDDDDOOOOOOOO", { -- TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! TODO!!!!! 
+GMM.ConVars.AddEnum(false, "hud", GMM.Constant.HUD.Default, "Какой интерфейс отображать?", {
     {"Дефолтный"         , GMM.Constant.HUD.Default},
-    {"Насильно дефолтный", GMM.Constant.HUD.ForceDefault},
-    {"f5099cd"           , GMM.Constant.HUD.f5099cd},
-    {"WoowzCore Unity"   , GMM.Constant.HUD.WoowzCoreUnity},
-    {"SIGTERM"           , GMM.Constant.HUD.SIGTERM}
+    {"f5099cd"           , GMM.Constant.HUD.f5099cd, {Condition = "Maze"}},
+    {"WoowzCore Unity"   , GMM.Constant.HUD.WoowzCoreUnity, {Condition = "Core"}},
+    {"SIGTERM"           , GMM.Constant.HUD.SIGTERM, {Condition = "Core"}},
+    {"GOLU"              , GMM.Constant.HUD.GOLU, {Condition = "Core"}}
 })
+GMM.ConVars.Add(false, "Bool", "hud_force", false, "Насильно установить этот интерфейс, что-бы он не менялся")
 GMM.ConVars.AddEnum(false, "kaspersky_help_me", 1, "Касперский помогает тебе? Звуки свиньи при ошибках", {
     {"Никогда"     , 0},
     {"Только с GMM", 1},

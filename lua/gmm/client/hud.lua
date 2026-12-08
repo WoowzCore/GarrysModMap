@@ -9,29 +9,28 @@ local NextUpdate = 0
 GMM_C.HUD.Update = function()
     local ConVarHUD = GMM.ConVars.GetInt("hud")
 
-    if ConVarHUD == GMM.Constant.HUD.Default then
-        if GMM.Maps.Goofy and math.random() > 0.9 then
-            ActiveHUD = table.Random(GMM.Constant.HUD)
-            return
-        end
-        
-        if GMM.Maps.f5099cd then
-            ActiveHUD = GMM.Constant.HUD.f5099cd
-        elseif GMM.Maps.WoowzCoreUnityLevel0 then
-            ActiveHUD = GMM.Constant.HUD.WoowzCoreUnity
-        else
-            ActiveHUD = GMM.Constant.HUD.Default
-        end
+    local Force = GMM.ConVars.GetBool("hud_force")
+    
+    if Force then
+        ActiveHUD = ConVarHUD
+    end
 
+    if GMM.Maps.Goofy and math.random() > 0.9 then
+        ActiveHUD = table.Random(GMM.Constant.HUD)
         return
     end
     
-    if ConVarHUD == GMM.Constant.HUD.ForceDefault then
-        ActiveHUD = GMM.Constant.HUD.Default
-        return
+    if Force then return end
+
+    if GMM_C.Sigterm ~= nil and GMM_C.Sigterm.Active then
+        ActiveHUD = GMM.Constant.HUD.SIGTERM
+    elseif GMM.Maps.f5099cd then
+        ActiveHUD = GMM.Constant.HUD.f5099cd
+    elseif GMM.Maps.WoowzCoreUnityLevel0 then
+        ActiveHUD = GMM.Constant.HUD.WoowzCoreUnity
+    else
+        ActiveHUD = ConVarHUD
     end
-    
-    ActiveHUD = ConVarHUD
 end
 
 -- ----------------------------------------------------------------------
@@ -56,7 +55,13 @@ hook.Add("HUDShouldDraw", "gmm_HUD_ShouldDraw", function(Name)
             return false
         end
     elseif ActiveHUD == GMM.Constant.HUD.SIGTERM then
-
+        if GMM_C.GlitchHUDShouldDraw(Name) == false then
+            return false
+        end
+    elseif ActiveHUD == GMM.Constant.HUD.GOLU then
+        if GMM_C.GoluHUD.ShouldDraw(Name) == false then
+            return false
+        end
     end
 end)
 
@@ -74,10 +79,12 @@ end)
 
 hook.Add("HUDPaint", "gmm_HUD_Paint", function()
     if ActiveHUD == GMM.Constant.HUD.f5099cd then
-
+        GMM.DevBuild.UI.Render(ScrW(), ScrH())
     elseif ActiveHUD == GMM.Constant.HUD.WoowzCoreUnity then
         GMM.Hud.WoowzCoreUnity()
     elseif ActiveHUD == GMM.Constant.HUD.SIGTERM then
-
+        GMM_C.DrawSigtermOverlay(ScrW(), ScrH(), RealTime())
+    elseif ActiveHUD == GMM.Constant.HUD.GOLU then
+        GMM_C.GoluHUD.Render(ScrW(), ScrH(), RealTime())
     end
 end)

@@ -1,6 +1,7 @@
 GMM_S.Func = GMM_S.Func or {}
 
 resource.AddFile("resource/fonts/bloodraw.ttf")
+resource.AddFile("resource/fonts/VT323.ttf")
 
 include("gmm/server/doors.lua")
 include("gmm/server/props.lua")

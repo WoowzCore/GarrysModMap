@@ -31,7 +31,7 @@ GMM_C.Func.VoidPower = function()
 end
 
 GMM_C.DoSettingsUnlock = function()
-    return GMM.Valid or (GMM.ConVars.GetBool("settings_unlock") and GMM.Func.CoreCompleted()) 
+    return GMM.Valid or GMM.ConVars.GetBool("settings_unlock")
 end
 
 local Start = function()

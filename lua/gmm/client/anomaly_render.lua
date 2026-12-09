@@ -43,8 +43,14 @@ G.BlurStrength   = 0
 G.ViewModelBreak = 0
 
 -- ----------------------------------------------------------------------
--- Детерминированный ГСЧ
+-- Изолированный детерминированный ГСЧ
 -- ----------------------------------------------------------------------
+
+local function MakeSeed(Base, Salt)
+    local Num = (Base * 1103515245 + Salt * 12345 + 104729) % 2147483647
+    if Num <= 0 then Num = 123456789 end
+    return Num
+end
 
 local function ResetRng(Seed)
     local Base = math.floor(tonumber(Seed) or 1)
@@ -147,7 +153,6 @@ local function PaintGlitchRT(Index)
             X = X + W
         end
     else
-        -- Цифровой код / шумная сетка
         surface.SetDrawColor(0, 0, 0, 255)
         surface.DrawRect(0, 0, RtSize, RtSize)
         for i = 1, 40 do
@@ -168,7 +173,6 @@ local CachedSurfs   = {}
 local CachedSurfMap = nil
 local SurfRetryTime = 0
 
--- ВАЖНО: Никакого IsValid(World), так как движок Source вернет false!
 local function GetWorldSurfaces()
     local CurrentMap = game.GetMap()
     local Now        = CurTime()
@@ -432,7 +436,7 @@ end
 
 local DevTexList = { "dev/graygrid", "dev/dev_measuregeneric01", "dev/dev_measurewall01a", "models/wireframe" }
 local UvKinds    = { "swim", "scroll", "stretch" }
-local WorldFlags = { 268435456, 32768, 128, 8192 } -- WIREFRAME, IGNOREZ, ADDITIVE, NOCULL
+local WorldFlags = { 268435456, 32768, 128, 8192 }
 
 local function PickWorldMat()
     local Surf = PickSurface(3500, 40)
@@ -443,7 +447,6 @@ local function PickWorldMat()
         end
     end
 
-    -- Фолбэк на прямое чтение материалов мира
     local World = Entity(0)
     if not World or not World.GetMaterials then World = game.GetWorld() end
     if World and World.GetMaterials then
@@ -498,7 +501,6 @@ local function MakeRandomTint()
     return Vector(Col.r / 255 * 2.5, Col.g / 255 * 2.5, Col.b / 255 * 2.5)
 end
 
--- Анимация матрицы со скроллом (поддержка текстурного скролла на брашах мира)
 local function ApplyUvTransform(Mat, Data, Strength, Now)
     local MatTf = Matrix()
     if Data.Kind == "swim" then
@@ -592,6 +594,8 @@ local function SpawnWorldFlagsGlitch(Now)
 end
 
 local function ApplyLongMaterials(Now)
+    ResetRng(MakeSeed(G.BaseSeed, 303))
+
     local TexCount   = RandInt(4, 7)
     local ModelCount = RandInt(2, 5)
     local UvCount    = RandInt(3, 6)
@@ -617,7 +621,6 @@ local function UpdateLongMaterials(Now)
         SetStepRng(MatTick, 1)
     end
 
-    -- 1. Текстуры ($basetexture)
     local TexList = G.MatModLists.tex
     for i = #TexList, 1, -1 do
         local Data = TexList[i]
@@ -629,7 +632,6 @@ local function UpdateLongMaterials(Now)
         end
     end
 
-    -- 2. Цвета ($color2)
     local ColorList = G.MatModLists.color
     for i = #ColorList, 1, -1 do
         local Data = ColorList[i]
@@ -641,7 +643,6 @@ local function UpdateLongMaterials(Now)
         end
     end
 
-    -- 3. Анимация UV матриц (постоянное обновление при скролле)
     local TfList = G.MatModLists.tf
     for i = #TfList, 1, -1 do
         local Data = TfList[i]
@@ -653,7 +654,6 @@ local function UpdateLongMaterials(Now)
         end
     end
 
-    -- 4. Флаги материалов ($flags)
     local FlagList = G.MatModLists.flags
     for i = #FlagList, 1, -1 do
         local Data = FlagList[i]
@@ -710,6 +710,8 @@ local function RestoreGlitchModels()
 end
 
 local function ApplyModelGlitches()
+    ResetRng(MakeSeed(G.BaseSeed, 505))
+
     local Candidates = GetNearbyEntities(true)
     if #Candidates == 0 then return end
 
@@ -758,7 +760,10 @@ end
 local DropKinds     = { "sky", "opaque", "players", "translucent", "viewmodel", "effects" }
 local ScreenEffects = { "invert", "chroma", "slices", "solarize" }
 
+-- Полностью изолированный расчет глобальных экранных эффектов
 local function ApplyHookGlitches()
+    ResetRng(MakeSeed(G.BaseSeed, 101))
+
     G.DropKind       = nil
     G.LightMode      = 0
     G.ScreenTint     = nil
@@ -871,11 +876,12 @@ local function TriggerOnce(StartTime, Duration, Strength, Seed, Origin)
     LastRtTick  = -1
     RtForceAll  = true
 
-    ResetRng(G.BaseSeed)
-
-    ApplyLongMaterials(StartTime)
-    ApplyModelGlitches()
+    -- Сначала строго синхронизируем экраны и камеру от Seed (100% одинаково для всех клиентов)
     ApplyHookGlitches()
+
+    -- Затем применяем локальные модели и материалы в изолированных пространствах RNG
+    ApplyModelGlitches()
+    ApplyLongMaterials(StartTime)
 end
 
 net.Receive(NetRenderGlitch, function()
@@ -895,7 +901,7 @@ net.Receive(NetRenderGlitch, function()
 end)
 
 -- ----------------------------------------------------------------------
--- ХУКИ РЕНДЕРА (РАСШИРЕННЫЙ НАБОР)
+-- ХУКИ РЕНДЕРА
 -- ----------------------------------------------------------------------
 
 hook.Add("Think", "gmm_Anomaly_RenderGlitch_Think", function()
@@ -907,7 +913,6 @@ hook.Add("Think", "gmm_Anomaly_RenderGlitch_Think", function()
     end
 end)
 
--- 1. Смещение камеры и FOV
 hook.Add("CalcView", "gmm_Anomaly_RenderGlitch_CalcView", function(Ply, Pos, Angles, FOV)
     if not G.Active then return end
 
@@ -919,20 +924,17 @@ hook.Add("CalcView", "gmm_Anomaly_RenderGlitch_CalcView", function(Ply, Pos, Ang
     }
 end)
 
--- 2. Экраны, разрывы и фильтры
 hook.Add("RenderScreenspaceEffects", "gmm_Anomaly_RenderGlitch_ScreenFX", function()
     if not G.Active then return end
 
     local W = ScrW()
     local H = ScrH()
 
-    -- Цветовой оверлей
     if G.ScreenTint ~= nil then
         surface.SetDrawColor(G.ScreenTint.r, G.ScreenTint.g, G.ScreenTint.b, G.ScreenTint.a)
         surface.DrawRect(0, 0, W, H)
     end
 
-    -- Инверсия / цветовое безумие
     if G.ScreenEffect == "invert" then
         DrawColorModify({
             ["$pp_colour_addr"]       = 0.2,
@@ -958,7 +960,6 @@ hook.Add("RenderScreenspaceEffects", "gmm_Anomaly_RenderGlitch_ScreenFX", functi
             ["$pp_colour_mulb"]       = 0
         })
     elseif G.ScreenEffect == "slices" then
-        -- Разрывы экрана полосами (Screen Tearing)
         surface.SetDrawColor(0, 0, 0, 90)
         local Slices = math.floor(G.Strength * 6)
         for i = 1, Slices do
@@ -971,7 +972,6 @@ hook.Add("RenderScreenspaceEffects", "gmm_Anomaly_RenderGlitch_ScreenFX", functi
     end
 end)
 
--- 3. Генерация RT и режим освещения
 hook.Add("PreRender", "gmm_Anomaly_RenderGlitch_PreRender", function()
     local Now = CurTime()
 
@@ -1005,7 +1005,6 @@ hook.Add("PostRender", "gmm_Anomaly_RenderGlitch_PostRender", function()
     end
 end)
 
--- 4. Выключение слоев рендера
 hook.Add("PreDrawSkyBox", "gmm_Anomaly_RenderGlitch_DropSky", function()
     if G.Active and G.DropKind == "sky" then return true end
 end)
@@ -1026,24 +1025,20 @@ hook.Add("PreDrawEffects", "gmm_Anomaly_RenderGlitch_DropEffects", function()
     if G.Active and G.DropKind == "effects" then return true end
 end)
 
--- 5. Поломка рук и оружия (ViewModel)
 hook.Add("PreDrawViewModel", "gmm_Anomaly_RenderGlitch_PreVM", function(VM, Ply, Weapon)
     if not G.Active or G.ViewModelBreak == 0 then return end
 
     if G.ViewModelBreak == 1 then
-        -- Выворачивание оружия матрицей
         local Mat = Matrix()
         Mat:Scale(Vector(1.4, 0.2, 1.8))
         Mat:SetAngles(Angle(RandRange(-20, 20), RandRange(-20, 20), RandRange(-20, 20)))
         VM:EnableMatrix("RenderMultiply", Mat)
     elseif G.ViewModelBreak == 2 then
-        -- Наложение шумового RT-материала на руки
         local OverrideMat = CModels[RandInt(1, RtCount)]
         if OverrideMat and not OverrideMat:IsError() then
             render.MaterialOverride(OverrideMat)
         end
     elseif G.ViewModelBreak == 3 then
-        -- Полное исчезновение оружия
         return true
     end
 end)
@@ -1054,7 +1049,6 @@ hook.Add("PostDrawViewModel", "gmm_Anomaly_RenderGlitch_PostVM", function(VM)
     render.MaterialOverride(nil)
 end)
 
--- 6. Глитч тумана карты
 hook.Add("SetupWorldFog", "gmm_Anomaly_RenderGlitch_WorldFog", function()
     if not G.Active or not G.FogGlitch then return end
 
@@ -1077,13 +1071,11 @@ hook.Add("SetupSkyboxFog", "gmm_Anomaly_RenderGlitch_SkyFog", function(Scale)
     return true
 end)
 
--- 7. Рывки Motion Blur
 hook.Add("GetMotionBlurValues", "gmm_Anomaly_RenderGlitch_MotionBlur", function(H, V, F, R)
     if not G.Active or G.BlurStrength <= 0 then return end
     return G.BlurStrength * RandRange(-1, 1), G.BlurStrength * RandRange(-1, 1), F, R + G.BlurStrength * 0.5
 end)
 
--- 8. Глитч-ореолы (Halos)
 hook.Add("PreDrawHalos", "gmm_Anomaly_RenderGlitch_Halos", function()
     if not G.Active or G.Strength < 0.8 then return end
 
@@ -1098,13 +1090,13 @@ hook.Add("PreDrawHalos", "gmm_Anomaly_RenderGlitch_Halos", function()
     halo.Add(HaloEnts, Color(255, 0, 60), 3 * G.Strength, 3 * G.Strength, 1, true, true)
 end)
 
--- Очистка при перезагрузке карты или выходе
 hook.Add("ShutDown", "gmm_Anomaly_RenderGlitch_ShutDown", function()
     G.StopAll()
 end)
 
 -- ----------------------------------------------------------------------
 -- Рендер аномалии магнит
+-- ----------------------------------------------------------------------
 
 do
     local NetMagnet = "gmm_Anomaly_Magnet"
@@ -1150,23 +1142,19 @@ do
                 local IsAttract = Magnet.IsAttract
                 local Power     = Magnet.Power
 
-                -- огибающая: плавное проявление в первые 10% и угасание в последние 15%
                 local Life     = (CurrentTime - Magnet.Born) / Magnet.Duration
                 local FadeIn   = math.Clamp(Life / 0.1, 0, 1)
                 local FadeOut  = math.Clamp((1 - Life) / 0.15, 0, 1)
                 local Envelope = FadeIn * FadeOut
 
-                -- пульсация быстрее и глубже у сильных магнитов
                 local PulseSpeed = 4 + Power * 5
                 local Pulse      = math.sin(CurrentTime * PulseSpeed) * (0.1 + Power * 0.12) + 1.0
                 local Scale      = (0.55 + Power * 0.9) * Envelope
                 local Bright     = (0.45 + Power * 0.55) * Envelope
 
-                -- притяжение — холодный циан, отталкивание — горячий янтарь
                 local CoreColor = IsAttract and Color(60, 160, 255, 240 * Bright) or Color(255, 90, 40, 240 * Bright)
                 local RingColor = IsAttract and Color(120, 200, 255, 140 * Bright) or Color(255, 140, 60, 140 * Bright)
 
-                -- 1. Динамический свет: яркость и радиус растут с силой
                 local DynLight = DynamicLight(MagnetId + 90000)
                 if DynLight then
                     DynLight.pos        = Pos
@@ -1179,17 +1167,14 @@ do
                     DynLight.dietime    = CurrentTime + 0.1
                 end
 
-                -- 2. Ядро: размер и ореол зависят от силы
                 render.SetMaterial(GlowMaterial)
                 local CoreSize = (55 + Power * 70) * Pulse * Envelope
                 render.DrawSprite(Pos, CoreSize, CoreSize, CoreColor)
                 render.DrawSprite(Pos, CoreSize * 2, CoreSize * 2, Color(CoreColor.r, CoreColor.g, CoreColor.b, 50 * Bright))
                 if Power > 0.55 then
-                    -- у сильных — третий, внешний ореол
                     render.DrawSprite(Pos, CoreSize * 3.2, CoreSize * 3.2, Color(CoreColor.r, CoreColor.g, CoreColor.b, 28 * Bright))
                 end
 
-                -- 3. Вращающиеся кольца поля: 1 у слабых, до 3 у сильных
                 render.SetMaterial(RingMaterial)
                 local RingCount = 1 + math.floor(Power * 2.99)
                 local RingSize  = (110 + Power * 90 + math.sin(CurrentTime * 4) * 18) * Pulse * Envelope
@@ -1202,7 +1187,6 @@ do
                     render.DrawQuadEasy(Pos, Angle(CurrentTime * -35, 0, CurrentTime * 70):Right(), RingSize * 0.8, RingSize * 0.8, RingColor, CurrentTime * 30)
                 end
 
-                -- 4. Лучи сингулярности: 3 у слабых, до 8 у сильных
                 local RayCount = 3 + math.floor(Power * 5)
                 for Step = 1, RayCount do
                     local AngleOffset    = (Step / RayCount) * math.pi * 2 + CurrentTime * (1.5 + Power * 1.5)
@@ -1216,7 +1200,6 @@ do
                     render.DrawSprite(ParticlePos, ParticleSize, ParticleSize, CoreColor)
                 end
 
-                -- 5. Граница поля: только у сильных магнитов — плоский диск радиуса
                 if Power > 0.7 then
                     local BoundarySize = Magnet.Radius * 2 * Envelope
                     render.DrawQuadEasy(Pos, Vector(0, 0, 1), BoundarySize, BoundarySize, Color(CoreColor.r, CoreColor.g, CoreColor.b, 30 * Envelope), CurrentTime * 10)
@@ -1255,7 +1238,6 @@ net.Receive(NetAwakenSync, function()
 end)
 
 hook.Add("PreDrawHalos", "gmm_awaken_predrawhalos", function()
-    -- Группируем по цветам для производительности отрисовки
     local ColorGroups = {}
 
     for Ent, Col in pairs(ActiveHalos) do
@@ -1270,7 +1252,7 @@ hook.Add("PreDrawHalos", "gmm_awaken_predrawhalos", function()
                 }
             end
 
-            local Group = ColorGroups[Key]
+            Group = ColorGroups[Key]
             Group.List[#Group.List + 1] = Ent
         end
     end

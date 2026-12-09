@@ -1,4 +1,9 @@
-﻿AddCSLuaFile()
+﻿-- ======================================================================
+-- GMM NEXTBOT: PAVE1 ZOMBШE
+-- STRICT PURE LUA 5.1 ONLY. NO GLUA OPERATORS.
+-- ======================================================================
+
+AddCSLuaFile()
 
 ENT.Type      = "nextbot"
 ENT.Base      = "base_nextbot"
@@ -47,26 +52,45 @@ local PlayerColors = {
     Color(0,   128, 255)
 }
 
-local Speed        = 220
-local AttackRange  = 75
-local AttackDamage = 15
+local Speed            = 220
+local AttackRange      = 75
+local AttackDamage     = 15
 local AttackRageDamage = 35
-local AttackDelay  = 1.2
+local AttackDelay      = 1.35
+local AttackWindupTime = 0.42
 
 local AttackRangeSqr = AttackRange * AttackRange
 
-local WalkSeqNames = {"walk_all", "walk", "run_all", "run", "wal_all", "walk_all_moderate"}
-local IdleSeqNames = {"idle_all_01", "idle_all", "idle", "idle01", "reference"}
-local FeedSeqNames = {"cidle_all", "cidle", "crouch_idle"}
+local SmellRange       = 1000
+local SmellRangeSqr    = SmellRange * SmellRange
+
+local WalkSeqNames = {
+    "walk_zombie_01", "walk_zombie", "zombie_walk_01", "zombie_walk",
+    "walk_all_panicked", "walk_all", "walk", "walk_all_moderate"
+}
+local RunSeqNames = {
+    "run_zombie", "zombie_run", "run_all_panicked",
+    "walk_zombie_01", "run_all", "run", "walk_all"
+}
+local IdleSeqNames = {
+    "idle_zombie", "zombie_idle_01", "idle_all_01", "idle_all", "idle", "idle01", "reference"
+}
+local FeedSeqNames = {
+    "cidle_all", "cidle", "crouch_idle"
+}
+
+local BootlegBoneNames = {
+    "ValveBiped.Bip01_Spine",
+    "ValveBiped.Bip01_Spine1",
+    "ValveBiped.Bip01_Spine2",
+    "ValveBiped.Bip01_Neck1",
+    "ValveBiped.Bip01_L_UpperArm",
+    "ValveBiped.Bip01_R_UpperArm",
+    "ValveBiped.Bip01_L_Forearm",
+    "ValveBiped.Bip01_R_Forearm"
+}
 
 local Bootleg = {
-    AnimFPS     = 10,
-    BaseRate    = 1.1,
-    GlitchMin   = 0.3,
-    GlitchMax   = 1.2,
-    SurgeMin    = 0.4,
-    SurgeMax    = 1.8,
-    SpeedMults  = {1, 1, 1, 1, 1.4, 1.7, 2.2},
     HeadTwitch  = true,
     SoundGlitch = true
 }
@@ -84,7 +108,7 @@ local RageBoneUpdateDelay  = 0.08
 
 local SightRange               = 2400
 local SightRangeSqr            = SightRange * SightRange
-local LoseSightDelay           = 1.0
+local LoseSightDelay           = 1.5
 local SearchDuration           = 12
 local SearchArriveRange        = 90
 local SearchArriveRangeSqr     = SearchArriveRange * SearchArriveRange
@@ -105,9 +129,11 @@ local AmbushPauseMax           = 1.8
 local AmbushRushDuration       = 2.5
 local LowHealthRatio           = 0.35
 local LowHealthPriority        = 0.72
+
 local PropPushRange            = 58
-local PropPushDelay            = 0.7
-local PropPushForce            = 260
+local PropPushDelay            = 0.25
+local PropPushForce            = 380
+
 local SatietyPerBite           = 1.8
 local SatietyDecay             = 0.025
 local SatietyFull              = 100
@@ -115,9 +141,9 @@ local SatietySearchThreshold   = 92
 local CorpseThreatRange        = 360
 local CorpseThreatRangeSqr     = CorpseThreatRange * CorpseThreatRange
 
+local MinHeightUnits = 62
+local MaxHeightUnits = 118
 local BasePlayerHeight = 72
-local MinHeightUnits   = 62  -- чуть ниже стандартного роста игрока (72)
-local MaxHeightUnits   = 118 -- около 3 метров
 
 local MinModelScale = MinHeightUnits / BasePlayerHeight
 local MaxModelScale = MaxHeightUnits / BasePlayerHeight
@@ -131,7 +157,6 @@ local VoiceRange    = 900
 local VoiceRangeSqr = VoiceRange * VoiceRange
 
 local NetVoice = "gmm_PavelZombie_Voice"
-
 local NwCorpseFlag = "gmm_PlayerCorpse"
 
 local Sounds = {
@@ -255,7 +280,7 @@ function ENT:SetupDataTables()
 end
 
 -- ----------------------------------------------------------------------
--- Сервер
+-- Сервер (SERVER)
 -- ----------------------------------------------------------------------
 
 if SERVER then
@@ -270,11 +295,23 @@ if SERVER then
         return DeveloperVar ~= nil and DeveloperVar:GetInt() > 0
     end
 
-    util.AddNetworkString(NetVoice)
+    local function IsPavelFriend(Ent)
+        if not IsValid(Ent) or not Ent:IsPlayer() then return false end
+        local Mdl = Ent:GetModel()
+        if Mdl == nil then return false end
+        return string.lower(Mdl) == ModelPavel
+    end
 
-    -- ----------------------------------------------------------------------
-    -- Цели
-    -- ----------------------------------------------------------------------
+    local function GetNavmeshGoal(Pos)
+        if not navmesh.IsLoaded() then return Pos end
+        local Area = navmesh.GetNearestNavArea(Pos, false, 500, false, true)
+        if IsValid(Area) then
+            return Area:GetClosestPointOnArea(Pos)
+        end
+        return Pos
+    end
+
+    util.AddNetworkString(NetVoice)
 
     local ClassName = "gmm_pavelzombie"
     local NwIced    = "gmm_Iced"
@@ -325,7 +362,7 @@ if SERVER then
         return Best
     end
 
-    GMM_S.Func.FleeStep = function(Bot, Threat, Speed)
+    GMM_S.Func.FleeStep = function(Bot, Threat, SpeedVal)
         local Pos  = Bot:GetPos()
         local Away = Pos - Threat:GetPos()
 
@@ -341,7 +378,7 @@ if SERVER then
         local Goal = Pos + Away * 200
         local Loco = Bot.loco
 
-        Loco:SetDesiredSpeed(Speed)
+        Loco:SetDesiredSpeed(SpeedVal)
         Loco:FaceTowards(Goal)
         Loco:Approach(Goal, 1)
     end
@@ -350,6 +387,7 @@ if SERVER then
         if not IsValid(Ent) then return false end
 
         if Ent:IsPlayer() then
+            if IsPavelFriend(Ent) then return false end
             return not IgnorePlayers() and Ent:Alive() and not Ent:IsFlagSet(FL_NOTARGET)
         end
 
@@ -368,10 +406,6 @@ if SERVER then
 
         return MyPos:DistToSqr(Enemy:NearestPoint(MyPos))
     end
-
-    -- ----------------------------------------------------------------------
-    -- Трупы: данные
-    -- ----------------------------------------------------------------------
 
     local CorpseOfferDelay     = 0.05
     local CorpseOfferRetry     = 0.15
@@ -409,11 +443,11 @@ if SERVER then
     local FeedArriveTimeout = 6
     local FeedRestTime      = 2.5
 
-    local BiteDelay     = 0.3
+    local BiteDelay     = 0.95
     local BoneBites     = 5
     local MinScale      = 0.01
     local FallbackItems = 3
-    local TugSpeed      = 60
+    local TugSpeed      = 40
 
     local BloodSpread    = 36
     local BiteBlood      = 2
@@ -467,10 +501,6 @@ if SERVER then
     local DecalStart  = Vector()
     local DecalEnd    = Vector()
     local DecalFilter = {}
-
-    -- ----------------------------------------------------------------------
-    -- Трупы: вспомогательные функции
-    -- ----------------------------------------------------------------------
 
     local EdibleSurfaceProps = {
         flesh       = true,
@@ -747,44 +777,41 @@ if SERVER then
 
         TugVec.x = math.Rand(-1, 1) * TugSpeed
         TugVec.y = math.Rand(-1, 1) * TugSpeed
-        TugVec.z = math.Rand(0.2, 1) * TugSpeed
+        TugVec.z = math.Rand(0.1, 0.5) * TugSpeed
 
         Phys:AddVelocity(TugVec)
     end
 
     -- ----------------------------------------------------------------------
-    -- Состояние и анимация
+    -- Состояние и инициализация
     -- ----------------------------------------------------------------------
 
     function ENT:InitState()
         local Now = CurTime()
 
         self.ModelScale = 1
+        self.IsRareSkin = false
 
-        self.AnimCycle       = 0
-        self.LastAnimTime    = Now
-        self.NextFrameTime   = 0
-        self.FreezeUntil     = 0
-        self.ReverseUntil    = 0
-        self.RateMul         = 1
-        self.RateMulUntil    = 0
-        self.NextGlitch      = Now + 0.5
-        self.MoonwalkUntil   = 0
-        self.SpeedMul        = 1
-        self.NextSurge       = Now + 1
-        self.HeadTwitchUntil = 0
-        self.NextHeadTwitch  = Now + 1
-        self.HeadRandYaw     = 0
-        self.HeadRandPitch   = 0
-        self.HeadYaw         = 0
-        self.HeadPitch       = 0
-        self.NextSoundGlitch = Now + math.Rand(2, 5)
-        self.NextAttack      = 0
-        self.NextHurtSound   = 0
-        self.NextRetarget    = 0
-        self.WalkSeq         = -1
-        self.IdleSeq         = -1
-        self.FeedSeq         = -1
+        self.HeadTwitchUntil   = 0
+        self.NextHeadTwitch    = Now + 1
+        self.HeadRandYaw       = 0
+        self.HeadRandPitch     = 0
+        self.HeadYaw           = 0
+        self.HeadPitch         = 0
+        self.NextSoundGlitch   = Now + math.Rand(2, 5)
+        self.NextAttack        = 0
+        self.AttackState       = nil
+        self.AttackStrikeTime  = 0
+        self.AttackTargetEnemy = nil
+        self.NextHurtSound     = 0
+        self.NextRetarget      = 0
+        self.WalkSeq           = -1
+        self.RunSeq            = -1
+        self.IdleSeq           = -1
+        self.FeedSeq           = -1
+
+        self.BootlegBones      = {}
+        self.NextBootlegTwitch = 0
 
         self.Corpse         = nil
         self.CorpseState    = nil
@@ -846,10 +873,14 @@ if SERVER then
         self.LastVisibleTarget    = nil
         self.NextSoundInvestigate = 0
 
-        self.FeedArms         = {}
-        self.FeedArmsActive   = false
+        self.FeedArms          = {}
+        self.FeedArmsActive    = false
         self.NextFeedArmUpdate = 0
-        self.FeedTearDir      = 1
+        self.FeedTearDir       = 1
+
+        self.Path            = nil
+        self.NextPathCompute = 0
+        self.CurrentPathGoal = nil
     end
 
     function ENT:ApplyHeightScale()
@@ -857,46 +888,51 @@ if SERVER then
         self.ModelScale = Scale
 
         self:SetModelScale(Scale, 0)
-        self:SetCollisionBounds(Vector(-16 * Scale, -16 * Scale, 0), Vector(16 * Scale, 16 * Scale, 72 * Scale))
+        -- Коллизия строго фиксирована стандартным размером игрока
+        self:SetCollisionBounds(Vector(-16, -16, 0), Vector(16, 16, 72))
 
         if self.loco ~= nil then
-            self.loco:SetStepHeight(40 * Scale)
-            self.loco:SetJumpHeight(140 * Scale)
+            self.loco:SetStepHeight(28)
+            self.loco:SetJumpHeight(55)
+            self.loco:SetAcceleration(900)
+            self.loco:SetDeceleration(900)
             self.loco:SetDesiredSpeed(Speed * math.Clamp(0.85 + Scale * 0.2, 0.8, 1.35))
         end
     end
-    
+
     function ENT:FindSeq(Names, Acts)
-        for _, Name in ipairs(Names) do
-            local Seq = self:LookupSequence(Name)
-            if Seq ~= nil and Seq > 0 then return Seq end
+        for i = 1, #Names do
+            local Seq = self:LookupSequence(Names[i])
+            if Seq ~= nil and Seq >= 0 then return Seq end
         end
 
-        for _, Act in ipairs(Acts) do
-            local Seq = self:SelectWeightedSequence(Act)
-            if Seq ~= nil and Seq > 0 then return Seq end
+        for i = 1, #Acts do
+            local Seq = self:SelectWeightedSequence(Acts[i])
+            if Seq ~= nil and Seq >= 0 then return Seq end
         end
 
         return -1
     end
 
-    function ENT:PlaySeq(Seq)
-        if Seq == nil or Seq < 0 then return end
-        if self:GetSequence() ~= Seq then self:ResetSequence(Seq) end
-    end
-
     function ENT:ApplyLook(ModelPath)
         if ModelPath == ModelPavel then
+            local IsRare = (math.random(1, 10) == 1) -- 10% шанс на редкий скин 3
+            self.IsRareSkin = IsRare
+
             pcall(function()
                 local Group = self:FindBodygroupByName("Head")
-                if Group == nil or Group < 0 then return end
+                if Group ~= nil and Group >= 0 then
+                    local Count = self:GetBodygroupCount(Group)
+                    if Count ~= nil and Count > 1 then
+                        self:SetBodygroup(Group, math.random(1, Count - 1))
+                    end
+                end
 
-                local Count = self:GetBodygroupCount(Group)
-                if Count == nil or Count <= 1 then return end
-
-                self:SetBodygroup(Group, math.random(1, Count - 1))
-                
-                self:SetSkin(1)
+                if IsRare then
+                    self:SetSkin(3)
+                else
+                    self:SetSkin(1)
+                end
             end)
             return
         end
@@ -929,14 +965,15 @@ if SERVER then
         local ModelPath = PickModel()
         self:SetModel(ModelPath)
         self:InitRageBones()
+        self:InitBootlegBones()
         self:SetHealth(250)
         self:SetMaxHealth(250)
-        self:SetCollisionGroup(COLLISION_GROUP_PLAYER)
+        self:SetCollisionGroup(COLLISION_GROUP_NPC)
         self:SetSolid(SOLID_BBOX)
         self:SetMoveType(MOVETYPE_STEP)
         self:SetCollisionBounds(Vector(-16, -16, 0), Vector(16, 16, 72))
         self:SetCustomCollisionCheck(true)
-        
+
         self:ApplyLook(ModelPath)
         self:SetGlow(ModelPath ~= ModelSponge)
 
@@ -944,27 +981,31 @@ if SERVER then
         Loco:SetDesiredSpeed(Speed)
         Loco:SetAcceleration(900)
         Loco:SetDeceleration(900)
-        Loco:SetJumpHeight(140)
-        Loco:SetStepHeight(40)
+        Loco:SetJumpHeight(55)
+        Loco:SetStepHeight(28)
         if Loco.SetAvoidAllowed then Loco:SetAvoidAllowed(false) end
 
         self:ApplyHeightScale()
-        
-        self.WalkSeq = self:FindSeq(WalkSeqNames, {ACT_HL2MP_RUN, ACT_HL2MP_WALK, ACT_RUN, ACT_WALK})
-        self.IdleSeq = self:FindSeq(IdleSeqNames, {ACT_HL2MP_IDLE, ACT_IDLE})
+
+        self.WalkSeq = self:FindSeq(WalkSeqNames, {ACT_HL2MP_WALK_ZOMBIE, ACT_HL2MP_WALK, ACT_WALK})
+        self.RunSeq  = self:FindSeq(RunSeqNames,  {ACT_HL2MP_RUN_ZOMBIE, ACT_HL2MP_RUN, ACT_RUN})
+        self.IdleSeq = self:FindSeq(IdleSeqNames, {ACT_HL2MP_IDLE_ZOMBIE, ACT_HL2MP_IDLE, ACT_IDLE})
         self.FeedSeq = self:FindSeq(FeedSeqNames, {ACT_HL2MP_IDLE_CROUCH, ACT_CROUCHIDLE})
-        
+
+        if self.WalkSeq < 0 then self.WalkSeq = self.RunSeq end
+        if self.RunSeq < 0 then self.RunSeq = self.WalkSeq end
+
         if self.WalkSeq < 0 then
-            print("[GMM] PAVELZOMBIE WALK SEQUENCE NOT FOUND! MODEL: " .. ModelPath)
-            for i, Name in ipairs(self:GetSequenceList() or {}) do
-                print("  ", i - 1, Name)
-            end
+            print("[GMM] [WARN] PAVELZOMBIE WALK SEQUENCE NOT FOUND! MODEL: " .. ModelPath)
         end
-        
+
         self.Target = self:FindNearestEnemy()
 
-        self:PlaySeq(self.WalkSeq >= 0 and self.WalkSeq or self.IdleSeq)
-        self:SetPlaybackRate(0)
+        local InitialSeq = self.IdleSeq >= 0 and self.IdleSeq or self.WalkSeq
+        if InitialSeq >= 0 then
+            self:ResetSequence(InitialSeq)
+            self:SetPlaybackRate(1)
+        end
     end
 
     function ENT:IsRaging()
@@ -1041,7 +1082,7 @@ if SERVER then
         local MyPos    = self:GetPos()
 
         for _, Ply in ipairs(player.GetAll()) do
-            if not IgnorePlayers() and IsValid(Ply) and Ply:Alive() and not Ply:IsFlagSet(FL_NOTARGET) then
+            if not IgnorePlayers() and IsValid(Ply) and Ply:Alive() and not Ply:IsFlagSet(FL_NOTARGET) and not IsPavelFriend(Ply) then
                 local Dist = MyPos:DistToSqr(Ply:GetPos())
                 if Dist < BestDist then
                     Best     = Ply
@@ -1080,6 +1121,11 @@ if SERVER then
     function ENT:GetEnemyPriority(Enemy)
         local Dist  = GetEnemyDistSqr(self, Enemy)
         local Score = Dist
+
+        -- Чутьё: приоритет целям в радиусе 1000 юнитов
+        if Dist <= SmellRangeSqr then
+            Score = Score * 0.4
+        end
 
         if Enemy == self.GrudgeTarget and CurTime() < (self.GrudgeUntil or 0) then
             Score = Score * 0.55
@@ -1196,15 +1242,13 @@ if SERVER then
             self.SearchLookPos    = nil
         end
 
-        Loco:SetDesiredSpeed(math.max(Speed * 0.72, 80))
-        Loco:FaceTowards(self.SearchPos)
-        self:MoveWithWallSlide(self.SearchPos)
+        self:NavigateTowards(self.SearchPos, math.max(Speed * 0.72, 80))
         return true
     end
 
     function ENT:HearPosition(Position, Source, Now)
         if self.CorpseState ~= nil then return end
-        if IsValid(Source) and Source == self then return end
+        if IsValid(Source) and (Source == self or IsPavelFriend(Source)) then return end
         if self:GetPos():DistToSqr(Position) > SoundInvestigateRangeSqr then return end
 
         self.HeardPos    = Vector(Position.x, Position.y, Position.z)
@@ -1230,9 +1274,7 @@ if SERVER then
             return true
         end
 
-        Loco:SetDesiredSpeed(Speed * 0.8)
-        Loco:FaceTowards(self.HeardPos)
-        self:MoveWithWallSlide(self.HeardPos)
+        self:NavigateTowards(self.HeardPos, Speed * 0.8)
         return true
     end
 
@@ -1240,9 +1282,7 @@ if SERVER then
         if Now < self.NextIdleThink then
             if self.IdleWanderPos ~= nil and Now < self.IdleUntil then
                 if self:GetPos():DistToSqr(self.IdleWanderPos) > 45 * 45 then
-                    self.loco:SetDesiredSpeed(55)
-                    self.loco:FaceTowards(self.IdleWanderPos)
-                    self:MoveWithWallSlide(self.IdleWanderPos)
+                    self:NavigateTowards(self.IdleWanderPos, 55)
                 else
                     self.IdleWanderPos = nil
                     self.loco:SetDesiredSpeed(0)
@@ -1255,9 +1295,7 @@ if SERVER then
         if Now < self.IdleUntil then
             if self.IdleWanderPos ~= nil then
                 if self:GetPos():DistToSqr(self.IdleWanderPos) > 45 * 45 then
-                    self.loco:SetDesiredSpeed(55)
-                    self.loco:FaceTowards(self.IdleWanderPos)
-                    self:MoveWithWallSlide(self.IdleWanderPos)
+                    self:NavigateTowards(self.IdleWanderPos, 55)
                 else
                     self.IdleWanderPos = nil
                     self.loco:SetDesiredSpeed(0)
@@ -1276,8 +1314,7 @@ if SERVER then
             self.IdleWanderPos = self:GetPos() + Offset
             self.IdleLookPos   = self.IdleWanderPos
             self.IdleUntil     = Now + math.Rand(1.5, 3.0)
-            self.loco:SetDesiredSpeed(55)
-            self.loco:FaceTowards(self.IdleWanderPos)
+            self:NavigateTowards(self.IdleWanderPos, 55)
         elseif math.Rand(0, 1) < 0.08 then
             self.IdleLookPos = self:GetPos() + VectorRand() * 100
             self.IdleUntil   = Now + math.Rand(0.4, 1.2)
@@ -1302,136 +1339,196 @@ if SERVER then
         self.AmbushRushUntil = self.AmbushUntil + AmbushRushDuration
     end
 
-    function ENT:UpdateEnvironment(Now)
-        if Now < self.NextPropPush or self:GetFeeding() then return end
-        if self.loco:GetVelocity():Length2DSqr() < 900 then return end
+    -- Расталкивание и разрушение пропов на пути зомби
+    function ENT:SmashPropsAround(Radius)
+        local SelfCenter = self:WorldSpaceCenter()
+        local Fwd        = self:GetForward()
+        local SearchPos  = SelfCenter + Fwd * 22
+        local List       = ents.FindInSphere(SearchPos, Radius or PropPushRange)
 
-        self.NextPropPush = Now + PropPushDelay
-        local List = ents.FindInSphere(self:GetPos(), PropPushRange)
         for i = 1, #List do
             local Ent = List[i]
-            if IsValid(Ent) and Ent:GetMoveType() == MOVETYPE_VPHYSICS and not Ent:IsPlayer() and not Ent:IsRagdoll() then
+            if IsValid(Ent) and Ent ~= self and not Ent:IsPlayer() and not Ent:IsRagdoll() then
+                local ClassNameEnt = Ent:GetClass()
                 local Phys = Ent:GetPhysicsObject()
-                if IsValid(Phys) and Phys:IsMotionEnabled() then
-                    local Direction = (Ent:WorldSpaceCenter() - self:WorldSpaceCenter())
-                    Direction.z = math.max(Direction.z, 25)
-                    if Direction:LengthSqr() > 0 then
-                        Direction:Normalize()
-                        Phys:ApplyForceCenter(Direction * PropPushForce * math.max(Phys:GetMass(), 1))
-                        if Ent:GetClass() == "prop_physics" then
-                            Ent:EmitSound("physics/wood/wood_box_impact_hard" .. math.random(1, 3) .. ".wav", 55, math.random(85, 110))
-                        end
+
+                if IsValid(Phys) then
+                    if not Phys:IsMoveable() then
+                        Phys:EnableMotion(true)
                     end
+                    Phys:Wake()
+
+                    local Dir = (Ent:WorldSpaceCenter() - SelfCenter)
+                    Dir.z = math.max(Dir.z, 24)
+                    Dir:Normalize()
+
+                    local Mass = math.Clamp(Phys:GetMass(), 10, 600)
+                    Phys:ApplyForceCenter(Dir * (Mass * 900 + 4500) + Vector(0, 0, 1600))
+                    Phys:AddAngleVelocity(VectorRand() * 220)
+
+                    local Dmg = DamageInfo()
+                    Dmg:SetAttacker(self)
+                    Dmg:SetInflictor(self)
+                    Dmg:SetDamage(30)
+                    Dmg:SetDamageType(DMG_CLUB)
+                    Dmg:SetDamagePosition(Ent:WorldSpaceCenter())
+                    Ent:TakeDamageInfo(Dmg)
+
+                    if math.random(1, 3) == 1 then
+                        local SmashSounds = {
+                            "physics/wood/wood_crate_break1.wav",
+                            "physics/wood/wood_crate_break2.wav",
+                            "physics/metal/metal_box_break1.wav",
+                            "npc/zombie/zombie_pound_door.wav"
+                        }
+                        self:EmitSound(SmashSounds[math.random(#SmashSounds)], 70, math.random(90, 110))
+                    end
+                elseif ClassNameEnt == "prop_door_rotating" or ClassNameEnt == "func_door_rotating" then
+                    Ent:Fire("OpenAwayFrom", tostring(self))
+                    Ent:EmitSound("ambient/materials/door_hit1.wav", 75, math.random(95, 105))
                 end
             end
         end
     end
 
-    function ENT:Attack(Enemy)
-        if IsAiDisabled() then return end
-        if not IsEnemyValid(Enemy) then return end
+    function ENT:UpdateEnvironment(Now)
+        if Now < self.NextPropPush or self:GetFeeding() then return end
+        self.NextPropPush = Now + PropPushDelay
 
-        local Now = CurTime()
-        if Now < self.NextAttack then return end
-        self.NextAttack = Now + AttackDelay
-
-        if GetEnemyDistSqr(self, Enemy) > AttackRangeSqr then return end
-
-        if Enemy:IsNPC() and Enemy.SetShouldServerRagdoll then
-            Enemy:SetShouldServerRagdoll(true)
-        end
-
-        local Damage = DamageInfo()
-        Damage:SetDamage(self.RageUntil > Now and AttackRageDamage or AttackDamage)
-        Damage:SetAttacker(self)
-        Damage:SetInflictor(self)
-        Damage:SetDamageType(DMG_SLASH)
-        Enemy:TakeDamageInfo(Damage)
-
-        local BloodPos = Enemy:NearestPoint(self:WorldSpaceCenter())
-        BloodBurst(BloodPos, 3)
-
-        self:PlayVoice("Attack")
-        self:RestartGesture(ACT_GMOD_GESTURE_RANGE_ZOMBIE)
+        self:SmashPropsAround(PropPushRange)
     end
 
-    function ENT:BodyUpdate() end
-
     -- ----------------------------------------------------------------------
-    -- Бутлег-анимация
+    -- Замах и атака с синхронизацией
     -- ----------------------------------------------------------------------
 
-    function ENT:UpdateBootlegAnim()
-        local Now   = CurTime()
-        local Delta = math.Clamp(Now - self.LastAnimTime, 0, 0.2)
-        self.LastAnimTime = Now
+    function ENT:StartAttack(Enemy)
+        if IsAiDisabled() then return end
+        if not IsEnemyValid(Enemy) or IsPavelFriend(Enemy) then return end
 
-        local Velocity  = self.loco:GetVelocity()
-        local MoveSpeed = Velocity:Length2D()
-        local IsMoving  = MoveSpeed > 8
+        local Now = CurTime()
+        if Now < self.NextAttack or self.AttackState ~= nil then return end
 
-        local Seq = self.IdleSeq
-        if Seq < 0 then Seq = self.WalkSeq end
+        self.NextAttack        = Now + AttackDelay
+        self.AttackState       = "WINDUP"
+        self.AttackStrikeTime  = Now + AttackWindupTime
+        self.AttackTargetEnemy = Enemy
 
-        if IsMoving and self.WalkSeq >= 0 then Seq = self.WalkSeq end
-        if self:GetFeeding() and self.FeedSeq >= 0 then Seq = self.FeedSeq end
+        self:RestartGesture(ACT_GMOD_GESTURE_RANGE_ZOMBIE)
+        self:PlayVoice("Attack")
+    end
 
-        if Seq >= 0 and self:GetSequence() ~= Seq then
-            self:ResetSequence(Seq)
-            self.AnimCycle = 0
+    function ENT:UpdateAttackState(Now)
+        if self.AttackState ~= "WINDUP" then return end
+
+        if not IsValid(self.AttackTargetEnemy) then
+            self.AttackState       = nil
+            self.AttackTargetEnemy = nil
+            return
         end
 
-        self:SetPlaybackRate(0)
+        local Enemy = self.AttackTargetEnemy
+        self.loco:FaceTowards(Enemy:GetPos())
 
-        if Now >= self.NextGlitch then
-            self.NextGlitch = Now + math.Rand(Bootleg.GlitchMin, Bootleg.GlitchMax)
+        if Now >= self.AttackStrikeTime then
+            self.AttackState       = nil
+            self.AttackTargetEnemy = nil
 
-            local Kind = math.random(1, 6)
-            if Kind == 1 then
-                self.FreezeUntil = Now + math.Rand(0.1, 0.45)
-            elseif Kind == 2 then
-                self.AnimCycle = self.AnimCycle + math.Rand(0.15, 0.45)
-            elseif Kind == 3 then
-                self.AnimCycle = self.AnimCycle - math.Rand(0.1, 0.35)
-            elseif Kind == 4 then
-                self.ReverseUntil = Now + math.Rand(0.2, 0.6)
-            elseif Kind == 5 then
-                self.RateMul      = math.Rand(2.5, 4)
-                self.RateMulUntil = Now + math.Rand(0.2, 0.5)
+            local DistSqr = GetEnemyDistSqr(self, Enemy)
+
+            if DistSqr <= (AttackRange * 1.3) * (AttackRange * 1.3) then
+                if Enemy:IsNPC() and Enemy.SetShouldServerRagdoll then
+                    Enemy:SetShouldServerRagdoll(true)
+                end
+
+                local Damage = DamageInfo()
+                Damage:SetDamage(self.RageUntil > Now and AttackRageDamage or AttackDamage)
+                Damage:SetAttacker(self)
+                Damage:SetInflictor(self)
+                Damage:SetDamageType(DMG_SLASH)
+                Enemy:TakeDamageInfo(Damage)
+
+                local HitSounds = {
+                    "npc/zombie/claw_strike1.wav",
+                    "npc/zombie/claw_strike2.wav",
+                    "npc/zombie/claw_strike3.wav",
+                    "npc/zombie/zombie_hit.wav"
+                }
+                self:EmitSound(HitSounds[math.random(#HitSounds)], 80, math.random(95, 105))
+
+                local BloodPos = Enemy:NearestPoint(self:WorldSpaceCenter())
+                BloodBurst(BloodPos, 3)
             else
-                self.MoonwalkUntil = Now + math.Rand(0.3, 0.8)
+                local MissSounds = {
+                    "npc/zombie/claw_miss1.wav",
+                    "npc/zombie/claw_miss2.wav"
+                }
+                self:EmitSound(MissSounds[math.random(#MissSounds)], 75, math.random(90, 105))
             end
         end
+    end
 
-        if Now > self.RateMulUntil then self.RateMul = 1 end
+    -- ----------------------------------------------------------------------
+    -- Анимации и продвижение тела
+    -- ----------------------------------------------------------------------
 
-        local SpeedMul = IsMoving and math.Clamp(MoveSpeed / Speed, 0.35, 1.5) or 0.35
-        local Rate     = Bootleg.BaseRate * (0.75 + 0.45 * math.sin(Now * 2.7 + self:EntIndex())) * self.RateMul * SpeedMul
+    function ENT:BodyUpdate()
+        local Velocity = self.loco:GetVelocity()
+        local Speed2D  = Velocity:Length2D()
 
-        if Now < self.ReverseUntil then Rate = -Rate end
-        if Now < self.FreezeUntil then Rate = 0 end
-
-        self.AnimCycle = self.AnimCycle + Delta * Rate
-
-        if Now >= self.NextFrameTime then
-            self.NextFrameTime = Now + (1 / Bootleg.AnimFPS) * math.Rand(0.6, 1.5)
-            self:SetCycle(self.AnimCycle % 1)
+        if Speed2D > 10 then
+            local PrevCycle = self:GetCycle()
+            self:BodyMoveXY()
+            if self:GetCycle() == PrevCycle then
+                self:FrameAdvance()
+            end
+        else
+            self:FrameAdvance()
         end
+    end
 
-        local MoveX = 1
-        local MoveY = math.sin(Now * 5) * 0.25
+    function ENT:UpdateAnimation()
+        local Loco = self.loco
+        if Loco == nil then return end
 
-        if Now < self.MoonwalkUntil then
-            MoveY = math.sin(Now * 12) * 0.8
-        end
+        local Vel     = Loco:GetVelocity()
+        local Speed2D = Vel:Length2D()
+        local Moving  = Speed2D > 12
 
         if self:GetFeeding() then
-            MoveX = 0
-            MoveY = 0
+            if self.FeedSeq >= 0 and self:GetSequence() ~= self.FeedSeq then
+                self:ResetSequence(self.FeedSeq)
+            end
+            self:SetPlaybackRate(1.0)
+            self:SetPoseParameter("move_x", 0)
+            self:SetPoseParameter("move_y", 0)
+            return
         end
 
-        self:SetPoseParameter("move_x", MoveX)
-        self:SetPoseParameter("move_y", MoveY)
+        if Moving then
+            local Seq = self.WalkSeq
+            if self:IsRaging() and self.RunSeq >= 0 then
+                Seq = self.RunSeq
+            end
+            if Seq < 0 then Seq = self.WalkSeq end
+            if Seq < 0 then Seq = self.IdleSeq end
+
+            if Seq >= 0 and self:GetSequence() ~= Seq then
+                self:ResetSequence(Seq)
+            end
+
+            local Rate = math.Clamp(Speed2D / 180, 0.75, 1.8)
+            self:SetPlaybackRate(Rate)
+            self:SetPoseParameter("move_x", 1)
+            self:SetPoseParameter("move_y", 0)
+        else
+            if self.IdleSeq >= 0 and self:GetSequence() ~= self.IdleSeq then
+                self:ResetSequence(self.IdleSeq)
+            end
+            self:SetPlaybackRate(1.0)
+            self:SetPoseParameter("move_x", 0)
+            self:SetPoseParameter("move_y", 0)
+        end
     end
 
     function ENT:GetLookPos()
@@ -1477,7 +1574,7 @@ if SERVER then
             end
         end
 
-        if self:GetFeeding() then TargetPitch = TargetPitch + math.sin(Now * 13) * 12 end
+        if self:GetFeeding() then TargetPitch = TargetPitch + math.sin(Now * 8) * 6 end
 
         self.HeadYaw   = Lerp(0.25, self.HeadYaw,   TargetYaw)
         self.HeadPitch = Lerp(0.25, self.HeadPitch, TargetPitch)
@@ -1488,13 +1585,45 @@ if SERVER then
         self:SetPoseParameter("aim_pitch",  self.HeadPitch)
     end
 
-    function ENT:UpdateSpeedSurge()
-        local Now = CurTime()
-        if Now < self.NextSurge then return end
+    -- ----------------------------------------------------------------------
+    -- Bootleg дёргание костей (без искажения ног и таза)
+    -- ----------------------------------------------------------------------
 
-        local Mults = Bootleg.SpeedMults
-        self.NextSurge = Now + math.Rand(Bootleg.SurgeMin, Bootleg.SurgeMax)
-        self.SpeedMul  = Mults[math.random(#Mults)]
+    function ENT:InitBootlegBones()
+        self.BootlegBones = {}
+
+        for i = 1, #BootlegBoneNames do
+            local Bone = self:LookupBone(BootlegBoneNames[i])
+            if Bone ~= nil and Bone >= 0 then
+                self.BootlegBones[#self.BootlegBones + 1] = Bone
+            end
+        end
+    end
+
+    function ENT:UpdateBootlegBones(Now)
+        if self:IsRaging() or self:GetFeeding() then return end
+        if Now < self.NextBootlegTwitch then return end
+
+        self.NextBootlegTwitch = Now + math.Rand(0.06, 0.12)
+
+        local IsGlitchSnap = (math.random(1, 100) <= 15)
+
+        for i = 1, #self.BootlegBones do
+            local Bone = self.BootlegBones[i]
+            if Bone >= 0 then
+                local P = math.Rand(-3.5, 3.5)
+                local Y = math.Rand(-4.5, 4.5)
+                local R = math.Rand(-3.5, 3.5)
+
+                if IsGlitchSnap and (i == 4 or i == 7 or i == 8) then
+                    P = math.Rand(-14, 14)
+                    Y = math.Rand(-18, 18)
+                    R = math.Rand(-14, 14)
+                end
+
+                self:ManipulateBoneAngles(Bone, Angle(P, Y, R))
+            end
+        end
     end
 
     function ENT:PlayVoice(GroupName)
@@ -1524,11 +1653,11 @@ if SERVER then
     end
 
     function ENT:UpdateSoundGlitch()
-        if not Bootleg.SoundGlitch then return end
+        if not Bootleg.SoundGlitch or self:GetFeeding() then return end
 
         local Now = CurTime()
         if Now < self.NextSoundGlitch then return end
-        self.NextSoundGlitch = Now + math.Rand(2, 6)
+        self.NextSoundGlitch = Now + math.Rand(4, 9)
 
         self:PlayVoice("Idle")
     end
@@ -1618,27 +1747,140 @@ if SERVER then
         self:UpdateRageBones()
 
         if self.loco == nil then return end
-        if self.AnimCycle == nil then self:InitState() end
+        if self.IdleSeq == nil then self:InitState() end
+
+        local Now = CurTime()
 
         self:UpdateWaterWalk()
         self:UpdateSlopeGrip()
 
         if IsAiDisabled() then
-            self.LastAnimTime = CurTime()
-            self:NextThink(CurTime())
+            self:NextThink(Now)
             return true
         end
 
-        self:UpdateBootlegAnim()
+        self:UpdateAnimation()
         self:UpdateHead()
+        self:UpdateBootlegBones(Now)
+        self:UpdateAttackState(Now)
         self:UpdateFeedArms()
-        self:UpdateSpeedSurge()
         self:UpdateSoundGlitch()
         self:UpdateGrip()
         self:UpdateBloodTrail()
 
-        self:NextThink(CurTime())
+        self:NextThink(Now)
         return true
+    end
+
+    -- ----------------------------------------------------------------------
+    -- Навигация и обход препятствий (БЕЗ ТЕЛЕПОРТАЦИЙ)
+    -- ----------------------------------------------------------------------
+
+    function ENT:OnStuck()
+        local Loco = self.loco
+        if Loco ~= nil then
+            Loco:ClearStuck()
+            Loco:Jump()
+        end
+
+        if self.Path ~= nil and self.Path:IsValid() then
+            self.Path:Invalidate()
+        end
+
+        self.NextPathCompute = 0
+
+        self:SmashPropsAround(64)
+    end
+
+    function ENT:MoveWithWallSlide(TargetPos)
+        local Loco = self.loco
+        local Pos  = self:GetPos()
+
+        if self.WaterWalking then
+            local WaterTarget = Vector(TargetPos.x, TargetPos.y, Pos.z)
+            Loco:Approach(WaterTarget, 1)
+            return
+        end
+
+        local Direction = TargetPos - Pos
+        Direction.z = 0
+
+        if Direction:LengthSqr() < 1 then return end
+
+        Direction:Normalize()
+
+        local Trace = util.TraceHull({
+            start  = Pos + Vector(0, 0, 36),
+            endpos = Pos + Vector(0, 0, 36) + Direction * 40,
+            mins   = Vector(-16, -16, -6),
+            maxs   = Vector(16, 16, 6),
+            filter = self,
+            mask   = MASK_NPCSOLID
+        })
+
+        if Trace.StartSolid then
+            Loco:Approach(Pos - Direction * 36, 1)
+            return
+        end
+
+        if Trace.Hit and Trace.HitNormal.z < 0.2 then
+            local Slide = Direction - Trace.HitNormal * Direction:Dot(Trace.HitNormal)
+            Slide.z = 0
+
+            if Slide:LengthSqr() <= 0.01 then
+                Slide.x = -Trace.HitNormal.y
+                Slide.y = Trace.HitNormal.x
+
+                if Slide:Dot(self:GetRight()) < 0 then
+                    Slide:Mul(-1)
+                end
+            end
+
+            if Slide:LengthSqr() > 0.01 then
+                Slide:Normalize()
+                TargetPos = Pos + Slide * 90
+            end
+        end
+
+        Loco:Approach(TargetPos, 1)
+    end
+
+    function ENT:NavigateTowards(GoalPos, DesiredSpeed)
+        local Loco = self.loco
+        if Loco == nil then return end
+
+        Loco:SetDesiredSpeed(DesiredSpeed)
+
+        local Now    = CurTime()
+        local UseNav = navmesh.IsLoaded()
+
+        if UseNav then
+            if self.Path == nil then
+                self.Path = Path("Follow")
+                self.Path:SetMinLookAheadDistance(120)
+                self.Path:SetGoalTolerance(35)
+            end
+
+            local NavGoal = GetNavmeshGoal(GoalPos)
+            local NeedCompute = (Now >= self.NextPathCompute)
+                    or (not self.Path:IsValid())
+                    or (self.CurrentPathGoal == nil)
+                    or (self.CurrentPathGoal:DistToSqr(NavGoal) > (90 * 90))
+
+            if NeedCompute then
+                self.NextPathCompute = Now + math.Rand(0.3, 0.5)
+                self.CurrentPathGoal = Vector(NavGoal.x, NavGoal.y, NavGoal.z)
+                self.Path:Compute(self, NavGoal)
+            end
+
+            if self.Path:IsValid() then
+                self.Path:Update(self)
+                return
+            end
+        end
+
+        Loco:FaceTowards(GoalPos)
+        self:MoveWithWallSlide(GoalPos)
     end
 
     -- ----------------------------------------------------------------------
@@ -1766,9 +2008,8 @@ if SERVER then
         self.EatBites    = 0
         self.FeedEnd     = nil
 
-        local PhysCount = math.max(self.Corpse:GetPhysicsObjectCount(), 1)
-        self.FeedBiteDelay = math.Clamp(BiteDelay * math.sqrt(PhysCount / 8), 0.18, 0.65)
-        self.NextBite      = Now + self.FeedBiteDelay
+        self.FeedBiteDelay = BiteDelay
+        self.NextBite      = Now + 0.3
     end
 
     function ENT:UpdateGrip()
@@ -1828,8 +2069,7 @@ if SERVER then
             return
         end
 
-        local Loco = self.loco
-        local Pos  = GetCorpsePos(Corpse)
+        local Pos = GetCorpsePos(Corpse)
         if Pos == nil then
             self:EndCorpse()
             return
@@ -1842,9 +2082,7 @@ if SERVER then
             return
         end
 
-        Loco:FaceTowards(Pos)
-        Loco:SetDesiredSpeed(Speed)
-        self:MoveWithWallSlide(Pos)
+        self:NavigateTowards(Pos, Speed)
     end
 
     function ENT:StepDrag(Corpse, Now)
@@ -1858,9 +2096,7 @@ if SERVER then
 
         local Loco = self.loco
 
-        Loco:FaceTowards(self.DragPos)
-        Loco:SetDesiredSpeed(DragSpeed)
-        self:MoveWithWallSlide(self.DragPos)
+        self:NavigateTowards(self.DragPos, DragSpeed)
         Loco:ClearStuck()
 
         if Now >= self.NextDragDecal then
@@ -1876,6 +2112,7 @@ if SERVER then
     end
 
     function ENT:ApplyBloodySkin()
+        if self.IsRareSkin then return end -- Скин 3 не переключается на 2
         if self:GetModel() ~= ModelPavel then return end
 
         local Skins = self:SkinCount() or 0
@@ -1911,18 +2148,19 @@ if SERVER then
         if IsValid(PhysB) and PhysB ~= PhysA then
             TearVecB.x = -Dir.x * Intensity * 0.85
             TearVecB.y = -Dir.y * Intensity * 0.85
-            TearVecB.z = math.Rand(20, 65)
+            TearVecB.z = math.Rand(15, 45)
             PhysB:Wake()
             PhysB:AddVelocity(TearVecB)
         end
     end
-    
+
     function ENT:Bite(Corpse, Now)
         local Item = self.EatList[self.EatIndex]
 
         if Item == nil then
             if self.FeedEnd == nil then
                 self.FeedEnd = Now + FeedRestTime
+                Corpse:EmitSound(FinishSound, 75, math.random(SoundPitchMin - 5, SoundPitchMax + 5))
             end
 
             if Now >= self.FeedEnd then
@@ -1958,19 +2196,15 @@ if SERVER then
         end
 
         if Finished then
-            Corpse:EmitSound(FinishSound, 75, math.random(SoundPitchMin - 5, SoundPitchMax + 5))
-            RipCorpseApart(self, Corpse, Pos, TugSpeed * 2.4)
+            Corpse:EmitSound(FinishSound, 72, math.random(SoundPitchMin - 5, SoundPitchMax + 5))
+            RipCorpseApart(self, Corpse, Pos, TugSpeed * 1.5)
 
             self.EatIndex = self.EatIndex + 1
             self.EatBites = 0
         else
-            self:EmitSound(EatSounds[math.random(#EatSounds)], 72, math.random(SoundPitchMin, SoundPitchMax))
-            RipCorpseApart(self, Corpse, Pos, TugSpeed * 1.35)
+            self:EmitSound(EatSounds[math.random(#EatSounds)], 70, math.random(SoundPitchMin, SoundPitchMax))
+            RipCorpseApart(self, Corpse, Pos, TugSpeed * 0.6)
         end
-
-        self:RestartGesture(ACT_GMOD_GESTURE_RANGE_ZOMBIE)
-
-        if self.EatBites % 2 == 0 then self:RestartGesture(ACT_GMOD_GESTURE_RANGE_ZOMBIE) end
 
         TugCorpse(Corpse)
     end
@@ -1987,21 +2221,19 @@ if SERVER then
 
         if not self:GetFeeding() then
             if GetCorpseDistSqr(self:GetPos(), Corpse) > FeedRangeSqr and Now <= self.StateUntil then
-                Loco:SetDesiredSpeed(Speed)
-                self:MoveWithWallSlide(Pos)
+                self:NavigateTowards(Pos, Speed)
                 return
             end
 
             self:SetFeeding(true)
-            self.NextBite = Now + (self.FeedBiteDelay or BiteDelay)
+            self.NextBite = Now + self.FeedBiteDelay
         end
 
         Loco:SetDesiredSpeed(0)
 
         if Now < self.NextBite then return end
 
-        self.NextBite = Now + (self.FeedBiteDelay or BiteDelay)
-
+        self.NextBite = Now + self.FeedBiteDelay
         self:Bite(Corpse, Now)
     end
 
@@ -2058,58 +2290,8 @@ if SERVER then
     end
 
     -- ----------------------------------------------------------------------
-    -- Поведение
+    -- Поведение (BEHAVIOUR)
     -- ----------------------------------------------------------------------
-
-    function ENT:MoveWithWallSlide(TargetPos)
-        local Loco = self.loco
-        local Pos  = self:GetPos()
-
-        if self.WaterWalking then
-            local WaterTarget = Vector(TargetPos.x, TargetPos.y, Pos.z)
-
-            Loco:Approach(WaterTarget, 1)
-            return
-        end
-
-        local Direction = TargetPos - Pos
-        Direction.z = 0
-
-        if Direction:LengthSqr() < 1 then return end
-
-        Direction:Normalize()
-
-        local Trace = util.TraceHull({
-            start  = Pos + Vector(0, 0, 42),
-            endpos = Pos + Vector(0, 0, 42) + Direction * 48,
-            mins   = Vector(-14, -14, -8),
-            maxs   = Vector(14, 14, 8),
-            filter = self,
-            mask   = MASK_NPCSOLID
-        })
-
-        if Trace.Hit and not Trace.StartSolid and Trace.HitNormal.z < 0.2 then
-            local Slide = Direction - Trace.HitNormal * Direction:Dot(Trace.HitNormal)
-
-            Slide.z = 0
-
-            if Slide:LengthSqr() <= 0.01 then
-                Slide.x = -Trace.HitNormal.y
-                Slide.y = Trace.HitNormal.x
-
-                if Slide:Dot(self:GetRight()) < 0 then
-                    Slide:Mul(-1)
-                end
-            end
-
-            if Slide:LengthSqr() > 0.01 then
-                Slide:Normalize()
-                TargetPos = Pos + Slide * 128
-            end
-        end
-
-        Loco:Approach(TargetPos, 1)
-    end
 
     function ENT:BehaviourStep()
         local Loco = self.loco
@@ -2130,8 +2312,13 @@ if SERVER then
             return
         end
 
+        -- Чутьё: если цель в радиусе 1000 юнитов, зомби непрерывно помнит её
         if IsEnemyValid(self.Target) then
-            if CanSeeTarget(self, self.Target) then
+            local DistSqr  = self:GetPos():DistToSqr(self.Target:GetPos())
+            local CanSmell = DistSqr <= SmellRangeSqr
+            local Visible  = CanSeeTarget(self, self.Target)
+
+            if Visible or CanSmell then
                 self:RememberTarget(self.Target, Now)
             elseif self.LastSeenTarget == self.Target and Now - self.LastSeenTime >= LoseSightDelay then
                 local LastPos = self.LastSeenPos
@@ -2143,7 +2330,7 @@ if SERVER then
             local Lost = not IsEnemyValid(self.Target)
             self.NextRetarget = Now + RetargetDelay
             local NewTarget = self:FindNearestEnemy()
-            if IsValid(NewTarget) and self.SearchPos ~= nil and NewTarget == self.LastSeenTarget and not CanSeeTarget(self, NewTarget) then
+            if IsValid(NewTarget) and self.SearchPos ~= nil and NewTarget == self.LastSeenTarget and not CanSeeTarget(self, NewTarget) and (self:GetPos():DistToSqr(NewTarget:GetPos()) > SmellRangeSqr) then
                 NewTarget = nil
             end
 
@@ -2161,10 +2348,8 @@ if SERVER then
             local Threat = self.Target
             if IsEnemyValid(Threat) and GetEnemyDistSqr(self, Threat) <= CorpseThreatRangeSqr and CanSeeTarget(self, Threat) then
                 self:SetFeeding(false)
-                Loco:SetDesiredSpeed(math.max(Speed * self.SpeedMul, 80))
-                Loco:FaceTowards(Threat:GetPos())
-                self:MoveWithWallSlide(Threat:GetPos())
-                self:Attack(Threat)
+                self:NavigateTowards(Threat:GetPos(), math.max(Speed * 1.1, 80))
+                self:StartAttack(Threat)
                 return
             end
 
@@ -2183,9 +2368,11 @@ if SERVER then
         if IsEnemyValid(self.Target) then
             local Target    = self.Target
             local TargetPos = Target:GetPos()
+            local DistSqr   = self:GetPos():DistToSqr(TargetPos)
+            local CanSmell  = DistSqr <= SmellRangeSqr
             local Visible   = CanSeeTarget(self, Target)
 
-            if Visible then
+            if Visible or CanSmell then
                 self:RememberTarget(Target, Now)
                 self:UpdateRageState(Target, Now)
                 self:TryAmbush(Target, Now)
@@ -2196,26 +2383,31 @@ if SERVER then
                     return
                 end
 
-                local BaseSpeed = math.max(Speed * self.SpeedMul, 20)
+                local BaseSpeed = Speed
                 if Now < self.IrritatedUntil then BaseSpeed = BaseSpeed * 1.2 end
                 if Now < self.ExhaustedUntil then BaseSpeed = BaseSpeed * 0.65 end
                 if Now < self.AmbushRushUntil then BaseSpeed = math.max(BaseSpeed, Speed * 1.8) end
 
+                if self.AttackState == "WINDUP" then
+                    BaseSpeed = BaseSpeed * 0.35
+                end
+
                 if self:IsRaging() then
                     Loco:SetAcceleration(RageAcceleration)
                     Loco:SetDeceleration(RageDeceleration)
-                    Loco:SetDesiredSpeed(RageSpeed)
-                    self:MoveWithWallSlide(TargetPos)
+                    self:NavigateTowards(TargetPos, RageSpeed)
                 else
                     Loco:SetAcceleration(900)
                     Loco:SetDeceleration(900)
-                    Loco:SetDesiredSpeed(BaseSpeed)
-                    self:MoveWithWallSlide(TargetPos)
+                    self:NavigateTowards(TargetPos, BaseSpeed)
                 end
 
-                if GetEnemyDistSqr(self, Target) <= AttackRangeSqr then self:Attack(Target) end
+                if DistSqr <= AttackRangeSqr then
+                    self:StartAttack(Target)
+                end
+
                 self:UpdateEnvironment(Now)
-                if Loco:IsStuck() then Loco:ClearStuck() end
+                if Loco:IsStuck() then self:OnStuck() end
                 return
             end
 
@@ -2242,10 +2434,10 @@ if SERVER then
         while true do
             local Ok, Err = pcall(self.BehaviourStep, self)
             if not Ok then
-                ErrorNoHalt("[GMM] PAVELZOMBIE BEHAVIOUR FAILED! " .. tostring(Err) .. "\n")
+                ErrorNoHalt("[GMM] [ERROR] PAVELZOMBIE BEHAVIOUR FAILED: " .. tostring(Err) .. "\n")
             end
 
-            coroutine.wait(0.05)
+            coroutine.wait(0.04)
         end
     end
 
@@ -2267,9 +2459,6 @@ if SERVER then
             self.NextHurtSound = Now + HurtSoundDelay
             self:PlayVoice("Hurt")
         end
-
-        self.FreezeUntil = CurTime() + 0.15
-        self.AnimCycle   = self.AnimCycle + math.Rand(0.2, 0.5)
     end
 
     function ENT:OnKilled(Damage)
@@ -2282,7 +2471,7 @@ if SERVER then
         local Ragdoll = self:BecomeRagdoll(Damage)
         local Skin    = self:GetSkin()
         local Scale   = self.ModelScale or 1
-        
+
         if IsValid(Ragdoll) then
             Ragdoll:SetColor(Color)
             Ragdoll:SetSkin(Skin)
@@ -2325,6 +2514,11 @@ if SERVER then
                 self:ManipulateBoneAngles(Bone, Angle(0, 0, 0))
             end
         end
+
+        local Spine = self:LookupBone("ValveBiped.Bip01_Spine1")
+        if Spine ~= nil and Spine >= 0 then
+            self:ManipulateBoneAngles(Spine, Angle(0, 0, 0))
+        end
     end
 
     function ENT:UpdateFeedArms()
@@ -2340,7 +2534,7 @@ if SERVER then
         local Now = CurTime()
         if Now < self.NextFeedArmUpdate then return end
 
-        self.NextFeedArmUpdate = Now + 0.06
+        self.NextFeedArmUpdate = Now + 0.08
         self.FeedArmsActive    = true
         self.FeedTearDir       = -self.FeedTearDir
 
@@ -2350,15 +2544,21 @@ if SERVER then
             local Bone = self.FeedArms[i]
             if Bone >= 0 then
                 local Side  = (i % 2 == 0) and 1 or -1
-                local Pitch = math.Rand(-45, 35) * Dir
-                local Yaw   = math.Rand(20, 65) * Side * Dir
-                local Roll  = math.Rand(-55, 55) * Side
+                local Pitch = math.Rand(-35, 25) * Dir
+                local Yaw   = math.Rand(15, 50) * Side * Dir
+                local Roll  = math.Rand(-40, 40) * Side
 
                 self:ManipulateBoneAngles(Bone, Angle(Pitch, Yaw, Roll))
             end
         end
+
+        -- Сгибаем позвоночник над трупом: ноги остаются на земле ровными
+        local Spine = self:LookupBone("ValveBiped.Bip01_Spine1")
+        if Spine ~= nil and Spine >= 0 then
+            self:ManipulateBoneAngles(Spine, Angle(0, 30 + math.sin(Now * 4) * 6, 0))
+        end
     end
-    
+
     function ENT:InitRageBones()
         self.RageBones = {}
 
@@ -2446,7 +2646,7 @@ if SERVER then
         end
 
         if Why ~= nil and IsDeveloper() then
-            print("[GMM] PAVELZOMBIE CORPSE REFUSED! REASON: " .. Why .. ", CLASS: " .. Ragdoll:GetClass())
+            print("[GMM] [INFO] PAVELZOMBIE CORPSE REFUSED: " .. Why .. ", CLASS: " .. Ragdoll:GetClass())
         end
     end
 
@@ -2459,7 +2659,7 @@ if SERVER then
                     OfferCorpse(Ragdoll, Tries - 1)
                 end)
             elseif IsDeveloper() then
-                print("[GMM] PAVELZOMBIE CORPSE NOT USABLE! CLASS: " .. Ragdoll:GetClass() .. ", PHYS COUNT: " .. Ragdoll:GetPhysicsObjectCount())
+                print("[GMM] [WARN] PAVELZOMBIE CORPSE NOT USABLE: " .. Ragdoll:GetClass() .. ", PHYS COUNT: " .. Ragdoll:GetPhysicsObjectCount())
             end
 
             return
@@ -2468,7 +2668,7 @@ if SERVER then
         GiveCorpse(Ragdoll)
     end
 
-    hook.Add("DoPlayerDeath", "gmm_PavelZombie_PlayerSnapshot", function(Ply, Attacker, Damage)
+    hook.Add("DoPlayerDeath", "gmm_pavelzombie_player_snapshot", function(Ply, Attacker, Damage)
         Ply.GMMPavelSnap = nil
 
         local Inflictor = IsValid(Damage) and Damage:GetInflictor() or nil
@@ -2484,7 +2684,7 @@ if SERVER then
         end
     end)
 
-    hook.Add("ShouldCollide", "gmm_PavelZombie_NoRagdollCollide", function(EntA, EntB)
+    hook.Add("ShouldCollide", "gmm_pavelzombie_no_ragdoll_collide", function(EntA, EntB)
         if not IsValid(EntA) or not IsValid(EntB) then return end
 
         local AIsZombie = EntA:GetClass() == ClassName
@@ -2498,7 +2698,7 @@ if SERVER then
         end
     end)
 
-    hook.Add("PostPlayerDeath", "gmm_PavelZombie_PlayerCorpse", function(Ply)
+    hook.Add("PostPlayerDeath", "gmm_pavelzombie_player_corpse", function(Ply)
         local Snap = Ply.GMMPavelSnap
         if Snap == nil then return end
 
@@ -2519,7 +2719,7 @@ if SERVER then
         end
     end)
 
-    hook.Add("CreateEntityRagdoll", "gmm_PavelZombie_NpcCorpse", function(Owner, Ragdoll)
+    hook.Add("CreateEntityRagdoll", "gmm_pavelzombie_npc_corpse", function(Owner, Ragdoll)
         if IsValid(Owner) and Owner:GetClass() == ClassName then return end
 
         timer.Simple(CorpseOfferDelay, function()
@@ -2527,9 +2727,9 @@ if SERVER then
         end)
     end)
 
-    hook.Add("EntityEmitSound", "gmm_PavelZombie_InvestigateSound", function(Data)
+    hook.Add("EntityEmitSound", "gmm_pavelzombie_investigate_sound", function(Data)
         local Source = Data.Entity
-        if IsValid(Source) and Source:GetClass() == ClassName then return end
+        if IsValid(Source) and (Source:GetClass() == ClassName or IsPavelFriend(Source)) then return end
         if (Data.SoundLevel or 0) < SoundHearMin then return end
 
         local Now = CurTime()
@@ -2549,8 +2749,8 @@ if SERVER then
         end
     end)
 
-    hook.Add("PlayerFootstep", "gmm_PavelZombie_InvestigateFootstep", function(Ply, Position)
-        if not IsValid(Ply) or not Ply:Alive() or IgnorePlayers() then return end
+    hook.Add("PlayerFootstep", "gmm_pavelzombie_investigate_footstep", function(Ply, Position)
+        if not IsValid(Ply) or not Ply:Alive() or IgnorePlayers() or IsPavelFriend(Ply) then return end
         local Now = CurTime()
         for _, Bot in ipairs(ents.FindByClass(ClassName)) do
             if IsValid(Bot) and Bot.CorpseState == nil and not IsEnemyValid(Bot.Target) then
@@ -2561,7 +2761,7 @@ if SERVER then
 end
 
 -- ----------------------------------------------------------------------
--- Клиент
+-- Клиент (CLIENT)
 -- ----------------------------------------------------------------------
 
 if CLIENT then
@@ -2626,7 +2826,7 @@ if CLIENT then
 
         sound.PlayFile("sound/" .. Path, "noplay", function(Channel, ErrCode, ErrStr)
             if not IsValid(Channel) then
-                print("[GMM] PAVELZOMBIE VOICE FAILED! PATH: " .. Path .. ", CODE: " .. tostring(ErrCode) .. ", ERROR: " .. tostring(ErrStr))
+                print("[GMM] [ERROR] PAVELZOMBIE VOICE FAILED: " .. Path .. ", CODE: " .. tostring(ErrCode) .. ", MSG: " .. tostring(ErrStr))
                 return
             end
 
@@ -2650,7 +2850,7 @@ if CLIENT then
         end)
     end)
 
-    hook.Add("Think", "gmm_PavelZombie_VoiceFX", function()
+    hook.Add("Think", "gmm_pavelzombie_voice_fx", function()
         local Count = #VoiceChannels
         if Count == 0 then return end
 
@@ -2670,9 +2870,6 @@ if CLIENT then
     local HaloColor = Color(255, 40, 40)
     local HaloList  = {}
     local HaloNext  = 0
-
-    local FeedLean = 28
-    local FeedBob  = 10
 
     function ENT:Draw()
         local Now = CurTime()
@@ -2699,13 +2896,9 @@ if CLIENT then
         local Pos = self:GetPos()
         local Ang = self:GetAngles()
 
-        Ang.p = Ang.p + math.sin(Now * 4 + Id) * 6
-        Ang.r = Ang.r + math.sin(Now * 3.3 + Id * 2) * 9
-        Pos.z = Pos.z + math.abs(math.sin(Now * 6 + Id)) * 3
-
-        if self:GetFeeding() then
-            Ang.p = Ang.p + FeedLean + math.sin(Now * 13 + Id) * FeedBob
-        end
+        Ang.p = Ang.p + math.sin(Now * 4 + Id) * 4
+        Ang.r = Ang.r + math.sin(Now * 3.3 + Id * 2) * 6
+        Pos.z = Pos.z + math.abs(math.sin(Now * 6 + Id)) * 2
 
         if Now < self.VisGlitchUntil then
             Pos:Add(self.GlitchOffset)
@@ -2724,7 +2917,7 @@ if CLIENT then
         self:SetRenderAngles()
     end
 
-    hook.Add("PreDrawHalos", "gmm_PavelZombie_Halos", function()
+    hook.Add("PreDrawHalos", "gmm_pavelzombie_halos", function()
         local Now = RealTime()
 
         if Now >= HaloNext then

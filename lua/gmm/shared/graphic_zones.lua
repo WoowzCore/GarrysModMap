@@ -125,6 +125,11 @@
     end
 end
 
+-- ======================================================================
+-- GMM PISECHNIK TRIP SUBSYSTEM
+-- STRICT PURE LUA 5.1 ONLY. NO GLUA OPERATORS.
+-- ======================================================================
+
 do
     local Active = GMM.Maps.Default or GMM.Maps.Old or GMM.Maps.Dark or GMM.Maps.Nastol
 
@@ -149,7 +154,7 @@ do
     end
 
     -- ----------------------------------------------------------------------
-    -- Общее
+    -- Общее (SHARED)
     -- ----------------------------------------------------------------------
 
     local TrancePos     = Vector(-2421, 574, 588)
@@ -165,8 +170,22 @@ do
 
     local NetName = "gmm_Pisech_Sick"
 
+    local ImmuneModels = {
+        ["models/woowz11/player/pisechnik_stilllife.mdl"] = true,
+        ["models/woowz11/player/pisechnik.mdl"]           = true
+    }
+
+    local function IsImmune(Ply)
+        if not IsValid(Ply) then return false end
+        local Model = Ply:GetModel()
+        if Model == nil then return false end
+        return ImmuneModels[string.lower(Model)] == true
+    end
+
     if Active then
         hook.Add("SetupMove", "gmm_Pisech_Move", function(Ply, Mv, Cmd)
+            if IsImmune(Ply) then return end
+
             local Level = Ply:GetNWFloat(NetName, 0)
             if Level <= SlowStart then return end
             if Ply:GetMoveType() == MOVETYPE_NOCLIP then return end
@@ -184,7 +203,7 @@ do
     end
 
     -- ----------------------------------------------------------------------
-    -- Сервер: накопление, смерть
+    -- Сервер: накопление, смерть (SERVER)
     -- ----------------------------------------------------------------------
 
     if Active and SERVER then
@@ -208,6 +227,7 @@ do
         local function IsInside(Ply)
             if not Ply:Alive() then return false end
             if Ply:GetMoveType() == MOVETYPE_NOCLIP then return false end
+            if IsImmune(Ply) then return false end
 
             local Delta = Ply:GetPos() - TrancePos
             if math.abs(Delta.z) > ZoneHeight then return false end
@@ -248,7 +268,7 @@ do
                 local Level = Ply:GetNWFloat(NetName, 0)
                 local Next  = Level
 
-                if not Ply:Alive() then
+                if not Ply:Alive() or IsImmune(Ply) then
                     Ply.GMMPisechEnd = nil
                     Next = 0
                 elseif Ply.GMMPisechEnd ~= nil then
@@ -285,7 +305,7 @@ do
     end
 
     -- ----------------------------------------------------------------------
-    -- Клиент: музыка, эффекты, модельки
+    -- Клиент: музыка, эффекты, модельки (CLIENT)
     -- ----------------------------------------------------------------------
 
     if Active and CLIENT then
@@ -648,7 +668,7 @@ do
 
             local Dt = FrameTime()
 
-            if Ply:Alive() then
+            if Ply:Alive() and not IsImmune(Ply) then
                 Target = Ply:GetNWFloat(NetName, 0)
             else
                 Target = 0

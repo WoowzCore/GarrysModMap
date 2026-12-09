@@ -455,23 +455,24 @@ if CLIENT then
 
         surface.SetFont("gmm_TabletFont")
 
-        for _, Paragraph in ipairs(string.Explode("\n", Text)) do
-            if Paragraph == "" then
+        local RawParagraphs = string.Explode("\n", Text)
+        for _, Paragraph in ipairs(RawParagraphs) do
+            local Trimmed = string.Trim(Paragraph)
+            if Trimmed == "" then
                 Lines [#Lines + 1] = ""
                 Widths[#Widths + 1] = 0
             else
                 local Current = ""
-
                 for _, Word in ipairs(string.Explode(" ", Paragraph)) do
-                    local Test = Word
-                    if Current ~= "" then Test = Current .. " " .. Word end
-
-                    if Current ~= "" and surface.GetTextSize(Test) > TextW then
-                        Lines [#Lines + 1] = Current
-                        Widths[#Widths + 1] = surface.GetTextSize(Current)
-                        Current = Word
-                    else
-                        Current = Test
+                    if Word ~= "" then
+                        local Test = Current == "" and Word or (Current .. " " .. Word)
+                        if Current ~= "" and surface.GetTextSize(Test) > TextW then
+                            Lines [#Lines + 1] = Current
+                            Widths[#Widths + 1] = surface.GetTextSize(Current)
+                            Current = Word
+                        else
+                            Current = Test
+                        end
                     end
                 end
 
@@ -480,6 +481,12 @@ if CLIENT then
                     Widths[#Widths + 1] = surface.GetTextSize(Current)
                 end
             end
+        end
+
+        -- Защита от пустых табличек: если строк 0, добавляем одну пустую
+        if #Lines == 0 then
+            Lines[1]  = "..."
+            Widths[1] = surface.GetTextSize("...")
         end
     end
 

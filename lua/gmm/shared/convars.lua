@@ -493,6 +493,7 @@ GMM.ConVars.Add(true, "Float", "anomalies_timer", 20, "Скорость вызо
 GMM.ConVars.Add(true, "Bool" , "anomalies_rare" , 1, "Редкие аномалии, даже если отключены аномалии", {Condition = "Core"})
 GMM.ConVars.Add(true, "Bool" , "entities_unlock", 0, "GMM энтити можно спавнить на любой карте (нужен перезапуск что-бы появилась вкладка GMM)", {Condition = "Core"})
 GMM.ConVars.Add(true, "Bool" , "settings_unlock", 0, "GMM настройки на любой карте (нужен перезапуск что-бы появились настройки)", {Condition = "Core"})
+GMM.ConVars.Add(true, "Bool" , "ai_debug", 0, "Пишет в консоли отладочную информацию об ИИ запросах")
 
 -- ----------------------------------------------------------------------
 -- CLIENT
@@ -532,7 +533,8 @@ GMM.ConVars.AddFlags(false, "debug_f3_flags", "Модули отображени
     {"HitPos"        , "Точка попадания луча и дистанция"     , true },
     {"HitEntity"     , "Инфо об объекте под прицелом"         , true },
     {"EntityPreview" , "3D вращающаяся модель объекта"        , true },
-    {"Anomalies"     , "Состояние аномалий, таймеры и сигналы", true }
+    {"Anomalies"     , "Состояние аномалий, таймеры и сигналы", true },
+    {"AI"            , "Информация об запросах ИИ"            , true }
 })
 GMM.ConVars.Add(false, "Bool", "debug_showhit", 0, "Отображать Trace.Hit из камеры игрока")
 GMM.ConVars.AddFlags(false, "debug_hit_surfaces", "На какие поверхности и объекты реагирует отладочный луч", {

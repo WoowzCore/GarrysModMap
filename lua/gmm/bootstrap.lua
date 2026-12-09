@@ -62,6 +62,8 @@ GMM.WaterPostEffectWork = function()
 end
 
 GMM.Func.DoAnomalies = function()
+    if GMM.Maps.NeverSee then return false end
+    
     local Mode = GMM.ConVars.GetInt("anomalies")
 
     if Mode == 2 then return true end
@@ -239,6 +241,7 @@ IncludeBoth("gmm/shared/graphic_zones.lua")
 IncludeBoth("gmm/shared/commands.lua")
 IncludeBoth("gmm/shared/anomalies.lua")
 IncludeBoth("gmm/shared/hud_golu.lua")
+IncludeBoth("gmm/shared/ai.lua")
 
 IncludeBoth("gmm/shared/map_woowzcore_unity.lua")
 IncludeBoth("gmm/shared/map_f5099cd.lua")

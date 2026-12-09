@@ -46,11 +46,7 @@ hook.Add("Think", "gmm_HUD_Think", function()
 end)
 
 hook.Add("HUDShouldDraw", "gmm_HUD_ShouldDraw", function(Name)
-    if ActiveHUD == GMM.Constant.HUD.Default then return end
-
-    if ActiveHUD == GMM.Constant.HUD.f5099cd then
-
-    elseif ActiveHUD == GMM.Constant.HUD.WoowzCoreUnity then
+    if ActiveHUD == GMM.Constant.HUD.WoowzCoreUnity then
         if GMM.Hud.WoowzCoreUnity_ShouldDraw(Name) == false then
             return false
         end
@@ -66,14 +62,14 @@ hook.Add("HUDShouldDraw", "gmm_HUD_ShouldDraw", function(Name)
 end)
 
 hook.Add("DrawDeathNotice", "gmm_HUD_DrawDeathNotice", function()
-    if ActiveHUD == GMM.Constant.HUD.Default then return end
-
-    if ActiveHUD == GMM.Constant.HUD.f5099cd then
-
-    elseif ActiveHUD == GMM.Constant.HUD.WoowzCoreUnity then
+    if ActiveHUD == GMM.Constant.HUD.WoowzCoreUnity then
         return GMM.Hud.WoowzCoreUnity_DrawDeathNotice()
-    elseif ActiveHUD == GMM.Constant.HUD.SIGTERM then
+    end
+end)
 
+hook.Add("HUDDrawTargetID", "gmm_HUD_HUDDrawTargetID", function()
+    if ActiveHUD == GMM.Constant.HUD.WoowzCoreUnity then
+        return GMM.Hud.WoowzCoreUnity_HUDDrawTargetID()
     end
 end)
 

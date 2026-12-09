@@ -1104,14 +1104,12 @@ do
     local function CheckGoofyCondition(Ply)
         if ThatF5099CD then return false end
         if GMM == nil or GMM.ConVars == nil or GMM.ConVars.GetBool == nil then return true end
-
         if SERVER and IsValid(Ply) and Ply:IsPlayer() then
             local InfoVal = Ply:GetInfoNum("gmm_convar_goofy_flashlight", -1)
             if InfoVal ~= -1 then
                 return InfoVal == 1
             end
         end
-
         return GMM.ConVars.GetBool("goofy_flashlight")
     end
 
@@ -1132,25 +1130,38 @@ do
         local function TurnOffGoofy(Ply)
             if not PlayerState[Ply] then return end
             PlayerState[Ply] = false
+            if IsValid(Ply) then
+                Ply:RemoveEffects(EF_DIMLIGHT)
+            end
             net.Start(NetName)
             net.WriteBool(false)
             net.Send(Ply)
         end
 
-        hook.Add("PlayerSwitchFlashlight", "GMM_CustomFlashlight", function(Ply, Enabled)
+        local function TurnOnGoofy(Ply)
+            if PlayerState[Ply] then return end
+            PlayerState[Ply] = true
+            if IsValid(Ply) then
+                SafeSetEngineFlashlight(Ply, false)
+                Ply:AddEffects(EF_DIMLIGHT)
+            end
+            net.Start(NetName)
+            net.WriteBool(true)
+            net.Send(Ply)
+        end
+
+        hook.Add("PlayerSwitchFlashlight", "gmm_custom_flashlight", function(Ply, Enabled)
             if Ply.__GMM_SuppressFlashHook then return true end
             if not IsValid(Ply) or not Ply:Alive() then return false end
 
             local UseGoofy = CheckGoofyCondition(Ply)
             if UseGoofy then
-                if Ply:FlashlightIsOn() then
-                    SafeSetEngineFlashlight(Ply, false)
+                if PlayerState[Ply] then
+                    TurnOffGoofy(Ply)
+                else
+                    TurnOnGoofy(Ply)
                 end
-
-                PlayerState[Ply] = not PlayerState[Ply]
-                net.Start(NetName)
-                net.WriteBool(PlayerState[Ply])
-                net.Send(Ply)
+                Ply:EmitSound("items/flashlight1.wav", 60, 100)
                 return false
             else
                 if PlayerState[Ply] then
@@ -1160,26 +1171,21 @@ do
             end
         end)
 
-        hook.Add("Think", "GMM_CustomFlashlight_RealtimeSync", function()
+        hook.Add("Think", "gmm_custom_flashlight_sync", function()
             local AllPlayers = player.GetAll()
             for i = 1, #AllPlayers do
                 local Ply = AllPlayers[i]
                 if IsValid(Ply) and Ply:Alive() then
                     local UseGoofy = CheckGoofyCondition(Ply)
                     if UseGoofy then
-                        if Ply:FlashlightIsOn() then
-                            SafeSetEngineFlashlight(Ply, false)
-                            PlayerState[Ply] = true
-                            net.Start(NetName)
-                            net.WriteBool(true)
-                            net.Send(Ply)
+                        -- Если у игрока включён обычный фонарик движка, переключаем на Goofy с сохранением эффекта
+                        if Ply:FlashlightIsOn() and not PlayerState[Ply] then
+                            TurnOnGoofy(Ply)
                         end
                     else
+                        -- Если отключили Goofy-режим во время активного фонарика
                         if PlayerState[Ply] then
-                            PlayerState[Ply] = false
-                            net.Start(NetName)
-                            net.WriteBool(false)
-                            net.Send(Ply)
+                            TurnOffGoofy(Ply)
                             SafeSetEngineFlashlight(Ply, true)
                         end
                     end
@@ -1187,11 +1193,11 @@ do
             end
         end)
 
-        hook.Add("DoPlayerDeath", "GMM_CustomFlashlight_Death", function(Ply)
+        hook.Add("DoPlayerDeath", "gmm_custom_flashlight_death", function(Ply)
             TurnOffGoofy(Ply)
         end)
 
-        hook.Add("PlayerDisconnected", "GMM_CustomFlashlight_Disconnect", function(Ply)
+        hook.Add("PlayerDisconnected", "gmm_custom_flashlight_disconnect", function(Ply)
             PlayerState[Ply] = nil
         end)
     end
@@ -1221,7 +1227,7 @@ do
             end
         end)
 
-        hook.Add("Think", "GMM_CustomFlashlight", function()
+        hook.Add("Think", "gmm_custom_flashlight", function()
             local Ply = LocalPlayer()
             if not IsValid(Ply) or not Ply:Alive() then
                 Enabled = false
@@ -1286,6 +1292,6 @@ do
             Light:Update()
         end)
 
-        hook.Add("ShutDown", "GMM_CustomFlashlight_ShutDown", RemoveLight)
+        hook.Add("ShutDown", "gmm_custom_flashlight_shutdown", RemoveLight)
     end
 end

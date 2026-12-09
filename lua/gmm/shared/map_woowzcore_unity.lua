@@ -1,4 +1,9 @@
-﻿GMM.Hud = GMM.Hud or {}
+﻿-- ======================================================================
+-- GMM: WOOWZCORE UNITY LEVEL 0 & HUD SUBSYSTEM
+-- STRICT PURE LUA 5.1 ONLY. NO GLUA OPERATORS.
+-- ======================================================================
+
+GMM.Hud = GMM.Hud or {}
 
 if CLIENT then
     GMM.Hud = GMM.Hud or {}
@@ -41,7 +46,6 @@ if CLIENT then
             }
         },
 
-
         NOT_FOUND = {
             SeedText   = "?.~.~.~",
             LevelTitle = "Уровень: ? (UNKNOWN)",
@@ -49,7 +53,7 @@ if CLIENT then
                 "Эта карта не была добавлена в списки!",
                 "О ней ничего не известно, где ты, и кто ты."
             }
-        },
+        }
     }
 
     local GetCurrentLevelData = function()
@@ -114,6 +118,7 @@ if CLIENT then
     end
 
     GMM.Hud.WoowzCoreUnity_DrawDeathNotice = function() return false end
+    GMM.Hud.WoowzCoreUnity_HUDDrawTargetID = function() return false end
 
     GMM.Hud.WoowzCoreUnity = function()
         local Ply = LocalPlayer()
@@ -128,7 +133,6 @@ if CLIENT then
         local W = ScrW()
         local H = ScrH()
 
-        -- Получаем данные для текущей карты
         local Info       = GetCurrentLevelData()
         local SeedText   = Info.SeedText   or "0.000000.000.000"
         local LevelTitle = Info.LevelTitle or ""
@@ -247,12 +251,12 @@ if SERVER then
         Ply:StripAmmo()
     end
 
-    hook.Add("PlayerLoadout", "gmm_WoowzCoreUnityLevel0_Loadout", function(Ply)
+    hook.Add("PlayerLoadout", "gmm_woowzcoreunitylevel0_loadout", function(Ply)
         StripPlayerWeapons(Ply)
         return true
     end)
 
-    hook.Add("PlayerSpawn", "gmm_WoowzCoreUnityLevel0_Spawn", function(Ply)
+    hook.Add("PlayerSpawn", "gmm_woowzcoreunitylevel0_spawn", function(Ply)
         StripPlayerWeapons(Ply)
 
         timer.Simple(0, function()
@@ -306,7 +310,7 @@ if SERVER then
         end
     end
 
-    timer.Create("gmm_WoowzCoreUnityLevel0_BoundsCheck", 0.15, 0, function()
+    timer.Create("gmm_woowzcoreunitylevel0_boundscheck", 0.15, 0, function()
         local Players = player.GetAll()
         for i = 1, #Players do
             local Ply = Players[i]
@@ -540,7 +544,7 @@ end
 
 -- ----------------------------------------------------------------------
 
-hook.Add("OnPlayerHitGround", "gmm_WoowzCoreUnityLevel0_NoFallEffects", function(Ply)
+hook.Add("OnPlayerHitGround", "gmm_woowzcoreunitylevel0_nofalleffects", function(Ply)
     if IsValid(Ply) then
         Ply:ViewPunchReset()
     end
@@ -549,18 +553,18 @@ hook.Add("OnPlayerHitGround", "gmm_WoowzCoreUnityLevel0_NoFallEffects", function
 end)
 
 if SERVER then
-    hook.Add("GetFallDamage", "gmm_WoowzCoreUnityLevel0_NoFallDamage", function()
+    hook.Add("GetFallDamage", "gmm_woowzcoreunitylevel0_nofalldamage", function()
         return 0
     end)
 end
 
 -- ----------------------------------------------------------------------
 
-hook.Add("PlayerFootstep", "gmm_WoowzCoreUnityLevel0_MuteFootsteps", function()
+hook.Add("PlayerFootstep", "gmm_woowzcoreunitylevel0_mutefootsteps", function()
     return true
 end)
 
-hook.Add("EntityEmitSound", "gmm_WoowzCoreUnityLevel0_MutePhysicsAndSteps", function(Data)
+hook.Add("EntityEmitSound", "gmm_woowzcoreunitylevel0_mutephysicsandsteps", function(Data)
     local SoundName = string.lower(Data.SoundName or "")
     local OrigName  = string.lower(Data.OriginalSoundName or "")
 
@@ -626,9 +630,9 @@ if CLIENT then
     end
 
     HideWaterParticles()
-    hook.Add("InitPostEntity", "gmm_WoowzCoreUnityLevel0_HideWaterSplash", HideWaterParticles)
+    hook.Add("InitPostEntity", "gmm_woowzcoreunitylevel0_hidewatersplash", HideWaterParticles)
 
-    hook.Add("OnEntityWaterLevelChanged", "gmm_WoowzCoreUnityLevel0_StopWaterParticles", function(Ent)
+    hook.Add("OnEntityWaterLevelChanged", "gmm_woowzcoreunitylevel0_stopwaterparticles", function(Ent)
         if IsValid(Ent) then
             Ent:StopParticles()
         end
@@ -644,7 +648,7 @@ end
 -- ----------------------------------------------------------------------
 
 if SERVER then
-    hook.Add("StartCommand", "gmm_WoowzCoreUnityLevel0_FlashlightCmd", function(Ply, Cmd)
+    hook.Add("StartCommand", "gmm_woowzcoreunitylevel0_flashlightcmd", function(Ply, Cmd)
         if Cmd:GetImpulse() == 100 then
             Cmd:SetImpulse(0)
 
@@ -655,11 +659,11 @@ if SERVER then
         end
     end)
 
-    hook.Add("PlayerSwitchFlashlight", "gmm_WoowzCoreUnityLevel0_FlashlightToggle", function()
+    hook.Add("PlayerSwitchFlashlight", "gmm_woowzcoreunitylevel0_flashlighttoggle", function()
         return false
     end)
 
-    hook.Add("PlayerDeath", "gmm_WoowzCoreUnityLevel0_FlashlightDeath", function(Ply)
+    hook.Add("PlayerDeath", "gmm_woowzcoreunitylevel0_flashlightdeath", function(Ply)
         if IsValid(Ply) then
             Ply:SetNW2Bool("gmm_WC2_Flashlight", false)
         end
@@ -688,7 +692,7 @@ if CLIENT then
         PlayerSmoothAngs[Ply]  = nil
     end
 
-    hook.Add("RenderScene", "gmm_WoowzCoreUnityLevel0_FlashlightRender", function(ViewOrigin, ViewAngles)
+    hook.Add("RenderScene", "gmm_woowzcoreunitylevel0_flashlightrender", function(ViewOrigin, ViewAngles)
         local LocalPly = LocalPlayer()
         local Players  = player.GetAll()
         local Dt       = RealFrameTime()
@@ -826,7 +830,7 @@ if CLIENT then
     end
 
     HideImpactDecals()
-    hook.Add("InitPostEntity", "gmm_WoowzCoreUnityLevel0_HideImpactDecals", HideImpactDecals)
+    hook.Add("InitPostEntity", "gmm_woowzcoreunitylevel0_hideimpactdecals", HideImpactDecals)
 end
 
 -- ----------------------------------------------------------------------
@@ -931,7 +935,7 @@ if CLIENT then
         cam.End3D2D()
     end
 
-    hook.Add("PostDrawTranslucentRenderables", "gmm_WoowzCoreUnityLevel0_RenderSeedTest", function(DrawingDepth, DrawingSkybox)
+    hook.Add("PostDrawTranslucentRenderables", "gmm_woowzcoreunitylevel0_renderseedtest", function(DrawingDepth, DrawingSkybox)
         if DrawingSkybox then return end
 
         DrawSeedWindow(SeedTestAng)
@@ -941,7 +945,7 @@ end
 
 -- ----------------------------------------------------------------------
 
-hook.Add("SetupMove", "gmm_WoowzCoreUnityLevel0_AutoJump", function(Ply, Mv)
+hook.Add("SetupMove", "gmm_woowzcoreunitylevel0_autojump", function(Ply, Mv)
     if not IsValid(Ply) or not Ply:Alive() then return end
     if Ply:GetMoveType() ~= MOVETYPE_WALK or Ply:WaterLevel() >= 2 then return end
 
@@ -951,7 +955,7 @@ hook.Add("SetupMove", "gmm_WoowzCoreUnityLevel0_AutoJump", function(Ply, Mv)
 end)
 
 -- ----------------------------------------------------------------------
--- ПРОВЕРКА ПРОХОЖДЕНИЯ CORE (ИСПРАВЛЕНО: НЕ ИСПОЛЬЗУЕТСЯ RETURN В do...end)
+-- ПРОВЕРКА ПРОХОЖДЕНИЯ CORE & AI ВЕРДИКТ БЛОКИРОВКИ
 -- ----------------------------------------------------------------------
 
 if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
@@ -964,8 +968,9 @@ if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
     if SERVER then
         util.AddNetworkString("gmm_CoreLock_Ready")
         util.AddNetworkString("gmm_CoreLock_Denied")
+        util.AddNetworkString("gmm_corelock_ai_verdict")
 
-        hook.Add("PlayerInitialSpawn", "gmm_CoreLock_InitSpawn", function(Ply)
+        hook.Add("PlayerInitialSpawn", "gmm_corelock_initspawn", function(Ply)
             if not IsValid(Ply) or Ply:IsBot() then return end
             if game.SinglePlayer() or Ply:IsListenServerHost() then return end
 
@@ -990,6 +995,51 @@ if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
             net.WriteString(KickReason)
             net.WriteFloat(KickDelay)
             net.Send(Ply)
+
+            -- Запрос AI-вердикта протокола безопасности при изгнании нарушителя
+            if GMM ~= nil and GMM.AI ~= nil and GMM.AI.Ask ~= nil then
+                local Prompt
+                if GMM.AI.NewPrompt ~= nil then
+                    local Builder = GMM.AI.NewPrompt()
+                    Builder:SetSystem(
+                            "Ты охранная подсистема протокола G0LU ядра Woowzcore. " ..
+                                    "Сгенерируй 1 краткий, зловещий машинный приговор об изгнании субъекта без допуска. " ..
+                                    "СТРОГОЕ ПРАВИЛО: Без знаков '?' и без мета-вставок, не больше 12 слов."
+                    )
+                    Builder:SetTask("Приговор об изгнании нарушителя " .. Ply:Nick())
+                    Builder:SetTemperature(1.05)
+                    Builder:SetMaxBytes(150)
+                    Prompt = Builder
+                else
+                    Prompt = "Издай 1 краткий машинный приговор нарушителю ядра: " .. Ply:Nick()
+                end
+
+                pcall(function()
+                    GMM.AI.Ask(Prompt, function(Success, Result)
+                        if Success and Result and Result ~= "" and IsValid(Ply) then
+                            local Verdict = Result
+                            if GMM.AI.CleanResponse ~= nil then
+                                Verdict = GMM.AI.CleanResponse(Verdict, {
+                                    NoThink      = true,
+                                    NoMarkdown   = true,
+                                    NoPrefix     = true,
+                                    NoSuffix     = true,
+                                    NoQuotes     = true,
+                                    MaxSentences = 1
+                                })
+                            end
+                            if GMM.AI.StripAntiCacheTokens ~= nil then
+                                Verdict = GMM.AI.StripAntiCacheTokens(Verdict)
+                            end
+                            Verdict = string.gsub(Verdict, "%?", ".")
+
+                            net.Start("gmm_corelock_ai_verdict")
+                            net.WriteString(Verdict)
+                            net.Send(Ply)
+                        end
+                    end, false)
+                end)
+            end
 
             if game.SinglePlayer() or Ply:IsListenServerHost() then return end
 
@@ -1083,16 +1133,23 @@ if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
         end
 
         local IsCoreCompleted = function()
-            if GMM_C and GMM_C.Func and GMM.Func.CoreCompleted then
+            if GMM and GMM.Func and GMM.Func.CoreCompleted then
                 return GMM.Func.CoreCompleted()
             end
             return true
         end
 
-        hook.Add("InitPostEntity", "gmm_CoreLock_Ready", function()
+        hook.Add("InitPostEntity", "gmm_corelock_ready_init", function()
             net.Start("gmm_CoreLock_Ready")
             net.WriteBool(IsCoreCompleted())
             net.SendToServer()
+        end)
+
+        net.Receive("gmm_corelock_ai_verdict", function()
+            local DynamicLine = net.ReadString()
+            if DynamicLine and DynamicLine ~= "" then
+                WarningLines[#WarningLines + 1] = "[ПРИГОВОР ЯДРА]: " .. DynamicLine
+            end
         end)
 
         net.Receive("gmm_CoreLock_Denied", function()
@@ -1118,7 +1175,7 @@ if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
             end)
         end)
 
-        hook.Add("DrawOverlay", "gmm_CoreLock_Overlay", function()
+        hook.Add("DrawOverlay", "gmm_corelock_overlay", function()
             if not LockActive then return end
 
             local W        = ScrW()
@@ -1181,7 +1238,7 @@ if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
             end
 
             local BoxW = math.min(760, W - 60)
-            local BoxH = 420
+            local BoxH = 430
             local BoxX = math.floor((W - BoxW) * 0.5)
             local BoxY = math.floor((H - BoxH) * 0.5)
 
@@ -1206,11 +1263,11 @@ if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
             surface.SetDrawColor(ColorRed)
             surface.DrawRect(BoxX + 40, BoxY + 148, BoxW - 80, 1)
 
-            local StartY = BoxY + 172
+            local StartY = BoxY + 168
             for i = 1, #WarningLines do
                 local Line = WarningLines[i]
                 if Line ~= "" then
-                    local LineY = StartY + (i - 1) * 24
+                    local LineY = StartY + (i - 1) * 22
                     if Burst and Hash(Slot + i * 3.1) < 0.25 then
                         DrawGlitchText(Line, "gmm_Lock_Text", BoxX + BoxW * 0.5, LineY, ColorBone, 2.0, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                     else
@@ -1383,8 +1440,8 @@ do
         end
 
         SpawnMaterialGrid()
-        hook.Add("InitPostEntity", "gmm_WoowzCoreUnityLevel0_SpawnMaterialGrid"  , SpawnMaterialGrid)
-        hook.Add("PostCleanupMap", "gmm_WoowzCoreUnityLevel0_CleanupMaterialGrid", SpawnMaterialGrid)
+        hook.Add("InitPostEntity", "gmm_woowzcoreunitylevel0_spawnmaterialgrid"  , SpawnMaterialGrid)
+        hook.Add("PostCleanupMap", "gmm_woowzcoreunitylevel0_cleanupmaterialgrid", SpawnMaterialGrid)
     end
 
     if CLIENT then
@@ -1412,7 +1469,7 @@ do
             RenderLabels[i] = {LabelPos, LabelAng, Item[2], Item[3]}
         end
 
-        hook.Add("PostDrawTranslucentRenderables", "gmm_WoowzCoreUnityLevel0_RenderMaterialGrid", function(DrawingDepth, DrawingSkybox)
+        hook.Add("PostDrawTranslucentRenderables", "gmm_woowzcoreunitylevel0_rendermaterialgrid", function(DrawingDepth, DrawingSkybox)
             if DrawingSkybox then return end
 
             local CamPos = EyePos()
@@ -1575,7 +1632,7 @@ if SERVER then
         end
     end
 
-    hook.Add("Think", "gmm_DancingRagdoll_Think", function()
+    hook.Add("Think", "gmm_dancingragdoll_think", function()
         local DeltaTime = FrameTime()
         if DeltaTime <= 0 then return end
 
@@ -1624,19 +1681,19 @@ if SERVER then
         end
     end)
 
-    hook.Add("PhysgunPickup", "gmm_DancingRagdoll_BlockPhysgun", function(Ply, Ent)
+    hook.Add("PhysgunPickup", "gmm_dancingragdoll_blockphysgun", function(Ply, Ent)
         if IsValid(Ent) and Ent.IsDancingRagdoll then
             return false
         end
     end)
 
-    hook.Add("CanTool", "gmm_DancingRagdoll_BlockTool", function(Ply, Trace, Tool)
+    hook.Add("CanTool", "gmm_dancingragdoll_blocktool", function(Ply, Trace, Tool)
         if IsValid(Trace.Entity) and Trace.Entity.IsDancingRagdoll then
             return false
         end
     end)
 
-    hook.Add("EntityTakeDamage", "gmm_DancingRagdoll_BlockDamage", function(Target, DamageInfo)
+    hook.Add("EntityTakeDamage", "gmm_dancingragdoll_blockdamage", function(Target, DamageInfo)
         if IsValid(Target) and Target.IsDancingRagdoll then
             DamageInfo:ScaleDamage(0)
             DamageInfo:SetDamage(0)
@@ -1644,13 +1701,13 @@ if SERVER then
         end
     end)
 
-    hook.Add("PostCleanupMap", "gmm_DancingRagdoll_OnCleanup", function()
+    hook.Add("PostCleanupMap", "gmm_dancingragdoll_oncleanup", function()
         timer.Simple(0.1, function()
             SpawnAllDancers()
         end)
     end)
 
-    hook.Add("InitPostEntity", "gmm_DancingRagdoll_OnInit", function()
+    hook.Add("InitPostEntity", "gmm_dancingragdoll_oninit", function()
         timer.Simple(1.0, function()
             SpawnAllDancers()
         end)
@@ -1679,12 +1736,12 @@ if SERVER then
         end
     end
 
-    hook.Add("PlayerSetModel", "gmm_WoowzCoreUnityLevel0_PlayerSetModel", function(Ply)
+    hook.Add("PlayerSetModel", "gmm_woowzcoreunitylevel0_playersetmodel", function(Ply)
         EnforcePlayerModel(Ply)
         return true
     end)
 
-    hook.Add("PlayerSpawn", "gmm_WoowzCoreUnityLevel0_PlayerSpawnModel", function(Ply)
+    hook.Add("PlayerSpawn", "gmm_woowzcoreunitylevel0_playerspawnmodel", function(Ply)
         EnforcePlayerModel(Ply)
 
         timer.Simple(0, function()
@@ -1692,7 +1749,7 @@ if SERVER then
         end)
     end)
 
-    hook.Add("PostPlayerThink", "gmm_WoowzCoreUnityLevel0_LockModelThink", function(Ply)
+    hook.Add("PostPlayerThink", "gmm_woowzcoreunitylevel0_lockmodelthink", function(Ply)
         if not IsValid(Ply) or not Ply:Alive() then return end
 
         if Ply:GetModel() ~= ForcedPlayerModel then
@@ -1707,7 +1764,7 @@ if SERVER then
 end
 
 -- ----------------------------------------------------------------------
--- Автономный шлюзовой терминал допуска (GMM)
+-- АВТОНОМНЫЙ ШЛЮЗОВОЙ ТЕРМИНАЛ ДОПУСКА (GMM & G0LU AI)
 -- ----------------------------------------------------------------------
 
 do
@@ -1718,11 +1775,13 @@ do
     local SaveFileName     = "gmm/terminal_access.txt"
 
     -- ----------------------------------------------------------------------
-    -- СЕРВЕРНАЯ ЧАСТЬ: ЛИКВИДАЦИЯ ПРИ СПАМЕ И ПЕРЕГРУЗКЕ
+    -- СЕРВЕРНАЯ ЧАСТЬ: ЛИКВИДАЦИЯ И ОБРАБОТКА AI ЗАПРОСОВ ТЕРМИНАЛА
     -- ----------------------------------------------------------------------
 
     if SERVER then
         util.AddNetworkString("gmm_Term_SecurityOverload")
+        util.AddNetworkString("gmm_term_ai_query")
+        util.AddNetworkString("gmm_term_ai_response")
 
         net.Receive("gmm_Term_SecurityOverload", function(Len, Ply)
             if not IsValid(Ply) or not Ply:Alive() then return end
@@ -1748,6 +1807,96 @@ do
                 Ply:Kill()
             end
         end)
+
+        net.Receive("gmm_term_ai_query", function(Len, Ply)
+            if not IsValid(Ply) or not Ply:Alive() then return end
+
+            local QueryText = net.ReadString()
+            local Attempts  = net.ReadUInt(8)
+
+            if GMM ~= nil and GMM.AI ~= nil and GMM.AI.StripNonBMP ~= nil then
+                QueryText = GMM.AI.StripNonBMP(QueryText)
+            end
+
+            local FallbackAnswers = {
+                "[ G0LU: СБОЙ ДЕСКРИПТОРА // НЕВЕРНЫЙ КОД ДОСТУПА ]",
+                "[ СИСТЕМА: ИДЕНТИФИКАТОР ОТВЕРГНУТ ЯДРОМ ]",
+                "[ G0LU: ЗАФИКСИРОВАНА АНОМАЛИЯ ВВОДА // ДОСТУП ЗАПРЕЩЁН ]",
+                "[ KERNEL: ДВЕРЬ №0 ТРЕБУЕТ ОРИГИНАЛЬНЫЙ КЛЮЧ УРОВНЯ 0 ]"
+            }
+
+            if GMM ~= nil and GMM.AI ~= nil and GMM.AI.Ask ~= nil then
+                local PromptData
+                if GMM.AI.NewPrompt ~= nil then
+                    local Builder = GMM.AI.NewPrompt()
+                    Builder:SetSystem(
+                            "Ты — бортовой искусственный интеллект охранного терминала Ядра Уровня 0 (Протокол G0LU, Woowzcore Kernel). " ..
+                                    "Стиль: холодный, древний, сбоящий русско-болгарский кибернетический терминал. " ..
+                                    "Темы: Уровень 0, Дверь №0, изоляция био-субъекта, отказ дескриптора, повреждённые сектора памяти. " ..
+                                    "СТРОГОЕ ПРАВИЛО: НИКАКИХ знаков вопроса '?'! Без кавычек, без 'Ты сказал'. " ..
+                                    "Отвечай КРАТКО: 1 короткое машинное предложение до 14 слов."
+                    )
+                    Builder:SetTask("Субъект " .. Ply:Nick() .. " ввёл недопустимый код: \"" .. QueryText .. "\". Выдай краткий машинный вердикт отказа.")
+                    Builder:SetFormat("1 короткая строка системного статуса без знаков '?'")
+                    Builder:AddContext("Попытка", tostring(Attempts))
+                    Builder:AddContext("Субъект", Ply:Nick())
+                    Builder:AddContext("Локация", "Терминал Допуска Двери №0")
+                    Builder:SetTemperature(1.10)
+                    Builder:SetMaxBytes(180)
+                    PromptData = Builder
+                else
+                    PromptData = "Терминал G0LU Уровня 0. Кратко отвергни ввод игрока '" .. QueryText .. "' в 1 предложение без знаков вопроса."
+                end
+
+                local CallOk = pcall(function()
+                    GMM.AI.Ask(PromptData, function(Success, Result)
+                        local FinalReply = ""
+                        if Success and Result and Result ~= "" then
+                            if GMM.AI.CleanResponse ~= nil then
+                                FinalReply = GMM.AI.CleanResponse(Result, {
+                                    NoThink      = true,
+                                    NoMarkdown   = true,
+                                    NoPrefix     = true,
+                                    NoSuffix     = true,
+                                    NoQuotes     = true,
+                                    NoActions    = true,
+                                    MaxSentences = 1
+                                })
+                            else
+                                FinalReply = Result
+                            end
+
+                            if GMM.AI.StripAntiCacheTokens ~= nil then
+                                FinalReply = GMM.AI.StripAntiCacheTokens(FinalReply)
+                            end
+
+                            FinalReply = string.gsub(FinalReply, "%?", ".")
+                            FinalReply = string.Trim(FinalReply)
+                        end
+
+                        if FinalReply == "" then
+                            FinalReply = FallbackAnswers[math.random(1, #FallbackAnswers)]
+                        end
+
+                        if IsValid(Ply) then
+                            net.Start("gmm_term_ai_response")
+                            net.WriteString(FinalReply)
+                            net.Send(Ply)
+                        end
+                    end, false)
+                end)
+
+                if not CallOk and IsValid(Ply) then
+                    net.Start("gmm_term_ai_response")
+                    net.WriteString(FallbackAnswers[math.random(1, #FallbackAnswers)])
+                    net.Send(Ply)
+                end
+            else
+                net.Start("gmm_term_ai_response")
+                net.WriteString(FallbackAnswers[math.random(1, #FallbackAnswers)])
+                net.Send(Ply)
+            end
+        end)
     end
 
     -- ----------------------------------------------------------------------
@@ -1766,13 +1915,13 @@ do
 
         local IsPlayerInZone      = false
         local FailedAttempts      = 0
-        local TerminalState       = "Normal" -- "Normal", "Wrong", "Success", "Overload"
+        local TerminalState       = "Normal" -- "Normal", "Wrong", "Processing", "Success", "Overload"
         local ShakeEndTime        = 0
         local StatusText          = ""
 
         local TerminalFrame       = nil
         local BackgroundCapture   = nil
-        local PendingCallTimer    = "gmm_Terminal_PendingActivationTimer"
+        local PendingCallTimer    = "gmm_terminal_pendingactivationtimer"
 
         surface.CreateFont("gmm_Term_Title", {font = "Consolas", size = 18, weight = 700, antialias = true, extended = true})
         surface.CreateFont("gmm_Term_Text" , {font = "Consolas", size = 15, weight = 500, antialias = true, extended = true})
@@ -1799,7 +1948,7 @@ do
 
             chat.AddText(ColorCyanNeon, "[ТЕРМИНАЛ] ", ColorWhite, "Dосtvпvt е оtклу'с'ен: i_will_never_see_it_again.bsp")
 
-            print("[GMM Terminal] Проверкаtа е завvрs\\ена успеs\\но. Сtаtусvt е запазен.")
+            print("[GMM] [TERMINAL] ACCESS GRANTED: STATUS SAVED")
         end
 
         local CloseTerminal = function()
@@ -1832,7 +1981,17 @@ do
             net.SendToServer()
         end
 
-        local RegisterFailedAttempt = function(TargetEntry)
+        net.Receive("gmm_term_ai_response", function()
+            local ResponseText = net.ReadString()
+            if ResponseText and ResponseText ~= "" then
+                StatusText = ResponseText
+                TerminalState = "Wrong"
+                surface.PlaySound("ambient/levels/labs/computer_tick.wav")
+                chat.AddText(ColorCyanNeon, "[G0LU KERNEL] ", ColorRed, ResponseText)
+            end
+        end)
+
+        local RegisterFailedAttempt = function(TargetEntry, CleanCode)
             local Now       = CurTime()
             local TimeDelta = Now - LastFailedTime
             LastFailedTime  = Now
@@ -1848,12 +2007,17 @@ do
                 return
             end
 
-            TerminalState  = "Wrong"
+            TerminalState  = "Processing"
             FailedAttempts = FailedAttempts + 1
             ShakeEndTime   = Now + 0.4
-            StatusText     = "[ GРЕS\\КА: НЕВАЛИDЕН ИDЕНTИВ'ИКАК'ИОНЕН НОМЕР ]"
+            StatusText     = "[ G0LU_AI: АНАЛИЗ И ВЕРИФИКАЦИЯ ДЕСКРИПТОРА... ]"
 
             surface.PlaySound("buttons/button10.wav")
+
+            net.Start("gmm_term_ai_query")
+            net.WriteString(CleanCode)
+            net.WriteUInt(FailedAttempts, 8)
+            net.SendToServer()
 
             if IsValid(TargetEntry) then
                 TargetEntry:SetText("")
@@ -1862,7 +2026,7 @@ do
         end
 
         local VerifyCode = function(RawInput, TargetEntry)
-            if TerminalState == "Success" or TerminalState == "Overload" then return end
+            if TerminalState == "Success" or TerminalState == "Overload" or TerminalState == "Processing" then return end
 
             local CleanCode = string.Trim(RawInput or "")
             if CleanCode == "" then return end
@@ -1878,7 +2042,7 @@ do
                     CloseTerminal()
                 end)
             else
-                RegisterFailedAttempt(TargetEntry)
+                RegisterFailedAttempt(TargetEntry, CleanCode)
             end
         end
 
@@ -1942,6 +2106,10 @@ do
                 elseif TerminalState == "Success" then
                     BorderColor = ColorSuccessBorder
                     FillColor   = ColorSuccessFill
+                elseif TerminalState == "Processing" then
+                    local Pulse = math.abs(math.sin(RealTime() * 6))
+                    BorderColor = Color(0, 200 + 55 * Pulse, 255)
+                    FillColor   = Color(12, 24, 40, 245)
                 end
 
                 local GlowPulse = math.sin(RealTime() * 4) * 15
@@ -1970,7 +2138,12 @@ do
                 draw.SimpleText("\"Вvвеdеtе лис'ния си иdенtив'икак'ионен номер, за dа dеакtивираtе проtокола.\"", "gmm_Term_Text", 26, 49, ColorDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 
                 if StatusText ~= "" then
-                    local StatusColor = (TerminalState == "Wrong") and ColorRed or ColorGreen
+                    local StatusColor = ColorGreen
+                    if TerminalState == "Wrong" then
+                        StatusColor = ColorRed
+                    elseif TerminalState == "Processing" then
+                        StatusColor = ColorYellow
+                    end
                     draw.SimpleText(StatusText, "gmm_Term_Text", 26, 134, StatusColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
                 else
                     draw.SimpleText("WAITING F0R VALUE INPUT...", "gmm_Term_Small", 26, 135, ColorCyanDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
@@ -2057,18 +2230,18 @@ do
             end
         end
 
-        hook.Add("CreateMove", "gmm_Terminal_FreezeMovement", function(Cmd)
+        hook.Add("CreateMove", "gmm_terminal_freezemovement", function(Cmd)
             if IsValid(TerminalFrame) then
                 Cmd:ClearMovement()
                 Cmd:ClearButtons()
             end
         end)
 
-        timer.Create("gmm_Terminal_ProximityCheck", 0.15, 0, function()
+        timer.Create("gmm_terminal_proximitycheck", 0.15, 0, function()
             local Ply = LocalPlayer()
             if not IsValid(Ply) or not Ply:Alive() then return end
 
-            if GMM.Func.Level0Completed() then return end
+            if GMM.Func and GMM.Func.Level0Completed and GMM.Func.Level0Completed() then return end
 
             local PlyCenter = Ply:WorldSpaceCenter()
             local InZone    = PlyCenter:DistToSqr(TriggerPos) <= TriggerRadiusSqr

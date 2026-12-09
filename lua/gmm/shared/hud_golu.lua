@@ -126,7 +126,7 @@ local CachedFonts = {}
 local SkullModelInstance = nil
 local WireframeModelInstance = nil
 
--- ВОЗВРАТ ОРИГИНАЛЬНОГО ШРИФТА VT323
+-- ОРИГИНАЛЬНЫЙ ШРИФТ VT323
 local FontSizes = {25, 30, 40, 50, 60, 75, 80, 100, 120, 200}
 local FontBlurs = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
 
@@ -334,7 +334,6 @@ function GMM_C.GoluHUD.Render(W, H, Now)
     H = H or ScrH()
     Now = Now or RealTime()
 
-    -- Регистрируем кадр и время рендера для сторожевого таймера
     HUDState.LastRenderFrame = FrameNumber()
     HUDState.LastRenderTime  = Now
 
@@ -546,13 +545,9 @@ function GMM_C.GoluHUD.Render(W, H, Now)
     surface.SetDrawColor(HudColor)
     surface.DrawTexturedRectUV(W / 2 - 100 + SX, -5 + SY, 200, 200, 1, 0, 0, 1)
 
-    -- ЧЕРЕП
+    -- ЧЕРЕП: СТРОГО models/golu/skull_hud.mdl
     if not IsValid(SkullModelInstance) then
-        local SkullPath = "models/golu/skull_hud.mdl"
-        if not util.IsValidModel(SkullPath) then
-            SkullPath = "models/Gibs/HGIBS.mdl"
-        end
-        SkullModelInstance = ClientsideModel(SkullPath, RENDERGROUP_OPAQUE)
+        SkullModelInstance = ClientsideModel("models/golu/skull_hud.mdl", RENDERGROUP_OPAQUE)
         if IsValid(SkullModelInstance) then
             SkullModelInstance:SetNoDraw(false)
             SkullModelInstance:SetPos(Vector(0, 0, -20000))
@@ -1033,7 +1028,6 @@ hook.Add("entity_killed", "gmm_hud_golu_entity_killed", function(Data)
     end
 end)
 
--- Сторожевая проверка активности: если интерфейс Golu не рендерился в текущем кадре, halo мгновенно удаляется
 hook.Add("PreDrawHalos", "gmm_hud_golu_halos", function()
     local CurrentFrame = FrameNumber()
     local LastFrame = HUDState.LastRenderFrame or 0

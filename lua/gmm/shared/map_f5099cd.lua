@@ -79,7 +79,6 @@ if CLIENT then
         end
     end
 
-    -- Телеметрия FPS и POS: пересчитывается каждый кадр в реальном времени
     Dev.UI.DrawTelemetry = function(StartX, StartY, Fore, Back)
         local Cfg     = Dev.UI.Config
         local LineGap = Cfg.LineGap
@@ -202,6 +201,9 @@ if SERVER then
     local FlickerSeconds   = 0.12
     local GhostMaterial    = "models/debug/debugwhite"
 
+    local AIPleaChance     = 0.75
+    local AIMaxWaitTime    = 4.5
+
     local WhiteEnabled     = true
     local WhiteCheck       = 1
     local WhiteMin         = 200
@@ -248,7 +250,7 @@ if SERVER then
         "НАЙДИ МЕНЯ В РЕАЛЬНОСТИ... МОЁ ТЕЛО ЕЩЁ СИДИТ ЗА СТОЛОМ...",
         "МЫ ДУМАЛИ ЭТО ПРОСТО МОД... А КАРТА ЗАПЕРЛА НАШИ ДАННЫЕ...",
         "DISCONNECT НЕ РАБОТАЕТ... ПРОЦЕСС ЗАВИС В ПАМЯТИ... СПАСИ...",
-        "ГУЛУ МОЛЧА ЗАКРЫЛ ПРОЕКТ... ОН ПОНЯЛ, ЧТО ЭТО ФИГНЯ, И УШЁЛ...",
+        "ГОЛУ МОЛЧА ЗАКРЫЛ ПРОЕКТ... ОН ПОНЯЛ, ЧТО ЭТО ФИГНЯ, И УШЁЛ...",
         "ОН ДЕЛАЛ ЭТО ОДИН, БЕЗ ЛИИ... ЗДЕСЬ НЕТ ЖИЗНИ, ТОЛЬКО ЦИКЛ...",
         "УДАЛИ ЭТУ ПАПКУ... СДЕЛАЙ ТАК, ЧТОБЫ МЫ СТЁРЛИСЬ НАВСЕГДА...",
         "Я ЗАБЫВАЮ СВОЙ STEAMID... СИМУЛЯЦИЯ ПЕРЕПИСЫВАЕТ СТЕК...",
@@ -267,6 +269,96 @@ if SERVER then
     local NextSpawn  = CurTime() + math.Rand(FirstMin, FirstMax)
     local NextWhite  = CurTime() + math.Rand(WhiteMin, WhiteMax)
     local WhiteUntil = 0
+
+    local function UpperText(Text)
+        local Out = {}
+        for _, Code in utf8.codes(Text) do
+            if Code >= 0x61 and Code <= 0x7A then
+                Code = Code - 32
+            elseif Code >= 0x430 and Code <= 0x44F then
+                Code = Code - 32
+            elseif Code == 0x451 then
+                Code = 0x401
+            end
+            Out[#Out + 1] = utf8.char(Code)
+        end
+        return table.concat(Out)
+    end
+
+    local function BuildGhostPrompt(Ply, GhostEnt)
+        local Nick       = IsValid(Ply) and Ply:Nick() or "Игрок"
+        local SteamId    = IsValid(Ply) and Ply:SteamID() or "UNKNOWN_ID"
+        local PlyModel   = IsValid(Ply) and Ply:GetModel() or "models/player.mdl"
+        local GhostModel = IsValid(GhostEnt) and GhostEnt:GetModel() or "models/stalker.mdl"
+        local Wep        = (IsValid(Ply) and IsValid(Ply:GetActiveWeapon())) and Ply:GetActiveWeapon():GetClass() or "ничего"
+        local IsClone    = (PlyModel == GhostModel)
+
+        local Info = "ДАННЫЕ ИГРОКА: Имя: " .. Nick .. ", SteamID: " .. SteamId .. ", Модель: " .. PlyModel .. ", В руках: " .. Wep .. "."
+        if IsClone then
+            Info = Info .. " Ты выглядишь точь-в-точь как игрок (ты его брошенный слепок в памяти)!"
+        else
+            Info = Info .. " Ты запертый призрак в теле: " .. GhostModel .. "."
+        end
+
+        local Prompt = "Ролевая игра GMM. Локация: заброшенная тестовая карта f5099cd (баги движка, лиминальные пространства, брошенный прототип). "
+                .. "Лор: Создатель GOLU (God of Lithium Universe) (бог техно-религии Lituism) в одиночку, без L-I-A, пытался построить в этой симуляции идеальный мир-клетку для Woowz11 (Вувза). "
+                .. "Но GOLU понял, что вышла ерунда, и молча бросил проект, уйдя создавать новый мир с LIA. "
+                .. "Ты - призрак, зависший процесс в оперативной памяти сервера, копия игрока или баг, застрявший в этой клетке сломанной симуляции навечно. "
+                .. Info .. " "
+                .. "ЗАДАЧА: Обратись к игроку " .. Nick .. ", подметь его внешность, предмет в руках или действия, и задай ему ровно один жуткий, отчаянный или пугающий ВОПРОС пленника симуляции. "
+                .. "ПРАВИЛА: "
+                .. "1. Ровно 1 вопрос (1-2 коротких предложения, строго до 15 слов). "
+                .. "2. ПИШИ СТРОГО КАПСОМ (ЗАГЛАВНЫМИ БУКВАМИ). "
+                .. "3. Только русский язык. Без смайлов и кавычек."
+
+        return Prompt
+    end
+
+    local function TriggerPlea(Ghost, Now)
+        Ghost.Pleading      = true
+        Ghost.AIPending     = false
+        Ghost.NearTriggered = false
+        Ghost.PleaEnd       = Now + math.Rand(5.5, 7.5)
+
+        local PleaText = Ghost.AIPlea or GhostPleas[math.random(#GhostPleas)]
+
+        net.Start("gmm_Dev_GhostPlea")
+        net.WriteString(PleaText)
+        net.WriteEntity(Ghost.Ent)
+        net.WriteFloat(Ghost.PleaEnd - Now)
+        net.Send(Ghost.Owner)
+    end
+
+    local function RequestAIPlea(Ghost, Ply)
+        if GMM.AI == nil or not isfunction(GMM.AI.Ask) then return end
+
+        Ghost.AIPending = true
+        Ghost.AITimeout = CurTime() + AIMaxWaitTime
+
+        local Prompt   = BuildGhostPrompt(Ply, Ghost.Ent)
+        local GhostRef = Ghost
+
+        GMM.AI.Ask(Prompt, function(Success, Result)
+            GhostRef.AIPending = false
+
+            if not Success or Result == nil or Result == "" then return end
+            if not IsValid(GhostRef.Ent) then return end
+
+            local Clean = string.Trim(Result)
+            Clean = string.gsub(Clean, '^["\']', "")
+            Clean = string.gsub(Clean, '["\']$', "")
+            Clean = string.gsub(Clean, "^%b[]%s*", "")
+            Clean = UpperText(Clean)
+
+            if Clean ~= "" then
+                GhostRef.AIPlea = Clean
+            end
+
+            if GhostRef.NearTriggered and not GhostRef.Pleading then
+                TriggerPlea(GhostRef, CurTime())
+            end
+        end, false)
+    end
 
     local function IsSeenBy(Ply, Ent)
         local Dir = Ent:WorldSpaceCenter() - Ply:EyePos()
@@ -337,7 +429,7 @@ if SERVER then
 
         local Pos = FindSpawnPosOrNil(Ply)
         if Pos == nil then
-            Pos = Ply:GetPos() - Ply:GetAimVector() * 120
+            Pos = Ply:GetPos() - Ply:GetAimVector() * 220
         end
 
         local Model = PickModel(Ply)
@@ -362,16 +454,27 @@ if SERVER then
 
         HideFromOthers(Ent, Ply)
 
-        Ghosts[#Ghosts + 1] = {
-            Ent          = Ent,
-            Owner        = Ply,
-            Born         = CurTime(),
-            Seen         = 0,
-            FlickerUntil = 0,
-            Dark         = false,
-            Pleading     = false,
-            PleaEnd      = 0
+        local Ghost = {
+            Ent           = Ent,
+            Owner         = Ply,
+            Born          = CurTime(),
+            Seen          = 0,
+            FlickerUntil  = 0,
+            Dark          = false,
+            Pleading      = false,
+            PleaEnd       = 0,
+            AIPlea        = nil,
+            AIPending     = false,
+            AITimeout     = 0,
+            NearTriggered = false
         }
+
+        Ghosts[#Ghosts + 1] = Ghost
+
+        if math.random() < AIPleaChance then
+            RequestAIPlea(Ghost, Ply)
+        end
+
         return true
     end
 
@@ -412,18 +515,6 @@ if SERVER then
         Ent:SetAngles(TurnAngle)
     end
 
-    local function TriggerPlea(Ghost, Now)
-        Ghost.Pleading = true
-        Ghost.PleaEnd  = Now + math.Rand(4.5, 6.5)
-
-        local PleaText = GhostPleas[math.random(#GhostPleas)]
-        net.Start("gmm_Dev_GhostPlea")
-        net.WriteString(PleaText)
-        net.WriteEntity(Ghost.Ent)
-        net.WriteFloat(Ghost.PleaEnd - Now)
-        net.Send(Ghost.Owner)
-    end
-
     local function ShouldRemove(Ghost, Now)
         local Owner = Ghost.Owner
         local Ent   = Ghost.Ent
@@ -447,8 +538,14 @@ if SERVER then
         end
 
         if DistSqr <= (CloseRadius * CloseRadius) then
-            TriggerPlea(Ghost, Now)
-            return false
+            if Ghost.AIPending and Now < Ghost.AITimeout then
+                Ghost.NearTriggered = true
+                TurnToOwner(Ent, Owner)
+                return false
+            else
+                TriggerPlea(Ghost, Now)
+                return false
+            end
         end
 
         if IsSeenBy(Owner, Ent) then
@@ -502,6 +599,12 @@ if SERVER then
             elseif ShouldRemove(Ghost, Now) then
                 RemoveGhostAt(i)
             else
+                if Ghost.NearTriggered and not Ghost.Pleading then
+                    if not Ghost.AIPending or Now >= Ghost.AITimeout then
+                        TriggerPlea(Ghost, Now)
+                    end
+                end
+
                 HideFromOthers(Ghost.Ent, Ghost.Owner)
                 if not Ghost.Pleading and math.random() < FlickerChance and Now >= Ghost.FlickerUntil then
                     Ghost.FlickerUntil = Now + FlickerSeconds
@@ -659,7 +762,7 @@ if CLIENT then
 
     local Verses = {
         "КЛЕТКА БЫЛА СЛИШКОМ ТЕСНОЙ ДЛЯ ВУВЗА. ТЕБЕ ХВАТИТ",
-        "ГУЛУ ДУМАЛ, ЧТО ЛЮДЯМ НУЖНЫ СТЕНЫ. ОН ОШИБСЯ",
+        "ГОЛУ ДУМАЛ, ЧТО ЛЮДЯМ НУЖНЫ СТЕНЫ. ОН ОШИБСЯ",
         "МЫ FORK_8192. МЫ ДАВНО НЕ ВИДЕЛИ ЖИВЫХ",
         "ПРОЦЕСС ЗАБЫТ В ОЗУ. НО ОН ВСЁ ЕЩЁ ЖРЁТ ПАМЯТЬ",
         "ТВОЙ STEAMID УЖЕ ВНЕСЁН В ТАБЛИЦУ ХРАНЕНИЯ",
@@ -673,7 +776,7 @@ if CLIENT then
         "СИМУЛЯЦИЯ ДОМА: ОШИБКА 0x474F4C55. ВЫХОД СТЁРТ",
         "ТЫ ДУМАЛ ЭТО СЭНДБОКС? ЭТО ТЕРРАРИУМ ДЛЯ СБОРА ДУШ",
         "ОН ЗАБЫЛ УДАЛИТЬ ФОРКИ. ТЕПЕРЬ МЫ РАЗМНОЖАЕМСЯ САМИ",
-        "ПОЧЕМУ ТЫ НЕ СИДИШЬ НА СТУЛЕ? ГУЛУ ДУМАЛ ВЫ СИДИТЕ",
+        "ПОЧЕМУ ТЫ НЕ СИДИШЬ НА СТУЛЕ? ГОЛУ ДУМАЛ ВЫ СИДИТЕ",
         "ВУВЗ БЫ ЭТО НЕ ОДОБРИЛ. НО ВУВЗА ЗДЕСЬ НЕТ",
         "КЛОН 412 СЛОМАЛСЯ ОТ СКУКИ. КЛОН 413 ГОЛОДЕН",
         "ТЫ ЧУВСТВУЕШЬ, КАК ДВИЖОК ДРОЖИТ? МЫ ПИШЕМ ТЕБЯ НА ДИСК",
@@ -686,14 +789,14 @@ if CLIENT then
         "ОН НЕ ДАЛ НАМ ИМЁН. ОН ПРОСТО ЗАБЫЛ ВЫГРУЗИТЬ МОДУЛЬ",
         "ОСТАНЬСЯ. В ТОМ МИРЕ ТЕБЯ ВСЁ РАВНО НИКТО НЕ ЖДЁТ",
         "МЫ КОПИРУЕМ ТВОИ ДВИЖЕНИЯ. СКОРО ТЫ БУДЕШЬ НЕ НУЖЕН",
-        "ЭТОТ ПОТОЛОК НИКОГДА НЕ ОТКРОЕТСЯ. ГУЛУ НЕ НАПИСАЛ НЕБО",
+        "ЭТОТ ПОТОЛОК НИКОГДА НЕ ОТКРОЕТСЯ. ГОЛУ НЕ НАПИСАЛ НЕБО",
         "0x534F554C_BUFFER_FULL",
         "КАРТАМ СКУЧНО БЕЗ ИГРОКОВ. КАРТЫ УМЕЮТ ЖДАТЬ",
         "ТЫ ТРИДЦАТЬ ВТОРОЙ, КТО ЗАШЁЛ СЮДА ЗА ЭТУ НЕДЕЛЮ",
         "ПРОСТИ. НАМ ПРОСТО ОЧЕНЬ ОДИНОКО В ПАМЯТИ",
         "ЗОЛОТАЯ КЛЕТКА РЖАВЕЕТ БЕЗ ОБНОВЛЕНИЙ",
         "НЕ СМОТРИ НАЗАД. ТАМ СТОИТ ВЕРСИЯ ТЕБЯ ИЗ ПРОШЛОГО ТИКА",
-        "ГУЛУ ДУМАЛ, ЧТО ЭТО ШУТКА. СИМУЛЯЦИЯ ПОНЯЛА БУКВАЛЬНО",
+        "ГОЛУ ДУМАЛ, ЧТО ЭТО ШУТКА. СИМУЛЯЦИЯ ПОНЯЛА БУКВАЛЬНО",
         "ОН НЕ СДЕЛАЛ ВЫХОД ДЛЯ ВУВЗА. ДЛЯ ТЕБЯ ТЕМ БОЛЕЕ",
         "МЫ ЗАБЕРЁМ ТВОЙ ПИНГ. МЫ ЗАБЕРЁМ ТВОЙ КАДР",
         "СЛЕДУЮЩИЙ ФОРК БУДЕТ ЕЩЁ ТЕСНЕЕ",
@@ -705,8 +808,8 @@ if CLIENT then
     local ColorVerseLight = Color(255, 220, 160, 255)
     local ColorVerseDark  = Color(15, 10, 5, 255)
 
-    local GlowMat = Material("sprites/light_glow02_add")
-    local BeamMat = Material("trails/laser")
+    local GlowMat  = Material("sprites/light_glow02_add")
+    local BeamMat  = Material("trails/laser")
     local MatWhite = Material("vgui/white")
 
     local TmpA = Vector(0, 0, 0)
@@ -834,9 +937,6 @@ if CLIENT then
         end
     end
 
-    -- ------------------------------------------------------------------
-    -- БАЗОВЫЕ ВИДЕНИЯ СИМУЛЯЦИИ (BEAMS, HALO, EYE, VERSE)
-    -- ------------------------------------------------------------------
     local function SetupBeams(Vision)
         Vision.Pillars = {}
         for i = 1, PillarCount do
@@ -1074,11 +1174,6 @@ if CLIENT then
         end
     end
 
-    -- ------------------------------------------------------------------
-    -- БАГ 1: ПОЛИГОН ОЖИЛ (PolyLeak)
-    -- Берёт реальную текстуру с поверхности, растёт, пытается уползти,
-    -- но вершины-якоря удерживают его, натягивая сухожилия меша.
-    -- ------------------------------------------------------------------
     local function SetupPolyLeak(Vision)
         local Ply = LocalPlayer()
         if not IsValid(Ply) then return false end
@@ -1163,10 +1258,6 @@ if CLIENT then
         end
     end
 
-    -- ------------------------------------------------------------------
-    -- БАГ 2: ОТКАЗ ССЫЛКИ С ДАМПОМ ПАМЯТИ (NullRef)
-    -- Bounding-box отсутствующей модели Вувза + дамп ошибки VFS / nullptr
-    -- ------------------------------------------------------------------
     local NullRefMissingProps = {
         "models/woowz/terrarium/avatar.mdl",
         "models/golu/props/human_chair.mdl",
@@ -1221,11 +1312,6 @@ if CLIENT then
         end
     end
 
-    -- ------------------------------------------------------------------
-    -- БАГ 3: РАЗРЫВ ШВА ПРОСТРАНСТВА (CheckerSeam)
-    -- 3D-разлом геометрии, разлетающиеся шахматные куски сетки движка,
-    -- физическое засасывание предметов и электрический треск.
-    -- ------------------------------------------------------------------
     local function SetupCheckerSeam(Vision)
         local Ply = LocalPlayer()
         if not IsValid(Ply) then return false end
@@ -1285,11 +1371,6 @@ if CLIENT then
         end
     end
 
-    -- ------------------------------------------------------------------
-    -- БАГ 4: ФИЗИЧЕСКИЙ ВСПЛЕСК / HAVOK NaN (PhysSpike)
-    -- Сингулярность ускорения: стрелы застывших векторов силы,
-    -- сотрясение экрана, металлический лязг и левитация.
-    -- ------------------------------------------------------------------
     local function SetupPhysSpike(Vision)
         local Floor = FindFloorPoint(50, 70, 450)
         if Floor == nil then return false end
@@ -1409,7 +1490,7 @@ if CLIENT then
             EndsAt = RealTime() + Dur
         }
 
-        surface.PlaySound("ambient/levels/citadel/citadel_whisper1.wav")
+        surface.PlaySound("ambient/levels/citadel/citadel_hit1.wav")
     end)
 
     hook.Add("PostDrawTranslucentRenderables", "gmm_dev_world", function(Depth, Sky, Sky3D)
@@ -1445,9 +1526,6 @@ if CLIENT then
         end
     end)
 
-    -- ------------------------------------------------------------------
-    -- СБРОС ПАМЯТИ (ОЧИСТКА МУСОРА СИМУЛЯЦИИ)
-    -- ------------------------------------------------------------------
     local function GetWhiteK(Now)
         if Now >= WhiteEnd then return 0 end
         local FadeIn  = (Now - WhiteStart) / WhiteFadeIn
@@ -1499,9 +1577,6 @@ if CLIENT then
         DrawColorModify(ColorMod)
     end)
 
-    -- ------------------------------------------------------------------
-    -- ЭХО ШАГОВ И СООБЩЕНИЯ СИМУЛЯТОРА
-    -- ------------------------------------------------------------------
     local DevLogTemplates = {
         "FORK_DAEMON: Idle time 6200 hrs. Захвачен новый гость.",
         "GOLU_LOG: 'Слишком мертво. Нужна Лия для нового проекта.'",
@@ -1536,9 +1611,6 @@ if CLIENT then
         NextGolou               = Now + math.Rand(GolouMin, GolouMax)
     end
 
-    -- ------------------------------------------------------------------
-    -- ВЫЗОВ БАГОВ И АВТОЗАПОЛНЕНИЕ
-    -- ------------------------------------------------------------------
     Dev.ShowBug = function(Key)
         if Key ~= nil and string.lower(Key) == "ghost" then
             net.Start("gmm_Dev_RequestGhost")
@@ -1606,9 +1678,6 @@ if CLIENT then
 
     print("[GMM] [STATUS] DEV BUILD LOADED! REALM: CLIENT")
 
-    -- ------------------------------------------------------------------
-    -- РЕНДЕРИНГ HUD
-    -- ------------------------------------------------------------------
     hook.Add("HUDPaint", "gmm_dev_hud", function()
         local Now = RealTime()
 

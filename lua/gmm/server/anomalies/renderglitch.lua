@@ -51,6 +51,9 @@ local function PickGlitchOrigin()
     return Vector(0, 0, 0)
 end
 
+GMM_S = GMM_S or {}
+GMM_S.Anomaly = GMM_S.Anomaly or {}
+
 GMM_S.Anomaly.RenderGlitch = function()
     local StartTime = CurTime()
     local Duration  = PickGlitchDuration()

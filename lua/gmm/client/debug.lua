@@ -52,6 +52,7 @@ local FlagHitPos         = GMM.ConVars.GetFlagValue("debug_f3_flags", "HitPos")
 local FlagHitEntity      = GMM.ConVars.GetFlagValue("debug_f3_flags", "HitEntity")
 local FlagEntityPreview  = GMM.ConVars.GetFlagValue("debug_f3_flags", "EntityPreview")
 local FlagAnomalies      = GMM.ConVars.GetFlagValue("debug_f3_flags", "Anomalies")
+local FlagAiSubsystem    = GMM.ConVars.GetFlagValue and GMM.ConVars.GetFlagValue("debug_f3_flags", "AI")
 
 local SurfacesConVar     = nil
 local CurrentSurfaces    = 0
@@ -86,7 +87,7 @@ local NextF3AnomalySync  = 0
 
 local LastF3Pressed = false
 
-hook.Add("Think", "gmm_F3KeyToggleThink", function()
+hook.Add("Think", "gmm_f3_key_toggle_think", function()
     local IsDown = input.IsKeyDown(KEY_F3)
     if IsDown and not LastF3Pressed then
         if not gui.IsGameUIVisible() and not gui.IsConsoleVisible() then
@@ -226,19 +227,16 @@ local function DrawMinecraftCrosshairAxes()
         surface.DrawLine(X1, Y1 + 1, X2, Y2 + 1)
     end
 
-    -- X (Красная)
     if PosX2D.visible then
         DrawThickAxisLine(CX, CY, math.floor(PosX2D.x), math.floor(PosX2D.y), Color(255, 60, 60, 240))
         draw.SimpleText("X", "gmm_UI_F3_Small", PosX2D.x + 3, PosX2D.y - 7, Color(255, 100, 100, 255))
     end
 
-    -- Y (Зелёная)
     if PosY2D.visible then
         DrawThickAxisLine(CX, CY, math.floor(PosY2D.x), math.floor(PosY2D.y), Color(60, 240, 60, 240))
         draw.SimpleText("Y", "gmm_UI_F3_Small", PosY2D.x + 3, PosY2D.y - 7, Color(100, 255, 100, 255))
     end
 
-    -- Z (Синяя)
     if PosZ2D.visible then
         DrawThickAxisLine(CX, CY, math.floor(PosZ2D.x), math.floor(PosZ2D.y), Color(60, 130, 255, 240))
         draw.SimpleText("Z", "gmm_UI_F3_Small", PosZ2D.x + 3, PosZ2D.y - 7, Color(120, 170, 255, 255))
@@ -309,7 +307,7 @@ end
 -- HUDPaint: Экран F3
 -- ----------------------------------------------------------------------
 
-hook.Add("HUDPaint", "gmm_InterfaceDrawCoordinates", function()
+hook.Add("HUDPaint", "gmm_interface_draw_coordinates", function()
     local ConVar_F3      = GMM.ConVars.GetBool("debug_f3")
     local ConVar_ShowHit = GMM.ConVars.GetBool("debug_showhit")
 
@@ -358,13 +356,12 @@ hook.Add("HUDPaint", "gmm_InterfaceDrawCoordinates", function()
 
     if not ConVar_F3 then return end
 
-    -- Авто-запрос данных аномалий для поддержания актуальности таймера
-    local Now = RealTime()
-    if Now >= NextF3AnomalySync then
-        NextF3AnomalySync = Now + 1.5
+    local NowReal = RealTime()
+    if NowReal >= NextF3AnomalySync then
+        NextF3AnomalySync = NowReal + 1.5
         if net.Start("gmm_AnomalyStateRequest") then
             local NeedList = (GMM_C.AnomalyState == nil) or (not GMM_C.AnomalyState.ListReceived)
-                net.WriteBool(NeedList)
+            net.WriteBool(NeedList)
             net.SendToServer()
         end
     end
@@ -387,10 +384,10 @@ hook.Add("HUDPaint", "gmm_InterfaceDrawCoordinates", function()
     -- 2. Производительность
     if bit.band(F3Flags, FlagPerformance) ~= 0 then
         FpsAccumulator = FpsAccumulator + 1
-        if Now - FpsLastSecTime >= 1 then
+        if NowReal - FpsLastSecTime >= 1 then
             FpsCurrentSec  = FpsAccumulator
             FpsAccumulator = 0
-            FpsLastSecTime = Now
+            FpsLastSecTime = NowReal
         end
 
         local InstantFps = math.floor(1 / RealFrameTime())
@@ -538,14 +535,14 @@ hook.Add("HUDPaint", "gmm_InterfaceDrawCoordinates", function()
             LeftY = LeftY + LineH
         elseif State ~= nil then
             local ModeText = State.Status or "Unknown"
-            local Silence  = Now - math.max(State.LastReply or 0, 0)
+            local Silence  = NowReal - math.max(State.LastReply or 0, 0)
             if Silence > 4.0 then ModeText = "NoReply" end
 
             LineH = DrawF3Line(LeftX, LeftY, string.format("Mode: %s", ModeText))
             LeftY = LeftY + LineH
 
-            if (ModeText == "Normal" or ModeText == "Fast") and State.EndsAt and State.EndsAt > Now then
-                local SecLeft   = math.max(State.EndsAt - Now, 0)
+            if (ModeText == "Normal" or ModeText == "Fast") and State.EndsAt and State.EndsAt > NowReal then
+                local SecLeft   = math.max(State.EndsAt - NowReal, 0)
                 local TotalTime = State.Total or 0
                 if ModeText == "Fast" then TotalTime = State.FastTotal or TotalTime end
                 local Pct = 0
@@ -564,7 +561,7 @@ hook.Add("HUDPaint", "gmm_InterfaceDrawCoordinates", function()
             end
 
             if State.LastKey and State.LastKey ~= "" and State.LastClock and State.LastClock > 0 then
-                local LastAgo   = math.max(Now - (State.LastAt or Now), 0)
+                local LastAgo   = math.max(NowReal - (State.LastAt or NowReal), 0)
                 local LastTitle = State.LastTitle
                 if LastTitle == nil or LastTitle == "" then LastTitle = State.LastKey end
                 local Src = State.LastSource or "timer"
@@ -587,11 +584,82 @@ hook.Add("HUDPaint", "gmm_InterfaceDrawCoordinates", function()
         end
     end
 
+    -- 11. Отдельный модуль подсистемы AI (45-секундный таймер строго после ответа)
+    local ShowAiModule = true
+    if FlagAiSubsystem ~= nil and FlagAiSubsystem ~= 0 then
+        ShowAiModule = (bit.band(F3Flags, FlagAiSubsystem) ~= 0)
+    end
+
+    if ShowAiModule then
+        LineH = DrawF3Line(LeftX, LeftY, ":: AI SUBSYSTEM ::")
+        LeftY = LeftY + LineH
+
+        local NowCur     = CurTime()
+        local AiData     = GMM.AI and GMM.AI.DebugState
+        local StatusText = "Ничего не происходит"
+        local TimerText  = "-- / 45.0s"
+        local DetailText = ""
+
+        if AiData ~= nil then
+            local CooldownLeft = 0
+            if AiData.ExpiresAt and AiData.ExpiresAt > NowCur then
+                CooldownLeft = AiData.ExpiresAt - NowCur
+            end
+
+            if AiData.Code == 2 then -- StatusBusy: идёт запрос
+                local Elapsed = 0
+                if AiData.BusyStartTime and AiData.BusyStartTime > 0 then
+                    Elapsed = math.max(NowCur - AiData.BusyStartTime, 0)
+                end
+                StatusText = "Запрос идёт..."
+                TimerText  = string.format("Ожидание ответа (%.1fs)", Elapsed)
+            elseif AiData.Code == 3 then -- StatusSuccess: успешный ответ, запущен отсчет 45с
+                if CooldownLeft > 0 then
+                    StatusText = "Запрос успешно передан"
+                    TimerText  = string.format("%.1fs / 45.0s", CooldownLeft)
+                else
+                    StatusText = "Ничего не происходит"
+                    TimerText  = "-- / 45.0s"
+                end
+            elseif AiData.Code == 4 then -- StatusError: невалидный ответ или ошибка, кулдаун НЕ ставится
+                StatusText = "Получена ошибка"
+                if CooldownLeft > 0 then
+                    TimerText = string.format("Кулдаун: %.1fs / 45.0s", CooldownLeft)
+                else
+                    TimerText = "-- / 45.0s"
+                end
+            else -- StatusIdle
+                if CooldownLeft > 0 then
+                    StatusText = "Ничего не происходит"
+                    TimerText  = string.format("%.1fs / 45.0s", CooldownLeft)
+                else
+                    StatusText = "Ничего не происходит"
+                    TimerText  = "-- / 45.0s"
+                end
+            end
+
+            if AiData.Detail and AiData.Detail ~= "" then
+                DetailText = AiData.Detail
+            end
+        end
+
+        LineH = DrawF3Line(LeftX, LeftY, string.format("Status: %s", StatusText))
+        LeftY = LeftY + LineH
+
+        LineH = DrawF3Line(LeftX, LeftY, string.format("Timer: %s", TimerText))
+        LeftY = LeftY + LineH
+
+        if DetailText ~= "" then
+            LineH = DrawF3Line(LeftX, LeftY, string.format("Detail: %s", DetailText))
+            LeftY = LeftY + LineH
+        end
+    end
+
     -- ==================================================================
     -- ПРАВАЯ КОЛОНКА (Targeted Block / Targeted Entity)
     -- ==================================================================
 
-    -- 11. Точка попадания луча
+    -- 12. Точка попадания луча
     if bit.band(F3Flags, FlagHitPos) ~= 0 then
         if Hit then
             local Distance = Position:Distance(HitPos)
@@ -609,7 +677,7 @@ hook.Add("HUDPaint", "gmm_InterfaceDrawCoordinates", function()
         end
     end
 
-    -- 12. Информация об энтити под прицелом
+    -- 13. Информация об энтити под прицелом
     if bit.band(F3Flags, FlagHitEntity) ~= 0 and IsValid(HitEntity) and not HitEntity:IsWorld() then
         RightY = RightY + 4
         LineH = DrawF3Line(RightX, RightY, string.format("Targeted Entity: %s [#%d]", HitEntity:GetClass(), HitEntity:EntIndex()), true)
@@ -639,12 +707,12 @@ hook.Add("HUDPaint", "gmm_InterfaceDrawCoordinates", function()
         end
     end
 
-    -- 13. Оси координат по центру экрана
+    -- 14. Оси координат по центру экрана
     if bit.band(F3Flags, FlagCrosshairAxis) ~= 0 then
         DrawMinecraftCrosshairAxes()
     end
 
-    -- 14. Вращающаяся 3D-модель объекта
+    -- 15. Вращающаяся 3D-модель объекта
     if bit.band(F3Flags, FlagEntityPreview) ~= 0 then
         DrawRotatingEntityPreview(HitEntity)
     end
@@ -654,7 +722,7 @@ end)
 -- 3D-отрисовка точки попадания луча (при включенном debug_showhit)
 -- ----------------------------------------------------------------------
 
-hook.Add("PostDrawTranslucentRenderables", "gmm_DrawHitPoint", function()
+hook.Add("PostDrawTranslucentRenderables", "gmm_draw_hit_point", function()
     if not GMM.ConVars.GetBool("debug_showhit") then return end
     if not LastHitPos then return end
 
@@ -669,7 +737,7 @@ end)
 -- Подсветка энтити под прицелом (Halo)
 -- ----------------------------------------------------------------------
 
-hook.Add("PreDrawHalos", "gmm_DrawHitHalo", function()
+hook.Add("PreDrawHalos", "gmm_draw_hit_halo", function()
     if not GMM.ConVars.GetBool("debug_showhit") then return end
     if not IsValid(LastHitEntity) then return end
 
@@ -681,7 +749,7 @@ end)
 -- Отрисовка зон эмбиент звуков
 -- ----------------------------------------------------------------------
 
-hook.Add("PostDrawTranslucentRenderables", "gmm_DebugDraw", function()
+hook.Add("PostDrawTranslucentRenderables", "gmm_debug_draw_ambient_sounds", function()
     if not (GMM.ConVars.GetBool("debug_showsounds") or (GMM.Maps.Goofy and math.random() > 0.9)) then return end
 
     local CurrentTime = RealTime()

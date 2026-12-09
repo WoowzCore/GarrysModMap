@@ -7,7 +7,20 @@ GMM.Data.AnomalySpawn.Common = {
     "gmm_tablet", "gmm_tablet", "gmm_tablet",
     "prop_physics", "prop_physics", "prop_physics",
     "gmm_tablet", "gmm_tablet", "gmm_tablet",
-    "gmm_radio"
+    "gmm_radio",
+    "prop_physics", "prop_physics", "prop_physics",
+    "prop_physics", "prop_physics", "prop_physics",
+    "gmm_tablet", "gmm_tablet", "gmm_tablet",
+    "prop_physics", "prop_physics", "prop_physics",
+    "gmm_tablet", "gmm_tablet", "gmm_tablet",
+    "gmm_radio",
+    "prop_physics", "prop_physics", "prop_physics",
+    "prop_physics", "prop_physics", "prop_physics",
+    "gmm_tablet", "gmm_tablet", "gmm_tablet",
+    "prop_physics", "prop_physics", "prop_physics",
+    "gmm_tablet", "gmm_tablet", "gmm_tablet",
+    "gmm_radio",
+    "gmm_pavelzombie", "gmm_stilllife"
 }
 
 GMM.Data.AnomalySpawn.Rare = {
@@ -17,7 +30,7 @@ GMM.Data.AnomalySpawn.Rare = {
     "npc_headcrab_fast", "npc_zombie", "npc_citizen",
     "npc_gman", "weapon_crowbar", "gmm_download_map", "gmm_toiletman",
     "gmm_pavelzombie", "gmm_crybird", "npc_rollermine", "npc_antlion",
-    "gmm_bombbox", "npc_rollermine_friendly", "gmm_magnet"
+    "gmm_bombbox", "npc_rollermine_friendly", "gmm_magnet", "gmm_stilllife"
 }
 
 GMM.Data.AnomalySpawn.SuperRare = {

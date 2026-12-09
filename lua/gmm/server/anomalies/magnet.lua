@@ -6,14 +6,14 @@ util.AddNetworkString("gmm_AnomalyDiscovered")
 
 local MagnetNextId = 1
 
-local MagnetSpawnMinDist  = 850
-local MagnetSpawnMaxDist  = 1600
-local MagnetStrengthMin   = 120
+local MagnetSpawnMinDist  = 1200
+local MagnetSpawnMaxDist  = 2600
+local MagnetStrengthMin   = 140
 local MagnetStrengthMax   = 620
-local MagnetRadiusMin     = 450
-local MagnetRadiusMax     = 1000
-local MagnetDurationMin   = 6.0
-local MagnetDurationMax   = 12.0
+local MagnetRadiusMin     = 500
+local MagnetRadiusMax     = 1100
+local MagnetDurationMin   = 7.0
+local MagnetDurationMax   = 14.0
 local MagnetTickRate      = 0.05
 local MagnetPushPropMul   = 1.2
 local MagnetPushPlyMul    = 0.6
@@ -21,7 +21,19 @@ local MagnetCooldownMin   = 35
 local MagnetCooldownMax   = 60
 local MagnetNextAllowed   = 0
 
+local function CanStudyAnomalies()
+    if GMM ~= nil and GMM.Func ~= nil and isfunction(GMM.Func.CoreCompleted) then
+        local Completed = GMM.Func.CoreCompleted()
+        if not Completed then
+            return false
+        end
+    end
+    return true
+end
+
 local function AwardMagnetAnomaly()
+    if not CanStudyAnomalies() then return end
+
     if GMM_S and GMM_S.Anomaly and isfunction(GMM_S.Anomaly.CatchAll) then
         GMM_S.Anomaly.CatchAll("Magnet")
     end
@@ -32,28 +44,45 @@ local function AwardMagnetAnomaly()
 end
 
 local function GetMagnetSpawnPos(Center)
-    for i = 1, 25 do
-        local Rad     = math.rad(math.random(0, 359))
-        local Dist    = math.Rand(MagnetSpawnMinDist, MagnetSpawnMaxDist)
-        local TestPos = Center + Vector(math.cos(Rad) * Dist, math.sin(Rad) * Dist, math.Rand(48, 200))
+    local MinDistSqr = MagnetSpawnMinDist * MagnetSpawnMinDist
 
-        local Trace = util.TraceLine({
-            start  = Center + Vector(0, 0, 40),
-            endpos = TestPos,
+    for i = 1, 35 do
+        local Rad  = math.rad(math.random(0, 359))
+        local Dist = math.Rand(MagnetSpawnMinDist, MagnetSpawnMaxDist)
+
+        local TargetX = Center.x + math.cos(Rad) * Dist
+        local TargetY = Center.y + math.sin(Rad) * Dist
+        local StartZ  = Center.z + 300
+
+        -- Прощупываем пол в найденном секторе
+        local DownTrace = util.TraceLine({
+            start  = Vector(TargetX, TargetY, StartZ),
+            endpos = Vector(TargetX, TargetY, StartZ - 1200),
             mask   = MASK_SOLID_BRUSHONLY
         })
 
-        if not Trace.Hit and not Core.IsInSolid(TestPos) and util.IsInWorld(TestPos) then
-            return TestPos
+        if DownTrace.Hit and not DownTrace.StartSolid then
+            local FloorPos = DownTrace.HitPos
+            local HoverPos = FloorPos + Vector(0, 0, math.Rand(100, 180))
+
+            if HoverPos:DistToSqr(Center) >= MinDistSqr then
+                if util.IsInWorld(HoverPos) and (Core == nil or not Core.IsInSolid(HoverPos)) then
+                    -- Проверяем, что шар не упирается в потолок
+                    local CeilingTrace = util.TraceLine({
+                        start  = FloorPos + Vector(0, 0, 10),
+                        endpos = HoverPos + Vector(0, 0, 40),
+                        mask   = MASK_SOLID_BRUSHONLY
+                    })
+
+                    if not CeilingTrace.Hit then
+                        return HoverPos
+                    end
+                end
+            end
         end
     end
 
-    local FallbackPos = Center + Vector(0, 0, 110)
-    if util.IsInWorld(FallbackPos) then
-        return FallbackPos
-    end
-
-    return Center + Vector(0, 0, 60)
+    return nil
 end
 
 GMM_S.Anomaly.Magnet = function()
@@ -63,6 +92,12 @@ GMM_S.Anomaly.Magnet = function()
     if Target == nil then return end
 
     local Pos = GetMagnetSpawnPos(Target:GetPos())
+    if Pos == nil then
+        -- Если подходящая дистанция заблокирована геометрией, пробуем снова чуть позже
+        MagnetNextAllowed = CurTime() + 6
+        return
+    end
+
     MagnetNextAllowed = CurTime() + math.Rand(MagnetCooldownMin, MagnetCooldownMax)
 
     local MagnetId = MagnetNextId
@@ -80,8 +115,8 @@ GMM_S.Anomaly.Magnet = function()
         Power     = 3.5
         IsAttract = true
         Strength  = math.Rand(2200, 3600)
-        Radius    = math.Rand(2000, 3200)
-        Duration  = math.Rand(10.0, 16.0)
+        Radius    = math.Rand(2200, 3400)
+        Duration  = math.Rand(11.0, 16.0)
 
         sound.Play("ambient/levels/citadel/portal_beam_shoot5.wav", Pos, 115, 60, 1)
         sound.Play("ambient/machines/teleport3.wav", Pos, 105, 75, 1)

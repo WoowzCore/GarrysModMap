@@ -1,17 +1,17 @@
 ﻿AddCSLuaFile()
 
 if SERVER then
-    util.AddNetworkString("gmm_CryBirdChat")
-    util.AddNetworkString("gmm_CryBirdFarewell")
+    util.AddNetworkString("gmm_crybird_chat")
+    util.AddNetworkString("gmm_crybird_farewell")
 end
 
-ENT.Type         = "anim"
-ENT.Base         = "base_anim"
-ENT.PrintName    = "CRYBIRD.lit"
-ENT.Author       = "Woowz11"
-ENT.Category     = "GMM"
-ENT.Spawnable    = GMM.Func.DoEntitiesUnlock()
-ENT.IsGMMCryBird = true
+ENT.Type           = "anim"
+ENT.Base           = "base_anim"
+ENT.PrintName      = "CRYBIRD.lit"
+ENT.Author         = "Woowz11"
+ENT.Category       = "GMM"
+ENT.Spawnable      = GMM.Func.DoEntitiesUnlock()
+ENT.IsGMMCryBird   = true
 ENT.GMMFreezeImmune = true
 
 if CLIENT then
@@ -120,6 +120,9 @@ if SERVER then
     local BuddyDropRangeSqr = BuddyDropRange * BuddyDropRange
     local FarewellRangeSqr  = FarewellRange * FarewellRange
 
+    local HistoryLimit        = 5
+    local MaxHistoryLineChars = 45
+
     local Offences = {
         Pickup     = {Anger = 12, Group = "Pickup"},
         Punt       = {Anger = 45, Group = "Punt"},
@@ -136,20 +139,28 @@ if SERVER then
         return AiDisabledVar ~= nil and AiDisabledVar:GetBool()
     end
 
+    local function SanitizeBirdSpeech(Str)
+        if Str == nil then return "" end
+        local Out = string.gsub(Str, "%?", ".")
+        Out = string.gsub(Out, "%.%.%.%.+", "...")
+        return string.Trim(Out)
+    end
+
     local function GetTalkData()
         if GMM == nil or GMM.Data == nil then return nil end
         return GMM.Data.CryBirdTalk
     end
 
     local function FormatLine(Line, Ply)
-        return string.Replace(Line, "{Name}", IsValid(Ply) and Ply:Nick() or "")
+        local Res = string.Replace(Line, "{Name}", IsValid(Ply) and Ply:Nick() or "")
+        return SanitizeBirdSpeech(Res)
     end
 
     local function WarnMissing(GroupName)
         if MissingWarned[GroupName] then return end
 
         MissingWarned[GroupName] = true
-        print("[GMM] CRYBIRD LINE GROUP NOT FOUND! GROUP: " .. tostring(GroupName))
+        print("[GMM] [WARN] CRYBIRD LINE GROUP NOT FOUND: " .. tostring(GroupName))
     end
 
     local function PickLine(GroupName, Ply)
@@ -207,10 +218,43 @@ if SERVER then
     end
 
     local function SendChat(Ply, Text, Mood)
-        net.Start("gmm_CryBirdChat")
-        net.WriteString(Text)
+        net.Start("gmm_crybird_chat")
+        net.WriteString(SanitizeBirdSpeech(Text))
         net.WriteUInt(Mood, 3)
         net.Send(Ply)
+    end
+
+    local function TruncateText(Str, MaxChars)
+        if Str == nil then return "" end
+        local Out = {}
+        local Count = 0
+
+        for _, Code in utf8.codes(Str) do
+            Count = Count + 1
+            if Count > MaxChars then break end
+            Out[#Out + 1] = utf8.char(Code)
+        end
+
+        return table.concat(Out)
+    end
+
+    local function AddToHistory(Mem, Speaker, Text)
+        if Mem == nil or Text == nil or Text == "" then return end
+        if Mem.History == nil then Mem.History = {} end
+
+        local Clean = string.Trim(Text)
+        if Clean == "" then return end
+
+        Clean = TruncateText(Clean, MaxHistoryLineChars)
+
+        Mem.History[#Mem.History + 1] = {
+            Speaker = Speaker,
+            Text    = Clean
+        }
+
+        while #Mem.History > HistoryLimit do
+            table.remove(Mem.History, 1)
+        end
     end
 
     -- ----------------------------------------------------------------------
@@ -242,29 +286,35 @@ if SERVER then
     function ENT:InitState()
         local Now = CurTime()
 
-        self.Memory      = setmetatable({}, {__mode = "k"})
-        self.Visitor     = nil
-        self.Wrath       = nil
-        self.Chat        = nil
-        self.LureCount   = 0
-        self.NextLure    = 0
-        self.NextNotice  = 0
-        self.NextReact   = 0
-        self.BusyUntil   = 0
-        self.MoodUntil   = 0
-        self.NextMutter  = Now + math.Rand(MutterMin, MutterMax)
-        self.NextBuddy   = Now + math.Rand(BuddyFirstMin, BuddyFirstMax)
-        self.LastThink   = Now
-        self.VisitTalked = false
-        self.VisitParted = false
-        self.IdleSaid    = false
+        self.Memory         = setmetatable({}, {__mode = "k"})
+        self.Visitor        = nil
+        self.Wrath          = nil
+        self.Chat           = nil
+        self.LureCount      = 0
+        self.NextLure       = 0
+        self.NextNotice     = 0
+        self.NextReact      = 0
+        self.BusyUntil      = 0
+        self.MoodUntil      = 0
+        self.NextMutter     = Now + math.Rand(MutterMin, MutterMax)
+        self.NextBuddy      = Now + math.Rand(BuddyFirstMin, BuddyFirstMax)
+        self.LastThink      = Now
+        self.VisitTalked    = false
+        self.VisitParted    = false
+        self.IdleSaid       = false
 
-        self.HasMetPlayer = false
+        self.HasMetPlayer   = false
+        self.AIBusy         = false
+        self.AIBusyTimeout  = nil
+        self.NextAITalk      = 0
     end
 
     function ENT:GetMemoryOrNew(Ply)
         local Mem = self.Memory[Ply]
-        if Mem ~= nil then return Mem end
+        if Mem ~= nil then
+            if Mem.History == nil then Mem.History = {} end
+            return Mem
+        end
 
         Mem = {
             Talks       = 0,
@@ -279,7 +329,8 @@ if SERVER then
             NextOffence = 0,
             Offended    = false,
             Warned      = false,
-            Greeted     = false
+            Greeted     = false,
+            History     = {}
         }
 
         self.Memory[Ply] = Mem
@@ -325,11 +376,14 @@ if SERVER then
         if Text == nil or Text == "" then return 0 end
         if IsAiDisabled() then return 0 end
 
+        local SafeText = SanitizeBirdSpeech(Text)
+        if SafeText == "" then return 0 end
+
         local Now      = CurTime()
-        local Length   = utf8.len(Text) or #Text
+        local Length   = utf8.len(SafeText) or #SafeText
         local Duration = math.Clamp(2.5 + Length * 0.09, 3, 12)
 
-        self:SetSayText(Text)
+        self:SetSayText(SafeText)
         self:SetSayDuration(Duration)
         self:SetSayStart(Now)
         self:SetSayId(self:GetSayId() + 1)
@@ -338,7 +392,11 @@ if SERVER then
         self.BusyUntil = Now + Duration
         self.MoodUntil = Now + Duration + MoodHold
 
-        if IsValid(Target) then SendChat(Target, Text, Mood) end
+        if IsValid(Target) and Target:IsPlayer() then
+            local Mem = self:GetMemoryOrNew(Target)
+            AddToHistory(Mem, "CRYBIRD", SafeText)
+            SendChat(Target, SafeText, Mood)
+        end
 
         local Pitch = Mood == MoodAngry and math.random(40, 60) or math.random(170, 210)
         self:EmitSound("npc/headcrab/pain" .. math.random(1, 3) .. ".wav", 60, Pitch, 0.4)
@@ -465,6 +523,8 @@ if SERVER then
     end
 
     function ENT:LureThink(Now, Mem)
+        if self.AIBusy then return end
+
         if self.VisitTalked then
             if self.IdleSaid or self.VisitParted then return end
             if Now - Mem.LastTalk < TalkIdleSeconds then return end
@@ -489,6 +549,7 @@ if SERVER then
     end
 
     function ENT:MutterThink(Now)
+        if self.AIBusy then return end
         if Now < self.NextMutter then return end
         self.NextMutter = Now + math.Rand(MutterMin, MutterMax)
 
@@ -504,6 +565,7 @@ if SERVER then
 
     function ENT:VisitorThink(Now)
         if self.Wrath ~= nil then return end
+        if self.AIBusy then return end
 
         local Visitor = self.Visitor
 
@@ -538,6 +600,7 @@ if SERVER then
     -- ----------------------------------------------------------------------
 
     function ENT:IsBuddyFree(Now)
+        if self.AIBusy then return false end
         if self.Chat ~= nil then return false end
         if self.Wrath ~= nil then return false end
         if Now < self.BusyUntil then return false end
@@ -634,7 +697,7 @@ if SERVER then
 
         local Line = Chat.Lines[Chat.Index]
         local Mood = MoodSad
-        if string.sub(Line, -1) == "?" then Mood = MoodLure end
+        if string.sub(Line, -1) == "?" or string.sub(Line, -1) == "." then Mood = MoodLure end
 
         local Duration = Speaker:Say(Line, Mood, nil)
 
@@ -643,6 +706,8 @@ if SERVER then
     end
 
     function ENT:BuddyThink(Now)
+        if self.AIBusy then return end
+
         local Chat = self.Chat
 
         if Chat ~= nil then
@@ -690,103 +755,53 @@ if SERVER then
     end
 
     -- ----------------------------------------------------------------------
-    -- Взаимодействие
+    -- Взаимодействие и ИИ
     -- ----------------------------------------------------------------------
 
-    function ENT:UseTalk(Activator, Caller, Pet)
-        self.HasMetPlayer = true
-        if not IsValid(Activator) or not Activator:IsPlayer() then return end
-        if IsAiDisabled() then return end
-        if self.Memory == nil then self:InitState() end
-        if self.Wrath ~= nil then return end
+    local AiChance = 0.75
 
-        local Now = CurTime()
-        local Mem = self:GetMemoryOrNew(Activator)
+    local MoodTags = {
+        ["SAD"]      = MoodSad,
+        ["HAPPY"]    = MoodHappy,
+        ["OFFENDED"] = MoodOffended,
+        ["ANGRY"]    = MoodAngry,
+        ["LURE"]     = MoodLure
+    }
 
-        if Now - Mem.LastUse < SpamWindow then
-            Mem.Spam = Mem.Spam + 1
-        else
-            Mem.Spam = math.max(Mem.Spam - 1, 0)
-        end
-        Mem.LastUse = Now
-
-        if Mem.Spam >= SpamLimit then
-            Mem.Spam = 0
-            self:AddAnger(Activator, 8, "Annoyed")
-            return
+    local function ParseAIMoodAndCleanText(RawText, DefaultMood)
+        if RawText == nil or RawText == "" then
+            return DefaultMood, ""
         end
 
-        if Now < self.BusyUntil then return end
+        local Clean = GMM.AI.CleanResponse(RawText, {
+            NoThink      = true,
+            NoMarkdown   = true,
+            NoQuotes     = true,
+            NoActions    = true,
+            NoPrefix     = true,
+            NoSuffix     = true,
+            MaxSentences = 2
+        })
 
-        if self.Chat ~= nil then self:EndBuddyChat(self.Chat, Now) end
-        
-        if Mem.Anger >= AngerSulk and not Pet then
-            self:SayGroup("Sulk", MoodOffended, Activator)
-            return
-        end
-
-        self:TakeVisitor(Activator)
-        self.VisitTalked = true
-        self.VisitParted = false
-        self.IdleSaid    = false
-
-        Mem.LastTalk = Now
-        Mem.Talks    = Mem.Talks + 1
-        Mem.Trust    = Mem.Trust + 1
-
-        if Pet then
-            Mem.Trust    = Mem.Trust + 1
-            Mem.Anger    = math.max(Mem.Anger - 15, 0)
-            Mem.Offended = false
-            if Mem.Anger < AngerSulk then Mem.Warned = false end
-
-            self:SayGroup("Pet", MoodHappy, Activator)
-            return
-        end
-
-        self:SayTalk(Activator, Mem)
-    end
-
-    function ENT:Heard(Ply, Text)
-        if IsAiDisabled() then return end
-        self.HasMetPlayer = true
-        if self.Memory == nil then self:InitState() end
-        if not Ply:Alive() then return end
-
-        local First = string.sub(Text, 1, 1)
-        if First == "!" or First == "/" then return end
-
-        local Data  = GetTalkData()
-        local Topic = nil
-
-        if Data ~= nil then
-            local Ok, Lower = pcall(LowerText, Text)
-            if not Ok then Lower = string.lower(Text) end
-
-            Topic = FindTopic(Data.Topics, Lower)
-        end
-
-        if self.Wrath ~= nil then
-            if self.Wrath.Target ~= Ply then return end
-            if Topic == nil or (Topic.Anger or 0) >= 0 then return end
-
-            if math.random() < ApologyChance then
-                self:EndWrath("Forgiven")
-            else
-                self:SayGroup("TooLate", MoodAngry, Ply)
+        local FoundMood = DefaultMood
+        local Tag, Remaining = string.match(Clean, "^%[([%a%d]+)%]%s*(.+)$")
+        if Tag ~= nil and Remaining ~= nil then
+            local UpperTag = string.upper(Tag)
+            if MoodTags[UpperTag] ~= nil then
+                FoundMood = MoodTags[UpperTag]
+                Clean = Remaining
             end
-            return
         end
 
-        timer.Simple(math.Rand(0.7, 1.4), function()
-            if not IsValid(self) or not IsValid(Ply) then return end
-            self:Reply(Ply, Topic)
-        end)
+        Clean = string.gsub(Clean, "^[Cc][Rr][Yy][Bb][Ii][Rr][Dd]%s*:%s*", "")
+        Clean = SanitizeBirdSpeech(Clean)
+
+        return FoundMood, Clean
     end
 
     function ENT:Reply(Ply, Topic)
         if self.Wrath ~= nil then return end
-        if not Ply:Alive() then return end
+        if not IsValid(Ply) or not Ply:Alive() then return end
 
         local Now = CurTime()
         local Mem = self:GetMemoryOrNew(Ply)
@@ -806,7 +821,10 @@ if SERVER then
                 return
             end
 
-            self:SayGroup("Unknown", MoodSad, Ply)
+            local Data = GetTalkData()
+            local FallbackGroup = (Data ~= nil and Data.Tired ~= nil) and "Tired" or "Unknown"
+
+            self:SayGroup(FallbackGroup, MoodSad, Ply)
             return
         end
 
@@ -835,11 +853,254 @@ if SERVER then
         self:SayGroup(Topic.Group, MoodSad, Ply)
     end
 
+    function ENT:AskAI(Ply, Text, Topic, IsInsult)
+        local Mem  = self:GetMemoryOrNew(Ply)
+        local Nick = IsValid(Ply) and Ply:Nick() or "Неизвестный"
+
+        local Builder = GMM.AI.NewPrompt()
+        Builder:SetSystem("Ты CRYBIRD.lit — уродливая, замерзающая птица из аномального мира Garry's Mod (лиминальные пространства симуляции GMM). "
+                .. "Ты не умеешь летать и дрожишь от вечной стужи. Ты ранимый приспешник культа GOLU (God of Lithium Universe) и техно-религии Lituism. "
+                .. "Ты охлаждаешь серверные процессы и повелеваешь аномальным морозом, способным превратить нарушителя в ледышку. "
+                .. "СТРОГОЕ ПРАВИЛО: НИКАКИХ ЗНАКОВ ВОПРОСА '?'! Категорически запрещено использовать знак вопроса. "
+                .. "Отвечай строго на русском языке, ровно 1-2 коротких предложения (до 15 слов). "
+                .. "В САМОМ НАЧАЛЕ ответа ОБЯЗАТЕЛЬНО укажи один тег настроения: [SAD], [HAPPY], [OFFENDED], [ANGRY] или [LURE].")
+
+        if IsInsult then
+            Builder:SetTask("Игрок " .. Nick .. " оскорбляет или угрожает тебе словами: \"" .. Text .. "\". Разозлись, обидься и пригрози смертоносной заморозкой! Обязательно используй тег [OFFENDED] или [ANGRY].")
+        else
+            Builder:SetTask("Игрок " .. Nick .. " обратился к тебе со словами: \"" .. Text .. "\". Ответь ему в характере CRYBIRD.")
+        end
+
+        Builder:SetFormat("1-2 коротких предложения без знака '?' с тегом настроения в самом начале.")
+
+        local CurrentMoodName = "тоскливое, одинокое"
+        if Mem.Anger >= AngerWarn then
+            CurrentMoodName = "яростное, готовое заморозить"
+        elseif Mem.Offended or IsInsult then
+            CurrentMoodName = "обиженное, уязвлённое"
+        elseif Mem.Trust >= SecretTrust then
+            CurrentMoodName = "доверчивое, тихое"
+        end
+
+        Builder:AddContext("Субъект", Nick)
+        Builder:AddContext("Отношение", CurrentMoodName)
+        Builder:AddContext("Уровень_гнева", tostring(math.floor(Mem.Anger)) .. " / 100")
+        Builder:AddContext("Доверие", tostring(Mem.Trust))
+        Builder:AddContext("Убийств_морозом", tostring(Mem.Kills))
+
+        if Mem.History ~= nil and #Mem.History > 0 then
+            for i = 1, #Mem.History do
+                local Entry = Mem.History[i]
+                Builder:AddHistory(Entry.Speaker, Entry.Text)
+            end
+        end
+
+        Builder:SetTemperature(1.10)
+        Builder:SetMaxBytes(220)
+
+        self.AIBusy = true
+        self.AIBusyTimeout = CurTime() + 10.0
+
+        GMM.AI.Ask(Builder, function(Success, ResultText)
+            if not IsValid(self) then return end
+            self.AIBusy = false
+            self.AIBusyTimeout = nil
+
+            if not Success or ResultText == nil or string.Trim(ResultText) == "" then
+                self:Reply(Ply, Topic)
+                return
+            end
+
+            if not IsValid(Ply) or not Ply:Alive() then return end
+            if self.Wrath ~= nil then return end
+
+            local Now = CurTime()
+            if self.Chat ~= nil then self:EndBuddyChat(self.Chat, Now) end
+
+            local Mood, CleanText = ParseAIMoodAndCleanText(ResultText, MoodSad)
+            if CleanText == "" then
+                self:Reply(Ply, Topic)
+                return
+            end
+
+            self:TakeVisitor(Ply)
+            self.VisitTalked = true
+            self.VisitParted = false
+            self.IdleSaid    = false
+
+            Mem.LastTalk = Now
+            Mem.Talks    = Mem.Talks + 1
+
+            if IsInsult then
+                if Mood ~= MoodAngry and Mood ~= MoodOffended then
+                    Mood = MoodOffended
+                end
+                self.NextReact = Now + ReactDelay
+            end
+
+            if Mood == MoodHappy then
+                Mem.Trust = Mem.Trust + 1
+                Mem.Anger = math.max(Mem.Anger - 10, 0)
+                Mem.Offended = false
+            elseif Mood == MoodAngry then
+                Mem.Anger = math.Clamp(Mem.Anger + 15, 0, AngerMax)
+                if Mem.Anger >= AngerMax then
+                    self:StartWrath(Ply, Now)
+                    return
+                end
+            elseif Mood == MoodOffended then
+                Mem.Offended = true
+                Mem.Anger = math.Clamp(Mem.Anger + 8, 0, AngerMax)
+            end
+
+            self:Say(CleanText, Mood, Ply)
+        end, false)
+    end
+
+    function ENT:Heard(Ply, Text)
+        if IsAiDisabled() then return end
+        if self.AIBusy then return end
+
+        self.HasMetPlayer = true
+        if self.Memory == nil then self:InitState() end
+        if not IsValid(Ply) or not Ply:Alive() then return end
+
+        local First = string.sub(Text, 1, 1)
+        if First == "!" or First == "/" then return end
+
+        local Data  = GetTalkData()
+        local Topic = nil
+
+        local Ok, Lower = pcall(LowerText, Text)
+        if not Ok then Lower = string.lower(Text) end
+
+        if Data ~= nil then
+            Topic = FindTopic(Data.Topics, Lower)
+        end
+
+        local IsInsult = Topic ~= nil and (Topic.Group == "Insult" or Topic.Group == "Threat" or (Topic.Anger or 0) > 0)
+        local Mem = self:GetMemoryOrNew(Ply)
+
+        if self.Wrath ~= nil then
+            AddToHistory(Mem, Ply:Nick(), Text)
+            if self.Wrath.Target ~= Ply then return end
+            if Topic == nil or (Topic.Anger or 0) >= 0 then return end
+
+            if math.random() < ApologyChance then
+                self:EndWrath("Forgiven")
+            else
+                self:SayGroup("TooLate", MoodAngry, Ply)
+            end
+            return
+        end
+
+        if IsInsult then
+            local AngerToAdd = (Topic ~= nil and (Topic.Anger or 0) > 0) and Topic.Anger or 30
+            Mem.Anger = math.Clamp(Mem.Anger + AngerToAdd, 0, AngerMax)
+            Mem.Offended = true
+
+            if Mem.Anger >= AngerMax then
+                AddToHistory(Mem, Ply:Nick(), Text)
+                self:StartWrath(Ply, CurTime())
+                return
+            end
+        end
+
+        local Now = CurTime()
+
+        if Now < (self.NextAITalk or 0) then
+            AddToHistory(Mem, Ply:Nick(), Text)
+            self:SayGroup("Tired", MoodSad, Ply)
+            return
+        end
+
+        local ShouldUseAI = (math.random() <= AiChance) and (GMM ~= nil and GMM.AI ~= nil and isfunction(GMM.AI.Ask))
+
+        if ShouldUseAI then
+            self.AIBusy = true
+            self.AIBusyTimeout = Now + 10.0
+            self.NextAITalk = Now + 6.0
+        end
+
+        AddToHistory(Mem, Ply:Nick(), Text)
+
+        timer.Simple(math.Rand(0.4, 0.8), function()
+            if not IsValid(self) then return end
+            if not IsValid(Ply) or not Ply:Alive() then
+                self.AIBusy = false
+                self.AIBusyTimeout = nil
+                return
+            end
+
+            if ShouldUseAI then
+                self:AskAI(Ply, Text, Topic, IsInsult)
+            else
+                self:Reply(Ply, Topic)
+            end
+        end)
+    end
+
+    function ENT:UseTalk(Activator, Caller, Pet)
+        if self.AIBusy then return end
+
+        self.HasMetPlayer = true
+        if not IsValid(Activator) or not Activator:IsPlayer() then return end
+        if IsAiDisabled() then return end
+        if self.Memory == nil then self:InitState() end
+        if self.Wrath ~= nil then return end
+
+        local Now = CurTime()
+        local Mem = self:GetMemoryOrNew(Activator)
+
+        if Now - Mem.LastUse < SpamWindow then
+            Mem.Spam = Mem.Spam + 1
+        else
+            Mem.Spam = math.max(Mem.Spam - 1, 0)
+        end
+        Mem.LastUse = Now
+
+        if Mem.Spam >= SpamLimit then
+            Mem.Spam = 0
+            self:AddAnger(Activator, 8, "Annoyed")
+            return
+        end
+
+        if Now < self.BusyUntil then return end
+
+        if self.Chat ~= nil then self:EndBuddyChat(self.Chat, Now) end
+
+        if Mem.Anger >= AngerSulk and not Pet then
+            self:SayGroup("Sulk", MoodOffended, Activator)
+            return
+        end
+
+        self:TakeVisitor(Activator)
+        self.VisitTalked = true
+        self.VisitParted = false
+        self.IdleSaid    = false
+
+        Mem.LastTalk = Now
+        Mem.Talks    = Mem.Talks + 1
+        Mem.Trust    = Mem.Trust + 1
+
+        if Pet then
+            Mem.Trust    = Mem.Trust + 1
+            Mem.Anger    = math.max(Mem.Anger - 15, 0)
+            Mem.Offended = false
+            if Mem.Anger < AngerSulk then Mem.Warned = false end
+
+            self:SayGroup("Pet", MoodHappy, Activator)
+            return
+        end
+
+        self:SayTalk(Activator, Mem)
+    end
+
     function ENT:Offend(Ply, Kind)
         self.HasMetPlayer = true
         local Offence = Offences[Kind]
         if Offence == nil then
-            print("[GMM] CRYBIRD OFFENCE NOT FOUND! KIND: " .. tostring(Kind))
+            print("[GMM] [WARN] CRYBIRD OFFENCE NOT FOUND: " .. tostring(Kind))
             return
         end
 
@@ -1029,6 +1290,11 @@ if SERVER then
 
         if self.Memory == nil then self:InitState() end
 
+        if self.AIBusy and self.AIBusyTimeout ~= nil and Now > self.AIBusyTimeout then
+            self.AIBusy = false
+            self.AIBusyTimeout = nil
+        end
+
         if IsAiDisabled() then
             if self.Wrath ~= nil then self:EndWrath("Silent") end
             if self.Chat ~= nil then self:EndBuddyChat(self.Chat, Now) end
@@ -1055,17 +1321,18 @@ if SERVER then
         local Text = PickLine("Farewell", nil)
         if Text == nil then return end
 
-        local Pos     = self:GetPos()
-        local _, Maxs = self:WorldSpaceAABB()
-        local Top     = Vector(Pos.x, Pos.y, Maxs.z)
+        local SafeText = SanitizeBirdSpeech(Text)
+        local Pos      = self:GetPos()
+        local _, Maxs  = self:WorldSpaceAABB()
+        local Top      = Vector(Pos.x, Pos.y, Maxs.z)
 
         sound.Play("npc/headcrab/pain" .. math.random(1, 3) .. ".wav", Pos, 60, math.random(170, 210), 0.4)
 
         for _, Ply in ipairs(player.GetAll()) do
             if Pos:DistToSqr(Ply:GetPos()) < FarewellRangeSqr then
-                net.Start("gmm_CryBirdFarewell")
+                net.Start("gmm_crybird_farewell")
                 net.WriteVector(Top)
-                net.WriteString(Text)
+                net.WriteString(SafeText)
                 net.WriteUInt(MoodSad, 3)
                 net.Send(Ply)
             end
@@ -1090,11 +1357,11 @@ if SERVER then
     -- Хуки
     -- ----------------------------------------------------------------------
 
-    hook.Add("ShutDown", "gmm_CryBird_ShutDown", function()
+    hook.Add("ShutDown", "gmm_crybird_shutdown", function()
         ShuttingDown = true
     end)
 
-    hook.Add("PlayerSay", "gmm_CryBird_Say", function(Ply, Text)
+    hook.Add("PlayerSay", "gmm_crybird_playersay", function(Ply, Text)
         if not IsValid(Ply) then return end
 
         local Pos = Ply:GetPos()
@@ -1104,30 +1371,30 @@ if SERVER then
         end
     end)
 
-    hook.Add("PhysgunPickup", "gmm_CryBird_Physgun", function(Ply, Ent)
+    hook.Add("PhysgunPickup", "gmm_crybird_physgun", function(Ply, Ent)
         if not IsValid(Ent) or not Ent.IsGMMCryBird then return end
 
         Ent.Holder = Ply
         Ent:Offend(Ply, "Pickup")
     end)
 
-    hook.Add("GravGunOnPickedUp", "gmm_CryBird_GravPickup", function(Ply, Ent)
+    hook.Add("GravGunOnPickedUp", "gmm_crybird_gravpickup", function(Ply, Ent)
         if not IsValid(Ent) or not Ent.IsGMMCryBird then return end
 
         Ent.Holder = Ply
         Ent:Offend(Ply, "Pickup")
     end)
 
-    hook.Add("GravGunPunt", "gmm_CryBird_GravPunt", function(Ply, Ent)
+    hook.Add("GravGunPunt", "gmm_crybird_gravpunt", function(Ply, Ent)
         if IsValid(Ent) and Ent.IsGMMCryBird then Ent:Offend(Ply, "Punt") end
     end)
 
-    hook.Add("CanTool", "gmm_CryBird_Tool", function(Ply, Trace)
+    hook.Add("CanTool", "gmm_crybird_cantool", function(Ply, Trace)
         local Ent = Trace.Entity
         if IsValid(Ent) and Ent.IsGMMCryBird then Ent:Offend(Ply, "Tool") end
     end)
 
-    hook.Add("PlayerSwitchFlashlight", "gmm_CryBird_Flashlight", function(Ply, Enabled)
+    hook.Add("PlayerSwitchFlashlight", "gmm_crybird_flashlight", function(Ply, Enabled)
         if not Enabled then return end
 
         local Eye = Ply:EyePos()
@@ -1463,7 +1730,7 @@ if SERVER then
         self:SetPos(WalkPos)
     end
 
-    hook.Add("Tick", "gmm_CryBird_Walk", function()
+    hook.Add("Tick", "gmm_crybird_walk", function()
         local Birds = ents.FindByClass(ClassName)
         local Count = #Birds
         if Count == 0 then return end
@@ -1482,7 +1749,7 @@ end
 -- ----------------------------------------------------------------------
 
 if CLIENT then
-    local ParticleDelay = 0.25
+    local ParticleDelay    = 0.25
     local ParticleRange    = 1500
     local LightRange       = 900
     local ParticleRangeSqr = ParticleRange * ParticleRange
@@ -1509,10 +1776,10 @@ if CLIENT then
     local ColorChatText = Color(230, 230, 235)
 
     surface.CreateFont(SayFont, {
-        font     = "Consolas",
-        size     = 28,
-        weight   = 700,
-        extended = true,
+        font      = "Consolas",
+        size      = 28,
+        weight    = 700,
+        extended  = true,
         antialias = true
     })
 
@@ -1601,14 +1868,14 @@ if CLIENT then
         cam.End3D2D()
     end
 
-    net.Receive("gmm_CryBirdChat", function()
+    net.Receive("gmm_crybird_chat", function()
         local Text = net.ReadString()
         local Info = Moods[net.ReadUInt(3)] or Moods[MoodSad]
 
         chat.AddText(Info.Col, "CRYBIRD: ", ColorChatText, Text)
     end)
 
-    net.Receive("gmm_CryBirdFarewell", function()
+    net.Receive("gmm_crybird_farewell", function()
         local Pos  = net.ReadVector()
         local Text = net.ReadString()
         local Info = Moods[net.ReadUInt(3)] or Moods[MoodSad]
@@ -1631,7 +1898,7 @@ if CLIENT then
         }
     end)
 
-    hook.Add("PostDrawTranslucentRenderables", "gmm_CryBird_Ghost", function(Depth, Skybox)
+    hook.Add("PostDrawTranslucentRenderables", "gmm_crybird_ghost", function(Depth, Skybox)
         if Skybox then return end
 
         local Count = #Ghosts
@@ -1711,12 +1978,11 @@ if CLIENT then
             end
         end
 
-        -- Считаем по реальному времени, а не по тикам
         local Now = CurTime()
         local Last = self.ParticleLast or Now
         self.ParticleLast = Now
 
-        local Dt = math.min(Now - Last, 0.25)   -- защита от больших скачков
+        local Dt = math.min(Now - Last, 0.25)
         self.ParticleAcc = self.ParticleAcc + Mood.Rate * Dt
 
         local Count = math.floor(self.ParticleAcc)

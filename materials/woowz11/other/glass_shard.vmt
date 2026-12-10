@@ -1,0 +1,18 @@
+"Refract" {
+	"$model" "1"
+	"$nodecal" "1"
+	"$surfaceprop" "glass"
+
+	"$refractamount" "0.03"
+
+	"$refracttint" "[0.73 0.73 0.73]"
+	"$refracttinttexture" "woowz11/other/glass_shard"
+
+	"$normalmap" "woowz11/other/glass_shard_n"
+
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.3 0.3 0.3]"
+
+	"$forcerefract" "1"
+	"$bluramount" "0"
+}

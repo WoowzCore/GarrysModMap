@@ -476,14 +476,22 @@ function GMM.AI.StripMarkdown(Str)
 
     Str = string.gsub(Str, "%[([^%]]+)%]%([^%)]+%)", "%1")
 
-    Str = string.gsub(Str, "^%s*%-%s+", "")
-    Str = string.gsub(Str, "\n%s*%-%s+", "\n")
-    Str = string.gsub(Str, "^%s*%*%s+", "")
-    Str = string.gsub(Str, "\n%s*%*%s+", "\n")
-    Str = string.gsub(Str, "^%s*•%s+", "")
-    Str = string.gsub(Str, "\n%s*•%s+", "\n")
-    Str = string.gsub(Str, "^%s*—%s+", "")
-    Str = string.gsub(Str, "\n%s*—%s+", "\n")
+    Str = string.gsub(Str, "^%s*%-%s*", "")
+    Str = string.gsub(Str, "\n%s*%-%s*", "\n")
+    Str = string.gsub(Str, "^%s*%*%s*", "")
+    Str = string.gsub(Str, "\n%s*%*%s*", "\n")
+    Str = string.gsub(Str, "^%s*\194\183%s*", "")
+    Str = string.gsub(Str, "\n%s*\194\183%s*", "\n")
+    Str = string.gsub(Str, "^%s*\226\128\162%s*", "")
+    Str = string.gsub(Str, "\n%s*\226\128\162%s*", "\n")
+
+    Str = string.gsub(Str, "^%s*\226\128\148%s*", "")
+    Str = string.gsub(Str, "\n%s*\226\128\148%s*", "\n")
+    Str = string.gsub(Str, "^%s*\226\128\147%s*", "")
+    Str = string.gsub(Str, "\n%s*\226\128\147%s*", "\n")
+
+    Str = string.gsub(Str, "%s*\226\128\148%s*", " - ")
+    Str = string.gsub(Str, "%s*\226\128\147%s*", " - ")
 
     Str = string.gsub(Str, "^%s*>+%s*", "")
     Str = string.gsub(Str, "\n%s*>+%s*", "\n")
@@ -493,16 +501,17 @@ end
 
 function GMM.AI.StripQuotes(Str)
     if Str == nil or Str == "" then return "" end
-    Str = string.Trim(Str)
 
+    Str = string.gsub(Str, "\194\171", "")
+    Str = string.gsub(Str, "\194\187", "")
+    Str = string.gsub(Str, "\226\128\156", "")
+    Str = string.gsub(Str, "\226\128\157", "")
+    Str = string.gsub(Str, "\226\128\158", "")
+    Str = string.gsub(Str, "\226\128\159", "")
+
+    Str = string.Trim(Str)
     Str = string.gsub(Str, "^[\"']+", "")
     Str = string.gsub(Str, "[\"']+$", "")
-
-    Str = string.gsub(Str, "^\194\171+", "")
-    Str = string.gsub(Str, "\194\187+$", "")
-    Str = string.gsub(Str, "^\226\128\156+", "")
-    Str = string.gsub(Str, "\226\128\157+$", "")
-    Str = string.gsub(Str, "^\226\128\158+", "")
 
     return string.Trim(Str)
 end
@@ -677,6 +686,7 @@ function GMM.AI.CleanResponse(Str, Config)
     end
 
     local Result__ = GMM.AI.StripNonBMP(Str)
+    Result__ = string.gsub(Result__, "\194\160", " ")
 
     if Cfg__.NoThink ~= false then
         Result__ = GMM.AI.StripThinkTags(Result__)
@@ -684,20 +694,20 @@ function GMM.AI.CleanResponse(Str, Config)
 
     Result__ = GMM.AI.StripAntiCacheTokens(Result__)
 
-    if Cfg__.NoMarkdown ~= false then
-        Result__ = GMM.AI.StripMarkdown(Result__)
-    end
-
-    if Cfg__.NoActions ~= false then
-        Result__ = GMM.AI.StripRoleplayActions(Result__)
-    end
-
     if Cfg__.NoPrefix ~= false then
         Result__ = GMM.AI.StripAIPrefixes(Result__)
     end
 
     if Cfg__.NoSuffix ~= false then
         Result__ = GMM.AI.StripAISuffixes(Result__)
+    end
+
+    if Cfg__.NoActions ~= false then
+        Result__ = GMM.AI.StripRoleplayActions(Result__)
+    end
+
+    if Cfg__.NoMarkdown ~= false then
+        Result__ = GMM.AI.StripMarkdown(Result__)
     end
 
     if Cfg__.NoQuotes ~= false then
@@ -1690,7 +1700,7 @@ if SERVER then
             return false
         end
 
-        local FinalPrompt__ = GMM.AI.Compress(GMM.AI.FormatPrompt(PromptData), GMM.AI.DefaultSafeEncodedBytes - GMM.AI.SaltReserveBytes)
+        local FinalPrompt__ = GMM.AI.Compress(GMM.AI.FormatPrompt(PromptData), DefaultSafeEncodedBytes - SaltReserveBytes)
         if FinalPrompt__ == nil or FinalPrompt__ == "" then
             if isfunction(Callback) then
                 Callback(false, "EMPTY_PROMPT")

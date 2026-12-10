@@ -736,15 +736,6 @@ if CLIENT then
         return Radio.ChaosTitle
     end
 
-    local function NoticeChange(Ent)
-        local Ply = LocalPlayer()
-        if not IsValid(Ply) then return end
-        if Ply:GetPos():DistToSqr(Ent:GetPos()) > 700 * 700 then return end
-
-        ShownRadio = Ent
-        ShownUntil = CurTime() + 4
-    end
-
     local function GetAccent(Radio)
         if Radio.RadioError then
             if math.floor(CurTime() * 6) % 2 == 0 then return ColorError end
@@ -1116,10 +1107,6 @@ if CLIENT then
             self.SamplerLastSession = Session
             self:SamplerStop()
             self.SamplerNextPlay = Now
-
-            if OldSession ~= nil then
-                NoticeChange(self)
-            end
         end
 
         -- Сторожевой таймер (Watchdog): не даёт зависнуть на "LOADING..." дольше 2 секунд!
@@ -1200,7 +1187,7 @@ if CLIENT then
 
             self:RadioStop()
 
-            if Old ~= nil then NoticeChange(self) end
+            
         end
 
         if Playing ~= self.RadioWasPlaying then
@@ -1220,7 +1207,7 @@ if CLIENT then
 
             self:ChaosSetPlaying(Playing)
 
-            if Old ~= nil then NoticeChange(self) end
+            
         end
 
         if Mode ~= self.RadioMode then
@@ -1230,7 +1217,7 @@ if CLIENT then
             local Channel = self.RadioChannel
             if IsValid(Channel) then Channel:EnableLooping(Mode == ModeRepeat) end
 
-            if Old ~= nil then NoticeChange(self) end
+            
         end
 
         local Channel = self.RadioChannel
@@ -2093,8 +2080,6 @@ if CLIENT then
         local LookEnt = Trace.Entity
         if IsValid(LookEnt) and LookEnt.IsGMMRadio and Trace.HitPos:DistToSqr(Ply:EyePos()) < LookDistSqr then
             Target = LookEnt
-        elseif IsValid(ShownRadio) and CurTime() < ShownUntil then
-            Target = ShownRadio
         end
 
         if Target ~= nil then PanelRadio = Target end

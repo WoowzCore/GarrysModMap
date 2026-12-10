@@ -19,6 +19,14 @@ $bodygroup "head" {
 	studio "pavelpistv_head_14.smd"
 	studio "pavelpistv_head_15.smd"
 	studio "pavelpistv_head_16.smd"
+	studio "pavelpistv_head_17.smd"
+	studio "pavelpistv_head_18.smd"
+	blank
+}
+
+$bodygroup "headphones" {
+	blank
+	studio "pavelpistv_headphones.smd"
 }
 
 $surfaceprop "Alienflesh"
@@ -31,6 +39,7 @@ $texturegroup "skinfamilies"
 	{ "brow" "eye_2" "suit" "skin_2" "hair" "shoe" "teeth_2" "tongue_2" }
 	{ "brow" "eye_2" "suit_blood" "skin_2_blood" "hair" "shoe" "teeth_2_blood" "tongue_2_blood" }
 	{ "invis" "eye_3" "suit_2" "skin_3" "invis" "shoe_2" "teeth_3" "tongue_3" }
+	{ "invis" "eye" "suit" "skin" "invis" "shoe" "teeth" "tongue" }
 }
 
 $includemodel "m_anm.mdl"

@@ -12,6 +12,7 @@ local TeleportFloorDropCheck   = 400
 local TeleportPlayerMinDistSqr   = TeleportPlayerMinDist * TeleportPlayerMinDist
 local TeleportPropSwapMinDistSqr = TeleportPropSwapMinDist * TeleportPropSwapMinDist
 
+-- ----------------------------------------------------------------------
 local function TriggerTeleportFX(Pos)
     sound.Play("ambient/machines/teleport" .. math.random(1, 3) .. ".wav", Pos, 85, math.random(90, 115), 1)
 
@@ -23,6 +24,7 @@ local function TriggerTeleportFX(Pos)
     util.Effect("Sparks", Effect, true, true)
 end
 
+-- ----------------------------------------------------------------------
 local function FindSafeFloorPosition(Origin, MinDist, MaxDist)
     local MinDistSqr = MinDist * MinDist
 
@@ -86,6 +88,7 @@ local function FindSafeFloorPosition(Origin, MinDist, MaxDist)
     return nil
 end
 
+-- ----------------------------------------------------------------------
 local function TeleportPlayerVariant()
     local Target = Core.GetRandomPlayerOrNil()
     if Target == nil then return end
@@ -113,6 +116,7 @@ local function TeleportPlayerVariant()
     end
 end
 
+-- ----------------------------------------------------------------------
 local function TeleportAreaShuffleVariant()
     local Target = Core.GetRandomPlayerOrNil()
     local CenterA = nil
@@ -166,7 +170,7 @@ local function TeleportAreaShuffleVariant()
         end
     end
 
-    if Target ~= nil and Target:GetPos():DistToSqr(CenterA) < (450 * 450) and math.random() < 0.25 then
+    if Target ~= nil and Target:GetPos():DistToSqr(CenterA) < (450 * 450) and math.random() < 0.03 then
         Target:SetPos(CenterB + Vector(0, 0, 16))
         Target:SetVelocity(-Target:GetVelocity())
 
@@ -180,6 +184,7 @@ local function TeleportAreaShuffleVariant()
     end
 end
 
+-- ----------------------------------------------------------------------
 local function TeleportPropSwapVariant()
     local Props = GMM_S.Func and GMM_S.Func.GetPhysicsProps() or ents.FindByClass("prop_physics*")
     if #Props < 2 then return end
@@ -242,6 +247,7 @@ local function TeleportPropSwapVariant()
     end
 end
 
+-- ----------------------------------------------------------------------
 local function TeleportFloorSinkVariant()
     local Target = Core.GetRandomPlayerOrNil()
     if Target == nil then return end
@@ -283,13 +289,15 @@ local function TeleportFloorSinkVariant()
     end
 end
 
+-- ----------------------------------------------------------------------
 local TeleportModes = {
-    {12, TeleportPlayerVariant},
-    {38, TeleportPropSwapVariant},
-    {35, TeleportAreaShuffleVariant},
-    {15, TeleportFloorSinkVariant}
+    {1, TeleportPlayerVariant},
+    {43, TeleportPropSwapVariant},
+    {38, TeleportAreaShuffleVariant},
+    {18, TeleportFloorSinkVariant}
 }
 
+-- ----------------------------------------------------------------------
 GMM_S.Anomaly.Teleport = function()
     Core.PickWeighted(TeleportModes)()
 end

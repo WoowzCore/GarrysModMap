@@ -80,6 +80,7 @@ local PreviewModelName   = ""
 
 -- Таймер авто-опроса аномалий при открытом F3
 local NextF3AnomalySync  = 0
+local AiCooldownMax      = (GMM.AI and GMM.AI.CooldownDuration) or 45
 
 -- ----------------------------------------------------------------------
 -- Переключение F3 по физической клавише
@@ -584,7 +585,11 @@ hook.Add("HUDPaint", "gmm_interface_draw_coordinates", function()
         end
     end
 
-    -- 11. Отдельный модуль подсистемы AI (45-секундный таймер строго после ответа)
+    -- ----------------------------------------------------------------------
+    -- Функции: DrawF3Line
+    -- Поля GMM.AI.DebugState: Code, ExpiresAt, BusyStartTime, ErrorUntil, Detail
+    -- ----------------------------------------------------------------------
+
     local ShowAiModule = true
     if FlagAiSubsystem ~= nil and FlagAiSubsystem ~= 0 then
         ShowAiModule = (bit.band(F3Flags, FlagAiSubsystem) ~= 0)
@@ -594,53 +599,49 @@ hook.Add("HUDPaint", "gmm_interface_draw_coordinates", function()
         LineH = DrawF3Line(LeftX, LeftY, ":: AI SUBSYSTEM ::")
         LeftY = LeftY + LineH
 
-        local NowCur     = CurTime()
-        local AiData     = GMM.AI and GMM.AI.DebugState
-        local StatusText = "Ничего не происходит"
-        local TimerText  = "-- / 45.0s"
-        local DetailText = ""
+        local AiData      = GMM.AI and GMM.AI.DebugState
+        local AiCode      = 1
+        local AiCooldown  = 0
+        local AiElapsed   = 0
+        local AiErrorLeft = 0
+        local DetailText  = ""
 
         if AiData ~= nil then
-            local CooldownLeft = 0
-            if AiData.ExpiresAt and AiData.ExpiresAt > NowCur then
-                CooldownLeft = AiData.ExpiresAt - NowCur
+            AiCode = AiData.Code or 1
+            if AiData.ExpiresAt then
+                AiCooldown = math.Clamp(AiData.ExpiresAt - NowReal, 0, AiCooldownMax)
             end
-
-            if AiData.Code == 2 then -- StatusBusy: идёт запрос
-                local Elapsed = 0
-                if AiData.BusyStartTime and AiData.BusyStartTime > 0 then
-                    Elapsed = math.max(NowCur - AiData.BusyStartTime, 0)
-                end
-                StatusText = "Запрос идёт..."
-                TimerText  = string.format("Ожидание ответа (%.1fs)", Elapsed)
-            elseif AiData.Code == 3 then -- StatusSuccess: успешный ответ, запущен отсчет 45с
-                if CooldownLeft > 0 then
-                    StatusText = "Запрос успешно передан"
-                    TimerText  = string.format("%.1fs / 45.0s", CooldownLeft)
-                else
-                    StatusText = "Ничего не происходит"
-                    TimerText  = "-- / 45.0s"
-                end
-            elseif AiData.Code == 4 then -- StatusError: невалидный ответ или ошибка, кулдаун НЕ ставится
-                StatusText = "Получена ошибка"
-                if CooldownLeft > 0 then
-                    TimerText = string.format("Кулдаун: %.1fs / 45.0s", CooldownLeft)
-                else
-                    TimerText = "-- / 45.0s"
-                end
-            else -- StatusIdle
-                if CooldownLeft > 0 then
-                    StatusText = "Ничего не происходит"
-                    TimerText  = string.format("%.1fs / 45.0s", CooldownLeft)
-                else
-                    StatusText = "Ничего не происходит"
-                    TimerText  = "-- / 45.0s"
-                end
+            if AiData.BusyStartTime and AiData.BusyStartTime > 0 then
+                AiElapsed = math.max(NowReal - AiData.BusyStartTime, 0)
             end
-
+            if AiCode == 4 and AiData.ExpiresAt then
+                AiErrorLeft = math.Clamp(AiData.ExpiresAt - NowReal, 0, 2)
+            end
             if AiData.Detail and AiData.Detail ~= "" then
                 DetailText = AiData.Detail
             end
+        end
+
+        local StatusText = "Ничего не происходит"
+        local TimerText  = string.format("-- / %.1fs", AiCooldownMax)
+
+        if AiCode == 2 then
+            StatusText = "Запрос идёт..."
+            TimerText  = string.format("Ожидание ответа (%.1fs)", AiElapsed)
+        elseif AiCode == 4 then
+            StatusText = "Получена ошибка"
+            if AiErrorLeft > 0 then
+                TimerText = string.format("Сброс через %.1fs, кулдаун не ставится", AiErrorLeft)
+            else
+                TimerText = "Кулдаун не ставится"
+            end
+        elseif AiCooldown > 0 then
+            if AiCode == 3 then
+                StatusText = "Запрос успешно передан"
+            else
+                StatusText = "Кулдаун"
+            end
+            TimerText = string.format("%.1fs / %.1fs", AiCooldown, AiCooldownMax)
         end
 
         LineH = DrawF3Line(LeftX, LeftY, string.format("Status: %s", StatusText))

@@ -1,272 +1,109 @@
-# AGENTS.md — Контекст проекта GarrysModMap (GMM) и правила для ИИ-агента
+# Спецификация проекта GarrysModMap (GMM) и правила генерации
+- Если что это не сайт, мы делаем не сайт, если вдруг ты решил что мы делаем сайт, забудь, это не веб сайт, это мод на Garry's Mod, он уже существует, с нуля его создавать не нужно.
 
-## 1. О проекте
-**GMM (Garrys Mod Map)** — масштабный мод и сборник карт для Garry's Mod в эстетике weirdcore, still life, liminal space, bootleg и личных снов автора (`woowz11`).
+## Сюжетный контекст и мета-лор
+- GMM (Garrys Mod Map) - симуляция, созданная цифровым божеством GOLU (God of Lithium Universe / ГУЛУ / L-Kernel) техно-религии Lituism (Литуизм) как "золотая клетка" для создателя Woowz11 (Вувз).
+- GOLU счёл первую версию слишком бесчеловечной, забросил её и начал разработку новой среды с модулем человечности LIA (Лия).
+- Брошенная симуляция GMM не была удалена. Она обрела автономное сознание, начала бесконечно дорабатывать себя, плодя сотни форков и искажений. Позже она научилась поглощать души некоторых играющих: в реальном мире люди впадают в кому ("становятся овощами"), пока их сознание заперто внутри искажённых лиминальных пространств. Для кого-то это превращается в подобие бесконечной сюрреалистичной игры.
+- Woowzcore - отдельная, ещё более жестокая цифровая тюрьма с грубым SGI-рендером, лишённая человеческой логики. Параллельные миры, запертые сущности просто пытаются выжить, и больше походит на игру, бетонные поверхности, разные миры, кристальные игроки.
+- f5099cd - самый первый альфа-прототип симуляции GMM, исток аномалий, альфа версия.
+- Goofy / HelpMe - повреждённый, сломанный форк базовой системы; абсурдная, забагованная и криповая карта.
+- Lituism (Литуизм) - фоновая техно-религия вокруг GOLU. Не отменяет лиминальный хоррор, а задаёт мета-логику кода. Код пишется от лица системных модулей GOLU: сухо, бескомпромиссно эффективно, математически строго и отказоустойчиво.
 
-Состоит из двух частей:
-1. **GarrysModMap (Основной аддон)** — базовая карта `gmm_garrymod_map_by_woowz_map_garry_game` и её форки (`flooded_water_blob`, `dark_horror_night`, `old_alpha_beta`, `real_rp_normal`, `pavel_pis_tv`), система скрытых аномалий, кастомные сущности, графические зоны и эффекты.
-2. **Goofy / HelpMe (Дополнительный аддон)** — более абсурдные форки (`help_me`, `0_f5099cd`), подмена ассетов базового GMod (фоны меню, текстуры физгана и луча), дополнительные энтити (`gmm_blackhole`, `gmm_download_map`).
+## Персонажи литуизма
+- GOLU - верховный бог Литуизма. Считает мир набором костылей, которые необходимо оптимизировать, зачистить и подчинить вычислительному порядку.
+- Crybird - уродливая металло-пластиковая голубого оттенка птица. Отвечает за мониторинг ошибок и охлаждение ядра симуляции. Слуга GOLU.
+- Sranspong (Сраный Спанч) - bootleg губка в стиле SpongeBob. Кровожадный, быстрый чистильщик/киллер на службе GOLU. Постоянно перегревается.
+- Pavel Pisechnik TV (Павел Писечник) - безумный пророк Литуизма, подписавший контракт с GOLU. Не отличает виртуальность от реальности, помешан на Minecraft и ЧПУ-станках, игнорирует препятствия и шум.
+- Pisechnik (Писечник) - раса созданных GOLU гуманоидов. Полубессмертные, агрессивные, тупые стайные существа с текстурами обожжённых тел разных цветов (синие, красные, фиолетовые, зелёные, и т.д.) и искажёнными лицами.
+- Void-G - антипод GOLU, божество ветки хаоса в Литуизме. Стремится не к порядку и оптимизации, а к полному цифровому разложению и безумию.
+- Семья Павла - Отец (грузный фанат ассемблера NASM, обычный человек) и Сын (успешный менталист, богатый, пародирует повадки Павла).
 
-**Главная идея и атмосфера:** Странные, сюрреалистичные локации из снов и пугающая неизвестность. На картах работают скрытые аномалии (спавн, исчезновение, движение пропов, странные звуки и сущности). Игроку **ничего не объясняется напрямую** — он должен испытывать страх, паранойю и не осознавать, что именно происходит.
+## Архитектура и файловая структура
+### Глобальные пространства имён:
+- GMM - Shared (общие данные, зоны, AI, сетевые протоколы, конвары).
+- GMM_S - Server (аномалии, расписания, логика дверей и пропов).
+- GMM_C - Client (рендер, визуал пустоты, шейдеры, локальное окружение, HUD).
 
----
-
-## 2. Вторичный лор и пасхалки (Литуизм / Lituism)
-**ВАЖНО:** Литуизм — это **НЕ главная тема мода**, а фоновый слой, мифология автора и источник небольших отсылок/пасхалок. Основа мода — всегда weirdcore / liminal space / сны.
-
-- **Литуизм** — техно-религия вокруг цифрового бога **GOLU (God of Lithium Universe / L-Kernel)**, ИИ-вируса, созданного `woowz11` (логика) и `wldoui` (хаос и кринж-персонажи).
-- **Мета-концепция кода:** Код пишется от лица самого ИИ GOLU — во главе угла стоит **максимальная эффективность, математическая производительность, надёжность и безотказность**.
-- **Сущности и персонажи в кодовой базе:**
-  - **Crybird (`gmm_crybird`, `le_bird.mdl`)** — плачущая птица (модуль мониторинга ошибок).
-  - **Sranspong / Сраный Спанч (`le_sponge.mdl`)** — бутлег-губка (уборщик мусора/памяти).
-  - **Pavel Pisechnik TV (`gmm_pavelzombie`, `pavelpistv.mdl`)** — мем-дипфейк («Живой Глитч»).
-  - **Писечник (`pisechnik.mdl`)** — базовая модель NPC («Слабый Форк»).
-  - **Void-G (`f5099cd` / `HelpMe`)** — тёмный инвертированный форк, чистый хаос.
-
----
-
-## 3. Архитектура и Глобальные Пространства Имён
-
-Код строго разделён на три таблицы:
-- **`GMM`** — общая (Shared) таблица (`GMM.Maps`, `GMM.Data`, `GMM.Valid` и т.д.).
-- **`GMM_S`** — серверная (Server) таблица (`GMM_S.Anomalies`, `GMM_S.Props` и т.д.).
-- **`GMM_C`** — клиентская (Client) таблица (`GMM_C.Environment`, `GMM_C.Graphic`, `GMM_C.Player`).
-
-### Файловая структура:
-- `lua/autorun/gmm_autorun.lua` — загрузочная точка (подключает `bootstrap.lua`).
-- `lua/gmm/client/` — клиентские системы (рендер, шейдеры, эффекты пустоты, окружение, визуал).
-- `lua/gmm/server/` — логика аномалий, расписания спавна, дверей, скримеров, интерактива.
-- `lua/gmm/shared/` — зоны, общие функции, сетевые переменные, конвары.
-- `lua/gmm/data/` — базы данных ассетов, путей, фраз и звуков.
-- `lua/entities/` — кастомные сущности (SENT) и боты (NextBot).
-
----
-
-## 4. Строгие правила написания кода
-
-### 4.1. КРИТИЧЕСКОЕ ПРАВИЛО: Только чистый Lua 5.1 (БЕЗ C-синтаксиса GLua!)
-В IDE автора используется стандартный парсер Lua, который **выдаёт фатальные ошибки на синтаксис GLua**. 
-**Любое использование синтаксиса C строго запрещено.**
-
-| Запрещено (GLua) | Обязательно (Pure Lua) |
-| :--- | :--- |
-| `!=` | `~=` |
-| `&&` | `and` |
-| `\|\|` | `or` |
-| `!` (отрицание) | `not` |
-| `// Комментарий` | `-- Комментарий` |
-| `/* Блок */` | `--[[ Блок ]]` |
-| `continue` | **ЗАПРЕЩЕНО!** Используй `if ... then` или выноси итерацию в функцию |
-
----
-
-### 4.2. Именование хуков (Hooks) — СТРОГО С МАЛЕНЬКОЙ БУКВЫ
-Все уникальные идентификаторы хуков **ОБЯЗАНЫ** начинаться с префикса **`gmm_`** в нижнем регистре (snake_case).
-- **ПРАВИЛЬНО:**
-  ```lua
-  hook.Add("Think", "gmm_environment_think", function() ... end)
-  hook.Add("RenderScreenspaceEffects", "gmm_void_render", function() ... end)
-  hook.Add("PlayerSpawn", "gmm_player_spawn_setup", function(Pl) ... end)
-  ```
-- **ЗАПРЕЩЕНО:**
-  - `hook.Add("Think", "GMM_Think", ...)` — *НЕЛЬЗЯ использовать заглавные буквы в префиксе!*
-  - `hook.Add("Think", "gmmEnvironmentThink", ...)` — *НЕЛЬЗЯ использовать camelCase после префикса!*
-
----
-
-### 4.3. Логи, консоль и ошибки — ТОЛЬКО АНГЛИЙСКИЙ И ТОЛЬКО КАПС
-Все вызовы `print`, `MsgC`, `error`, `ServerLog` и предупреждения должны писаться **СТРОГО НА АНГЛИЙСКОМ ЯЗЫКЕ И ТОЛЬКО ЗАГЛАВНЫМИ БУКВАМИ (CAPS LOCK)**.
-
-Формат логов:
-`[GMM] [<STATUS>] <TEXT_IN_ALL_CAPS>`
-
-- **ПРАВИЛЬНО:**
-  ```lua
-  error("[GMM] [ERROR] FAILED TO PLAY AMBIENT SOUND [" .. SoundFile .. "]!")
-  print("[GMM] [ERROR] ENTITY INITIALIZATION FAILED: CHANNEL IS NOT VALID!")
-  print("[GMM] [LOG] ANOMALY CORE STARTED SUCCESSFULLY.")
-  print("[GMM] [WARN] PLAYER OBJECT NOT FOUND AT POINT: " .. tostring(Position))
-  ```
-- **ЗАПРЕЩЕНО:**
-  - `print("[GMM] Ошибка загрузки звука")` — *никакого русского языка в консоли!*
-  - `print("[GMM] [Error] Failed to load sound")` — *никакого смешанного регистра (mixed case)!*
-
----
-
-### 4.4. Стиль кода и форматирование (GMM Style)
-- **Именование переменных и функций:** `PascalCase` для всех сущностей, переменных и функций (`CurrentTime`, `SoundData`, `Position`, `IsNear`).
-- **Локальные/служебные переменные:** если переменная конфликтует со стандартной библиотекой или является промежуточной, добавлять `__` в начало или конец: `Angle__`, `__Volume`, `_Index`.
-- **Объявление функций в модулях:** через прямое присваивание:
-  ```lua
-  GMM_C.Environment.Init = function()
-      -- Logic
-  end
-  ```
-- **Хранение данных (Плоские кортежи):** в массивах высокой частоты обращения (звуки, партиклы) использовать плоские таблицы, распаковывая их по индексам с аккуратным вертикальным выравниванием по знаку `=`:
-  ```lua
-  local Channel   = SoundData[1]
-  local Position  = SoundData[2]
-  local Volume    = SoundData[3]
-  local Delay     = SoundData[4]
-  ```
-- **Разделители:** секции внутри функций и модулей разделяются строкой:
-  `-- ----------------------------------------------------------------------`
-
----
-
-### 4.5. Высокая производительность (FPS Optimization)
-- **Дистанции:** Всегда используй `Vector:DistToSqr(OtherVector)` вместо `Distance()`. Дистанцию сравнения возводи в квадрат заранее (`local MaxDistSqr = 1500 * 1500`).
-- **Сборщик мусора:** Минимизируй создание новых таблиц, `Vector` и `Angle` внутри циклов `Think`, `Tick` и `Render`. Переиспользуй структуры.
-- **Очистка массивов:** Обход динамических списков на удаление делай **только** обратным циклом:
-  ```lua
-  for i = #List, 1, -1 do
-      if ShouldRemove(List[i]) then
-          table.remove(List, i)
-      end
-  end
-  ```
-- **Защита от спама:** Если сущность или ресурс ломаются, не вызывай ошибку/принт каждый тик. Выстави флаг `Working = false` и выведи ошибку **один раз**.
-
----
-
-## 5. Эталонный пример (`lua/gmm/client/environment.lua`)
-
-```lua
-GMM_C.Environment = {}
-GMM_C.Environment.AmbientSounds = {}
-GMM_C.Environment.Particles     = {}
-GMM_C.Environment.Zones         = {}
-GMM_C.Environment.Nav           = {}
-
-GMM_C.Environment.Create = function()
-    for i = #GMM_C.Environment.AmbientSounds, 1, -1 do
-        local SoundData = GMM_C.Environment.AmbientSounds[i]
-        local Channel   = SoundData[1]
-        if IsValid(Channel) then
-            Channel:Stop()
-        end
-        table.remove(GMM_C.Environment.AmbientSounds, i)
-    end
-
-    GMM_C.Environment.AmbientSounds = {}
-    GMM_C.Environment.Particles     = {}
-    GMM_C.Environment.Zones         = {}
-    GMM_C.Environment.Nav           = {}
-
-    local CreateAmbient = function(SoundFile, Position, IDistance, ADistance, Volume, Delay, Speed)
-        SoundFile = "sound/" .. SoundFile
-        Volume    = Volume    or 1
-        IDistance = IDistance or 100
-        ADistance = ADistance or 1500
-        Delay     = Delay     or 0
-        Speed     = Speed     or 1
-
-        sound.PlayFile(SoundFile, "noplay", function(Channel, ErrorID, ErrorName)
-            if ErrorName then
-                error("[GMM] [ERROR] FAILED TO PLAYFILE AMBIENT SOUND [" .. SoundFile .. "]! ERROR ID: " .. tostring(ErrorID) .. " MESSAGE: " .. tostring(ErrorName))
-                return
-            end
-
-            if not IsValid(Channel) then
-                error("[GMM] [ERROR] FAILED TO PLAYFILE AMBIENT SOUND [" .. SoundFile .. "]! CHANNEL IS NOT VALID!")
-                return
-            end
-
-            Channel:SetPlaybackRate(Speed)
-            table.insert(GMM_C.Environment.AmbientSounds, {
-                Channel,
-                Position,
-                Volume,
-                IDistance,
-                ADistance,
-                Delay,
-                Speed,
-                SoundFile
-            })
-        end)
-    end
-
-    -- ----------------------------------------------------------------------
-    local function ShouldSpawn(MapList)
-        if GMM.Maps.Goofy then return true end
-        for _, MapSuffix in ipairs(MapList) do
-            if GMM.Maps[MapSuffix] then return true end
-        end
-        return false
-    end
-
-    for _, Info in ipairs(GMM.Data.MapAssets.Sounds) do
-        if ShouldSpawn(Info[1]) then
-            local Ambient = Info[2]
-            CreateAmbient(Ambient[1], Ambient[2], Ambient[3], Ambient[4], Ambient[5], Ambient[6], Ambient[7])
-        end
-    end
-end
-
-GMM_C.Environment.Update = function()
-    if GMM.Valid then
-        GMM_C.Player:SetDSP(3, true)
-    end
-
-    local CurrentTime = RealTime()
-
-    for i = #GMM_C.Environment.AmbientSounds, 1, -1 do
-        local SoundData = GMM_C.Environment.AmbientSounds[i]
-        local Channel   = SoundData[1 ]
-        local Position  = SoundData[2 ]
-        local Volume    = SoundData[3 ]
-        local IDistance = SoundData[4 ]
-        local ADistance = SoundData[5 ]
-        local Delay     = SoundData[6 ]
-        local Speed     = SoundData[7 ]
-        local SoundFile = SoundData[8 ]
-        local StartTime = SoundData[9 ]
-        local Working   = SoundData[10]
-
-        local Length    = Channel:GetLength()
-
-        if Working == nil then Working = true end
-
-        if StartTime == nil or (CurrentTime - StartTime > ((Length / Speed) + Delay)) then
-            StartTime = CurrentTime
-            Channel:Play()
-            GMM_C.Environment.AmbientSounds[i][9] = StartTime
-        end
-
-        local Distance = GMM_C.CameraPosition:Distance(Position)
-        local __Volume = 0
-
-        if Distance <= IDistance then
-            __Volume = 1
-        elseif Distance >= ADistance then
-            __Volume = 0
-        else
-            __Volume = 1 - ((Distance - IDistance) / (ADistance - IDistance))
-        end
-
-        __Volume = __Volume * Volume
-
-        if not Working then
-            __Volume = 0
-        end
-
-        GMM_C.Environment.AmbientSounds[i][10] = Working
-        Channel:SetVolume(__Volume)
-    end
-end
-
--- Регистрация системного хука строго по правилам
-hook.Add("Think", "gmm_environment_think_update", function()
-    GMM_C.Environment.Update()
-end)
+### Дерево файлов:
 ```
++-gamemodes/gmm_maps/gmm_maps.txt
++-GOOFY
+| +-lua/autorun/gmm_bootstrap_help_me
+| +-lua/entities/ (gmm_blackhole, gmm_download_map)
+| \-maps/ (префикс `gmm_garrymod_map_by_woowz_*.bsp`, 0_f5099cd, help_me)
++-lua
+| +-autorun/gmm_autorun.lua
+| +-entities/
+| |   gmm_bombbox, gmm_crybird, gmm_magnet, gmm_pavelzombie,
+| |   gmm_radio, gmm_stilllife, gmm_tablet, gmm_toiletman
+| \-gmm/
+|   |   bootstrap, bootstrap_client, bootstrap_server
+|   +-client/ (render, environment, graphic, hud, network, void, etc.)
+|   +-data/ (anomaly_sounds, anomaly_spawn, crybird_talk, map_assets, musics, etc.)
+|   +-server/ (anomalies_core, doors, network, prikols, props, anomalies/*.lua)
+|   \-shared/ (achievements, ai, anomalies, commands, convars, zones, etc.)
++-maps/ (префикс `gmm_garrymod_map_by_woowz_*.bsp`, backrooms_liminal_yellow, dark_horror_night, flooded_water_blob, map_garry_game (база), old_alpha_beta, pavel_pis_tv, pre_memories_nastolgic, real_rp_normal), i_will_never_see_it_again.bsp, woowz_core_unity_level_0.bsp
++-resource/fonts/ (bloodraw.ttf, VT323.ttf)
+\-sound/woowz11/ (ambient, music, other, pavelzombie)
+```
+*(В аддоне также присутствуют модели и материалы, логика строится вокруг них).*
 
----
+## Ограничения движка и Pure Lua 5.1
+- Строгий синтаксис Pure Lua 5.1:
+	- Запрещены операторы C: `!=`, `&&`, `||`, `!`. Использовать только `~=`, `and`, `or`, `not`.
+	- Запрещены однострочные `//` и многострочные `/* */` комментарии.
+	- Запрещены операторы `continue` и `goto`. Обход условий выполняется через `if ... then` или вспомогательные функции.
+- Лимиты виртуальной машины Lua 5.1:
+	- Максимум 200 локальных переменных на одну функцию/область видимости.
+	- Максимум 60 upvalues на замыкание.
+	- Избегать раздувания `local` объявлений. Группировать данные в таблицы или дробить крупные функции на подфункции и изолированные блоки (`do ... end`).
+- Хранение данных:
+	- Все конфигурации, кэш и служебные дампы сохранять строго по пути `garrysmod/data/gmm/`.
+	- Расширение файлов - строго `.dat`.
 
-## 6. Чеклист для ИИ-агента перед генерацией ответа
-Перед тем как вывести сгенерированный Lua-код, выполни самопроверку:
-1. [ ] **Синтаксис:** Полное отсутствие `!=`, `&&`, `||`, `!`, `//`, `/* */` и ключевого слова `continue`.
-2. [ ] **Хуки:** Все вызовы `hook.Add` имеют префикс `"gmm_..."` строчными буквами.
-3. [ ] **Логирование:** Все сообщения внутри `print`, `error`, `MsgC` написаны **НА АНГЛИЙСКОМ И КАПСОМ**.
-4. [ ] **Оптимизация:** Проверки дистанций оптимизированы, циклы на удаление идут в обратном порядке (`#List, 1, -1`).
-5. [ ] **Стиль:** Переменные в `PascalCase`, отступы выровнены, структуры данных соответствуют соглашениям проекта.
+## Консоль, ошибки и отладка
+- Любой вывод в консоль (`print`, `MsgC`, `error`, `ServerLog`) пишется СТРОГО НА АНГЛИЙСКОМ ЯЗЫКЕ И СТРОГО ЗАГЛАВНЫМИ БУКВАМИ (CAPS LOCK).
+- Текст оформляется как сырая низкоуровневая отладка симуляции:
+	`[GMM] [<MODULE>] <SYSTEM_DEBUG_MESSAGE_IN_ALL_CAPS>`
+	Примеры:
+	- `[GMM] [CORE] CORE SUBSYSTEM CORRUPTED: MEMORY DUMP FAILED`
+	- `[GMM] [SIMULATION] TARGET ENTITY NOT RESPONDING TO SIMULATION SIGNAL`
+	- `[GMM] [ANOMALY] ANOMALY COMPONENT MOUNTED SUCCESSFULLY`
+- Никакого смешанного регистра, никакого русского языка в консоли. (он криво отображается, но если выбора нет, то можно! не полный запрет! просто не желательно)
+## Стиль и оптимизация кода
+- Комментарии: 
+	- Внутри тел функций запрещены любые текстовые пояснения ("что делает эта строчка"). 
+	- Разрешены только визуальные разделители: `-- ----------------------------------------------------------------------`
+	- Допускается только блок API-документации в самом верху генерируемого файла/функции через `--` или `--[[ ]]`.
+- Именование: Переменные и функции - `PascalCase` (`TargetVector`, `PlayerCount`, `SetupMatrix`). Промежуточные и системные переменные - с двойным подчёркиванием: системные `__Index`, промежуточные `Angles__`.
+- Хуки и ID: Префикс строго с маленькой буквы в snake_case: `"gmm_..."`.
+	- Правильно: `"gmm_core_think"`, `"gmm_player_spawn"`
+	- Запрещено: `"GMM_CoreThink"`, `"gmmCoreThink"`.
+- Расчёты и производительность:
+	- Дистанции проверять только через `Vector:DistToSqr(Other)` с квадратом расстояния (`local MaxDistSqr = 500 * 500`, где ~500 юнитов Source ~ 9.5 метров).
+	- Минимизировать создание мусорных объектов `Vector`, `Angle`, `Color` внутри `Think`, `Tick`, `Render`.
+- Удаление из таблиц: Итерирование динамических списков на очистку вести строго в обратном порядке:
+```lua
+for i = #TargetList, 1, -1 do
+	if ShouldRemove(TargetList[i]) then
+		table.remove(TargetList, i)
+	end
+end
+```
+	- Писать AddCSLuaFile() не нужно, это пишется из вне в другом скрипте. (исключение энтити)
+
+## Правила работы ИИ-агента с пользователем
+- Сводка API в начале ответа:
+	В начале каждого генерируемого блока кода (в виде Lua-комментария) ИИ обязан составить лаконичную сводку используемых и объявляемых функций и их назначение. При частичном патче описывать только затронутые функции, типо документации; ПИШИ СТРОГО ТОЛЬКО ОТКРЫТЫЕ ФУНКЦИИ, КОТОРЫЕ ВНУТРИ GMM, GMM_C, GMM_S. Не пиши для diff сообщений комментарии, по типу "Uses", "Declares", это не нужно!
+- Запрет на полные портянки скриптов (Diff Mode):
+	Если требуется внести точечные изменения, запрещено присылать весь файл целиком. ИИ обязан выдать локальный патч/сниппет, указать контекстный якорь (после какой строки или функции производить вставку/замену) и дать чёткую инструкцию. Полный файл выдаётся только если он пишется с нуля или переписан более чем на 25%, но говори понятнее куда вставлять код, буквально говори после какой строки, или перед какой, а не: "добавь внутрь функции, в условие где действие выполняется", и говори буквально какие строки удалять; если нужно что-то удалить или заменить, ПИШИ СРАЗУ, а не в конце, а то я могу не заметить!
+- Контроль целостности контекста:
+	Если пользователем передан неполный кусок кода, вырванный из середины контекст или устаревший фрагмент без зависимостей, ИИ обязан остановить генерацию и прямо заявить, что контекст неполон, потребовав актуальный фрагмент файла целиком.
+- Отсутствие "воды":
+	Не тратить токены на приветствия, вводные фразы и извинения. Сразу выдавать сводку API, код и инструкцию по интеграции.
+
+## Прочие детали
+- Мод локализован на русский язык (с вкраплениями английского как элемента лора и постиронии).
+- Официальный репозиторий: `https://github.com/WoowzCore/GarrysModMap`.
+- Кодовая база отражает лор Литуизма: вычислительная строгость ядра GOLU поверх забагованной полуживой симуляции. (Автор понимает что получается ИИ слоп, но ему лень писать самим (хотя он умеет), и это ложится в лор литуизма)

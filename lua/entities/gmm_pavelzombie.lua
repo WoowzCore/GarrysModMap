@@ -16,7 +16,7 @@
         USED BY THE PlayerColor MATPROXY FOR $playerclr MATERIALS.
         NO RENDER COLOR MODULATION IS PERFORMED.
     SPAWNMENU METADATA
-        ENT.Purpose, ENT.Instructions: RU DEPLOYMENT BRIEFING.
+        ENT.Information: RU SPAWNMENU DESCRIPTION.
 
     ENGINE CONTRACT
         ENT:Initialize, ENT:Think, ENT:RunBehaviour, ENT:BodyUpdate, ENT:Draw,
@@ -32,17 +32,13 @@ ENT.Author    = "Woowz11"
 ENT.Category  = "GMM"
 ENT.Spawnable = GMM.Func.DoEntitiesUnlock()
 
-ENT.Purpose = "[GMM] [ENTITY] PAVE1 ZOMBШE\n" ..
-        "СЕРИЯ PISEHNIK. КОНТРАКТ GOLU: УТИЛИЗАЦИЯ БИОМАССЫ.\n" ..
-        "ПОЖИРАЕТ ТРУПЫ. СБРАСЫВАЕТ СКЕЛЕТЫ. НЕ ОСТАВЛЯЕТ УЛИК.\n" ..
-        "ЯРОСТЬ: ПОСЛЕ УРОНА ИЛИ ДЛИТЕЛЬНОГО ПРЕСЛЕДОВАНИЯ.\n" ..
-        "МОДУЛЬ LIA НЕ УСТАНОВЛЕН. ЧЕЛОВЕЧНОСТЬ НЕ ОБНАРУЖЕНА."
-
-ENT.Instructions = "[GMM] [DEPLOY] SANDBOX: ENTITIES -> GMM -> PAVE1 ZOMBШE.\n" ..
-        "РАЗМЕСТИТЬ В ЗОНЕ И ОТОЙТИ. НЕ СТОЯТЬ НА ЛИНИИ АТАКИ.\n" ..
-        "ТРУПЫ ОСТАВЛЯТЬ В РАДИУСЕ 700. ЭТО КОРМ, А НЕ МУСОР.\n" ..
-        "ШУМ ПРИВЛЕКАЕТ. КРИКИ ПРИВЛЕКАЮТ БЫСТРЕЕ.\n" ..
-        "НЕ ПЫТАЙТЕСЬ ВЕСТИ ПЕРЕГОВОРЫ. ПРОТОКОЛ ОТСУТСТВУЕТ."
+ENT.Information = "Серия Pisehnik. Контракт GOLU: утилизация биомассы.\n" ..
+        "Пожирает трупы и оставляет скелеты. Не издаёт человеческих звуков.\n" ..
+        "Приходит в ярость после урона или долгого преследования.\n\n" ..
+        "Разместить в зоне и не стоять на линии атаки.\n" ..
+        "Трупы оставлять в радиусе 700 — это корм.\n" ..
+        "Шум привлекает. Крики привлекают быстрее.\n" ..
+        "Переговоры не предусмотрены."
 
 if CLIENT then
     killicon.Add("gmm_pavelzombie", "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/killicon_gore")

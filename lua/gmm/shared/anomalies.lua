@@ -1,38 +1,49 @@
-﻿-- ======================================================================
--- GMM ANOMALIES SUBSYSTEM (SHARED CORE & CONTROLLER)
--- STRICT PURE LUA 5.1 ONLY. NO GLUA OPERATORS.
--- ======================================================================
+﻿--[[ ======================================================================
+    GMM ANOMALIES SUBSYSTEM
+    STRICT PURE LUA 5.1. SHARED CORE.
+
+    SHARED
+        GMM.Anomaly.List: WEIGHTED REGISTRY { WEIGHT, KEY, TITLE }.
+        GMM.Anomaly.GetList(): RETURNS THE REGISTRY.
+
+    SERVER
+        GMM_S.Func: GetAnomalyInterval, ResetAnomalyTimer, IsRegularAnomalies,
+        IsRareAnomalies, GetRareDelay, FindEntryByFunctionOrNil,
+        FindFastEntryOrNil, RememberAnomaly, FireAnomaly, FireAnomalyByKey,
+        FireRandomAnomaly, StopFastAnomaly, StartFastAnomaly,
+        GetAnomalyStatus, SendAnomalyState.
+        GMM_S.Anomaly: FindEntryOrNil, GetRandom, UnlockAnomaly, CatchAll,
+        CatchNear, CatchPlayer, Reset.
+        GMM_S.AnomalyState: TIMER, FAST EVENT AND LAST EVENT STATE.
+
+    CLIENT
+        GMM_C.Anomaly: GetList, Save, Load, IsDiscovered, Discover, Reset.
+        GMM_C.AnomalyState: TIMER, FAST EVENT, LAST EVENT, LIST AND RESULT.
+
+    IMPLEMENTATIONS OF GMM_S.Anomaly.<KEY> LIVE IN OTHER SERVER FILES.
+====================================================================== ]]
 
 GMM         = GMM or {}
 GMM.Anomaly = GMM.Anomaly or {}
 
--- ----------------------------------------------------------------------
--- 1. ОБЩИЙ РЕЕСТР АНОМАЛИЙ (SHARED)
--- ----------------------------------------------------------------------
 GMM.Anomaly.List = {
-    { 20, "Shake",        "Shak1Gravitos10n" },
-    { 20, "PlaySound",    "WE1ЯDamBIEnts10n" },
+    { 24, "PlaySound",    "WE1ЯDamBIEnts10n" },
+    { 22, "Shake",        "Shak1Gravitos10n" },
     { 20, "Interact",     "INT=эrac-Tion?"   },
-    { 10, "SpawnEntity",  "Spawn1on"         },
-    { 12, "Modify",       "Mod1F1cation"     },
+    { 11, "SpawnEntity",  "Spawn1on"         },
+    { 9 , "Vanish",       "DEL;TE-tions"     },
+    { 6 , "Modify",       "Mod1F1cation"     },
+    { 5 , "Teleport",     "D1SL0cat1on_Sh1ft"},
     { 1 , "Magnet",       "GraV1-TOPhoresis" },
-    { 4 , "Vanish",       "DEL;TE-tions"     },
-    { 1 , "RenderGlitch", "GlLiCHtceesi1on"  },
-    { 12, "Teleport",     "D1SL0cat1on_Sh1ft"},
-    { 3 , "Awaken",       "L1FE-UNL1FE"      }
+    { 1 , "Awaken",       "L1FE-UNL1FE"      },
+    { 1 , "RenderGlitch", "GlLiCHtceesi1on"  }
 }
 
 GMM.Anomaly.GetList = function()
     return GMM.Anomaly.List
 end
 
--- ======================================================================
--- SERVER SIDE (CORE, DISCOVERY, TIMERS & NETWORKING)
--- ======================================================================
 if SERVER then
-    -- ------------------------------------------------------------------
-    -- 1. РЕГИСТРАЦИЯ СЕТЕВЫХ СТРОК
-    -- ------------------------------------------------------------------
     util.AddNetworkString("gmm_AnomalyDiscovered")
     util.AddNetworkString("gmm_AnomalyStudyAnnounce")
     util.AddNetworkString("gmm_AnomalyChatNotice")
@@ -42,17 +53,11 @@ if SERVER then
     util.AddNetworkString("gmm_AnomalyFire")
     util.AddNetworkString("gmm_AnomalyFireResult")
 
-    -- ------------------------------------------------------------------
-    -- 2. ИНИЦИАЛИЗАЦИЯ ТАБЛИЦ
-    -- ------------------------------------------------------------------
     GMM_S                 = GMM_S or {}
     GMM_S.Func            = GMM_S.Func or {}
     GMM_S.Anomaly         = GMM_S.Anomaly or {}
     GMM_S.Anomaly.Spawned = GMM_S.Anomaly.Spawned or {}
 
-    -- ------------------------------------------------------------------
-    -- 3. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ И ИНТЕРВАЛЫ
-    -- ------------------------------------------------------------------
     local function CanStudyAnomalies(Ply)
         if GMM ~= nil and GMM.Func ~= nil and isfunction(GMM.Func.CoreCompleted) then
             local Completed = false
@@ -125,9 +130,6 @@ if SERVER then
         return false
     end
 
-    -- ------------------------------------------------------------------
-    -- 4. ПОИСК ЗАПИСЕЙ И РАНДОМИЗАТОР
-    -- ------------------------------------------------------------------
     GMM_S.Anomaly.FindEntryOrNil = function(Key)
         if not isstring(Key) or Key == "" then return nil end
         local List = GMM.Anomaly.List
@@ -191,9 +193,6 @@ if SERVER then
         State.LastOk      = (Ok == true)
     end
 
-    -- ------------------------------------------------------------------
-    -- 5. ЗАПУСК И ОСТАНОВКА АНОМАЛИЙ
-    -- ------------------------------------------------------------------
     GMM_S.Func.FireAnomaly = function(AllowFast)
         local State   = GMM_S.AnomalyState
         local Anomaly = State.FastAnomaly
@@ -318,6 +317,8 @@ if SERVER then
     end
 
     GMM_S.Func.GetAnomalyStatus = function()
+        if GMM.Func.FullDisableAnomalies() then return "SpecialDisabled" end
+        
         local Regular = GMM_S.Func.IsRegularAnomalies()
         local Rare    = GMM_S.Func.IsRareAnomalies()
 
@@ -335,9 +336,6 @@ if SERVER then
         return "Normal"
     end
 
-    -- ------------------------------------------------------------------
-    -- 6. СИНХРОНИЗАЦИЯ СОСТОЯНИЯ С КЛИЕНТАМИ
-    -- ------------------------------------------------------------------
     GMM_S.Func.SendAnomalyState = function(Player, WithList)
         local State  = GMM_S.AnomalyState
         local Status = GMM_S.Func.GetAnomalyStatus()
@@ -400,9 +398,6 @@ if SERVER then
         end
     end
 
-    -- ------------------------------------------------------------------
-    -- 7. ТАЙМЕРЫ ЖИЗНЕННОГО ЦИКЛА АНОМАЛИЙ
-    -- ------------------------------------------------------------------
     timer.Create("gmm_AnomalyTimer", 0.1, 0, function()
         local State    = GMM_S.AnomalyState
         local T        = CurTime()
@@ -456,9 +451,6 @@ if SERVER then
         GMM_S.Func.ResetAnomalyTimer()
     end, "gmm_AnomalyTimerReset")
 
-    -- ------------------------------------------------------------------
-    -- 8. ИЗУЧЕНИЕ АНОМАЛИЙ (API И СЕТЕВЫЕ ТРИГГЕРЫ)
-    -- ------------------------------------------------------------------
     GMM_S.Anomaly.UnlockAnomaly = function(Ply, Key)
         if not IsValid(Ply) or Ply:IsBot() then return end
         if not CanStudyAnomalies(Ply) then return end
@@ -506,9 +498,6 @@ if SERVER then
         end
     end
 
-    -- ------------------------------------------------------------------
-    -- 9. СЕТЕВЫЕ ОБРАБОТЧИКИ СЕРВЕРА
-    -- ------------------------------------------------------------------
     net.Receive("gmm_AnomalyStudyAnnounce", function(Len, Player)
         if not IsValid(Player) then return end
         if not CanStudyAnomalies(Player) then return end
@@ -601,9 +590,6 @@ if SERVER then
         print("[GMM] [STATUS] " .. Player:Nick() .. " RUN ANOMALY " .. LogKey)
     end)
 
-    -- ------------------------------------------------------------------
-    -- 10. КОНСОЛЬНАЯ КОМАНДА И СБРОС
-    -- ------------------------------------------------------------------
     local function FindAnomalyKeyCaseInsensitive(InputKey)
         if InputKey == nil or InputKey == "" then return nil end
         local LowerInput = string.lower(string.Trim(InputKey))
@@ -693,9 +679,6 @@ if SERVER then
     end
 end
 
--- ======================================================================
--- CLIENT SIDE (STORAGE, DISCOVERY, UI STATE & CHAT NOTICES)
--- ======================================================================
 if CLIENT then
     GMM_C              = GMM_C or {}
     GMM_C.Anomaly      = GMM_C.Anomaly or {}
@@ -746,9 +729,6 @@ if CLIENT then
         return true
     end
 
-    -- ------------------------------------------------------------------
-    -- СОХРАНЕНИЕ И ЗАГРУЗКА
-    -- ------------------------------------------------------------------
     GMM_C.Anomaly.Save = function()
         if not file.IsDir("gmm", "DATA") then
             file.CreateDir("gmm")
@@ -790,9 +770,6 @@ if CLIENT then
         AnomalyState.Unlocked    = GMM_C.Anomaly.Discovered
     end
 
-    -- ------------------------------------------------------------------
-    -- API ИЗУЧЕНИЯ
-    -- ------------------------------------------------------------------
     GMM_C.Anomaly.IsDiscovered = function(Key)
         if not isstring(Key) or Key == "" then
             return false
@@ -844,9 +821,6 @@ if CLIENT then
         GMM_C.Anomaly.Reset()
     end)
 
-    -- ------------------------------------------------------------------
-    -- СЕТЕВЫЕ ПРИЁМНИКИ КЛИЕНТА
-    -- ------------------------------------------------------------------
     net.Receive("gmm_AnomalyDiscovered", function()
         local Key   = net.ReadString()
         local Title = net.ReadString()
@@ -967,12 +941,9 @@ if CLIENT then
         print("[GMM] [ERROR] ANOMALY FIRE ERROR! KEY: " .. Key .. ", TEXT: " .. Text)
     end)
 
-    -- ------------------------------------------------------------------
-    -- ФОНОВЫЙ ОПРОС СЕРВЕРА
-    -- ------------------------------------------------------------------
     local function RequestServerState()
         net.Start("gmm_AnomalyStateRequest")
-            net.WriteBool(not AnomalyState.ListReceived)
+        net.WriteBool(not AnomalyState.ListReceived)
         net.SendToServer()
     end
 

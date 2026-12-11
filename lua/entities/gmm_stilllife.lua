@@ -12,6 +12,13 @@ ENT.Author    = "Woowz11"
 ENT.Category  = "GMM"
 ENT.Spawnable = GMM.Func.DoEntitiesUnlock()
 
+ENT.Information = "Копия жертвы. Повторяет чужие слова без понимания.\n" ..
+        "Запоминает фразы, звуки и оружие. Искажает лицо и тело.\n" ..
+        "Может смотреть, преследовать, подражать и атаковать.\n\n" ..
+        "Тихий режим — просто копирует игрока и держит дистанцию.\n" ..
+        "Боевой режим — сокращает дистанцию и наносит удар.\n" ..
+        "Не пытайтесь разговаривать с ним. Оно просто повторяет."
+
 local NetChat = "gmm_stilllife_chat"
 
 if SERVER then
@@ -19,8 +26,8 @@ if SERVER then
 end
 
 if CLIENT then
-    language.Add("gmm_stilllife", "StilЛL L11FEe (YOUR FRIEND)")
     killicon.Add("gmm_stilllife", "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/killicon_gore")
+    language.Add("gmm_stilllife", "StilЛL L11FEe (YOUR FRIEND)")
 end
 
 -- ----------------------------------------------------------------------

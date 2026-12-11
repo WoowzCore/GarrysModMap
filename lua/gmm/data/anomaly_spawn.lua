@@ -31,7 +31,7 @@ GMM.Data.AnomalySpawn.Rare = {
     "npc_gman", "weapon_crowbar", "gmm_download_map", "gmm_toiletman",
     "gmm_pavelzombie", "gmm_crybird", "npc_rollermine", "npc_antlion",
     "gmm_bombbox", "npc_rollermine_friendly", "gmm_magnet", "gmm_stilllife",
-    "gmm_sentient_glass"
+    "gmm_sentient_glass", "gmm_sphere"
 }
 
 GMM.Data.AnomalySpawn.SuperRare = {

@@ -7,6 +7,11 @@ ENT.Author    = "Woowz11"
 ENT.Spawnable = GMMHELPMEUNLOCKEDENTITIES
 ENT.Category  = "GMM"
 
+if CLIENT then
+	killicon.Add("gmm_blackhole", "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/killicon_blackhole")
+	language.Add("gmm_blackhole", "-= BLACK HOLE =-")
+end
+
 -- ----------------------------------------------------------------------
 -- Общее
 -- ----------------------------------------------------------------------
@@ -115,17 +120,27 @@ if SERVER then
         PullPhysics(Ent, Power, Dir)
     end
 
-    local function Eat(Ent)
-        if Ent:IsPlayer() then
-            if not KillPlayers then return false end
+	local function Eat(Hole, Ent)
+		if Ent:IsPlayer() then
+			if not KillPlayers then return false end
 
-            Ent:Kill()
-            return true
-        end
+			local Dmg = DamageInfo()
+			Dmg:SetDamage(Ent:Health() + 1000)
+			Dmg:SetAttacker(Hole)
+			Dmg:SetInflictor(Hole)
+			Dmg:SetDamageType(DMG_GENERIC)
+			Dmg:SetDamagePosition(Hole:GetPos())
+			Dmg:SetDamageForce(Vector(0, 0, 0))
+			Ent:TakeDamageInfo(Dmg)
 
-        Ent:Remove()
-        return true
-    end
+			if Ent:Alive() then Ent:Kill() end
+
+			return true
+		end
+
+		Ent:Remove()
+		return true
+	end
 
     local function ProcessEntity(Hole, Center, Ent)
         if not IsPullable(Hole, Ent) then return false end
@@ -136,7 +151,7 @@ if SERVER then
         if DistSqr >= PullRadiusSqr then return false end
 
         if DistSqr < CoreRadiusSqr then
-            return Eat(Ent)
+            return Eat(Hole, Ent)
         end
 
         local Fraction = 1 - math.sqrt(DistSqr) / PullRadius

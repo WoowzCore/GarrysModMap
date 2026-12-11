@@ -2,7 +2,6 @@ GMM_C.Func = GMM_C.Func or {}
 
 list.Set("ContentCategoryIcons", "GMM", "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/category")
 
-include("gmm/client/virus_detect.lua")
 include("gmm/client/warning.lua")
 include("gmm/client/hud.lua")
 

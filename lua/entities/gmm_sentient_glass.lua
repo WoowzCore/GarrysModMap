@@ -17,9 +17,13 @@ ENT.Base      = "base_anim"
 ENT.PrintName = "S3NT13NT GL.4SS"
 ENT.Author    = "Woowz11"
 ENT.Category  = "GMM"
-ENT.Spawnable = (GMM ~= nil and GMM.Func ~= nil and GMM.Func.DoEntitiesUnlock ~= nil and GMM.Func.DoEntitiesUnlock()) or false
+ENT.Spawnable = GMM.Func.DoEntitiesUnlock()
 
 ENT.GMMFreezeImmune = false
+
+if CLIENT then
+    language.Add("gmm_sentient_glass", "S3NT13NT GL4SS")
+end
 
 -- ----------------------------------------------------------------------
 local PlateModel        = "models/props_phx/construct/metal_plate1.mdl"
@@ -781,7 +785,6 @@ end
 if CLIENT then
     function ENT:Initialize()
         self:SetMaterial(PlateMaterial)
-        language.Add(self:GetClass(), self.PrintName or "S3NT13NT GL4SS")
     end
 
     -- ----------------------------------------------------------------------

@@ -28,6 +28,8 @@ GMM_C.HUD.Update = function()
         ActiveHUD = GMM.Constant.HUD.f5099cd
     elseif GMM.Maps.WoowzCoreUnityLevel0 then
         ActiveHUD = GMM.Constant.HUD.WoowzCoreUnity
+    elseif GMM.Maps.WoowzCoreJava then
+        ActiveHUD = GMM.Constant.HUD.WoowzCoreJava
     else
         ActiveHUD = ConVarHUD
     end
@@ -58,18 +60,26 @@ hook.Add("HUDShouldDraw", "gmm_HUD_ShouldDraw", function(Name)
         if GMM_C.GoluHUD.ShouldDraw(Name) == false then
             return false
         end
+    elseif ActiveHUD == GMM.Constant.HUD.WoowzCoreJava then
+        if GMM.Hud.WoowzCoreJava_ShouldDraw(Name) == false then
+            return false
+        end
     end
 end)
 
 hook.Add("DrawDeathNotice", "gmm_HUD_DrawDeathNotice", function()
     if ActiveHUD == GMM.Constant.HUD.WoowzCoreUnity then
         return GMM.Hud.WoowzCoreUnity_DrawDeathNotice()
+    elseif ActiveHUD == GMM.Constant.HUD.WoowzCoreJava then
+        return GMM.Hud.WoowzCoreJava_DrawDeathNotice()
     end
 end)
 
 hook.Add("HUDDrawTargetID", "gmm_HUD_HUDDrawTargetID", function()
     if ActiveHUD == GMM.Constant.HUD.WoowzCoreUnity then
         return GMM.Hud.WoowzCoreUnity_HUDDrawTargetID()
+    elseif ActiveHUD == GMM.Constant.HUD.WoowzCoreJava then
+        return GMM.Hud.WoowzCoreJava_HUDDrawTargetID()
     end
 end)
 
@@ -82,5 +92,7 @@ hook.Add("HUDPaint", "gmm_HUD_Paint", function()
         GMM_C.DrawSigtermOverlay(ScrW(), ScrH(), RealTime())
     elseif ActiveHUD == GMM.Constant.HUD.GOLU then
         GMM_C.GoluHUD.Render(ScrW(), ScrH(), RealTime())
+    elseif ActiveHUD == GMM.Constant.HUD.WoowzCoreJava then
+        GMM.Hud.WoowzCoreJava()
     end
 end)

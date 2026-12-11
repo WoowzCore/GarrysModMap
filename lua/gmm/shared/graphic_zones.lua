@@ -149,7 +149,7 @@ do
     }, KillClass)
 
     if CLIENT then
-        killicon.Add(KillClass, IconPath, Color(255, 255, 255, 255))
+        killicon.Add(KillClass, IconPath)
         language.Add(KillClass, "PISECHNIK.lit")
     end
 

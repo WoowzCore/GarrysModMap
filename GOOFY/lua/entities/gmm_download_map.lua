@@ -577,7 +577,7 @@ if CLIENT then
 				gui.OpenURL("https://steamcommunity.com/sharedfiles/filedetails/?id=3813588732")
 				GMM_HUD = {}
 				
-				notification.AddProgress("GMM_NotifyMapDownloadPlease", "DOWNLOADING MY GMM CONTENT... PLEASE WAIT...")
+				notification.AddProgress("GMM_NotifyMapDownloadPlease", "\"DOWNLOADING\" MY GMM CONTENT... PLEASE WAIT...")
 				timer.Simple(10, function() notification.Kill("GMM_NotifyMapDownloadPlease") end)
 			end
 		end

@@ -30,8 +30,9 @@ GMM.Maps = {
     
     f5099cd  = GMM.Func.ThatMap("gmm_garrymod_0_f5099cd"),
     NeverSee = GMM.Func.ThatMap("i_will_never_see_it_again"),
-    
+
     WoowzCoreUnityLevel0 = GMM.Func.ThatMap("woowzcore_unity_level_0"),
+    WoowzCoreJava        = GMM.Func.ThatMap("woowzcore_java"),
 
     SToilet = GMM.Func.ThatMap("toiletmap"),
 }
@@ -53,16 +54,26 @@ end
 
 GMM.Valid = GMM.Func.IsKnownMap()
 
+GMM.ThatWoowzCore = function()
+    return GMM.Maps.WoowzCoreUnityLevel0 or GMM.Maps.WoowzCoreUnityLevel0
+end
+
 GMM.NoValidExtra = function()
-    return not GMM.Valid or GMM.Maps.Real or GMM.Maps.f5099cd or GMM.Maps.WoowzCoreUnityLevel0
+    return not GMM.Valid or GMM.Maps.Real or GMM.Maps.f5099cd or GMM.ThatWoowzCore()
 end
 
 GMM.WaterPostEffectWork = function()
     return GMM.Valid or GMM.Maps.WoowzCoreUnityLevel0
 end
 
+GMM.Func.FullDisableAnomalies = function()
+    if GMM.Maps.NeverSee or GMM.Maps.WoowzCoreJava then return true end
+    
+    return false
+end
+
 GMM.Func.DoAnomalies = function()
-    if GMM.Maps.NeverSee then return false end
+    if GMM.Func.FullDisableAnomalies() then return false end
     
     local Mode = GMM.ConVars.GetInt("anomalies")
 
@@ -199,6 +210,10 @@ GMM.Func.Level0Completed = function()
     return GMM.Func.CoreCompleted() and file.Exists("gmm/terminal_access.txt", "DATA")
 end
 
+GMM.Func.DarkmazeCompleted = function()
+    return GMM.Func.Level0Completed() and file.Exists("gmm_darkmaze_access.txt", "DATA") -- переделать в папку gmm, и .dat
+end
+
 -- ----------------------------------------------------------------------
 
 GMM.Constant = {}
@@ -214,7 +229,8 @@ GMM.Constant.HUD = {
     f5099cd        = 1,
     WoowzCoreUnity = 2,
     SIGTERM        = 3,
-    GOLU           = 4
+    GOLU           = 4,
+    WoowzCoreJava  = 5
 }
 
 -- ----------------------------------------------------------------------
@@ -226,6 +242,8 @@ local function IncludeBoth(ScriptName)
     if SERVER then AddCSLuaFile(ScriptName) end
     include(ScriptName)
 end
+
+IncludeBoth("gmm/shared/virus_detect.lua")
 
 IncludeBoth("gmm/data/anomaly_sounds.lua")
 IncludeBoth("gmm/data/anomaly_spawn.lua")
@@ -244,6 +262,7 @@ IncludeBoth("gmm/shared/hud_golu.lua")
 IncludeBoth("gmm/shared/ai.lua")
 
 IncludeBoth("gmm/shared/map_woowzcore_unity.lua")
+IncludeBoth("gmm/shared/map_woowzcore_java.lua")
 IncludeBoth("gmm/shared/map_f5099cd.lua")
 
 if SERVER then

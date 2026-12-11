@@ -66,15 +66,16 @@ local function IsAnomalyUnlocked(Key)
 end
 
 local AnomalyStatusInfo = {
-    Locked   = {Tag = "LOCKED"       , Warn = true , Timer = false, Text = "Доступ закрыт. Пройдите квест в вкладке CORE до конца."},
-    Unknown  = {Tag = "Connection...", Warn = false, Timer = false, Text = "Жду ответа сервера..."},
-    NoReply  = {Tag = "NO LINK"      , Warn = true , Timer = false, Text = "СЕРВЕР УНИЧТОЖЕН! Проверьте загрузку shared/anomalies.lua."},
-    Normal   = {Tag = "TIMER"        , Warn = false, Timer = true , Text = "Время до следующей аномалии."},
-    Fast     = {Tag = "FAST"         , Warn = true , Timer = true , Text = "Одна и та же аномалия идёт подряд до конца таймера."},
-    Rare     = {Tag = "RARE"         , Warn = false, Timer = false, Text = "Редкие аномалии случаются... (gmm_convar_anomalies_rare = 1)"},
-    Disabled = {Tag = "DISABLED"     , Warn = true , Timer = false, Text = "Аномалии отключены: gmm_convar_anomalies = 0 и gmm_convar_anomalies_rare = 0."},
-    NotOnMap = {Tag = "NO"           , Warn = true , Timer = false, Text = "На этой карте нет аномалий, а редкие отключены (gmm_convar_anomalies_rare = 0)"},
-    Empty    = {Tag = "EMPTY"        , Warn = true , Timer = false, Text = "ГДЕ СПИСОК АНОМАЛИЙ? Ошибка конфигурации карты."}
+    Locked          = {Tag = "LOCKED"         , Warn = true , Timer = false, Text = "Доступ закрыт. Пройдите квест в вкладке CORE до конца"},
+    Unknown         = {Tag = "Connection..."  , Warn = false, Timer = false, Text = "Жду ответа сервера..."},
+    NoReply         = {Tag = "NO LINK"        , Warn = true , Timer = false, Text = "СЕРВЕР УНИЧТОЖЕН! Проверьте загрузку shared/anomalies.lua"},
+    Normal          = {Tag = "TIMER"          , Warn = false, Timer = true , Text = "Время до следующей аномалии"},
+    Fast            = {Tag = "FAST"           , Warn = true , Timer = true , Text = "Одна и та же аномалия идёт подряд до конца таймера"},
+    Rare            = {Tag = "RARE"           , Warn = false, Timer = false, Text = "Редкие аномалии случаются... (gmm_convar_anomalies_rare = 1)"},
+    Disabled        = {Tag = "DISABLED"       , Warn = true , Timer = false, Text = "Аномалии отключены: gmm_convar_anomalies = 0 и gmm_convar_anomalies_rare = 0"},
+    SpecialDisabled = {Tag = "SPECIALDISABLED", Warn = false, Timer = false, Text = "Аномалии специально отключены для этой карты, УВЫ"},
+    NotOnMap        = {Tag = "NO"             , Warn = true , Timer = false, Text = "На этой карте нет аномалий, а редкие отключены (gmm_convar_anomalies_rare = 0)"},
+    Empty           = {Tag = "EMPTY"          , Warn = true , Timer = false, Text = "ГДЕ СПИСОК АНОМАЛИЙ? Ошибка конфигурации карты."}
 }
 
 local AnomalySourceNames = {

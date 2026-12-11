@@ -81,6 +81,10 @@ GMM.ConVars.AddCondition("Maze", function()
     return GMM.Func.MazeCompleted() == true
 end, Color(255, 0, 203, 255))
 
+GMM.ConVars.AddCondition("Darkmaze", function()
+    return GMM.Func.DarkmazeCompleted() == true
+end, Color(50, 50, 50, 255))
+
 -- ----------------------------------------------------------------------
 
 GMM.ConVars.CanUse = function(Def)
@@ -511,7 +515,8 @@ GMM.ConVars.AddEnum(false, "hud", GMM.Constant.HUD.Default, "Какой инте
     {"f5099cd"           , GMM.Constant.HUD.f5099cd, {Condition = "Maze"}},
     {"WoowzCore Unity"   , GMM.Constant.HUD.WoowzCoreUnity, {Condition = "Core"}},
     {"SIGTERM"           , GMM.Constant.HUD.SIGTERM, {Condition = "Core"}},
-    {"GOLU"              , GMM.Constant.HUD.GOLU, {Condition = "Core"}}
+    {"GOLU"              , GMM.Constant.HUD.GOLU, {Condition = "Core"}},
+    {"WoowzCore Java"    , GMM.Constant.HUD.WoowzCoreJava, {Condition = "Darkmaze"}}
 })
 GMM.ConVars.Add(false, "Bool", "hud_force", false, "Насильно установить этот интерфейс, что-бы он не менялся")
 GMM.ConVars.AddEnum(false, "kaspersky_help_me", 1, "Касперский помогает тебе? Звуки свиньи при ошибках", {

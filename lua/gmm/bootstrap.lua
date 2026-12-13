@@ -27,6 +27,7 @@ GMM.Maps = {
     Pavel     = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_pavel_pis_tv"),
     Nastol    = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_pre_memories_nastolgic"),
     Backrooms = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_backrooms_liminal_yellow"),
+    Anhedonia = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_anhedonia_weariness"),
     
     Multiplayer = GMM.Func.ThatMap("gmm_multiplayer_test"),
 
@@ -61,7 +62,7 @@ GMM.ThatWoowzCore = function()
 end
 
 GMM.NoValidExtra = function()
-    return not GMM.Valid or GMM.Maps.Real or GMM.Maps.f5099cd or GMM.ThatWoowzCore()
+    return not GMM.Valid or GMM.Maps.Real or GMM.Maps.f5099cd or GMM.ThatWoowzCore() or GMM.Maps.Anhedonia
 end
 
 GMM.WaterPostEffectWork = function()

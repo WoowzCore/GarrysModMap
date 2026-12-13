@@ -32,6 +32,7 @@ $bodygroup "headphones" {
 $surfaceprop "Alienflesh"
 
 $cdmaterials "woowz11\pavelpistv\"
+$cdmaterials "woowz_map\gm_garrymod_map_by_woowz_map_garry_game\woowzcore\"
 
 $texturegroup "skinfamilies"
 {
@@ -40,6 +41,12 @@ $texturegroup "skinfamilies"
 	{ "brow" "eye_2" "suit_blood" "skin_2_blood" "hair" "shoe" "teeth_2_blood" "tongue_2_blood" }
 	{ "invis" "eye_3" "suit_2" "skin_3" "invis" "shoe_2" "teeth_3" "tongue_3" }
 	{ "invis" "eye" "suit" "skin" "invis" "shoe" "teeth" "tongue" }
+	{ "__error" "eye_3" "suit_2" "skin_3" "black" "shoe_2" "teeth_3" "tongue_3" }
+	{ "brow" "eye" "suit" "crystal_player" "hair" "shoe" "teeth" "tongue" }
+	{ "invis" "eye" "suit" "crystal_player" "invis" "shoe" "teeth" "tongue" }
+	{ "brow" "eye" "suit" "gray_player" "hair" "shoe" "teeth" "tongue" }
+	{ "invis" "eye" "suit" "gray_player" "invis" "shoe" "teeth" "tongue" }
+	{ "invis" "crystal_player" "crystal_player" "crystal_player" "invis" "crystal_player" "crystal_player" "crystal_player" }
 }
 
 $includemodel "m_anm.mdl"

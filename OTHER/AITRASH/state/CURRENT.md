@@ -1,0 +1,151 @@
+# CURRENT STATE
+
+## TARGET
+
+`lua/gmm/shared/map_woowzcore_java.lua`
+
+- SHA256: `3F0000E329E46C396D4542BDA724BB82203AB2A7958FB76FEE6D11BD8281629F`
+- 3159 lines, 100379 bytes, CRLF, UTF-8 BOM.
+- `luajit loadfile`: `SYNTAX_OK`.
+- Headless HUD smoke test: `HUD_SMOKE_OK draw_calls=235`.
+
+## ACTIVE WORK
+
+- Camera merged from `OTHER/AITRASH/CAMERA.txt`.
+- View model merged from `OTHER/AITRASH/VIEWMODEL.txt`.
+- Leading `return` removed; subsystem active.
+- Debug concommands, heartbeats, HUD overlay and `CamDump` removed.
+- Only `gmm_woowzcore_changeplayerstate` remains.
+- `!null` (`gmm_empty_hands`) uses `Slot = 0`, `SlotPos = 0`.
+- Active weapon preserved across mode switches; camera branch no longer gives empty hands.
+- `weapon_base` is cloned with `table.Copy` before registering `gmm_empty_hands`.
+- Camera mode: clips refilled with `Weapon:Clip1()` / `Clip2()` (the old `GetClip1` method does not exist and threw every tick), reserve ammo forced to `9999`.
+- Client blocks `+reload` in camera mode.
+- Camera mode: `PreDrawViewModel` forces the view model onto its `idle` sequence, resets the cycle and sets playback rate to `0`, so fire/reload animations never play. Playback rate is restored to `1` in normal mode.
+- The freeze is applied twice: through the normal `PreDrawViewModel` hook and through a wrapper around `GAMEMODE.PreDrawViewModel`. The gamemode wrapper runs after any `SWEP:PreDrawViewModel`, so SWEP code can no longer re-enable fire animations.
+- Idle resolution tries `ACT_VM_IDLE`, `ACT_VM_IDLE_EMPTY`, `ACT_VM_IDLE_LOWERED`, `ACT_VM_FIDGET`, then sequences named `idle` / `Idle` / `IDLE` / `idle1` / `ref`.
+- `RemoveAllGestures` is still called when available, so recoil gestures are cleared.
+- Camera mode: `CameraFireDelay` (`0.05`) clamps `Weapon:GetNextPrimaryFire()` and `GetNextSecondaryFire()` on the server tick and in the client `Think`, so weapon cooldowns and shot delays are reduced to 50 ms.
+- Camera mode: `GMM.Java.ClearCameraRecoil(Ply)` zeroes `ViewPunchAngles` every tick on both realms while the player is not in normal mode. Called from `CreateMove`, client `Think` and the server tick.
+- Researched `Woowz11/Woowzcore-very-very-very-old`: UI manager, bitmap font (`font.png` 2048×512, grid 32×8), window frame (`windowgui.png` 800×600), buttons (`buttons.png` 171×44, grid 3×2), compass (`test5.png` 224×224), clock, scenes, cube/sprite/skybox prop managers.
+- Wrote `OTHER/WOOWZCORE_JAVA_PORT_IDEAS.md` with the port plan and open questions; appended the agreed decisions and HUD status.
+- Camera mode: NPC enemies pointed at the camera player are cleared immediately and every 0.5 s (`ClearEnemyMemory`, `SetEnemy(NULL)`, `ClearSchedule`).
+- Camera mode: any prop that lands more than `512` units from the camera eye is moved to `Eye + Forward * clamp(radius + 48, 64, 192)`, which handles the sandbox miss-endpoint and the far skybox hit.
+- The mode switch is polled from the physical `t` key with edge detection in `Think` (same pattern as the existing HOME reset and `debug.lua` F3), so no `bind` console command is used and the player config is untouched.
+- Default `impulse 201` (spray) is blocked in `PlayerBindPress` so `t` only toggles the mode.
+
+## HUD (WOOWZCORE JAVA)
+
+- Implemented inside the leading `if CLIENT then` block of `map_woowzcore_java.lua`, before the Java map guard, so the draw entry point always exists on the client.
+- `GMM.Hud.WoowzCoreJava` draws only when `GMM.Maps.WoowzCoreJava` is true or the `hud` convar is `GMM.Constant.HUD.WoowzCoreJava`.
+- Bitmap font: 173 glyphs + unknown, 32×8 atlas, 64×64 cells, UTF-8 decoder, `MeasureText__`, `DrawBitmapText__`.
+- Advance is `GlyphWidth * Size` (the `*2` in `TextScript` is canceled by the 2-unit sprite mesh and its 0.5 scale). Title/FPS size is `25 * S`, clock digital text is `12.5 * S`.
+- Text alignment uses the real glyph-box height (`Lines * 2 * Size - Size`), so bottom/center anchors land on the original coordinates.
+- 9-slice `windowgui.png`: left 80 px, top 128 px, bottom 88 px, fixed top bar end 80 px, fixed top-right 210 px (baked button slots), vertical borders keep their exact scaled height. The top middle stretches horizontally.
+- Buttons overlay at `W - 178*S`, `W - 109*S`, `W - 40*S`, size `57*S × 22*S`, centers at `23*S`; decorative only.
+- Window title is exactly `Woowzcore GMM EDITION`.
+- Analog clock at `(floor(38*S), floor(562*S))`; `HH:MM` is drawn first, centered on the face with size `12.5*S`, then the hands are drawn on top. Hands are clockwise `surface.DrawPoly` quads with `draw.NoTexture()` + `surface.SetDrawColor`, anchored exactly on the hub (`Center ± Side*Half` at the base), lengths `12*S / 20*S / 20*S`, widths `3*S / 2*S / 1.2*S`; a hub circle of radius `max(2*S, 2)` is drawn last with `surface.DrawCircle`. Hour/minute black, second red.
+- Compass renders the real model `models/woowz11/other/woowzcore_compass.mdl` through `ClientsideModel` + `cam.Start3D` in its own viewport at `(0.9W, 0.2H)`, size `54*S`. Camera yaw/pitch are applied as world-axis rotations (`-Yaw` around Z, `-Pitch` around Y) from base `Angle(0,0,0)`.
+- Compass model at `Vector(0,0,-20000)`, camera at `Base + Vector(Distance,0,0)`, `Angle(0,180,0)`, FOV `20`, distance `44.72 * Focal / Size`. Rendered with `render.SuppressEngineLighting(true)`, full model lighting, `render.SetLightingMode(2)`, `render.SetBlend(0.999)` to force the translucent pass; viewport reset to `ScrW()/ScrH()` after `cam.End3D`.
+- All HUD textures are imported with point sampling: `Material(Path, "noclamp point")` plus a unique `UnlitGeneric` from `CreateMaterial` with `$vertexcolor`, `$vertexalpha`, `$translucent`, `$pointsamplemagfilter 1`, `$nomip 1`, `$nolod 1`; retries once per second while an asset is missing.
+- Assets were originally intended for `materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/java/`. **Verified on disk 2026-12-12:** that tree is now under `materials_DISABLED/.../woowzcore/java/` and holds only `desktop.png`, `sky2.png`, `sky.vmt`, `sky.vtf`. `windowgui.png`, `font.png`, `buttons.png`, `compass.vmt` and `compass.vtf` are missing from the repo and from `addons/`; the HUD skips missing elements until they are supplied. See `context/PROJECT_MAP.md` §8.
+
+## WORLD WRAP (JAVA MAP)
+
+- `GMM.Java.WorldLimit = 15328`, `GMM.Java.WorldShell = 32`, `GMM.Java.WorldWrapSpan = 30656`.
+- Border values come from `maps/woowzcore_java.vmf`: the playable box is `-15328..15328` on X, Y and Z, and the nodraw shell is 32 units thick (`15328..15360`).
+- `GMM.Java.WrapWorldPosition(Pos, WishX, WishY, Walking)`:
+  - noclip camera: wraps with `±WorldWrapSpan` when the origin passes `±WorldLimit`, guarded to 4 iterations so a huge jump cannot leave the box;
+  - walk mode: mirrors the coordinate (`X = -X`) when the player is within `WorldWalkMargin = 24` of the shell and the wish velocity points outward. The player hull stops 16 units short of the wall, so this is the only reliable crossing test; mirroring never re-triggers because the wish still points away from the destination wall.
+- Applied in `FinishMove` (server + client prediction) through `gmm_java_world_wrap`. Wish velocity is rebuilt from `Mv:GetAngles()`, `GetForwardSpeed()` and `GetSideSpeed()` with plain sin/cos (no `Vector` garbage per tick).
+- Server cleanup `gmm_java_world_cleanup` removes `prop_*` / `npc_*` whose `WorldSpaceBounds()` touch `±(WorldLimit - WorldCleanMargin)` every 0.5 s. Entities flagged `GMMJavaKeep` (scene floor) are skipped. Props and NPCs vanish at the border instead of stopping against the invisible shell.
+- Compass MDL is precached server-side so `ClientsideModel` resolves it reliably.
+
+## HORROR MAP (gmm_garrymod_map_by_woowz_dark_horror_night)
+
+- New file: `lua/gmm/shared/map_horror.lua` (651 lines, 22508 bytes, LF, UTF-8 no BOM), SHA-256 `FD83DA8FB8138CED985768ED97B4279A9599281ED73315BBE609654F0F56E786`.
+- Included from `lua/gmm/bootstrap.lua` line 269: `IncludeBoth("gmm/shared/map_horror.lua")`.
+- Self-gates on `GMM.Maps.Dark`; server branch only precaches `models/woowz11/player/pisechnik.mdl`.
+- Light/dark rule: `render.GetLightColor` at the player and at the candidate spot. Standing in light (`>= 0.30`) drains Fear and blocks spawns; darkness (`<= 0.18`) raises Fear and allows spawns. Flashlight cone burns observers out.
+- Observers are client-side hallucinations. Observation test: `Dot = EyeForward:Dot(ToGhost)`, `util.TraceLine` visibility.
+  - `Dot > 0.92` and visible: freeze and fade to 0 (despawn).
+  - `Dot > 0.10` and visible: peripheral, stays, breathes.
+  - otherwise: unobserved, Shadow/Crawler walk toward the player.
+- Types: `PEEKER` (corner face billboard), `DARKFACE` (large faint face materialising in darkness, 220x300, alpha 0.32), `SHADOW` (black humanoid, `ClientsideModel` + color modulation, weep-angel movement), `CRAWLER` (low wide face, 70x40), `WHISPER` (positional sound behind the player, darkness only).
+- Face materials: resolved by `file.Exists` in this order `.vtf` -> `.png` -> `.vtf`+`.vmt`; VTF/PNG are rebuilt as `UnlitGeneric` with `$vertexcolor/$vertexalpha/$translucent/$nocull/$nomip` so draw-color alpha works. First 8 paths are the future `materials/woowz_map/.../horror/faces/face_01..08`; `woowz11/pisechnik/face1..18` are the live fallback (18 materials).
+- Fear 0..1: `+0.045/s` in darkness, `-0.025/s` in light. Spawn interval `Rand(7,16) * (1.2 - Fear*0.6)`.
+- Concommands: `gmm_horror_force`, `gmm_horror_clear`, `gmm_horror_reset`. Convars: `gmm_horror_enable`, `gmm_horror_debug`.
+- Shutdown hook removes Think / PostDrawTranslucentRenderables / HUDPaint and the clientside model.
+- Rejected by the user and not implemented: glowing eyes, doppelganger/still life duplicate, ceiling face, crowd of faces, mimic/living props, breathing/camera sway, jumpscare.
+
+## DECISIONS
+
+- `RunConsoleCommand("bind", ...)` is blocked by GMod and is gone; physical key polling is used instead of rebinding.
+- No `ViewModelFOVMode`; `viewmodel_fov` is always compensated inversely.
+- Kept the camera roll / upside-down effect and view model anchoring.
+- Idle forcing happens in `PreDrawViewModel` instead of only `SetPlaybackRate(0)`; freezing the deploy sequence was what made the physgun appear missing.
+- The gamemode `PreDrawViewModel` wrapper is the last stop in the chain, after any `SWEP:PreDrawViewModel`; the addon hook is kept as a fallback.
+- `CameraFireDelay` is `0.05`; only `NextPrimaryFire` / `NextSecondaryFire` are clamped. SWEPs with private cooldown timers are out of scope.
+- Prop distance check uses the final prop position, so it works for both a missed trace and a trace that hits the distant skybox.
+- HUD lives in `map_woowzcore_java.lua`, not a separate client file, matching `map_woowzcore_unity.lua`.
+- Clock uses real local time; hands start exactly at the face center and the `HH:MM` text sits behind them.
+- Clock hands are clockwise `surface.DrawPoly` quads: `DrawPoly` culls counter-clockwise polygons, so the first quad version with the old winding was invisible. `DrawTexturedRectRotated` was a dead end (the rect axis never matched the hand direction, producing crooked hands). The current quad starts on the exact hub and is drawn with `draw.NoTexture()` + `surface.SetDrawColor`.
+- The clock pivot is `floor(38*S), floor(562*S)`; at 1920x1080 that is `(68, 1011)`, the measured pivot of the face painted on `windowgui.png`.
+- Compass is the real model, not a polygon; yaw/pitch follow `Compass.Transform.SetRotation(Camera.Rotation)` from the original `UIManager.Cycle`.
+- HUD textures use point sampling (`$pointsamplemagfilter`, `$nomip`, `$nolod`) so pixels stay sharp at any resolution.
+- World wrap uses `FinishMove`, not a teleport command, so movement stays seamless and client prediction matches.
+- The walk-mode threshold is inside the shell (`Limit - 24`) plus a wish-velocity guard, because the player hull physically cannot reach the 15328 plane.
+- Props/NPCs are removed at the border instead of being wrapped, so duplicates do not appear on the opposite side.
+- Window buttons are decorative because the cursor is locked to the camera.
+- The Java skybox stays the older `desktop.png` + `sky2.png`; the repository `skybox.png` is not used.
+
+## OPEN RISKS
+
+- `anomaly_render.lua` has its own random `PreDrawViewModel` that can hide the view model during anomaly glitches; unrelated to this file.
+- Forcing the `idle` sequence removes custom weapon poses (for example the physgun hold pose), which matches the requested static "broken" look but may look odd with some SWEPs.
+- If another addon replaces `GAMEMODE.PreDrawViewModel` after `InitPostEntity`, the wrapper is lost until the next map load; the plain hook still freezes the sequence but may be overridden by a later SWEP hook.
+- `RemoveAllGestures` only works on BaseAnimatingOverlay entities; view models qualify, but exotic custom view models may not.
+- The fire clamp lowers `NextPrimaryFire` / `NextSecondaryFire`, but a SWEP that computes its own cooldown from an internal timer will keep its own delay.
+- PNG import through `Material()` depends on GMod's image material loader; if an asset is missing the material retries at most once per second and the HUD silently skips that element.
+- 9-slice borders were derived from the 800×600 texture (80/128/88 px, 510 px bar end, 590 px button area); visual tuning may still be needed on ultrawide screens.
+- Compass render orientation (sign of `-Yaw` / `-Pitch`) and exact `54*S` size are approximations from `preview.png`; no in-engine run was possible.
+- `compass.vmt` has no `$translucent`, so the HUD draw forces the translucent pass with `render.SetBlend(0.999)`. If the model still renders opaque or disappears, the blend/lighting pass needs tuning in-engine.
+- World wrap is only exercised by the headless smoke test; a real border crossing (walk mode against the shell, noclip at speed, other players' interpolation) still needs an in-engine check.
+- A wrapped remote player interpolates 30624 units across the map for one position update; local prediction is unaffected.
+- The `WorldSpaceBounds()` cleanup deletes props on contact with the invisible shell, so a prop thrown at the border pops out 8 units before the wall.
+- The clockwise hand winding is verified by the smoke test's signed-area assertion (screen coordinates, Y down), but `surface.DrawPoly` winding was never confirmed in-engine on this exact build. If the hands are still invisible, the quad order must be reversed.
+- `surface.DrawPoly` has no per-vertex rounding, so the hand edges may shimmer by one pixel at fractional scaling; the hub and base are anchored on floored integers.
+- Horror: `render.GetLightColor` reads the baked lightmap, not the `graphic_zones.lua` postprocess brightness. If the Dark map is only visually darkened by postprocessing while its lightmaps are bright, observers will never spawn; thresholds `DarkThreshold` / `LitThreshold` / `SafeThreshold` may need tuning after an in-engine run.
+- Horror: face fade relies on `$vertexcolor/$vertexalpha` in the rebuilt `UnlitGeneric`. If a supplied VMT overrides the material (VMT is only used when no VTF/PNG exists) alpha fade may stop working for that face.
+- Horror: the Shadow silhouette uses `SetColor` + `RENDERMODE_TRANSALPHA` + `render.SetBlend`; on models with opaque materials the fade may pop instead of blending.
+- Horror: `Observe` and spawn traces use `MASK_SOLID_BRUSHONLY`, so glass/func_brush entities are ignored for occlusion.
+- Horror: ghost positions are chosen by eye-level traces; on steep stairs or multi-floor rooms a `DARKFACE` may float through a thin floor.
+- Horror: no in-engine run yet, so `pisechnik.mdl` `idle` sequence lookup, whisper loudness and peripheral angle feel are unverified.
+
+## SCENE (NEXT)
+
+- The Java scene needs converted MDLs; the exact asset list with measured verts, faces, bounds, scales, origins, physics and materials is in `OTHER/AITRASH/context/java_mesh_inventory.md` and, in Russian for the user, `OTHER/WOOWZCORE_JAVA_MODELS.md`.
+- Ready OBJ sources: `models/woowz11/scene/source/woowzcore_cube.obj` (64^3), `woowzcore_square.obj` (64^2), `woowzcore_floor.obj` (8192^2, UV 0..16).
+- Scene spawner waits for the user's MDL and material paths.
+- Glyph advance `Width * Size` was verified against the original 800x600 screenshot; individual punctuation may still need per-glyph padding.
+
+## VERIFICATION
+
+- `luajit` syntax check passed.
+- HUD smoke test ran five frames at 1920×1080 with fake surface/material/player/cam/render stubs, a clockwise-winding assertion in `surface.DrawPoly`, `surface.DrawCircle` and world-wrap assertions (noclip and walk mirror): 235 draw calls, no errors.
+- `git diff --check` exit `0` (clean).
+- Horror smoke test `luajit OTHER/AITRASH/debug/horror_smoke.lua lua/gmm/shared/map_horror.lua` -> `HORROR_SMOKE_OK` (spawn, stare/despawn, light-safe, darkness fear, shadow model draw, shutdown). Output saved to `debug/horror_smoke_result.txt`.
+- CR/LF balanced (3159/3159), UTF-8 BOM preserved, 100379 bytes.
+- VMF border check: `maps/woowzcore_java.vmf` has 6 nodraw solids, interior `-15328..15328` on all axes.
+- Diff saved to `OTHER/AITRASH/patches/woowzcore_java_latest.diff` (reverse-apply check OK).
+- Java mesh inventory and conversion checklist saved to `OTHER/AITRASH/context/java_mesh_inventory.md`.
+- Ready OBJ sources verified with a normal/winding check: cube 24v/6f `64x64x64`, square 4v/1f `64x64x0`, floor 4v/1f `8192x0x8192`, `minNormalDot = 1`.
+- Port research and plan saved to `OTHER/WOOWZCORE_JAVA_PORT_IDEAS.md`.
+
+## PROJECT DOCUMENTATION (2026-12-12)
+
+- Whole-addon orientation written to `context/PROJECT_MAP.md`: repo state, boot order, all 68 Lua modules with line counts, entities, maps, models, materials, sounds, convars, net strings, hooks, data tables, conventions, gotchas, verification commands and a lookup index.
+- Use `[System.IO.File]::ReadAllLines(path).Length` for line counts; `Measure-Object -Line` undercounts UTF-8.
+- Repo is dirty by design (141 changes, `GOOFY/` deleted locally). Never revert unrelated work.
+- Java HUD textures are currently missing from the mounted tree; see the corrected asset note in the HUD section and `context/PROJECT_MAP.md` §8.
+- Target file unchanged by this pass: SHA-256 `3F0000E329E46C396D4542BDA724BB82203AB2A7958FB76FEE6D11BD8281629F`.

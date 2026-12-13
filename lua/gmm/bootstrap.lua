@@ -28,6 +28,8 @@ GMM.Maps = {
     Nastol    = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_pre_memories_nastolgic"),
     Backrooms = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_backrooms_liminal_yellow"),
     
+    Multiplayer = GMM.Func.ThatMap("gmm_multiplayer_test"),
+
     f5099cd  = GMM.Func.ThatMap("gmm_garrymod_0_f5099cd"),
     NeverSee = GMM.Func.ThatMap("i_will_never_see_it_again"),
 
@@ -264,6 +266,7 @@ IncludeBoth("gmm/shared/ai.lua")
 IncludeBoth("gmm/shared/map_woowzcore_unity.lua")
 IncludeBoth("gmm/shared/map_woowzcore_java.lua")
 IncludeBoth("gmm/shared/map_f5099cd.lua")
+IncludeBoth("gmm/shared/map_horror.lua")
 
 if SERVER then
     for _, ScriptName in ipairs(file.Find("gmm/client/*.lua", "LUA")) do

@@ -1,0 +1,90 @@
+# WoowzCore Java cube
+# source: src/main/resources/assets/meshes/cube.mesh (2x2x2)
+# scale:  32 -> 64 x 64 x 64 units
+# axes:   Y up (standard OBJ), origin at the center
+# faces:  6 quads, every face uses the full 0..1 UV range
+# physics: solid box 64 x 64 x 64
+o woowzcore_cube
+
+# front (+Z)
+v -32  32  32
+v -32 -32  32
+v  32 -32  32
+v  32  32  32
+
+# back (-Z)
+v -32  32 -32
+v -32 -32 -32
+v  32 -32 -32
+v  32  32 -32
+
+# right (+X)
+v  32  32  32
+v  32 -32  32
+v  32 -32 -32
+v  32  32 -32
+
+# left (-X)
+v -32  32  32
+v -32 -32  32
+v -32 -32 -32
+v -32  32 -32
+
+# top (+Y)
+v -32  32 -32
+v -32  32  32
+v  32  32  32
+v  32  32 -32
+
+# bottom (-Y)
+v -32 -32 -32
+v -32 -32  32
+v  32 -32  32
+v  32 -32 -32
+
+# UVs, one 0..1 quad per face
+vt 1 0
+vt 1 1
+vt 0 1
+vt 0 0
+
+vt 0 0
+vt 0 1
+vt 1 1
+vt 1 0
+
+vt 1 0
+vt 1 1
+vt 0 1
+vt 0 0
+
+vt 0 0
+vt 0 1
+vt 1 1
+vt 1 0
+
+vt 0 1
+vt 0 0
+vt 1 0
+vt 1 1
+
+vt 1 1
+vt 1 0
+vt 0 0
+vt 0 1
+
+# face normals
+vn  0  0  1
+vn  0  0 -1
+vn  1  0  0
+vn -1  0  0
+vn  0  1  0
+vn  0 -1  0
+
+# faces (outward, counter-clockwise in a right-handed Y-up space)
+f 1/1/1  2/2/1  3/3/1  4/4/1
+f 5/5/2  8/8/2  7/7/2  6/6/2
+f 9/9/3  10/10/3 11/11/3 12/12/3
+f 13/13/4 16/16/4 15/15/4 14/14/4
+f 17/17/5 18/18/5 19/19/5 20/20/5
+f 21/21/6 24/24/6 23/23/6 22/22/6

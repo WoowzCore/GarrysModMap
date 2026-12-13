@@ -1,0 +1,14 @@
+TARGET: lua/gmm/shared/map_woowzcore_java.lua
+SHA256: 3F0000E329E46C396D4542BDA724BB82203AB2A7958FB76FEE6D11BD8281629F
+SIZE: 100379
+LINES: 3159
+CHECKED: 2026-12-12T23:40:00
+LUAJIT: SYNTAX_OK
+HUD_SMOKE: HUD_SMOKE_OK draw_calls=235
+GIT_DIFF_CHECK_EXIT: 0
+GIT_DIFF_CHECK_OUTPUT: CLEAN
+ENCODING: UTF-8 BOM, CRLF
+NOTE: HUD smoke test stubs cam.Start3D, render.SetViewPort/SetModelLighting/SetLightingMode/SetBlend, ClientsideModel, surface.DrawCircle and the world-wrap assertions (noclip + walk mirror). surface.DrawPoly is asserted to receive a clockwise quad (signed area >= 0 in screen space).
+VMF: maps/woowzcore_java.vmf interior = -15328..15328 on X/Y (nodraw shell 15328..15360).
+PATCH: OTHER/AITRASH/patches/woowzcore_java_latest.diff (git apply --check --reverse = OK)
+OBJ: models/woowz11/scene/source/woowzcore_cube.obj (24v/6f, 64x64x64), woowzcore_square.obj (4v/1f, 64x64x0), woowzcore_floor.obj (4v/1f, 8192x0x8192), all Y-up, minNormalDot = 1.

@@ -3,9 +3,6 @@
     STRICT PURE LUA 5.1. SHARED FILE.
 
     OPEN API
-    GMM.Java.PlayerNormal
-        SHARED BOOLEAN. TRUE MEANS NORMAL SUBJECT. DEFAULT FALSE.
-        EVERY SUBJECT STARTS IN THE CAMERA MODE.
     GMM.Java.IsPlayerNormal(Ply)
         RETURNS THE SUBJECT MODE FOR Ply OR THE LOCAL SUBJECT.
     GMM.Java.SetPlayerNormal(Value, Ply)
@@ -16,219 +13,98 @@
         SERVER. APPLIES WALK MODE OR THE FREE FLYING OBSERVER CAMERA.
     GMM.Java.SendNormalState(Ply)
         SERVER. SENDS THE MODE TO ONE PLAYER.
-    GMM.Java.NormalState
-        SERVER TABLE. PER PLAYER MODE STATE KEYED BY STEAMID.
-    GMM.Java.CameraAngles
-        CLIENT. RENDER ANGLES. ROLL 180 MEANS UPSIDE DOWN.
-    GMM.Java.CameraPitch
-        CLIENT. UNWRAPPED PITCH IN -180..180. BEYOND 90 THE CAMERA
-        INVERTS AND CONTINUES TO ROTATE, SO IT FLIES UPSIDE DOWN.
-    GMM.Java.CameraYaw
-        CLIENT. WRAPPED YAW.
-    GMM.Java.CameraPosition
-        CLIENT. LOCAL CAMERA POSITION. DECOUPLED FROM THE BODY,
-        SO SERVER POSITION CORRECTIONS NEVER SHAKE THE VIEW.
-    GMM.Java.ViewFOV
-        CLIENT. SMOOTHED RENDER FOV. LERPS BETWEEN MODES.
-    GMM.Java.SyncViewModelFOV()
-        CLIENT. NO-OP. THE VIEW MODEL IS RENDERED EXACTLY AS THE
-        WEAPON DECLARES IT.
-    GMM.Java.ApplyWeaponViewModelFOV()
-        CLIENT. NO-OP. NO SWEP TABLE, NO ViewModelFOV FIELD AND NO
-        FOV PROPERTY IS READ OR WRITTEN.
-    GMM.Java.NormalFOV
-        CLIENT. THE WALKING FOV PASSED TO CalcView. NORMAL MODE
-        NEVER OVERRIDES THE VIEW OR ITS FOV, SO THE VIEW MODEL AND
-        THE WORLD ALWAYS USE THE PLAYER SETTINGS.
-    GMM.Java.GetMouseSensitivity()
-        CLIENT. RETURNS sensitivity, m_yaw AND m_pitch. USED TO
-        LEARN THE ENGINE PITCH AND YAW DELTA PER RAW MOUSE COUNT,
-        SO THE SINGLE RAW TICK AFTER A FLIP MATCHES THE PLAYER
-        SENSITIVITY AND THE ROTATION IS SEAMLESS.
-    GMM.Java.SuppressPickupNotices()
-        CLIENT. REPLACES HUDWeaponPickedUp, HUDItemPickedUp AND
-        HUDWeaponAmmoPickedUp WITH NO-OPS AND SUPPRESSES CHudPickup
-        THROUGH HUDShouldDraw. WEAPON AND AMMO PICKUP TEXTS DO
-        NOT RENDER. RUN AGAIN AFTER EVERY MAP LOAD.
-    CAMERA INPUT NOTES
-        MOUSE ROTATION IS TAKEN FROM THE ENGINE Cmd VIEW ANGLES, SO
-        SENSITIVITY, ACCELERATION AND RAW INPUT ARE EXACTLY THE
-        PLAYER ONES. ARROWS ARE APPLIED IN THE SAME CreateMove TICK
-        WITH engine.TickInterval, SO THEY NEVER LAG BEHIND.
-        PITCH IS A CONTINUOUS CYCLE 0..360 AND NEVER CLAMPED:
-        Cycle 0..90 IS UPRIGHT, 90..270 IS UPSIDE DOWN WITH ROLL 180
-        AND REFLECTED PITCH, 270..360 IS UPRIGHT AGAIN. THE SEAM IS
-        HANDLED BY KEEPING THE ACCUMULATED ANGLE AND SWITCHING TO
-        RAW MOUSE COUNTS FOR ONE TICK AFTER EVERY FLIP, SO THE
-        ENGINE CAN NEVER INJECT A 180 DEGREE JUMP. ROTATION FEELS
-        INFINITE IN BOTH DIRECTIONS.
-    GMM.Java.CamState.Pitch
-        CONTINUOUS PITCH IN DEGREES, WRAPPED TO 0..360 ONLY WHEN
-        STORED. THIS IS THE SOURCE OF THE SEAMLESS FLIP.
-    GMM.Java.CanRotateCamera(Ply)
-        CLIENT. FALSE WHILE THE PHYSGUN IS HELD WITH E PRESSED,
-        SO GRABBING AND ROTATING A PROP DOES NOT TURN THE CAMERA.
-    GMM.Java.ViewModelReferenceFOV
-        CLIENT. INFORMATIONAL. THE PLAYER FOV CAPTURED AT START.
-        IT IS NOT WRITTEN INTO ANY WEAPON.
-
-    GMM.Java.CalcViewModel(...)
-        CLIENT. CalcViewModelView PASS. RETURNS THE VIEW POSITION
-        WITH ROLL FORCED TO ZERO, SO THE VIEW MODEL NEVER FLIPS
-        UPSIDE DOWN WHEN THE CAMERA IS INVERTED.
-    VIEWMODEL FOV
-        viewmodel_fov IS READ FOR DIAGNOSTICS ONLY. IT IS NEVER
-        WRITTEN, NEVER RESET AND NEVER FORCED BY THIS ADDON.
-    GMM.Java.SetHandsVisible(Visible)
-        CLIENT. HIDES OR SHOWS THE PLAYER HANDS ENTITY.
-        THREE LAYERS: SetNoDraw, A TRANSPARENT TRANSALPHA COLOR AND
-        HIDING HAND OR ARM CHILD ENTITIES. IN CAMERA MODE HANDS ARE
-        HIDDEN, THE WEAPON STAYS. REFRESHED EVERY 0.25 SECONDS.
-    GMM.Java.EnsureHandsWrapper()
-        CLIENT. WRAPS GAMEMODE.PreDrawPlayerHands DIRECTLY. THE
-        BASE GAMEMODE RETURNS FALSE, SO A PLAIN hook.Add RETURN
-        CAN BE IGNORED. THE WRAPPER RUNS AFTER EVERY MAP LOAD.
-    GMM.Java.HandsVisible
-        CLIENT. CURRENT HANDS VISIBILITY STATE.
-    GMM.Java.CameraFOV
-        CLIENT. TARGET FOV IN DEGREES. IT STARTS AT THE CAPTURED
-        PLAYER FOV. LIMITS 1..179. PRESERVED ACROSS MODE SWITCHES,
-        SO ZOOM SURVIVES A RETURN TRIP TO THE WALKING SUBJECT.
-    GMM.Java.CameraDefaultFOV
-        CLIENT. THE RESPAWN AND HOME FOV. EQUALS THE PLAYER FOV
-        CAPTURED AT START, NOT A FIXED 60.
-    GMM.Java.CameraBaseSpeed
-        CLIENT. BASE FLY SPEED IN UNITS PER SECOND. 300.
-    GMM.Java.CameraBaseRotateSpeed
-        CLIENT. BASE ARROW KEY ROTATION IN DEGREES PER SECOND. 90.
-    GMM.Java.CameraMouseSensitivity
-        CLIENT. UNUSED BY THE ROTATION PATH. THE ENGINE ROTATES THE
-        VIEW WITH THE PLAYER SETTINGS, AND THE CAMERA ONLY READS
-        THE RESULTING EyeAngles DELTA. SENSITIVITY IS THEREFORE
-        EXACTLY THE SAME AS IN NORMAL MODE.
-    GMM.Java.HomeHeld
-        CLIENT. EDGE DETECTION FOR THE HOME KEY.
-    GMM.Java.NormalFOV
-        CLIENT. THE PLAYER FOV CAPTURED AT MAP START THROUGH
-        Player:GetFOV. fov IS A COMMAND, NOT A CONVAR. IT MUST
-        NEVER BE PASSED TO GetConVar, THAT SPAMS THE CONSOLE.
+    GMM.Java.GiveEmptyHands(Ply, Select)
+        SERVER. GIVES THE DEFAULT EMPTY HANDS WHEN MISSING.
+    GMM.Java.EnsureEmptyHands()
+        SERVER. RESTORES EMPTY HANDS FOR EVERY LIVING PLAYER.
+    GMM.Java.ForgetNpcEnemy(Ply)
+        SERVER. CLEARS THE NPC ENEMY MEMORY POINTED AT Ply.
     GMM.Java.CapturePlayerFOV()
         CLIENT. COPIES THE PLAYER FOV INTO NormalFOV,
         CameraDefaultFOV AND ViewModelReferenceFOV ONCE AT START.
-        THE CAMERA THEREFORE STARTS AT THE PLAYER FOV.
-    GMM.Java.FovCaptured
-        CLIENT. TRUE AFTER THE STARTUP FOV CAPTURE.
-    GMM.Java.EmptyHandsClass
-        SHARED. gmm_empty_hands. THE DEFAULT SLOT 0 WEAPON.
-        IT HAS NO VIEW MODEL AND NO WORLD MODEL.
-        AutoSwitchTo IS FALSE, SO RESTORING IT NEVER INTERRUPTS AN
-        ACTIVE WEAPON. ONLY A SPAWN EXPLICITLY SELECTS IT.
-    GMM.Java.EmptyHandsRegistered
-        SHARED. TRUE AFTER THE RUNTIME SWEP REGISTRATION.
-    GMM.Java.GiveEmptyHands(Ply, Select)
-        SERVER. GIVES THE DEFAULT EMPTY HANDS WHEN MISSING.
-        Select TRUE EQUIPS IT, USED ONLY ON SPAWN.
-    GMM.Java.EnsureEmptyHands()
-        SERVER. ONE PASS THAT RESTORES EMPTY HANDS FOR EVERY
-        LIVING PLAYER. RUN FROM A ONE SECOND TIMER.
-    GMM.Java.IsWeaponHeld()
-        CLIENT. TRUE WHEN A REAL WEAPON IS ACTIVE. EMPTY HANDS
-        AND HANDS-ONLY COUNT AS NO WEAPON. THE MOUSE WHEEL ONLY
-        CHANGES THE CAMERA FOV WHEN THIS IS FALSE.
-    GMM.Java.CameraSpeedMultiplier
-        CLIENT. THE MULTIPLIER USED BY THE LAST FRAME.
-        SHIFT 4. SHIFT+CAPSLOCK 0.25. CAPSLOCK 0.05.
-        OTHERWISE 1. TAB IS NOT USED.
-    GMM.Java.CameraPendingPitch
-        CLIENT. LEGACY FIELD. ALWAYS ZERO. THE ENGINE OWNS THE VIEW.
-    GMM.Java.CameraPendingYaw
-        CLIENT. LEGACY FIELD. ALWAYS ZERO. THE ENGINE OWNS THE VIEW.
-    GMM.Java.CameraRawPitch
-        CLIENT. UNWRAPPED CAMERA PITCH. IT CAN PASS 90, WHICH
-        FLIPS THE CAMERA UPSIDE DOWN THROUGH THE POLE.
-    GMM.Java.CameraRawYaw
-        CLIENT. WRAPPED CAMERA YAW.
-    GMM.Java.CameraScroll
-        CLIENT. PENDING MOUSE WHEEL STEPS FOR THE FOV ZOOM.
-    GMM.Java.ApplyCameraDelta(PitchDelta, YawDelta)
-        CLIENT. LEGACY DELTA HELPER, KEPT FOR API COMPATIBILITY.
-        THE LIVE PATH IS GMM.Java.UpdateCamera.
+    GMM.Java.GetMouseSensitivity()
+        CLIENT. RETURNS sensitivity, m_yaw AND m_pitch.
     GMM.Java.GetCameraSpeedMultiplier()
-        CLIENT. SHIFT CAPSLOCK 0.25, SHIFT 4, CAPSLOCK 0.05,
-        OTHERWISE 1. TAB IS NOT USED.
+        CLIENT. SHIFT 4, SHIFT+CAPSLOCK 0.25, CAPSLOCK 0.05, ELSE 1.
+    GMM.Java.MoveFOV(Delta, Multiply)
+        CLIENT. CHANGES THE FOV WITH THE 1..179 CLAMP.
+    GMM.Java.CanRotateCamera(Ply)
+        CLIENT. FALSE WHILE THE PHYSGUN IS HELD WITH E PRESSED.
+    GMM.Java.IsWeaponHeld()
+        CLIENT. TRUE WHEN A REAL WEAPON IS ACTIVE.
+    GMM.Java.ClearCameraRecoil(Ply)
+        CLEARS VIEW PUNCH EVERY TICK IN CAMERA MODE, SO WEAPONS DO NOT
+        KICK THE VIEW.
+    GMM.Java.SetHandsVisible(Visible)
+        CLIENT. HIDES OR SHOWS THE PLAYER HANDS ENTITY.
+    GMM.Java.EnsureHandsWrapper()
+        CLIENT. WRAPS GAMEMODE.PreDrawPlayerHands DIRECTLY.
+    GMM.Java.EnsureViewModelWrapper()
+        CLIENT. WRAPS GAMEMODE.PreDrawViewModel DIRECTLY, SO THE VIEW
+        MODEL FREEZE RUNS AFTER EVERY SWEP HOOK AND CANNOT BE UNDONE.
+    GMM.Java.SuppressPickupNotices()
+        CLIENT. SUPPRESSES WEAPON AND AMMO PICKUP TEXTS.
+    GMM.Java.SyncViewModelFOV()
+        CLIENT. KEEPS THE VIEW MODEL APPARENT SIZE CONSTANT.
+        DRIVES viewmodel_fov INVERSELY TO THE WORLD FOV SO THE MODEL
+        ALWAYS LOOKS AS IT DOES AT ViewModelReferenceFOV.
+    GMM.Java.CalcViewModel(Weapon, ViewModel, OldPos, OldAng, Pos, Ang)
+        CLIENT. CalcViewModelView PASS. ANCHORS THE VIEW MODEL TO THE
+        CLIENT CAMERA IN CAMERA MODE AND KEEPS ITS ROLL, SO IT FOLLOWS
+        THE INVERTED WORLD EXACTLY AS THE CAMERA DOES.
+    GMM.Java.CamState
+        CLIENT. Init, Yaw, Pitch, RenderPitch, RenderYaw, Roll,
+        Inverted, WrittenYaw, WrittenPitch, PitchPerCount,
+        YawPerCount, NextRaw, RawMouseX, RawMouseY.
+    GMM.Java.CamReset()
+        RESETS CAMERA ANGLES, ARROWS AND THE UPSIDE DOWN STATE.
+    GMM.Java.CamComputeRender()
+        CONVERTS THE UNWRAPPED PITCH AND YAW INTO RENDER PITCH, YAW
+        AND ROLL. ROLL IS 180 WHEN LOOKING PAST THE VERTICAL POLE.
+    GMM.Java.ClientResetView()
+        CLIENT. RESETS VIEW STATE, FOV AND HOME EDGE DETECTION.
     GMM.Java.ResetCamera()
-        CLIENT. HOME. TELEPORTS TO ZERO, RESETS POSITION, VIEW,
-        ROLL AND FOV.
+        CLIENT. HOME. TELEPORTS TO ZERO AND RESETS THE VIEW.
     GMM.Java.RequestReset()
         CLIENT. ASKS THE SERVER TO MOVE THE BODY TO ZERO.
     GMM.Java.UpdateCamera()
-        CLIENT. Think PASS. ONLY HANDLES CAMERA FOV KEYS AND THE
-        UPSIDE DOWN STATE. ALL LOOK ROTATION AND ALL MOVEMENT ARE
-        THE DEFAULT ONES: THE BODY IS A NOCLIP PLAYER AND THE
-        ENGINE ROTATES THE VIEW WITH THE PLAYER SETTINGS.
-        FOV IS CHANGED BY
-        EQUAL AND MINUS. CreateMove ONLY COPIES THE FINAL ANGLES
-        AND ZEROES THE MOVE COMMAND.
-    GMM.Java.SyncCamera(Force)
-        CLIENT. SENDS THE CAMERA POSITION AND VIEW TO THE SERVER.
-        FORCE IS USED RIGHT BEFORE THE MODE SWITCH.
-    GMM.Java.MoveFOV(Delta, Multiply)
-        CLIENT. CHANGES THE FOV WITH THE 1..179 CLAMP.
+        CLIENT. Think PASS. HANDLES WHEEL AND KEY FOV CHANGES.
     GMM.Java.CalcCameraView(Ply, Pos, Angles, Fov)
-        CLIENT. CalcView PASS. RETURNS THE ROLL ANGLE SO THE
-        CAMERA CAN BE UPSIDE DOWN.
+        CLIENT. CalcView PASS. ADDS THE UPSIDE DOWN ROLL AND THE
+        SMOOTH ViewFOV.
     GMM.Hud.WoowzCoreJava()
-        EMPTY INTERFACE STUB, KEPT FOR THE JAVA MAP.
+        CLIENT. DRAWS THE WOOWZCORE JAVA WINDOW HUD: THE WINDOWGUI
+        FRAME, BITMAP TITLE, FPS, DECORATIVE WINDOW BUTTONS, REAL TIME
+        CLOCK, AND THE COMPASS MODEL. DRAWN ONLY WHEN THE JAVA HUD IS THE
+        ACTIVE HUD (CONVAR hud OR THE MAP DEFAULT).
+    GMM.Java.WorldLimit
+        SHARED. INNER FACE OF THE MAP SHELL, 15328 UNITS ON X AND Y.
+        TAKEN FROM woowzcore_java.vmf: THE NODRAW SHELL RUNS FROM
+        15328 TO 15360, SO THE PLAYABLE BOX IS 30656 UNITS WIDE.
+    GMM.Java.WorldWalkMargin
+        SHARED. WALK MODE WRAPS THIS CLOSE TO THE SHELL BECAUSE THE
+        PLAYER HULL STOPS SHORT OF THE WALL.
+    GMM.Java.WorldCleanMargin
+        SERVER. PROPS AND NPCS WITHIN THIS DISTANCE OF THE SHELL ARE
+        DELETED INSTEAD OF WRAPPED.
+    GMM.Java.WrapWorldPosition(Pos, WishX, WishY, Walking)
+        SHARED. RETURNS THE OPPOSITE EDGE POSITION OR NIL WHEN INSIDE.
     GMM.Hud.WoowzCoreJava_ShouldDraw(Name)
         RETURNS FALSE FOR SUPPRESSED DEFAULT HUD ELEMENTS.
     GMM.Hud.WoowzCoreJava_DrawDeathNotice()
         SUPPRESSES DEATH NOTICES.
     GMM.Hud.WoowzCoreJava_HUDDrawTargetID()
         SUPPRESSES TARGET ID.
-
-    GMM.Java.SkyboxMaterialPathPNG
-        FULL BACKGROUND PNG PATH.
-    GMM.Java.SkyboxMaterialFlags
-        IMPORT FLAGS. noclamp IS REQUIRED FOR PNG.
-    GMM.Java.SkyboxColor
-        SCREEN SPACE TINT. DEFAULT WHITE.
-    GMM.Java.SkyboxVisible
-        MASTER VISIBILITY FLAG FOR THE PNG AND THE SPHERE.
     GMM.Java.GetSkyboxMaterial()
         RETURNS THE IMPORTED PNG MATERIAL OR NIL.
     GMM.Java.DrawSkyboxScreen()
-        SCREEN SPACE PASS. THE BACKGROUND IS SCALED BY THE CURRENT
-        FOV: tan(NormalFOV / 2) / tan(ViewFOV / 2). A WIDER FOV
-        SHRINKS THE IMAGE, A NARROWER FOV MAGNIFIES IT, EXACTLY AS
-        A FIXED SIZE SKYBOX SURFACE WOULD BEHAVE.
-
-    GMM.Java.SphereModel
-        SKY SPHERE MODEL PATH.
-    GMM.Java.SphereScale
-        MANUAL SKY SPHERE MODEL SCALE. USED WHEN AUTO SCALE IS OFF.
-    GMM.Java.SphereAutoScale
-        WHEN TRUE THE SPHERE IS SCALED TO SphereRadius.
-    GMM.Java.SphereRadius
-        DESIRED SPHERE RADIUS IN UNITS. DEFAULT 8000.
-    GMM.Java.SphereAngle
-        FIXED WORLD ANGLE. DEFAULTS TO 180 YAW.
-        NEVER FOLLOWS THE PLAYER VIEW.
-    GMM.Java.SphereMaterialPathPNG
-        FULL SKY SPHERE PNG PATH. DEFAULT sky2.png.
-    GMM.Java.SphereMaterialFlags
-        IMPORT FLAGS. SAME AS THE DESKTOP MATERIAL. noclamp IS REQUIRED.
-    GMM.Java.SphereMaterialName
-        LUA MATERIAL NAME. VertexLitGeneric IS REQUIRED FOR MODELS.
-    GMM.Java.SphereMaterial
-        CACHED IMaterial FOR THE SKY SPHERE. $translucent IS 1.
+        SCREEN SPACE PASS, EXACT FULLSCREEN STRETCH.
     GMM.Java.GetSphereMaterial()
-        IMPORTS sky2.png WITH ITS OWN REAL WIDTH AND HEIGHT AND BUILDS
-        THE gmm_java_sky2 MODEL MATERIAL FROM THAT TEXTURE.
+        IMPORTS sky2.png AND BUILDS THE gmm_java_sky2 MODEL MATERIAL.
     GMM.Java.ApplySphereMaterial(Sphere)
         APPLIES gmm_java_sky2 TO THE SPHERE SUB MATERIAL INDEX 0.
     GMM.Java.EnsureSphere()
         CREATES THE ClientsideModel WITH RETRIES WHILE CONTENT LOADS.
-        VALIDATES THE FILE SET DIRECTLY AND DOES NOT USE util.IsValidModel.
     GMM.Java.MeasureSphere(Sphere)
         MEASURES THE MODEL BOUNDS AND APPLIES THE AUTO SCALE.
     GMM.Java.StartSphereRetry()
@@ -236,190 +112,984 @@
     GMM.Java.GetSphereEntity()
         RETURNS THE CACHED ClientsideModel OR NIL.
     GMM.Java.DrawSkyboxSphere()
-        3D PASS. DRAWS THE SPHERE CENTERED ON THE CAMERA
-        WITH A FIXED WORLD ANGLE. CAMERA USES THE PLAYER VIEW
-        ANGLES, THE MODEL ITSELF NEVER FOLLOWS THE VIEW.
-        RUNS ONLY FROM PostDraw2DSkyBox, BEFORE THE WORLD IS
-        DRAWN. DEPTH WRITES ARE DISABLED, SO WORLD GEOMETRY
-        AND TRANSLUCENT ENTITIES ALWAYS DRAW IN FRONT.
+        3D PASS. DRAWS THE SPHERE CENTERED ON THE CAMERA.
     GMM.Java.ResetSkybox()
         CLEARS THE CACHED PNG MATERIAL AND THE SKY SPHERE CACHE.
 
-    MATERIAL RULES
-        PNG MATERIALS MUST BE USED AS RETURNED BY Material().
-        Material() ALREADY BUILDS THE SHADER AND SETS
-        $realwidth AND $realheight FROM THE SOURCE IMAGE.
-        DO NOT REBUILD THE MATERIAL WITH CreateMaterial AND
-        SetTexture. THAT LOSES THE REAL IMAGE BOUNDS AND THE
-        MAPPING SIZE, SO TEXTURE UVs SAMPLE WRONG AT THE EDGES.
-        sky2.png HAS ITS OWN REAL WIDTH AND HEIGHT. THEY MUST
-        NOT BE COPIED FROM desktop.png.
-        THE SPHERE MATERIAL IS VertexLitGeneric AND HAS
-        $translucent 1. TRANSLUCENCY IS RESOLVED IN THE SKY
-        PASS. DEPTH IS NEVER WRITTEN.
-
-    MODEL RULES
-        GARRY'S MOD RENDERS THROUGH DX9. THE MODEL NEEDS A VALID
-        .dx90.vtx. A .dx80.vtx ONLY MODEL MOUNTS BUT HAS NO GEOMETRY.
-        THE SKY SPHERE MUST NOT USE $staticprop IN THE QC.
-        SetModelScale IS IGNORED ON STATIC PROPS.
-
-    RENDER PATH
-        PostDraw2DSkyBox -> GMM.Java.DrawSkyboxScreen()
-        PostDraw2DSkyBox -> GMM.Java.DrawSkyboxSphere()
-        THIS HOOK RUNS BEFORE THE WORLD, SO THE SPHERE BEHAVES
-        LIKE A SKYBOX. DEPTH WRITES ARE DISABLED AND THE SPHERE
-        IS NEVER DRAWN IN THE OPAQUE OR TRANSLUCENT SCENE PASSES.
-
-    DEFAULT WEAPON
-        gmm_empty_hands IS A RUNTIME SWEP REGISTERED THROUGH
-        weapons.Register. IT IS SLOT 0 AND ALWAYS RESTORED BY A
-        ONE SECOND SERVER TIMER. IT CANNOT BE DROPPED, IT KEEPS ITS
-        POSITION, AND IT IS SELECTED AFTER EVERY SPAWN.
-    MODES
-        NORMAL: WALKING PLAYER. THE INVENTORY IS EMPTY AFTER ANY
-        SPAWN EXCEPT FOR THE EMPTY HANDS. WEAPONS CAN BE TAKEN FROM
-        THE SPAWN MENU.
-        CAMERA: THE SAME BODY IN NOCLIP WITH A HIDDEN MODEL.
-        IT CANNOT BE SEEN, MOVES FREELY AND CAN STILL HOLD AND
-        USE WEAPONS. THE SANDBOX SPAWN MENU AND THE FLASHLIGHT
-        STAY AVAILABLE. THE BODY FOLLOWS THE CAMERA THROUGH THE
-        CAMERA SYNC MESSAGE, SO THE TOOLS SPAWN AT THE CAMERA.
-        MODE SWITCH
-        THE BODY IS NEVER RESPAWNED. POSITION AND PITCH AND YAW
-        ARE HANDED OVER IN BOTH DIRECTIONS: THE CAMERA STARTS AT
-        THE PLAYER EYE AND THE PLAYER EYE STARTS AT THE CAMERA.
-        ROLL CANNOT BE HANDED TO A WALKING PLAYER, SO AN UPSIDE
-        DOWN CAMERA RETURNS LEVEL.
-        CameraFOV IS PRESERVED ACROSS MODE SWITCHES. ONLY A SPAWN,
-        A RESPAWN OR HOME RESTORES IT TO CameraDefaultFOV.
-        FOV IS LERPED BETWEEN CameraFOV AND NormalFOV.
-    CAMERA CONTROLS, PORTED FROM WOOWZCORE Camera.java
-        WASD FLY. SPACE UP. LEFT CONTROL DOWN.
-        ARROW KEYS ROTATE. THE MOUSE ALWAYS ROTATES THE VIEW,
-        NO BUTTON IS REQUIRED. ROTATION USES COUNTS * m_yaw *
-        sensitivity AND COUNTS * m_pitch * sensitivity, THE SAME
-        SCALE THE ENGINE USES FOR THE NORMAL PLAYER LOOK.
-        SHIFT 4X. SHIFT+CAPSLOCK 0.25X. CAPSLOCK 0.05X.
-        OTHERWISE 1X. TAB IS NOT USED.
+    CAMERA
+        MOUSE ROTATION IS TAKEN FROM THE ENGINE Cmd VIEW ANGLES, SO
+        SENSITIVITY, ACCELERATION AND RAW INPUT ARE EXACTLY THE PLAYER
+        ONES. ARROWS ARE APPLIED IN THE SAME CreateMove TICK WITH
+        engine.TickInterval, SO THEY NEVER LAG BEHIND.
+        PITCH IS A CONTINUOUS CYCLE 0..360 AND NEVER CLAMPED:
+        0..90 IS UPRIGHT, 90..270 IS UPSIDE DOWN WITH ROLL 180 AND
+        REFLECTED PITCH, 270..360 IS UPRIGHT AGAIN. THE SEAM IS
+        HANDLED BY KEEPING THE ACCUMULATED ANGLE AND SWITCHING TO RAW
+        MOUSE COUNTS FOR ONE TICK AFTER EVERY FLIP.
+        WASD FLY. SPACE UP. LEFT CONTROL DOWN. SHIFT 4X.
+        SHIFT+CAPSLOCK 0.25X. CAPSLOCK 0.05X.
         EQUAL DECREASES FOV. MINUS INCREASES FOV AT 45 DEGREES PER
-        SECOND, SCALED BY THE SPEED MULTIPLIER. MOUSE WHEEL ZOOMS
-        WITH POWER = |STEPS|^2 / 20, BUT ONLY WHEN NO REAL WEAPON
-        IS HELD. WHILE A WEAPON IS ACTIVE THE WHEEL KEEPS ITS
-        NORMAL WEAPON SWITCH ROLE AND NEVER TOUCHES THE FOV.
-        THE STARTING CAMERA FOV IS THE PLAYER FOV, CAPTURED ONCE
-        THROUGH Player:GetFOV. LIMITS 1..179. THE WHEEL IS INVERTED:
-        WHEEL UP ZOOMS IN, WHEEL DOWN ZOOMS OUT.
-        HOME WORKS ONLY IN CAMERA MODE. IT TELEPORTS TO 0 0 0 AND
-        RESETS POSITION, PITCH, YAW, ROLL AND FOV. IT IS POLLED
-        THROUGH input.IsKeyDown, BECAUSE PlayerButtonDown DOES NOT
-        FIRE FOR AN UNBOUND KEY.
-        A SPAWN OR RESPAWN RESETS THE CAMERA VIEW AND RESTORES THE
-        DEFAULT FOV. THE ACTIVE MODE IS KEPT.
-        PASSING THE VERTICAL POLE FLIPS ROLL TO 180, SO THE
-        CAMERA CAN FLY UPSIDE DOWN.
-        NORMAL: STANDARD WALKING MOVEMENT.
-    CAMERA MOTION
-        CameraPosition IS CLIENT SIDE AND DRIVES CalcView. THE BODY
-        FOLLOWS IT THROUGH gmm_wcj_camera_sync ONLY FOR TRACES AND
-        TOOLS. SERVER POSITION CORRECTIONS THEREFORE NEVER SHAKE
-        THE VIEW. CAMERA UPDATES RUN ONCE PER FRAME IN Think,
-        NOT IN CreateMove, SO PREDICTION DOES NOT MULTIPLY THEM.
+        SECOND, SCALED BY THE SPEED MULTIPLIER. THE WHEEL ZOOMS WITH
+        POWER = |STEPS|^2 / 20 AND ONLY WHEN NO REAL WEAPON IS HELD.
+        HOME WORKS ONLY IN CAMERA MODE AND RESETS POSITION AND VIEW.
+
     VIEW MODEL
-        CalcViewModelView RETURNS THE VIEW POSITION AND ANGLES
-        UNCHANGED. THE DEFAULT ENGINE VIEW MODEL IS RENDERED.
-        NO SWEP TABLE AND NO viewmodel_fov VALUE IS MODIFIED, SO
-        EVERY WEAPON KEEPS THE VIEW MODEL FOV IT DECLARES.
-        CalcView WORLD FOV IS LERPED THROUGH ViewFOV, WHICH GIVES
-        THE SMOOTH ZOOM AND SMOOTH MODE TRANSITION.
-        THE HANDS ENTITY IS HIDDEN IN THREE WAYS: SetNoDraw, A
-        FULLY TRANSPARENT TRANSALPHA COLOR AND A PreDrawPlayerHands
-        BLOCK. THE GAMEMODE FUNCTION IS WRAPPED DIRECTLY AS WELL,
-        BECAUSE THE BASE GAMEMODE RETURNS FALSE AND A PLAIN
-        hook.Add RETURN MAY BE IGNORED.
-        ARMS BAKED INTO A THIRD PARTY VIEW MODEL CANNOT BE REMOVED
-        WITHOUT EDITING THAT MODEL. THIS COVERS SEPARATE HANDS
-        ENTITIES ONLY.
-        THE EMPTY HANDS SWEP HAS NO VIEW MODEL AND NO WORLD MODEL,
-        SO ITS HANDS CANNOT APPEAR EITHER.
+        PLAYER FOV IS NEVER TOUCHED. viewmodel_fov IS INVERTED AGAINST
+        THE WORLD FOV:
+        viewmodel_fov = base - ViewModelCompensation * (world - ref)
+        WITH ViewModelCompensation 0.994 THE VIEW MODEL KEEPS THE SAME
+        APPARENT SIZE IT HAS AT ViewModelReferenceFOV. THE REFERENCE IS
+        THE PLAYER FOV CAPTURED AT MAP START, SO NORMAL MODE NEVER
+        CHANGES viewmodel_fov. THE ORIGINAL VALUE IS RESTORED ON
+        SHUTDOWN. THE ACTIVE WEAPON IS NEVER STRIPPED, SO THE VIEW
+        MODEL STAYS IN HANDS IN BOTH MODES.
+        CalcViewModelView RETURNS THE CAMERA POSITION AND ANGLES WITH
+        ROLL, SO THE VIEW MODEL IS ANCHORED TO THE CAMERA AND FOLLOWS
+        THE INVERTED WORLD.
+
+    MODES
+        NORMAL: VISIBLE SUBJECT IN NOCLIP. WEAPONS AND TOOLS WORK.
+        CAMERA: THE SAME BODY IN NOCLIP WITH A HIDDEN MODEL. THE BODY
+        FOLLOWS THE VIEW, SO TOOLS SPAWN AT THE CAMERA. NPCS FORGET
+        THE SUBJECT AND IT HAS NO COLLISION WITH OTHER ENTITIES.
+        THE ACTIVE WEAPON IS KEPT AND ITS CLIPS AND RESERVE AMMO ARE
+        REFILLED EVERY TICK, SO RELOADING IS NEVER REQUIRED. FIRE AND
+        SECONDARY DELAYS ARE CLAMPED TO CameraFireDelay ON BOTH REALMS.
+        VIEW PUNCH IS CLEARED EVERY TICK, SO GUNS DO NOT KICK THE VIEW.
+        THE VIEW MODEL IS HELD ON ITS IDLE POSE, SO FIRE AND RELOAD
+        ANIMATIONS NEVER PLAY. THE FREEZE RUNS THROUGH THE GAMEMODE
+        PreDrawViewModel CHAIN AFTER ANY SWEP HOOK, SO SWEP CODE CANNOT
+        OVERRIDE IT.
+        A PROP SPAWNED FURTHER THAN 512 UNITS FROM THE CAMERA IS MOVED
+        CLOSE IN FRONT OF IT INSTEAD OF THE FAR TRACE ENDPOINT.
+        MODE SWITCH NEVER RESPAWNS THE BODY. CameraFOV IS PRESERVED
+        ACROSS SWITCHES AND IS LERPED THROUGH ViewFOV.
+        A SPAWN OR RESPAWN RESETS THE VIEW AND RESTORES THE FOV.
 
     COMMAND
         gmm_woowzcore_changeplayerstate
-        THE ONLY MODE SWITCH. NO KEY IS TOUCHED AND NO BIND IS
-        CREATED OR MODIFIED. RUN IT IN THE CONSOLE.
         NO ARGUMENT TOGGLES THE MODE.
-        normal OR 1 SWITCHES TO THE WALKING PLAYER.
+        normal OR 1 SWITCHES TO THE VISIBLE SUBJECT.
         camera OR 0 SWITCHES TO THE FREE FLYING CAMERA.
-        THE CLIENT COMMAND VALIDATES THE LOCAL PLAYER AND ASKS
-        THE SERVER TO SWITCH THE MODE.
+        CLIENT THINK POLLS THE PHYSICAL t KEY WITH EDGE DETECTION,
+        SO THE MODE SWITCH NEVER TOUCHES THE PLAYER CONFIG. THE DEFAULT
+        impulse 201 SPRAY IS BLOCKED ON t.
 
     NETWORK
         gmm_wcj_normal: BOOL SUBJECT MODE SENT TO ONE PLAYER.
         gmm_wcj_normal_request: BOOL REQUEST SENT TO THE SERVER.
-        gmm_wcj_camera_sync: VECTOR POS, FLOAT PITCH, FLOAT YAW.
-        SENT IN CAMERA MODE. THE SERVER ONLY ACCEPTS IT WHILE THE
-        SUBJECT IS IN CAMERA MODE AND IS ALIVE.
+        gmm_wcj_reset: RESET REQUEST SENT TO THE SERVER.
 ====================================================================== ]]
 
-GMM      = GMM or {}
-GMM.Hud  = GMM.Hud or {}
+GMM     = GMM or {}
+GMM.Hud = GMM.Hud or {}
+
+local SuppressedHud = {
+    CHudHealth          = true,
+    CHudBattery         = true,
+    CHudSuitPower       = true,
+    CHudAmmo            = true,
+    CHudSecondaryAmmo   = true,
+    CHudCrosshair       = true,
+    CHudHistoryResource = true,
+    CHudPickup          = true,
+    CHudDeathNotice     = true,
+    CHudZoom            = true
+}
+
+if CLIENT then
+    local HudPath__ = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/java/"
+
+    local WoowzUnknownGlyph = { 0, 0, 1 }
+
+    local WoowzGlyphs = {
+        [" "]        = { -1, -1, 0.6 },
+        ["!"]        = { 12, 1, 0.2 },
+        ["\""]       = { 3, 1, 0.3 },
+        ["#"]        = { 7, 2, 0.7 },
+        ["$"]        = { 6, 2, 0.6 },
+        ["%"]        = { 16, 0, 1 },
+        ["&"]        = { 5, 2, 0.6 },
+        ["'"]        = { 2, 1, 0.2 },
+        ["("]        = { 14, 1, 0.3 },
+        [")"]        = { 15, 1, 0.3 },
+        ["*"]        = { 11, 0, 0.5 },
+        ["+"]        = { 13, 0, 1 },
+        [","]        = { 1, 1, 0.2 },
+        ["-"]        = { 12, 0, 1 },
+        ["."]        = { 0, 1, 0.2 },
+        ["/"]        = { 10, 1, 0.6 },
+        ["0"]        = { 1, 0, 0.6 },
+        ["1"]        = { 2, 0, 0.6 },
+        ["2"]        = { 3, 0, 0.6 },
+        ["3"]        = { 4, 0, 0.6 },
+        ["4"]        = { 5, 0, 0.6 },
+        ["5"]        = { 6, 0, 0.6 },
+        ["6"]        = { 7, 0, 0.6 },
+        ["7"]        = { 8, 0, 0.6 },
+        ["8"]        = { 9, 0, 0.6 },
+        ["9"]        = { 10, 0, 0.6 },
+        [":"]        = { 1, 2, 0.2 },
+        [";"]        = { 2, 2, 0.2 },
+        ["<"]        = { 6, 1, 1 },
+        ["="]        = { 14, 0, 1 },
+        [">"]        = { 7, 1, 1 },
+        ["?"]        = { 13, 1, 0.3 },
+        ["@"]        = { 3, 2, 1 },
+        ["A"]        = { 0, 3, 0.6 },
+        ["B"]        = { 1, 3, 0.6 },
+        ["C"]        = { 2, 3, 0.6 },
+        ["D"]        = { 3, 3, 0.6 },
+        ["E"]        = { 4, 3, 0.6 },
+        ["F"]        = { 5, 3, 0.6 },
+        ["G"]        = { 6, 3, 0.6 },
+        ["H"]        = { 7, 3, 0.6 },
+        ["I"]        = { 8, 3, 0.3 },
+        ["J"]        = { 9, 3, 0.6 },
+        ["K"]        = { 10, 3, 0.6 },
+        ["L"]        = { 11, 3, 0.6 },
+        ["M"]        = { 12, 3, 0.6 },
+        ["N"]        = { 13, 3, 0.6 },
+        ["O"]        = { 14, 3, 0.6 },
+        ["P"]        = { 15, 3, 0.6 },
+        ["Q"]        = { 16, 3, 0.6 },
+        ["R"]        = { 17, 3, 0.6 },
+        ["S"]        = { 18, 3, 0.6 },
+        ["T"]        = { 19, 3, 0.8 },
+        ["U"]        = { 20, 3, 0.8 },
+        ["V"]        = { 21, 3, 0.8 },
+        ["W"]        = { 22, 3, 0.6 },
+        ["X"]        = { 23, 3, 0.6 },
+        ["Y"]        = { 24, 3, 0.6 },
+        ["Z"]        = { 25, 3, 0.6 },
+        ["["]        = { 16, 1, 0.3 },
+        ["\\"]       = { 11, 1, 0.6 },
+        ["]"]        = { 17, 1, 0.3 },
+        ["^"]        = { 5, 1, 0.6 },
+        ["_"]        = { 8, 1, 1 },
+        ["`"]        = { 4, 1, 0.2 },
+        ["a"]        = { 0, 4, 0.6 },
+        ["b"]        = { 1, 4, 0.6 },
+        ["c"]        = { 2, 4, 0.6 },
+        ["d"]        = { 3, 4, 0.6 },
+        ["e"]        = { 4, 4, 0.6 },
+        ["f"]        = { 5, 4, 0.5 },
+        ["g"]        = { 6, 4, 0.5 },
+        ["h"]        = { 7, 4, 0.6 },
+        ["i"]        = { 8, 4, 0.3 },
+        ["j"]        = { 9, 4, 0.3 },
+        ["k"]        = { 10, 4, 0.6 },
+        ["l"]        = { 11, 4, 0.3 },
+        ["m"]        = { 12, 4, 0.7 },
+        ["n"]        = { 13, 4, 0.6 },
+        ["o"]        = { 14, 4, 0.6 },
+        ["p"]        = { 15, 4, 0.6 },
+        ["q"]        = { 16, 4, 0.6 },
+        ["r"]        = { 17, 4, 0.6 },
+        ["s"]        = { 18, 4, 0.5 },
+        ["t"]        = { 19, 4, 0.5 },
+        ["u"]        = { 20, 4, 0.5 },
+        ["v"]        = { 21, 4, 0.5 },
+        ["w"]        = { 22, 4, 0.6 },
+        ["x"]        = { 23, 4, 0.5 },
+        ["y"]        = { 24, 4, 0.5 },
+        ["z"]        = { 25, 4, 0.5 },
+        ["{"]        = { 18, 1, 0.3 },
+        ["|"]        = { 9, 1, 0.1 },
+        ["}"]        = { 19, 1, 0.3 },
+        ["~"]        = { 0, 2, 1 },
+        ["§"]        = { 10, 5, 0.6 },
+        ["©"]        = { 0, 5, 0.7 },
+        ["«"]        = { 20, 1, 0.6 },
+        ["¬"]        = { 8, 2, 1 },
+        ["®"]        = { 7, 5, 0.7 },
+        ["±"]        = { 17, 0, 1 },
+        ["»"]        = { 21, 1, 0.6 },
+        ["¼"]        = { 18, 0, 0.3 },
+        ["½"]        = { 19, 0, 0.3 },
+        ["¾"]        = { 20, 0, 0.3 },
+        ["Ё"]        = { 5, 5, 0.6 },
+        ["А"]        = { 0, 3, 0.6 },
+        ["Б"]        = { 1, 5, 0.6 },
+        ["В"]        = { 2, 5, 0.6 },
+        ["Г"]        = { 3, 5, 0.6 },
+        ["Д"]        = { 4, 5, 0.6 },
+        ["Е"]        = { 4, 3, 0.6 },
+        ["Ж"]        = { 6, 5, 0.8 },
+        ["З"]        = { 4, 0, 0.6 },
+        ["И"]        = { 8, 5, 0.6 },
+        ["Й"]        = { 9, 5, 0.6 },
+        ["К"]        = { 10, 3, 0.6 },
+        ["Л"]        = { 11, 5, 0.6 },
+        ["М"]        = { 12, 3, 0.6 },
+        ["Н"]        = { 7, 3, 0.6 },
+        ["О"]        = { 14, 3, 0.6 },
+        ["П"]        = { 14, 5, 0.6 },
+        ["Р"]        = { 15, 3, 0.6 },
+        ["С"]        = { 2, 3, 0.6 },
+        ["Т"]        = { 19, 3, 0.8 },
+        ["У"]        = { 15, 5, 0.8 },
+        ["Ф"]        = { 16, 5, 0.8 },
+        ["Х"]        = { 23, 3, 0.6 },
+        ["Ц"]        = { 17, 5, 0.6 },
+        ["Ч"]        = { 18, 5, 0.6 },
+        ["Ш"]        = { 19, 5, 0.6 },
+        ["Щ"]        = { 20, 5, 0.6 },
+        ["Ъ"]        = { 21, 5, 0.6 },
+        ["Ы"]        = { 22, 5, 0.6 },
+        ["Ь"]        = { 23, 5, 0.6 },
+        ["Э"]        = { 24, 5, 0.6 },
+        ["Ю"]        = { 25, 5, 0.6 },
+        ["Я"]        = { 26, 5, 0.6 },
+        ["а"]        = { 0, 6, 0.6 },
+        ["б"]        = { 1, 6, 0.6 },
+        ["в"]        = { 2, 6, 0.6 },
+        ["г"]        = { 3, 6, 0.6 },
+        ["д"]        = { 4, 6, 0.6 },
+        ["е"]        = { 4, 4, 0.6 },
+        ["ж"]        = { 6, 6, 0.6 },
+        ["з"]        = { 7, 6, 0.6 },
+        ["и"]        = { 8, 6, 0.6 },
+        ["й"]        = { 9, 6, 0.6 },
+        ["к"]        = { 10, 6, 0.6 },
+        ["л"]        = { 11, 6, 0.6 },
+        ["м"]        = { 12, 6, 0.6 },
+        ["н"]        = { 13, 6, 0.6 },
+        ["о"]        = { 14, 4, 0.6 },
+        ["п"]        = { 14, 6, 0.6 },
+        ["р"]        = { 15, 4, 0.6 },
+        ["с"]        = { 2, 4, 0.6 },
+        ["т"]        = { 15, 6, 0.6 },
+        ["у"]        = { 24, 4, 0.6 },
+        ["ф"]        = { 16, 6, 0.6 },
+        ["х"]        = { 23, 4, 0.6 },
+        ["ц"]        = { 17, 6, 0.6 },
+        ["ч"]        = { 18, 6, 0.6 },
+        ["ш"]        = { 19, 6, 0.6 },
+        ["щ"]        = { 20, 6, 0.6 },
+        ["ъ"]        = { 21, 6, 0.6 },
+        ["ы"]        = { 22, 6, 0.6 },
+        ["ь"]        = { 23, 6, 0.6 },
+        ["э"]        = { 24, 6, 0.6 },
+        ["ю"]        = { 25, 6, 0.6 },
+        ["я"]        = { 26, 6, 0.6 },
+        ["ё"]        = { 5, 6, 0.6 },
+        ["№"]        = { 4, 2, 1 },
+        ["≈"]        = { 15, 0, 1 }
+    }
+
+    local HudMaterials__ = {}
+    local HudMaterialRetryAt__ = 0
+
+    local function GetHudMaterial__(Name__)
+        local Path__ = HudPath__ .. Name__
+        local Mat__ = HudMaterials__[Path__]
+        local Now__ = RealTime()
+
+        if Mat__ ~= nil and not Mat__:IsError() then
+            return Mat__
+        end
+
+        if Mat__ ~= nil and Mat__:IsError() and Now__ < HudMaterialRetryAt__ then
+            return nil
+        end
+
+        local Import__ = Material(Path__, "noclamp point")
+
+        if Import__ == nil or Import__:IsError() then
+            HudMaterialRetryAt__ = Now__ + 1
+            HudMaterials__[Path__] = Import__
+            return nil
+        end
+
+        local Texture__ = Import__:GetTexture("$basetexture")
+
+        if Texture__ == nil then
+            HudMaterialRetryAt__ = Now__ + 1
+            return nil
+        end
+
+        Mat__ = CreateMaterial("gmm_java_hud_" .. string.gsub(Name__, "[^%w]", "_"), "UnlitGeneric", {
+            ["$basetexture"]         = Texture__:GetName(),
+            ["$vertexcolor"]         = 1,
+            ["$vertexalpha"]         = 1,
+            ["$translucent"]         = 1,
+            ["$nolod"]               = 1,
+            ["$nomip"]               = 1,
+            ["$pointsamplemagfilter"] = 1
+        })
+
+        if Mat__ == nil or Mat__:IsError() then
+            HudMaterialRetryAt__ = Now__ + 1
+            HudMaterials__[Path__] = Mat__
+            return nil
+        end
+
+        HudMaterials__[Path__] = Mat__
+
+        return Mat__
+    end
+
+    local function NextUtf8Char__(Text__, Index__)
+        local Byte__ = string.byte(Text__, Index__)
+
+        if Byte__ == nil then
+            return nil, Index__
+        end
+
+        local Length__ = 1
+
+        if Byte__ >= 240 then
+            Length__ = 4
+        elseif Byte__ >= 224 then
+            Length__ = 3
+        elseif Byte__ >= 192 then
+            Length__ = 2
+        end
+
+        return string.sub(Text__, Index__, Index__ + Length__ - 1), Index__ + Length__
+    end
+
+    local function MeasureText__(Text__, Size__)
+        local MaxWidth__ = 0
+        local LineWidth__ = 0
+        local Lines__ = 1
+        local Index__ = 1
+
+        while true do
+            local Char__, Next__ = NextUtf8Char__(Text__, Index__)
+
+            if Char__ == nil then
+                break
+            end
+
+            Index__ = Next__
+
+            if Char__ == "\n" then
+                if LineWidth__ > MaxWidth__ then
+                    MaxWidth__ = LineWidth__
+                end
+
+                LineWidth__ = 0
+                Lines__ = Lines__ + 1
+            else
+                local Glyph__ = WoowzGlyphs[Char__] or WoowzUnknownGlyph
+
+                LineWidth__ = LineWidth__ + Glyph__[3] * Size__
+            end
+        end
+
+        if LineWidth__ > MaxWidth__ then
+            MaxWidth__ = LineWidth__
+        end
+
+        return MaxWidth__, Lines__ * Size__ * 2
+    end
+
+    local function DrawBitmapText__(Text__, X__, Y__, Size__, Color__, AlignX__, AlignY__)
+        if not isstring(Text__) or Text__ == "" or not isnumber(Size__) or Size__ <= 0 then
+            return 0, 0
+        end
+
+        local Mat__ = GetHudMaterial__("font.png")
+
+        if Mat__ == nil then
+            return 0, 0
+        end
+
+        local Width__, Height__ = MeasureText__(Text__, Size__)
+        local DrawX__ = X__
+        local DrawY__ = Y__
+
+        if AlignX__ == TEXT_ALIGN_CENTER then
+            DrawX__ = DrawX__ - Width__ * 0.5
+        elseif AlignX__ == TEXT_ALIGN_RIGHT then
+            DrawX__ = DrawX__ - Width__
+        end
+
+        if AlignY__ == TEXT_ALIGN_CENTER then
+            DrawY__ = DrawY__ - (Height__ - Size__) * 0.5
+        elseif AlignY__ == TEXT_ALIGN_BOTTOM then
+            DrawY__ = DrawY__ - (Height__ - Size__)
+        end
+
+        surface.SetMaterial(Mat__)
+        surface.SetDrawColor(Color__.r or 255, Color__.g or 255, Color__.b or 255, Color__.a or 255)
+
+        local CursorX__ = DrawX__
+        local CursorY__ = DrawY__
+        local Index__ = 1
+
+        while true do
+            local Char__, Next__ = NextUtf8Char__(Text__, Index__)
+
+            if Char__ == nil then
+                break
+            end
+
+            Index__ = Next__
+
+            if Char__ == "\n" then
+                CursorX__ = DrawX__
+                CursorY__ = CursorY__ + Size__ * 2
+            else
+                local Glyph__ = WoowzGlyphs[Char__] or WoowzUnknownGlyph
+                local Column__ = Glyph__[1]
+                local Row__ = Glyph__[2]
+
+                if Column__ >= 0 and Row__ >= 0 then
+                    surface.DrawTexturedRectUV(
+                            CursorX__,
+                            CursorY__,
+                            Size__,
+                            Size__,
+                            Column__ / 32,
+                            Row__ / 8,
+                            (Column__ + 1) / 32,
+                            (Row__ + 1) / 8
+                    )
+                end
+
+                CursorX__ = CursorX__ + Glyph__[3] * Size__
+            end
+        end
+
+        return Width__, Height__
+    end
+
+    local function DrawWindowSlice__(Mat__, X__, Y__, Width__, Height__, SX__, SY__, SW__, SH__)
+        if Width__ <= 0 or Height__ <= 0 then
+            return
+        end
+
+        surface.SetMaterial(Mat__)
+        surface.SetDrawColor(255, 255, 255, 255)
+        surface.DrawTexturedRectUV(
+                X__,
+                Y__,
+                Width__,
+                Height__,
+                SX__ / 800,
+                SY__ / 600,
+                (SX__ + SW__) / 800,
+                (SY__ + SH__) / 600
+        )
+    end
+
+    local function DrawWindowFrame__(Mat__, ScreenW__, ScreenH__)
+        local Scale__ = ScreenH__ / 600
+        local Left__ = 80 * Scale__
+        local Right__ = 80 * Scale__
+        local Top__ = 128 * Scale__
+        local Bottom__ = 88 * Scale__
+        local TopRight__ = 210 * Scale__
+        local TopEnd__ = 80 * Scale__
+        local MiddleW__ = ScreenW__ - Left__ - TopEnd__ - TopRight__
+        local BorderH__ = ScreenH__ - Top__ - Bottom__
+
+        DrawWindowSlice__(Mat__, 0, 0, Left__, Top__, 0, 0, 80, 128)
+
+        if MiddleW__ > 0 then
+            DrawWindowSlice__(Mat__, Left__, 0, MiddleW__, Top__, 80, 0, 430, 128)
+        end
+
+        DrawWindowSlice__(Mat__, ScreenW__ - TopRight__ - TopEnd__, 0, TopEnd__, Top__, 510, 0, 80, 128)
+        DrawWindowSlice__(Mat__, ScreenW__ - TopRight__, 0, TopRight__, Top__, 590, 0, 210, 128)
+
+        if BorderH__ > 0 then
+            DrawWindowSlice__(Mat__, 0, Top__, Left__, BorderH__, 0, 128, 80, 384)
+            DrawWindowSlice__(Mat__, ScreenW__ - Right__, Top__, Right__, BorderH__, 720, 128, 80, 384)
+        end
+
+        local BottomY__ = ScreenH__ - Bottom__
+        local BottomMiddleW__ = ScreenW__ - Left__ - Right__
+
+        DrawWindowSlice__(Mat__, 0, BottomY__, Left__, Bottom__, 0, 512, 80, 88)
+
+        if BottomMiddleW__ > 0 then
+            DrawWindowSlice__(Mat__, Left__, BottomY__, BottomMiddleW__, Bottom__, 80, 512, 640, 88)
+        end
+
+        DrawWindowSlice__(Mat__, ScreenW__ - Right__, BottomY__, Right__, Bottom__, 720, 512, 80, 88)
+    end
+
+    local function DrawHudButton__(Mat__, Index__, CenterX__, CenterY__, Width__, Height__)
+        if Mat__ == nil or Width__ <= 0 or Height__ <= 0 then
+            return
+        end
+
+        surface.SetMaterial(Mat__)
+        surface.SetDrawColor(255, 255, 255, 255)
+        surface.DrawTexturedRectUV(
+                CenterX__ - Width__ * 0.5,
+                CenterY__ - Height__ * 0.5,
+                Width__,
+                Height__,
+                Index__ / 3,
+                0,
+                (Index__ + 1) / 3,
+                0.5
+        )
+    end
+
+    local function DrawClockHand__(CenterX__, CenterY__, Length__, Width__, Rotation__, Color__)
+        if Length__ <= 0 or Width__ <= 0 then
+            return
+        end
+
+        Length__ = math.max(Length__, 2)
+        Width__  = math.max(Width__, 1)
+
+        local Radians__ = math.rad(Rotation__)
+        local DirX__   = math.sin(Radians__)
+        local DirY__   = -math.cos(Radians__)
+        local SideX__  = math.cos(Radians__)
+        local SideY__  = math.sin(Radians__)
+        local Half__   = Width__ * 0.5
+        local TipX__   = CenterX__ + DirX__ * Length__
+        local TipY__   = CenterY__ + DirY__ * Length__
+
+        surface.SetDrawColor(Color__.r, Color__.g, Color__.b, Color__.a)
+        draw.NoTexture()
+
+        surface.DrawPoly({
+            { x = CenterX__ - SideX__ * Half__, y = CenterY__ - SideY__ * Half__ },
+            { x = TipX__ - SideX__ * Half__,    y = TipY__ - SideY__ * Half__ },
+            { x = TipX__ + SideX__ * Half__,    y = TipY__ + SideY__ * Half__ },
+            { x = CenterX__ + SideX__ * Half__, y = CenterY__ + SideY__ * Half__ }
+        })
+    end
+
+    local CompassModel__ = nil
+    local CompassModelRetryAt__ = 0
+
+    local function EnsureCompassModel__()
+        if IsValid(CompassModel__) then
+            return CompassModel__
+        end
+
+        local Now__ = RealTime()
+
+        if Now__ < CompassModelRetryAt__ then
+            return nil
+        end
+
+        CompassModel__ = ClientsideModel(
+                "models/woowz11/other/woowzcore_compass.mdl",
+                RENDERGROUP_OTHER
+        )
+
+        if not IsValid(CompassModel__) then
+            CompassModel__ = nil
+            CompassModelRetryAt__ = Now__ + 1
+            return nil
+        end
+
+        CompassModel__:SetNoDraw(true)
+        CompassModel__:SetPos(Vector(0, 0, -20000))
+
+        return CompassModel__
+    end
+
+    local function DrawCompass__(CenterX__, CenterY__, Size__, Yaw__, Pitch__)
+        local Mdl__ = EnsureCompassModel__()
+
+        if not IsValid(Mdl__) or Size__ <= 0 then
+            return
+        end
+
+        local Fov__ = 20
+        local ViewSize__ = math.max(math.ceil(Size__ * 2), 16)
+        local Focal__ = (ViewSize__ * 0.5) / math.tan(math.rad(Fov__ * 0.5))
+        local Distance__ = 44.72 * Focal__ / Size__
+        local Base__ = Vector(0, 0, -20000)
+        local RenderAng__ = Angle(0, 0, 0)
+
+        RenderAng__:RotateAroundAxis(Vector(0, 0, 1), -Yaw__)
+        RenderAng__:RotateAroundAxis(Vector(0, 1, 0), -Pitch__)
+
+        Mdl__:SetPos(Base__)
+        Mdl__:SetAngles(RenderAng__)
+
+        cam.Start3D(
+                Base__ + Vector(Distance__, 0, 0),
+                Angle(0, 180, 0),
+                Fov__,
+                math.floor(CenterX__ - ViewSize__ * 0.5),
+                math.floor(CenterY__ - ViewSize__ * 0.5),
+                ViewSize__,
+                ViewSize__,
+                1,
+                Distance__ * 4
+        )
+
+        render.SuppressEngineLighting(true)
+        render.ResetModelLighting(1, 1, 1)
+        render.SetModelLighting(BOX_FRONT, 1, 1, 1)
+        render.SetModelLighting(BOX_BACK, 1, 1, 1)
+        render.SetModelLighting(BOX_RIGHT, 1, 1, 1)
+        render.SetModelLighting(BOX_LEFT, 1, 1, 1)
+        render.SetModelLighting(BOX_TOP, 1, 1, 1)
+        render.SetModelLighting(BOX_BOTTOM, 1, 1, 1)
+        render.SetLightingMode(2)
+        render.SetBlend(0.999)
+        Mdl__:DrawModel()
+        render.SetBlend(1)
+        render.SetLightingMode(0)
+        render.SuppressEngineLighting(false)
+
+        cam.End3D()
+        render.SetViewPort(0, 0, ScrW(), ScrH())
+    end
+
+    hook.Add("ShutDown", "gmm_java_hud_compass_shutdown", function()
+        if IsValid(CompassModel__) then
+            CompassModel__:Remove()
+        end
+
+        CompassModel__ = nil
+    end)
+
+    local FpsValue__ = 60
+    local NextFpsAt__ = 0
+    local ClockHour__ = 0
+    local ClockMinute__ = 0
+    local ClockSecond__ = 0
+    local NextClockAt__ = 0
+
+    local HudTextColor__       = Color(255, 255, 255, 255)
+    local HudFpsBadColor__     = Color(255, 0, 0, 255)
+    local HudClockHandColor__  = Color(20, 20, 25, 255)
+    local HudClockSecondColor__ = Color(205, 45, 45, 255)
+
+    GMM.Hud.WoowzCoreJava = function()
+        local Ply__ = LocalPlayer()
+
+        if not IsValid(Ply__) then
+            return
+        end
+
+        if not (GMM.Maps ~= nil and GMM.Maps.WoowzCoreJava) then
+            if GMM.ConVars == nil or GMM.Constant == nil or GMM.ConVars.GetInt == nil
+                    or GMM.ConVars.GetInt("hud") ~= GMM.Constant.HUD.WoowzCoreJava then
+                return
+            end
+        end
+
+        local W__ = ScrW()
+        local H__ = ScrH()
+
+        if W__ <= 0 or H__ <= 0 then
+            return
+        end
+
+        local S__ = H__ / 600
+        local Now__ = RealTime()
+
+        if Now__ >= NextFpsAt__ then
+            NextFpsAt__ = Now__ + 0.2
+            FpsValue__ = math.Clamp(math.Round(1 / math.max(FrameTime(), 0.0001)), 1, 9999)
+        end
+
+        if Now__ >= NextClockAt__ then
+            NextClockAt__ = Now__ + 0.25
+
+            local Time__ = os.date("*t")
+
+            ClockHour__ = Time__.hour or 0
+            ClockMinute__ = Time__.min or 0
+            ClockSecond__ = Time__.sec or 0
+        end
+
+        local WindowMat__ = GetHudMaterial__("windowgui.png")
+
+        if WindowMat__ ~= nil then
+            DrawWindowFrame__(WindowMat__, W__, H__)
+        end
+
+        DrawBitmapText__(
+                "Woowzcore GMM EDITION",
+                20 * S__,
+                33 * S__,
+                25 * S__,
+                HudTextColor__,
+                TEXT_ALIGN_LEFT,
+                TEXT_ALIGN_BOTTOM
+        )
+
+        local FpsColor__ = HudTextColor__
+
+        if FpsValue__ < 20 then
+            FpsColor__ = HudFpsBadColor__
+        end
+
+        DrawBitmapText__(
+                "FPS: " .. tostring(FpsValue__),
+                40 * S__,
+                120 * S__,
+                25 * S__,
+                FpsColor__,
+                TEXT_ALIGN_LEFT,
+                TEXT_ALIGN_BOTTOM
+        )
+
+        local ButtonsMat__ = GetHudMaterial__("buttons.png")
+
+        if ButtonsMat__ ~= nil then
+            local ButtonW__ = 57 * S__
+            local ButtonH__ = 22 * S__
+            local ButtonY__ = 23 * S__
+
+            DrawHudButton__(ButtonsMat__, 0, W__ - 178 * S__, ButtonY__, ButtonW__, ButtonH__)
+            DrawHudButton__(ButtonsMat__, 1, W__ - 109 * S__, ButtonY__, ButtonW__, ButtonH__)
+            DrawHudButton__(ButtonsMat__, 2, W__ - 40 * S__, ButtonY__, ButtonW__, ButtonH__)
+        end
+
+        local ClockX__ = math.floor(38 * S__)
+        local ClockY__ = math.floor(562 * S__)
+        local HourAngle__ = ((ClockHour__ % 12) + ClockMinute__ / 60 + ClockSecond__ / 3600) * 30
+        local MinuteAngle__ = (ClockMinute__ + ClockSecond__ / 60) * 6
+        local SecondAngle__ = ClockSecond__ * 6
+
+        DrawBitmapText__(
+                string.format("%02d:%02d", ClockHour__, ClockMinute__),
+                ClockX__,
+                ClockY__,
+                12.5 * S__,
+                HudTextColor__,
+                TEXT_ALIGN_CENTER,
+                TEXT_ALIGN_CENTER
+        )
+
+        DrawClockHand__(ClockX__, ClockY__, 12 * S__, 3 * S__, HourAngle__, HudClockHandColor__)
+        DrawClockHand__(ClockX__, ClockY__, 20 * S__, 2 * S__, MinuteAngle__, HudClockHandColor__)
+        DrawClockHand__(ClockX__, ClockY__, 20 * S__, 1.2 * S__, SecondAngle__, HudClockSecondColor__)
+        surface.DrawCircle(
+                ClockX__,
+                ClockY__,
+                math.max(2 * S__, 2),
+                HudClockHandColor__.r,
+                HudClockHandColor__.g,
+                HudClockHandColor__.b,
+                255
+        )
+
+        local Yaw__ = 0
+        local Pitch__ = 0
+
+        if GMM.Java ~= nil and GMM.Java.CamState ~= nil and GMM.Java.IsPlayerNormal ~= nil
+                and not GMM.Java.IsPlayerNormal() then
+            Yaw__ = GMM.Java.CamState.RenderYaw or 0
+            Pitch__ = GMM.Java.CamState.RenderPitch or 0
+        else
+            local Angles__ = Ply__:EyeAngles()
+
+            if isangle(Angles__) then
+                Yaw__ = Angles__.y or 0
+                Pitch__ = Angles__.p or 0
+            end
+        end
+
+        DrawCompass__(W__ * 0.9, H__ * 0.2, 54 * S__, Yaw__, Pitch__)
+    end
+else
+    GMM.Hud.WoowzCoreJava = function()
+    end
+end
+
+GMM.Hud.WoowzCoreJava_ShouldDraw = function(Name)
+    if SuppressedHud[Name] then return false end
+end
+
+GMM.Hud.WoowzCoreJava_DrawDeathNotice = function() return false end
+GMM.Hud.WoowzCoreJava_HUDDrawTargetID = function() return false end
+
+if not (GMM.Maps ~= nil and GMM.Maps.WoowzCoreJava) then
+    return
+end
+
 GMM.Java = GMM.Java or {}
 
-GMM.Java.PlayerNormal = false
-GMM.Java.NormalState = GMM.Java.NormalState or {}
-GMM.Java.CameraAngles = GMM.Java.CameraAngles or Angle(0, 0, 0)
-GMM.Java.CameraPitch = 0
-GMM.Java.CameraYaw = 0
-GMM.Java.CameraRawPitch = 0
-GMM.Java.CameraRawYaw = 0
-GMM.Java.CameraPendingPitch = 0
-GMM.Java.CameraPendingYaw = 0
-GMM.Java.CameraScroll = 0
-GMM.Java.CameraReady = false
-GMM.Java.CameraPosition = Vector(0, 0, 0)
-GMM.Java.CameraFOV = 90
-GMM.Java.CameraDefaultFOV = 90
-GMM.Java.CameraMinFOV = 1
-GMM.Java.CameraMaxFOV = 179
-GMM.Java.CameraBaseSpeed = 300
+GMM.Java.PlayerNormal         = false
+GMM.Java.NormalState          = GMM.Java.NormalState or {}
+GMM.Java.CameraScroll         = 0
+GMM.Java.CameraFOV            = 90
+GMM.Java.CameraDefaultFOV     = 90
+GMM.Java.CameraMinFOV         = 1
+GMM.Java.CameraMaxFOV         = 179
+GMM.Java.CameraBaseSpeed      = 300
 GMM.Java.CameraBaseRotateSpeed = 90
-GMM.Java.CameraFOVRate = 45
-GMM.Java.CameraMouseSensitivity = 1
+GMM.Java.CameraFOVRate        = 45
 GMM.Java.CameraSpeedMultiplier = 1
-GMM.Java.CameraLastSync = 0
-GMM.Java.NormalFOV = 90
-GMM.Java.ViewFOV = 90
-GMM.Java.FOVLerpSpeed = 6
-GMM.Java.HomeHeld = false
-GMM.Java.HandsVisible = true
-GMM.Java.LastFOVValue = -1
-GMM.Java.NormalFovInit = false
+GMM.Java.NormalFOV            = 90
+GMM.Java.ViewFOV              = 90
+GMM.Java.FOVLerpSpeed         = 6
+GMM.Java.HomeHeld             = false
+GMM.Java.HandsVisible         = true
+GMM.Java.NormalFovInit        = false
+GMM.Java.FovCaptured          = false
 
-GMM.Java.LastViewModelFOV = -1
-GMM.Java.ViewModelFovInit = false
+GMM.Java.ViewModelFovConVar    = nil
+GMM.Java.ViewModelBaseFOV      = 54
+GMM.Java.ViewModelFovInit      = false
 GMM.Java.ViewModelReferenceFOV = 90
-GMM.Java.WeaponVMFOVApplied = -1
-GMM.Java.LastViewModelSignature = nil
-GMM.Java.SensitivityConVar = nil
-GMM.Java.MouseYawConVar = nil
-GMM.Java.MousePitchConVar = nil
-GMM.Java.OriginalViewModelFOV = GMM.Java.OriginalViewModelFOV or {}
-GMM.Java.LastEngineAngles = nil
-GMM.Java.PitchPerCount = nil
-GMM.Java.VMDefaultsRestored = false
-GMM.Java.PickupNoticesSuppressed = nil
-GMM.Java.FovCaptured = false
-GMM.Java.EmptyHandsClass = "gmm_empty_hands"
-GMM.Java.EmptyHandsRegistered = false
-GMM.Java.HandsWrappedGamemode = nil
-GMM.Java.OriginalPreDrawPlayerHands = nil
-GMM.Java.HandsCheckTime = 0
-GMM.Java.HiddenHands = {}
+GMM.Java.ViewModelCompensation = 0.994
+GMM.Java.LastViewModelFOV      = -1
 
-local NetNormal = "gmm_wcj_normal"
+GMM.Java.SensitivityConVar = nil
+GMM.Java.MouseYawConVar    = nil
+GMM.Java.MousePitchConVar  = nil
+
+GMM.Java.EmptyHandsClass      = "gmm_empty_hands"
+GMM.Java.EmptyHandsRegistered = false
+GMM.Java.CameraFireDelay      = 0.05
+
+GMM.Java.WorldLimit       = 15328
+GMM.Java.WorldShell       = 32
+GMM.Java.WorldWrapSpan    = GMM.Java.WorldLimit * 2
+GMM.Java.WorldWalkMargin  = 24
+GMM.Java.WorldCleanMargin = 8
+
+function GMM.Java.WrapWorldPosition(Pos__, WishX__, WishY__, Walking__)
+    if not isvector(Pos__) then
+        return nil
+    end
+
+    local Limit__ = GMM.Java.WorldLimit
+    local Span__  = GMM.Java.WorldWrapSpan
+    local X__     = Pos__.x
+    local Y__     = Pos__.y
+
+    WishX__ = WishX__ or 0
+    WishY__ = WishY__ or 0
+
+    if Walking__ then
+        local Margin__ = GMM.Java.WorldWalkMargin
+
+        if X__ >= Limit__ - Margin__ and WishX__ > 0 then
+            X__ = -X__
+        elseif X__ <= -Limit__ + Margin__ and WishX__ < 0 then
+            X__ = -X__
+        end
+
+        if Y__ >= Limit__ - Margin__ and WishY__ > 0 then
+            Y__ = -Y__
+        elseif Y__ <= -Limit__ + Margin__ and WishY__ < 0 then
+            Y__ = -Y__
+        end
+    else
+        local Guard__ = 0
+
+        while X__ >= Limit__ and Guard__ < 4 do
+            X__ = X__ - Span__
+            Guard__ = Guard__ + 1
+        end
+
+        Guard__ = 0
+
+        while X__ <= -Limit__ and Guard__ < 4 do
+            X__ = X__ + Span__
+            Guard__ = Guard__ + 1
+        end
+
+        Guard__ = 0
+
+        while Y__ >= Limit__ and Guard__ < 4 do
+            Y__ = Y__ - Span__
+            Guard__ = Guard__ + 1
+        end
+
+        Guard__ = 0
+
+        while Y__ <= -Limit__ and Guard__ < 4 do
+            Y__ = Y__ + Span__
+            Guard__ = Guard__ + 1
+        end
+    end
+
+    if X__ == Pos__.x and Y__ == Pos__.y then
+        return nil
+    end
+
+    return Vector(X__, Y__, Pos__.z)
+end
+
+hook.Add("FinishMove", "gmm_java_world_wrap", function(Ply__, Mv__)
+    if not IsValid(Ply__) or Mv__ == nil then
+        return
+    end
+
+    if CLIENT and Ply__ ~= LocalPlayer() then
+        return
+    end
+
+    local Walking__ = GMM.Java.IsPlayerNormal(Ply__)
+    local WishX__   = 0
+    local WishY__   = 0
+
+    if Walking__ then
+        local Angles__ = Mv__:GetAngles()
+
+        if isangle(Angles__) then
+            local Pitch__ = math.rad(Angles__.p or 0)
+            local Yaw__   = math.rad(Angles__.y or 0)
+            local CosYaw__   = math.cos(Yaw__)
+            local SinYaw__   = math.sin(Yaw__)
+            local CosPitch__ = math.cos(Pitch__)
+            local ForwardSpeed__ = Mv__:GetForwardSpeed() or 0
+            local SideSpeed__    = Mv__:GetSideSpeed() or 0
+
+            WishX__ = CosPitch__ * CosYaw__ * ForwardSpeed__ + SinYaw__ * SideSpeed__
+            WishY__ = CosPitch__ * SinYaw__ * ForwardSpeed__ - CosYaw__ * SideSpeed__
+        end
+    end
+
+    local Wrapped__ = GMM.Java.WrapWorldPosition(Mv__:GetOrigin(), WishX__, WishY__, Walking__)
+
+    if Wrapped__ ~= nil then
+        Mv__:SetOrigin(Wrapped__)
+    end
+end)
+
+GMM.Java.HandsWrappedGamemode      = nil
+GMM.Java.OriginalPreDrawPlayerHands = nil
+GMM.Java.ViewModelWrapperGamemode  = nil
+GMM.Java.OriginalPreDrawViewModel  = nil
+GMM.Java.HandsCheckTime            = 0
+GMM.Java.HiddenHands               = {}
+GMM.Java.PickupNoticesSuppressed   = nil
+
+GMM.Java.SkyboxMaterialPathPNG = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/java/desktop.png"
+GMM.Java.SkyboxMaterialFlags   = "noclamp smooth"
+GMM.Java.SkyboxColor           = Color(255, 255, 255, 255)
+GMM.Java.SkyboxVisible         = true
+GMM.Java.SkyboxMaterial        = nil
+GMM.Java.SkyboxMaterialTried   = false
+GMM.Java.SphereModel           = "models/woowz11/other/skysphere.mdl"
+GMM.Java.SphereScale           = 1
+GMM.Java.SphereAngle           = Angle(0, 180, 0)
+GMM.Java.SphereMaterialPathPNG = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/java/sky2.png"
+GMM.Java.SphereMaterialFlags   = "noclamp smooth"
+GMM.Java.SphereMaterialName    = "gmm_java_sky2"
+GMM.Java.SphereSubMaterial     = "!gmm_java_sky2"
+GMM.Java.SphereMaterial        = nil
+GMM.Java.SphereMaterialTried   = false
+GMM.Java.SphereMaterialApplied = false
+GMM.Java.SphereEntity          = nil
+GMM.Java.SphereMissingLogged   = false
+GMM.Java.SphereAutoScale       = true
+GMM.Java.SphereRadius          = 8000
+GMM.Java.SphereBaseRadius      = nil
+GMM.Java.SphereRetries         = 0
+GMM.Java.SphereMaxRetries      = 120
+GMM.Java.SphereDrawTime        = -1
+GMM.Java.SphereRender          = nil
+
+local NetNormal        = "gmm_wcj_normal"
 local NetNormalRequest = "gmm_wcj_normal_request"
-local NetCameraSync = "gmm_wcj_camera_sync"
-local NetReset = "gmm_wcj_reset"
+local NetReset         = "gmm_wcj_reset"
+
+-- ----------------------------------------------------------------------
 
 local function RegisterEmptyHands__()
     if GMM.Java.EmptyHandsRegistered then
@@ -441,41 +1111,37 @@ local function RegisterEmptyHands__()
         BaseTable__ = weapons.Get("weapon_base")
     end
 
-    local Empty__ = BaseTable__ or {
+    local Empty__ = {
         Base = "weapon_base"
     }
 
-    Empty__.Base = "weapon_base"
-    Empty__.PrintName = "!NULL"
-    Empty__.Author = "GMM"
-    Empty__.Contact = ""
-    Empty__.Purpose = "Оружие по умолчанию. Его нельзя выбросить или удалить."
-    Empty__.Category = "GMM"
-    Empty__.Slot = 0
-    Empty__.SlotPos = 1
-    Empty__.Spawnable = false
-    Empty__.AdminOnly = false
-    Empty__.ViewModel = ""
-    Empty__.WorldModel = ""
-    Empty__.UseHands = false
-    Empty__.HoldType = "normal"
-    Empty__.Weight = 0
-    Empty__.AutoSwitchTo = false
-    Empty__.AutoSwitchFrom = false
-    Empty__.AllowDrop = false
-    Empty__.NeverDrop = true
-    Empty__.DrawAmmo = false
-    Empty__.DrawCrosshair = false
-    Empty__.Primary = {
-        Ammo = "",
-        ClipSize = -1,
-        Automatic = false
-    }
-    Empty__.Secondary = {
-        Ammo = "",
-        ClipSize = -1,
-        Automatic = false
-    }
+    if istable(BaseTable__) then
+        Empty__ = table.Copy(BaseTable__)
+    end
+
+    Empty__.Base            = "weapon_base"
+    Empty__.PrintName       = "!NULL"
+    Empty__.Author          = "GMM"
+    Empty__.Contact         = ""
+    Empty__.Purpose         = "Оружие по умолчанию. Его нельзя выбросить или удалить."
+    Empty__.Category        = "GMM"
+    Empty__.Slot            = 0
+    Empty__.SlotPos         = 0
+    Empty__.Spawnable       = false
+    Empty__.AdminOnly       = false
+    Empty__.ViewModel       = ""
+    Empty__.WorldModel      = ""
+    Empty__.UseHands        = false
+    Empty__.HoldType        = "normal"
+    Empty__.Weight          = 0
+    Empty__.AutoSwitchTo    = false
+    Empty__.AutoSwitchFrom  = false
+    Empty__.AllowDrop       = false
+    Empty__.NeverDrop       = true
+    Empty__.DrawAmmo        = false
+    Empty__.DrawCrosshair   = false
+    Empty__.Primary         = { Ammo = "", ClipSize = -1, Automatic = false }
+    Empty__.Secondary       = { Ammo = "", ClipSize = -1, Automatic = false }
 
     function Empty__:Initialize()
     end
@@ -556,6 +1222,8 @@ local function NormalKey(Ply__)
     return tostring(Ply__:UserID())
 end
 
+-- ----------------------------------------------------------------------
+
 function GMM.Java.IsPlayerNormal(Ply__)
     if SERVER and IsValid(Ply__) then
         local Key__ = NormalKey(Ply__)
@@ -586,63 +1254,6 @@ function GMM.Java.SendNormalState(Ply__)
     net.Send(Ply__)
 end
 
-function GMM.Java.ApplyPlayerNormal(Ply__)
-    if not SERVER or not IsValid(Ply__) then
-        return
-    end
-
-    local Normal__ = GMM.Java.IsPlayerNormal(Ply__)
-
-    if Normal__ then
-        if Ply__:GetObserverMode() ~= OBS_MODE_NONE then
-            Ply__:UnSpectate()
-            Ply__:Spectate(OBS_MODE_NONE)
-        end
-
-        Ply__:SetObserverMode(OBS_MODE_NONE)
-        Ply__:SetMoveType(MOVETYPE_NOCLIP)
-        Ply__:SetSolid(SOLID_BBOX)
-        Ply__:SetNotSolid(false)
-        Ply__:SetNoDraw(false)
-        Ply__:Freeze(false)
-
-        if Ply__.SetNoCollision ~= nil then
-            Ply__:SetNoCollision(false)
-        end
-
-        if not Ply__:Alive() and Ply__.Spawn ~= nil then
-            Ply__:Spawn()
-        end
-
-        if Ply__.SetMoveType ~= nil then
-            Ply__:SetMoveType(MOVETYPE_NOCLIP)
-        end
-
-        GMM.Java.GiveEmptyHands(Ply__, false)
-    else
-        if not Ply__:Alive() and Ply__.Spawn ~= nil then
-            Ply__:Spawn()
-        end
-
-        GMM.Java.GiveEmptyHands(Ply__, false)
-
-        if Ply__:GetObserverMode() ~= OBS_MODE_NONE then
-            Ply__:UnSpectate()
-            Ply__:Spectate(OBS_MODE_NONE)
-        end
-
-        Ply__:SetObserverMode(OBS_MODE_NONE)
-        Ply__:SetMoveType(MOVETYPE_NOCLIP)
-        Ply__:SetSolid(SOLID_NONE)
-        Ply__:SetNotSolid(true)
-        Ply__:SetNoDraw(true)
-        Ply__:Freeze(false)
-        Ply__:SetHealth(Ply__:Health())
-    end
-
-    GMM.Java.SendNormalState(Ply__)
-end
-
 function GMM.Java.GiveEmptyHands(Ply__, Select__)
     if not SERVER or not IsValid(Ply__) or not Ply__:Alive() then
         return false
@@ -669,9 +1280,7 @@ function GMM.Java.GiveEmptyHands(Ply__, Select__)
                 return
             end
 
-            local Current__ = Ply__:GetWeapon(GMM.Java.EmptyHandsClass)
-
-            if IsValid(Current__) then
+            if IsValid(Ply__:GetWeapon(GMM.Java.EmptyHandsClass)) then
                 Ply__:SelectWeapon(GMM.Java.EmptyHandsClass)
             end
         end)
@@ -696,6 +1305,91 @@ function GMM.Java.EnsureEmptyHands()
     end
 end
 
+function GMM.Java.ForgetNpcEnemy(Ply__)
+    if not SERVER or not IsValid(Ply__) then
+        return false
+    end
+
+    for _, Npc__ in ipairs(ents.FindByClass("npc_*")) do
+        if IsValid(Npc__) and Npc__.GetEnemy ~= nil then
+            local Enemy__ = Npc__:GetEnemy()
+
+            if Enemy__ == Ply__ then
+                if Npc__.ClearEnemyMemory ~= nil then
+                    Npc__:ClearEnemyMemory()
+                end
+
+                if Npc__.SetEnemy ~= nil then
+                    Npc__:SetEnemy(NULL)
+                end
+
+                if Npc__.ClearSchedule ~= nil then
+                    Npc__:ClearSchedule()
+                end
+            end
+        end
+    end
+
+    return true
+end
+
+function GMM.Java.ApplyPlayerNormal(Ply__)
+    if not SERVER or not IsValid(Ply__) then
+        return
+    end
+
+    if GMM.Java.IsPlayerNormal(Ply__) then
+        if Ply__:GetObserverMode() ~= OBS_MODE_NONE then
+            Ply__:UnSpectate()
+            Ply__:Spectate(OBS_MODE_NONE)
+        end
+
+        Ply__:SetObserverMode(OBS_MODE_NONE)
+        Ply__:SetMoveType(MOVETYPE_NOCLIP)
+        Ply__:SetSolid(SOLID_BBOX)
+        Ply__:SetNotSolid(false)
+        Ply__:SetNoDraw(false)
+        Ply__:SetNoTarget(false)
+        Ply__:Freeze(false)
+
+        if Ply__.SetNoCollision ~= nil then
+            Ply__:SetNoCollision(false)
+        end
+
+        if not Ply__:Alive() and Ply__.Spawn ~= nil then
+            Ply__:Spawn()
+        end
+
+        GMM.Java.GiveEmptyHands(Ply__, false)
+    else
+        if not Ply__:Alive() and Ply__.Spawn ~= nil then
+            Ply__:Spawn()
+        end
+
+        if Ply__:GetObserverMode() ~= OBS_MODE_NONE then
+            Ply__:UnSpectate()
+            Ply__:Spectate(OBS_MODE_NONE)
+        end
+
+        Ply__:SetObserverMode(OBS_MODE_NONE)
+        Ply__:SetMoveType(MOVETYPE_NOCLIP)
+        Ply__:SetSolid(SOLID_NONE)
+        Ply__:SetNotSolid(true)
+        Ply__:SetNoDraw(true)
+        Ply__:SetNoTarget(true)
+        Ply__:Freeze(false)
+        Ply__:SetHealth(Ply__:Health())
+
+        if Ply__.SetNoCollision ~= nil then
+            Ply__:SetNoCollision(true)
+        end
+
+        GMM.Java.ForgetNpcEnemy(Ply__)
+    end
+
+    GMM.Java.SendNormalState(Ply__)
+end
+
 function GMM.Java.SetPlayerNormal(Value__, Ply__)
     if SERVER then
         if IsValid(Ply__) then
@@ -706,7 +1400,29 @@ function GMM.Java.SetPlayerNormal(Value__, Ply__)
             end
 
             GMM.Java.PlayerNormal = Value__ == true
+
+            local Active__ = Ply__:GetActiveWeapon()
+            local ActiveClass__ = nil
+
+            if IsValid(Active__) then
+                ActiveClass__ = Active__:GetClass()
+            end
+
             GMM.Java.ApplyPlayerNormal(Ply__)
+
+            if ActiveClass__ ~= nil then
+                timer.Simple(0, function()
+                    if not IsValid(Ply__) then
+                        return
+                    end
+
+                    local Weapon__ = Ply__:GetWeapon(ActiveClass__)
+
+                    if IsValid(Weapon__) and Ply__:GetActiveWeapon() ~= Weapon__ then
+                        Ply__:SelectWeapon(ActiveClass__)
+                    end
+                end)
+            end
 
             return Value__ == true
         end
@@ -747,16 +1463,76 @@ function GMM.Java.TogglePlayerNormal(Ply__)
     return NewValue__
 end
 
+-- ----------------------------------------------------------------------
+
+local function ClampCameraFire(Ply__)
+    if not IsValid(Ply__) then
+        return
+    end
+
+    local Weapon__ = Ply__:GetActiveWeapon()
+
+    if not IsValid(Weapon__) or Weapon__:GetClass() == GMM.Java.EmptyHandsClass then
+        return
+    end
+
+    local Ammo1__ = Weapon__:GetPrimaryAmmoType()
+
+    if not isnumber(Ammo1__) or Ammo1__ < 0 then
+        return
+    end
+
+    local Now__ = CurTime()
+    local Next1__ = Weapon__:GetNextPrimaryFire()
+
+    if isnumber(Next1__) and Next1__ - Now__ > GMM.Java.CameraFireDelay then
+        Weapon__:SetNextPrimaryFire(Now__ + GMM.Java.CameraFireDelay)
+    end
+
+    local Ammo2__ = Weapon__:GetSecondaryAmmoType()
+
+    if isnumber(Ammo2__) and Ammo2__ >= 0 then
+        local Next2__ = Weapon__:GetNextSecondaryFire()
+
+        if isnumber(Next2__) and Next2__ - Now__ > GMM.Java.CameraFireDelay then
+            Weapon__:SetNextSecondaryFire(Now__ + GMM.Java.CameraFireDelay)
+        end
+    end
+end
+
+function GMM.Java.ClearCameraRecoil(Ply__)
+    if not IsValid(Ply__) then
+        return
+    end
+
+    if GMM.Java.IsPlayerNormal(Ply__) then
+        return
+    end
+
+    if Ply__.GetViewPunchAngles == nil or Ply__.SetViewPunchAngles == nil then
+        return
+    end
+
+    local Punch__ = Ply__:GetViewPunchAngles()
+
+    if not isangle(Punch__) then
+        return
+    end
+
+    if math.abs(Punch__.p) > 0.001 or math.abs(Punch__.y) > 0.001 or math.abs(Punch__.r) > 0.001 then
+        Ply__:SetViewPunchAngles(Angle(0, 0, 0))
+    end
+end
+
+-- ----------------------------------------------------------------------
+
 if SERVER then
     util.AddNetworkString(NetNormal)
     util.AddNetworkString(NetNormalRequest)
-    util.AddNetworkString(NetCameraSync)
     util.AddNetworkString(NetReset)
 
     net.Receive(NetNormalRequest, function(_, Ply__)
-        local Value__ = net.ReadBool()
-
-        GMM.Java.SetPlayerNormal(Value__, Ply__)
+        GMM.Java.SetPlayerNormal(net.ReadBool(), Ply__)
     end)
 
     net.Receive(NetReset, function(_, Ply__)
@@ -769,92 +1545,6 @@ if SERVER then
         Ply__:SetEyeAngles(Angle(0, 0, 0))
     end)
 
-    net.Receive(NetCameraSync, function(_, Ply__)
-        local Pos__ = net.ReadVector()
-        local Pitch__ = net.ReadFloat()
-        local Yaw__ = net.ReadFloat()
-
-        if not IsValid(Ply__) or GMM.Java.IsPlayerNormal(Ply__) then
-            return
-        end
-
-        if not isvector(Pos__) then
-            return
-        end
-
-        if not Ply__:Alive() then
-            return
-        end
-
-        if Pos__:Distance(Ply__:GetPos()) > 1 then
-            Ply__:SetPos(Pos__)
-            Ply__:SetVelocity(Vector(0, 0, 0))
-        end
-
-        Ply__:SetEyeAngles(Angle(math.Clamp(Pitch__, -89, 89), Yaw__, 0))
-    end)
-else
-    if GMM.Java.NormalFovInit ~= true then
-        GMM.Java.NormalFovInit = true
-
-        local FovCvar__ = GetConVar("default_fov")
-
-        if FovCvar__ ~= nil then
-            local Value__ = FovCvar__:GetFloat()
-
-            if isnumber(Value__) and Value__ > 0 then
-                GMM.Java.NormalFOV = math.Clamp(Value__, 20, 170)
-                GMM.Java.ViewFOV = GMM.Java.NormalFOV
-            end
-        end
-    end
-
-    net.Receive(NetNormal, function()
-        local IsNormal__ = net.ReadBool()
-
-        GMM.Java.PlayerNormal = IsNormal__
-        GMM.Java.CameraReady = false
-        GMM.Java.FlipPitch = 0
-        GMM.Java.FlipOvershoot = 0
-        GMM.Java.UpsideDown = false
-        GMM.Java.ArrowPitch = 0
-        GMM.Java.ArrowYaw = 0
-
-        if IsNormal__ then
-            GMM.Java.SetHandsVisible(true)
-        else
-            GMM.Java.SetHandsVisible(false)
-
-            timer.Simple(0, function()
-                GMM.Java.SetHandsVisible(false)
-            end)
-
-            timer.Simple(0.25, function()
-                GMM.Java.SetHandsVisible(false)
-            end)
-        end
-        GMM.Java.CameraSpeedMultiplier = 1
-        GMM.Java.CameraPendingPitch = 0
-        GMM.Java.CameraPendingYaw = 0
-        GMM.Java.CameraScroll = 0
-        GMM.Java.LastFOVValue = -1
-        GMM.Java.LastViewModelFOV = -1
-        GMM.Java.LastViewModelSignature = nil
-        GMM.Java.WeaponVMFOVApplied = -1
-
-        local Ply__ = LocalPlayer()
-
-        if IsValid(Ply__) then
-            Ply__:SetVelocity(Vector(0, 0, 0))
-        end
-    end)
-
-    net.Receive(NetReset, function()
-        GMM.Java.ClientResetView()
-    end)
-end
-
-if SERVER then
     hook.Add("PlayerInitialSpawn", "gmm_java_mode_initial", function(Ply__)
         local Key__ = NormalKey(Ply__)
 
@@ -900,18 +1590,21 @@ if SERVER then
         end
 
         local Pos__ = Weapon__:GetPos()
+
         Weapon__:Remove()
 
         timer.Simple(0, function()
-            if IsValid(Ply__) then
-                GMM.Java.GiveEmptyHands(Ply__, false)
+            if not IsValid(Ply__) then
+                return
+            end
 
-                if isvector(Pos__) then
-                    local Current__ = Ply__:GetWeapon(GMM.Java.EmptyHandsClass)
+            GMM.Java.GiveEmptyHands(Ply__, false)
 
-                    if IsValid(Current__) then
-                        Current__:SetPos(Pos__)
-                    end
+            if isvector(Pos__) then
+                local Current__ = Ply__:GetWeapon(GMM.Java.EmptyHandsClass)
+
+                if IsValid(Current__) then
+                    Current__:SetPos(Pos__)
                 end
             end
         end)
@@ -922,6 +1615,13 @@ if SERVER then
     end)
 
     hook.Add("Think", "gmm_java_mode_enforce", function()
+        local Now__ = CurTime()
+        local CleanNpc__ = Now__ - (GMM.Java.NpcForgetTime or 0) > 0.5
+
+        if CleanNpc__ then
+            GMM.Java.NpcForgetTime = Now__
+        end
+
         for _, Ply__ in ipairs(player.GetAll()) do
             if IsValid(Ply__) and Ply__:Alive() and not GMM.Java.IsPlayerNormal(Ply__) then
                 if Ply__:GetMoveType() ~= MOVETYPE_NOCLIP then
@@ -931,7 +1631,85 @@ if SERVER then
                 if Ply__:GetNoDraw() == false then
                     Ply__:SetNoDraw(true)
                 end
+
+                Ply__:SetNoTarget(true)
+
+                local Weapon__ = Ply__:GetActiveWeapon()
+
+                if IsValid(Weapon__) and Weapon__:GetClass() ~= GMM.Java.EmptyHandsClass then
+                    local Max1__ = Weapon__:GetMaxClip1()
+
+                    if isnumber(Max1__) and Max1__ > 0 and Weapon__:Clip1() ~= Max1__ then
+                        Weapon__:SetClip1(Max1__)
+                    end
+
+                    local Max2__ = Weapon__:GetMaxClip2()
+
+                    if isnumber(Max2__) and Max2__ > 0 and Weapon__:Clip2() ~= Max2__ then
+                        Weapon__:SetClip2(Max2__)
+                    end
+
+                    local Ammo1__ = Weapon__:GetPrimaryAmmoType()
+
+                    if isnumber(Ammo1__) and Ammo1__ >= 0 and Ply__:GetAmmoCount(Ammo1__) < 9999 then
+                        Ply__:SetAmmo(9999, Ammo1__)
+                    end
+
+                    local Ammo2__ = Weapon__:GetSecondaryAmmoType()
+
+                    if isnumber(Ammo2__) and Ammo2__ >= 0 and Ply__:GetAmmoCount(Ammo2__) < 9999 then
+                        Ply__:SetAmmo(9999, Ammo2__)
+                    end
+                end
+
+                ClampCameraFire(Ply__)
+                GMM.Java.ClearCameraRecoil(Ply__)
             end
+        end
+
+        if CleanNpc__ then
+            for _, Ply__ in ipairs(player.GetAll()) do
+                if IsValid(Ply__) and not GMM.Java.IsPlayerNormal(Ply__) then
+                    GMM.Java.ForgetNpcEnemy(Ply__)
+                end
+            end
+        end
+    end)
+
+    hook.Add("PlayerSpawnedProp", "gmm_java_camera_prop_spawn", function(Ply__, _, Prop__)
+        if not IsValid(Ply__) or not IsValid(Prop__) then
+            return
+        end
+
+        if GMM.Java.IsPlayerNormal(Ply__) then
+            return
+        end
+
+        local Eye__ = Ply__:GetShootPos()
+
+        if not isvector(Eye__) then
+            return
+        end
+
+        if Eye__:DistToSqr(Prop__:GetPos()) <= 512 * 512 then
+            return
+        end
+
+        local Forward__ = Ply__:EyeAngles():Forward()
+        local Size__ = Prop__:OBBMaxs():Distance(Prop__:OBBMins()) * 0.5
+
+        if not isnumber(Size__) or Size__ < 1 then
+            Size__ = 32
+        end
+
+        local Distance__ = math.Clamp(Size__ + 48, 64, 192)
+        local Phys__ = Prop__:GetPhysicsObject()
+
+        Prop__:SetPos(Eye__ + Forward__ * Distance__)
+
+        if IsValid(Phys__) then
+            Phys__:SetVelocity(Vector(0, 0, 0))
+            Phys__:Wake()
         end
     end)
 
@@ -942,48 +1720,79 @@ if SERVER then
             GMM.Java.NormalState[Key__] = nil
         end
     end)
-
 end
 
+-- ----------------------------------------------------------------------
+
 if CLIENT then
-    function GMM.Java.ApplyCameraDelta(PitchDelta__, YawDelta__)
-        local Pitch__ = GMM.Java.CameraPitch + PitchDelta__
-        local Yaw__ = GMM.Java.CameraYaw + YawDelta__
-        local RenderPitch__ = Pitch__
-        local RenderYaw__ = Yaw__
-        local Roll__ = 0
+    GMM.Java.CamState = GMM.Java.CamState or {}
 
-        Pitch__ = (Pitch__ + 180) % 360 - 180
+    local Cam__ = GMM.Java.CamState
 
-        if Pitch__ > 90 then
-            RenderPitch__ = 180 - Pitch__
-            RenderYaw__ = Yaw__ + 180
-            Roll__ = 180
-        elseif Pitch__ < -90 then
-            RenderPitch__ = -180 - Pitch__
-            RenderYaw__ = Yaw__ + 180
-            Roll__ = 180
+    Cam__.Init             = false
+    Cam__.ForceZero        = false
+    Cam__.Yaw              = 0
+    Cam__.Pitch            = 0
+    Cam__.RenderPitch      = 0
+    Cam__.RenderYaw        = 0
+    Cam__.Roll             = 0
+    Cam__.Inverted         = false
+    Cam__.WrittenYaw       = 0
+    Cam__.WrittenPitch     = 0
+    Cam__.PitchPerCount    = nil
+    Cam__.YawPerCount      = nil
+    Cam__.NextRaw          = false
+    Cam__.RawMouseX        = 0
+    Cam__.RawMouseY        = 0
+
+    net.Receive(NetNormal, function()
+        local IsNormal__ = net.ReadBool()
+
+        GMM.Java.PlayerNormal = IsNormal__
+
+        GMM.Java.CamReset()
+        GMM.Java.CameraScroll = 0
+        GMM.Java.LastViewModelFOV = -1
+
+        if IsNormal__ then
+            GMM.Java.SetHandsVisible(true)
+        else
+            GMM.Java.SetHandsVisible(false)
+
+            timer.Simple(0, function()
+                GMM.Java.SetHandsVisible(false)
+            end)
+
+            timer.Simple(0.25, function()
+                GMM.Java.SetHandsVisible(false)
+            end)
         end
 
-        RenderPitch__ = math.Clamp(RenderPitch__, -89, 89)
-        RenderYaw__ = (RenderYaw__ + 180) % 360 - 180
-        Yaw__ = (Yaw__ + 180) % 360 - 180
+        local Ply__ = LocalPlayer()
 
-        GMM.Java.CameraPitch = Pitch__
-        GMM.Java.CameraYaw = Yaw__
-        GMM.Java.CameraAngles = Angle(RenderPitch__, RenderYaw__, Roll__)
+        if IsValid(Ply__) then
+            Ply__:SetVelocity(Vector(0, 0, 0))
+        end
+    end)
+
+    net.Receive(NetReset, function()
+        GMM.Java.ClientResetView()
+    end)
+
+    local function Wrap360(Pitch__)
+        return Pitch__ % 360
     end
 
-    function GMM.Java.MoveFOV(Delta__, Multiply__)
-        local FOV__ = GMM.Java.CameraFOV
+    local function ShortestDelta(Current__, Previous__)
+        local Delta__ = Current__ - Previous__
 
-        if Multiply__ ~= nil then
-            FOV__ = FOV__ * Multiply__
-        else
-            FOV__ = FOV__ + (Delta__ or 0)
+        if Delta__ > 180 then
+            Delta__ = Delta__ - 360
+        elseif Delta__ < -180 then
+            Delta__ = Delta__ + 360
         end
 
-        GMM.Java.CameraFOV = math.Clamp(FOV__, GMM.Java.CameraMinFOV, GMM.Java.CameraMaxFOV)
+        return Delta__
     end
 
     function GMM.Java.GetCameraSpeedMultiplier()
@@ -1003,6 +1812,18 @@ if CLIENT then
         end
 
         return 1
+    end
+
+    function GMM.Java.MoveFOV(Delta__, Multiply__)
+        local FOV__ = GMM.Java.CameraFOV
+
+        if Multiply__ ~= nil then
+            FOV__ = FOV__ * Multiply__
+        else
+            FOV__ = FOV__ + (Delta__ or 0)
+        end
+
+        GMM.Java.CameraFOV = math.Clamp(FOV__, GMM.Java.CameraMinFOV, GMM.Java.CameraMaxFOV)
     end
 
     function GMM.Java.RequestReset()
@@ -1124,14 +1945,6 @@ if CLIENT then
         return true
     end
 
-    function GMM.Java.ApplyWeaponViewModelFOV()
-        return
-    end
-
-    function GMM.Java.SyncViewModelFOV()
-        return
-    end
-
     function GMM.Java.GetMouseSensitivity()
         if GMM.Java.SensitivityConVar == nil then
             GMM.Java.SensitivityConVar = GetConVar("sensitivity")
@@ -1184,917 +1997,78 @@ if CLIENT then
         return not input.IsKeyDown(KEY_E)
     end
 
-    function GMM.Java.CalcViewModel(_, _, _, _, Pos__, Ang__)
-        if GMM.Java.IsPlayerNormal() then
-            return
-        end
+    function GMM.Java.SyncViewModelFOV()
+        if not GMM.Java.ViewModelFovInit then
+            local ConVar__ = GetConVar("viewmodel_fov")
 
-        return Pos__, Ang__
-    end
+            if ConVar__ ~= nil then
+                GMM.Java.ViewModelFovInit = true
+                GMM.Java.ViewModelFovConVar = ConVar__
 
-    function GMM.Java.ClientResetView()
-        GMM.Java.CameraScroll = 0
-        GMM.Java.FlipPitch = 0
-        GMM.Java.FlipOvershoot = 0
-        GMM.Java.UpsideDown = false
-        GMM.Java.ArrowPitch = 0
-        GMM.Java.ArrowYaw = 0
-        GMM.Java.LastEyePitch = nil
-        GMM.Java.CameraFOV = GMM.Java.CameraDefaultFOV
-        GMM.Java.ViewFOV = GMM.Java.NormalFOV
-        GMM.Java.HomeHeld = false
-    end
+                local Base__ = ConVar__:GetFloat()
 
-    function GMM.Java.ResetCamera()
-        if GMM.Java.IsPlayerNormal() then
-            return
-        end
-
-        GMM.Java.ClientResetView()
-        GMM.Java.RequestReset()
-    end
-
-    function GMM.Java.UpdateCamera()
-        local Ply__ = LocalPlayer()
-
-        if not IsValid(Ply__) then
-            return
-        end
-
-        local Frame__ = math.min(FrameTime(), 0.1)
-        local Multiplier__ = GMM.Java.GetCameraSpeedMultiplier()
-        local Scroll__ = GMM.Java.CameraScroll or 0
-
-        GMM.Java.CameraScroll = 0
-
-        if Scroll__ ~= 0 then
-            local Power__ = math.pow(math.abs(Scroll__), 2) / 20
-
-            if Scroll__ > 0 then
-                GMM.Java.MoveFOV(nil, 1 - Power__)
-            else
-                GMM.Java.MoveFOV(nil, 1 + Power__)
-            end
-        end
-
-        if input.IsKeyDown(KEY_EQUAL) then
-            GMM.Java.MoveFOV(-Multiplier__ * Frame__ * GMM.Java.CameraFOVRate)
-        end
-
-        if input.IsKeyDown(KEY_MINUS) then
-            GMM.Java.MoveFOV(Multiplier__ * Frame__ * GMM.Java.CameraFOVRate)
-        end
-
-    end
-
-    function GMM.Java.SuppressPickupNotices()
-        if GAMEMODE == nil then
-            return
-        end
-
-        if GMM.Java.PickupNoticesSuppressed == GAMEMODE then
-            return
-        end
-
-        GMM.Java.PickupNoticesSuppressed = GAMEMODE
-
-        local Silent__ = function()
-            return true
-        end
-
-        GAMEMODE.HUDWeaponPickedUp = Silent__
-        GAMEMODE.HUDItemPickedUp = Silent__
-        GAMEMODE.HUDWeaponAmmoPickedUp = Silent__
-    end
-
-    GMM.Java.SuppressPickupNotices()
-
-    hook.Add("InitPostEntity", "gmm_java_no_pickup_notices", function()
-        GMM.Java.SuppressPickupNotices()
-    end)
-
-    hook.Add("HUDShouldDraw", "gmm_java_no_pickup_hud", function(Name__)
-        if Name__ == "CHudPickup" or Name__ == "CHudInventoryPickup" then
-            return false
-        end
-    end)
-
-    hook.Add("PlayerBindPress", "gmm_java_null_hands_wheel", function(_, Bind__, Pressed__)
-        if not Pressed__ then
-            return
-        end
-
-        if Bind__ ~= "invnext" and Bind__ ~= "invprev" then
-            return
-        end
-
-        local Ply__ = LocalPlayer()
-
-        if not IsValid(Ply__) then
-            return
-        end
-
-        if GMM.Java.IsPlayerNormal() and not GMM.Java.IsWeaponHeld() then
-            return true
-        end
-    end)
-
-    hook.Add("PlayerBindPress", "gmm_java_camera_scroll", function(_, Bind__, Pressed__)
-        if not Pressed__ or GMM.Java.IsPlayerNormal() then
-            return
-        end
-
-        if GMM.Java.IsWeaponHeld() then
-            return
-        end
-
-        local Steps__ = nil
-
-        if Bind__ == "invnext" then
-            Steps__ = 1
-        elseif Bind__ == "invprev" then
-            Steps__ = -1
-        end
-
-        if Steps__ == nil then
-            return
-        end
-
-        GMM.Java.CameraScroll = (GMM.Java.CameraScroll or 0) - Steps__
-
-        return true
-    end)
-
-    function GMM.Java.CalcCameraView(_, Pos__, Angles__, _)
-        if not isvector(Pos__) then
-            return
-        end
-
-        if GMM.Java.IsPlayerNormal() then
-            if isangle(Angles__) and math.abs(GMM.Java.ViewFOV - GMM.Java.NormalFOV) > 0.35 then
-                return {
-                    origin = Pos__,
-                    angles = Angles__,
-                    fov = GMM.Java.ViewFOV
-                }
-            end
-
-            return
-        end
-
-        local Eye__ = EyeAngles()
-        local ArrowPitch__ = GMM.Java.ArrowPitch or 0
-        local ArrowYaw__ = GMM.Java.ArrowYaw or 0
-        local Pitch__ = Eye__.p + ArrowPitch__
-        local Yaw__ = Eye__.y + ArrowYaw__
-        local Roll__ = 0
-
-        if GMM.Java.UpsideDown then
-            Roll__ = 180
-        end
-
-        Pitch__ = math.Clamp(Pitch__, -89, 89)
-        Yaw__ = (Yaw__ + 180) % 360 - 180
-
-        return {
-            origin = Pos__,
-            angles = Angle(Pitch__, Yaw__, Roll__),
-            fov = GMM.Java.ViewFOV,
-            drawviewer = false
-        }
-    end
-
-    hook.Add("CalcViewModelView", "gmm_java_camera_viewmodel", function(Weapon__, ViewModel__, OldPos__, OldAng__, Pos__, Ang__)
-        return GMM.Java.CalcViewModel(Weapon__, ViewModel__, OldPos__, OldAng__, Pos__, Ang__)
-    end)
-
-    hook.Add("PreDrawPlayerHands", "gmm_java_camera_hands_block", function()
-        if not GMM.Java.IsPlayerNormal() then
-            return true
-        end
-    end)
-
-    function GMM.Java.EnsureHandsWrapper()
-        if GAMEMODE == nil then
-            return
-        end
-
-        if GMM.Java.HandsWrappedGamemode == GAMEMODE then
-            return
-        end
-
-        if GAMEMODE.GMMHandsWrapper ~= nil and GAMEMODE.PreDrawPlayerHands == GAMEMODE.GMMHandsWrapper then
-            GMM.Java.HandsWrappedGamemode = GAMEMODE
-            return
-        end
-
-        GMM.Java.HandsWrappedGamemode = GAMEMODE
-        GMM.Java.OriginalPreDrawPlayerHands = GAMEMODE.PreDrawPlayerHands
-
-        local Wrapper__ = function(Self__, Hands__, ViewModel__, Ply__, Weapon__, Flags__)
-            if not GMM.Java.IsPlayerNormal() then
-                return true
-            end
-
-            if GMM.Java.OriginalPreDrawPlayerHands ~= nil then
-                return GMM.Java.OriginalPreDrawPlayerHands(Self__, Hands__, ViewModel__, Ply__, Weapon__, Flags__)
-            end
-
-            return false
-        end
-
-        GAMEMODE.GMMHandsWrapper = Wrapper__
-        GAMEMODE.PreDrawPlayerHands = Wrapper__
-    end
-
-    GMM.Java.EnsureHandsWrapper()
-
-    hook.Add("InitPostEntity", "gmm_java_hands_wrapper", function()
-        GMM.Java.EnsureHandsWrapper()
-    end)
-
-    hook.Add("OnViewModelChanged", "gmm_java_camera_hands_refresh", function()
-        if not GMM.Java.IsPlayerNormal() then
-            GMM.Java.SetHandsVisible(false)
-        end
-    end)
-
-    hook.Add("PlayerSetHandsModel", "gmm_java_camera_hands_refresh", function()
-        if not GMM.Java.IsPlayerNormal() then
-            timer.Simple(0, function()
-                GMM.Java.SetHandsVisible(false)
-            end)
-        end
-    end)
-
-    hook.Add("Think", "gmm_java_camera_update", function()
-        if not GMM.Java.FovCaptured then
-            GMM.Java.CapturePlayerFOV()
-        end
-
-        local Target__ = GMM.Java.NormalFOV
-        local InCamera__ = not GMM.Java.IsPlayerNormal()
-
-        if InCamera__ then
-            GMM.Java.UpdateCamera()
-            Target__ = GMM.Java.CameraFOV
-        end
-
-        local Frame__ = math.Clamp(FrameTime(), 0, 0.1)
-        local Fraction__ = 1 - math.exp(-GMM.Java.FOVLerpSpeed * Frame__)
-
-        GMM.Java.ViewFOV = GMM.Java.ViewFOV + (Target__ - GMM.Java.ViewFOV) * Fraction__
-
-        if InCamera__ then
-            local HandsNow__ = RealTime()
-
-            if HandsNow__ - (GMM.Java.HandsCheckTime or 0) > 0.25 then
-                GMM.Java.HandsCheckTime = HandsNow__
-                GMM.Java.SetHandsVisible(false)
-            end
-        end
-    end)
-
-    hook.Add("Think", "gmm_java_camera_home", function()
-        if not GMM.Java.IsPlayerNormal() then
-            local Down__ = input.IsKeyDown(KEY_HOME)
-
-            if Down__ and not GMM.Java.HomeHeld then
-                if not gui.IsConsoleVisible() and not gui.IsGameUIVisible() then
-                    GMM.Java.ResetCamera()
+                if isnumber(Base__) and Base__ > 0 then
+                    GMM.Java.ViewModelBaseFOV = Base__
                 end
             end
-
-            GMM.Java.HomeHeld = Down__
-        else
-            GMM.Java.HomeHeld = false
-        end
-    end)
-
-    hook.Add("CalcView", "gmm_java_camera_view", function(Ply__, Pos__, Angles__, Fov__)
-        return GMM.Java.CalcCameraView(Ply__, Pos__, Angles__, Fov__)
-    end)
-
-    concommand.Add("gmm_woowzcore_changeplayerstate", function(_, _, Args__)
-        local Arg__ = nil
-
-        if istable(Args__) and Args__[1] ~= nil then
-            Arg__ = string.lower(Args__[1])
         end
 
-        local Ply__ = LocalPlayer()
-
-        if not IsValid(Ply__) then
+        if not GMM.Java.ViewModelFovInit or GMM.Java.ViewModelFovConVar == nil then
             return
         end
 
-        local InCamera__ = not GMM.Java.IsPlayerNormal()
-        local WantCamera__ = not InCamera__
+        local Wanted__ = GMM.Java.ViewModelBaseFOV
 
-        if Arg__ == "normal" or Arg__ == "1" then
-            WantCamera__ = false
-        elseif Arg__ == "camera" or Arg__ == "0" then
-            WantCamera__ = true
-        end
+        local World__ = math.Clamp(GMM.Java.ViewFOV, GMM.Java.CameraMinFOV, GMM.Java.CameraMaxFOV)
+        local Reference__ = math.Clamp(GMM.Java.ViewModelReferenceFOV, 1, 179)
 
-        if WantCamera__ == InCamera__ then
+        Wanted__ = Wanted__ - GMM.Java.ViewModelCompensation * (World__ - Reference__)
+
+        Wanted__ = math.Clamp(Wanted__, 10, 170)
+
+        if math.abs(Wanted__ - (GMM.Java.LastViewModelFOV or -1)) < 0.5 then
             return
         end
 
-        GMM.Java.FlipPitch = 0
-        GMM.Java.FlipOvershoot = 0
-        GMM.Java.UpsideDown = false
-        GMM.Java.ArrowPitch = 0
-        GMM.Java.ArrowYaw = 0
-        GMM.Java.CameraScroll = 0
-        GMM.Java.FovCaptured = true
-
-        if InCamera__ then
-            GMM.Java.SetPlayerNormal(true)
-            return
-        end
-
-        GMM.Java.SetPlayerNormal(false)
-    end)
-
-    timer.Simple(0, function()
-        RegisterEmptyHands__()
-        GMM.Java.CapturePlayerFOV()
-    end)
-
-    hook.Add("InitPostEntity", "gmm_java_client_fov_init", function()
-        GMM.Java.FovCaptured = false
-        GMM.Java.NormalFovInit = false
-        RegisterEmptyHands__()
-        GMM.Java.CapturePlayerFOV()
-    end)
-
-    timer.Create("gmm_java_fov_capture_retry", 1, 15, function()
-        RegisterEmptyHands__()
-
-        if GMM.Java.CapturePlayerFOV() and GMM.Java.FovCaptured then
-            timer.Remove("gmm_java_fov_capture_retry")
-        end
-    end)
-end
-
-local SuppressedHud = {
-    CHudHealth          = true,
-    CHudBattery         = true,
-    CHudSuitPower       = true,
-    CHudAmmo            = true,
-    CHudSecondaryAmmo   = true,
-    CHudCrosshair       = true,
-    CHudHistoryResource = true,
-    CHudPickup          = true,
-    CHudDeathNotice     = true,
-    CHudZoom            = true
-}
-
-GMM.Hud.WoowzCoreJava = function()
-end
-
-GMM.Hud.WoowzCoreJava_ShouldDraw = function(Name)
-    if SuppressedHud[Name] then return false end
-end
-
-GMM.Hud.WoowzCoreJava_DrawDeathNotice = function() return false end
-GMM.Hud.WoowzCoreJava_HUDDrawTargetID = function() return false end
-
-GMM.Java.SkyboxMaterialPathPNG = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/java/desktop.png"
-GMM.Java.SkyboxMaterialFlags   = "noclamp smooth"
-GMM.Java.SkyboxColor           = Color(255, 255, 255, 255)
-GMM.Java.SkyboxVisible         = true
-GMM.Java.SkyboxMaterial        = nil
-GMM.Java.SkyboxMaterialTried   = false
-GMM.Java.SphereModel           = "models/woowz11/other/skysphere.mdl"
-GMM.Java.SphereScale           = 1
-GMM.Java.SphereAngle           = Angle(0, 180, 0)
-GMM.Java.SphereMaterialPathPNG = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/java/sky2.png"
-GMM.Java.SphereMaterialFlags   = "noclamp smooth"
-GMM.Java.SphereMaterialName    = "gmm_java_sky2"
-GMM.Java.SphereSubMaterial     = "!gmm_java_sky2"
-GMM.Java.SphereMaterial        = nil
-GMM.Java.SphereMaterialTried   = false
-GMM.Java.SphereMaterialApplied = false
-GMM.Java.SphereEntity          = nil
-GMM.Java.SphereMissingLogged   = false
-GMM.Java.SphereAutoScale       = true
-GMM.Java.SphereRadius          = 8000
-GMM.Java.SphereBaseRadius      = nil
-GMM.Java.SphereRetries         = 0
-GMM.Java.SphereMaxRetries      = 120
-GMM.Java.SphereDrawTime        = -1
-GMM.Java.SphereRender          = nil
-
-if SERVER then
-    util.PrecacheModel(GMM.Java.SphereModel)
-end
-
-if CLIENT then
-    local function SphereContentReady(Path__)
-        if not isstring(Path__) or Path__ == "" then
-            return false
-        end
-
-        local BasePath__ = string.gsub(Path__, "%.mdl$", "")
-
-        if not file.Exists(Path__, "GAME") then
-            return false
-        end
-
-        if not file.Exists(BasePath__ .. ".vvd", "GAME") then
-            return false
-        end
-
-        return file.Exists(BasePath__ .. ".dx90.vtx", "GAME")
-                or file.Exists(BasePath__ .. ".dx80.vtx", "GAME")
-                or file.Exists(BasePath__ .. ".vtx", "GAME")
-                or file.Exists(BasePath__ .. ".sw.vtx", "GAME")
-                or file.Exists(BasePath__ .. ".360.vtx", "GAME")
-    end
-
-    function GMM.Java.GetSkyboxMaterial()
-        if GMM.Java.SkyboxMaterial ~= nil and not GMM.Java.SkyboxMaterial:IsError() then
-            return GMM.Java.SkyboxMaterial
-        end
-
-        if GMM.Java.SkyboxMaterialTried then
-            return nil
-        end
-
-        GMM.Java.SkyboxMaterialTried = true
-
-        local Mat__ = Material(GMM.Java.SkyboxMaterialPathPNG, GMM.Java.SkyboxMaterialFlags)
-
-        if Mat__ == nil or Mat__:IsError() then
-            return nil
-        end
-
-        GMM.Java.SkyboxMaterial = Mat__
-
-        return Mat__
-    end
-
-    function GMM.Java.GetSphereMaterial()
-        if GMM.Java.SphereMaterial ~= nil and not GMM.Java.SphereMaterial:IsError() then
-            return GMM.Java.SphereMaterial
-        end
-
-        if GMM.Java.SphereMaterialTried then
-            return nil
-        end
-
-        GMM.Java.SphereMaterialTried = true
-
-        local Import__ = Material(GMM.Java.SphereMaterialPathPNG, GMM.Java.SphereMaterialFlags)
-
-        if Import__ == nil or Import__:IsError() then
-            return nil
-        end
-
-        local Texture__ = Import__:GetTexture("$basetexture")
-
-        if Texture__ == nil then
-            return nil
-        end
-
-        local Mat__ = CreateMaterial(GMM.Java.SphereMaterialName, "VertexLitGeneric", {
-            ["$basetexture"] = Texture__:GetName(),
-            ["$translucent"] = 1,
-            ["$model"] = 1,
-            ["$nocull"] = 1,
-            ["$nolod"] = 1,
-            ["$realwidth"] = tostring(Texture__:Width()),
-            ["$realheight"] = tostring(Texture__:Height())
-        })
-
-        if Mat__ == nil or Mat__:IsError() then
-            return nil
-        end
-
-        GMM.Java.SphereMaterial = Mat__
-        GMM.Java.SphereSubMaterial = "!" .. GMM.Java.SphereMaterialName
-
-        return Mat__
-    end
-
-    function GMM.Java.ApplySphereMaterial(Sphere__)
-        if not IsValid(Sphere__) then return end
-
-        if GMM.Java.GetSphereMaterial() == nil then
-            return false
-        end
-
-        Sphere__:SetSubMaterial(0, GMM.Java.SphereSubMaterial)
-        GMM.Java.SphereMaterialApplied = true
-
-        return true
-    end
-
-    function GMM.Java.ResetSkybox()
-        GMM.Java.SkyboxMaterial = nil
-        GMM.Java.SkyboxMaterialTried = false
-        GMM.Java.SphereMaterial = nil
-        GMM.Java.SphereMaterialTried = false
-
-        if IsValid(GMM.Java.SphereEntity) then
-            GMM.Java.SphereEntity:Remove()
-        end
-
-        GMM.Java.SphereEntity = nil
-        GMM.Java.SphereMaterialApplied = false
-        GMM.Java.SphereMissingLogged = false
-        GMM.Java.SphereBaseRadius = nil
-        GMM.Java.SphereRetries = 0
-        GMM.Java.SphereDrawTime = -1
-        GMM.Java.SphereRender = nil
-        timer.Remove("gmm_java_sky_sphere_wait")
-    end
-
-    local function ApplySphereScale(Sphere__)
-        if not IsValid(Sphere__) then return end
-
-        if not GMM.Java.SphereAutoScale then
-            Sphere__:SetModelScale(GMM.Java.SphereScale or 1, 0)
-            return
-        end
-
-        local BaseRadius__ = GMM.Java.SphereBaseRadius
-
-        if BaseRadius__ == nil or BaseRadius__ <= 0 then
-            return
-        end
-
-        Sphere__:SetModelScale((GMM.Java.SphereRadius or 8000) / BaseRadius__, 0)
-    end
-
-    function GMM.Java.MeasureSphere(Sphere__)
-        if not IsValid(Sphere__) then return end
-
-        local Mins__, Maxs__ = nil, nil
-
-        if Sphere__.GetModelBounds ~= nil then
-            Mins__, Maxs__ = Sphere__:GetModelBounds()
-        end
-
-        if (Mins__ == nil or Maxs__ == nil) and Sphere__.GetRenderBounds ~= nil then
-            Mins__, Maxs__ = Sphere__:GetRenderBounds()
-        end
-
-        if Mins__ == nil or Maxs__ == nil then
-            return false
-        end
-
-        local Radius__ = math.max(Mins__:Length(), Maxs__:Length())
-
-        if Radius__ <= 0 then
-            return false
-        end
-
-        GMM.Java.SphereBaseRadius = Radius__
-        ApplySphereScale(Sphere__)
-
-        return true
-    end
-
-    function GMM.Java.GetSphereEntity()
-        if IsValid(GMM.Java.SphereEntity) then
-            return GMM.Java.SphereEntity
-        end
-
-        return nil
-    end
-
-    function GMM.Java.EnsureSphere()
-        if IsValid(GMM.Java.SphereEntity) then
-            return GMM.Java.SphereEntity
-        end
-
-        if not SphereContentReady(GMM.Java.SphereModel) then
-            GMM.Java.SphereRetries = GMM.Java.SphereRetries + 1
-
-            if GMM.Java.SphereRetries >= GMM.Java.SphereMaxRetries
-                    and not GMM.Java.SphereMissingLogged then
-                GMM.Java.SphereMissingLogged = true
-                timer.Remove("gmm_java_sky_sphere_wait")
-            end
-
-            return nil
-        end
-
-        local Sphere__ = ClientsideModel(GMM.Java.SphereModel, RENDERGROUP_OTHER)
-
-        if not IsValid(Sphere__) then
-            GMM.Java.SphereRetries = GMM.Java.SphereRetries + 1
-            return nil
-        end
-
-        local AppliedModel__ = Sphere__:GetModel()
-
-        if not isstring(AppliedModel__)
-                or string.lower(AppliedModel__) ~= string.lower(GMM.Java.SphereModel) then
-            Sphere__:Remove()
-            GMM.Java.SphereRetries = GMM.Java.SphereRetries + 1
-            return nil
-        end
-
-        Sphere__:SetNoDraw(true)
-        Sphere__:SetModelScale(1, 0)
-        Sphere__:SetRenderMode(RENDERMODE_NORMAL)
-        Sphere__:SetAngles(GMM.Java.SphereAngle or Angle(0, 180, 0))
-
-        GMM.Java.SphereEntity = Sphere__
-        GMM.Java.SphereBaseRadius = nil
-
-        GMM.Java.ApplySphereMaterial(Sphere__)
-
-        local Attempts__ = 0
-
-        local function TryMeasure__()
-            if not IsValid(Sphere__) then return end
-
-            if GMM.Java.MeasureSphere(Sphere__) then return end
-
-            Attempts__ = Attempts__ + 1
-
-            if Attempts__ < 20 then
-                timer.Simple(0.1, TryMeasure__)
+        GMM.Java.LastViewModelFOV = Wanted__
+
+        local Applied__ = false
+
+        if GMM.Java.ViewModelFovConVar.SetFloat ~= nil then
+            local Ok__ = pcall(
+                    GMM.Java.ViewModelFovConVar.SetFloat,
+                    GMM.Java.ViewModelFovConVar,
+                    Wanted__
+            )
+
+            if Ok__ then
+                local Now__ = GMM.Java.ViewModelFovConVar:GetFloat()
+                Applied__ = math.abs(Now__ - Wanted__) < 1.5
             end
         end
 
-        timer.Simple(0.1, TryMeasure__)
-
-        return Sphere__
-    end
-
-    function GMM.Java.StartSphereRetry()
-        timer.Remove("gmm_java_sky_sphere_wait")
-
-        GMM.Java.SphereRetries = 0
-        GMM.Java.SphereMissingLogged = false
-
-        timer.Create("gmm_java_sky_sphere_wait", 1, GMM.Java.SphereMaxRetries, function()
-            if IsValid(GMM.Java.SphereEntity) then
-                timer.Remove("gmm_java_sky_sphere_wait")
-                return
-            end
-
-            GMM.Java.EnsureSphere()
-        end)
-    end
-
-    function GMM.Java.DrawSkyboxSphere()
-        if not GMM.Java.SkyboxVisible then return end
-
-        local Now__ = RealTime()
-
-        if Now__ - GMM.Java.SphereDrawTime < 0.001 then
-            return
+        if not Applied__ then
+            RunConsoleCommand("viewmodel_fov", string.format("%.2f", Wanted__))
         end
-
-        GMM.Java.SphereDrawTime = Now__
-
-        local Sphere__ = GMM.Java.GetSphereEntity()
-
-        if Sphere__ == nil then
-            return
-        end
-
-        if not GMM.Java.SphereMaterialApplied then
-            GMM.Java.ApplySphereMaterial(Sphere__)
-        end
-
-        ApplySphereScale(Sphere__)
-
-        local View__ = render.GetViewSetup(true)
-        local Origin__ = EyePos()
-        local CameraAngles__ = EyeAngles()
-
-        if View__ ~= nil then
-            if isvector(View__.origin) then
-                Origin__ = View__.origin
-            end
-
-            if isangle(View__.angles) then
-                CameraAngles__ = View__.angles
-            end
-        end
-
-        local Angles__ = GMM.Java.SphereAngle or Angle(0, 180, 0)
-
-        if not isvector(Origin__) then
-            Origin__ = Vector(0, 0, 0)
-        end
-
-        if not isangle(Angles__) then
-            Angles__ = Angle(0, 180, 0)
-        end
-
-        local Render__ = GMM.Java.SphereRender
-
-        if Render__ == nil then
-            Render__ = {
-                model = Sphere__:GetModel(),
-                pos = Vector(0, 0, 0),
-                angle = Angle(0, 0, 0)
-            }
-
-            GMM.Java.SphereRender = Render__
-        end
-
-        Render__.model = Sphere__:GetModel()
-        Render__.pos = Origin__
-        Render__.angle = Angles__
-
-        Sphere__:SetPos(Origin__)
-        Sphere__:SetAngles(Angles__)
-
-        cam.Start3D(Origin__, CameraAngles__, math.Clamp(GMM.Java.ViewFOV or 90, 1, 179))
-        render.OverrideDepthEnable(true, false)
-        render.SetBlend(1)
-        render.SetColorModulation(1, 1, 1)
-        render.CullMode(MATERIAL_CULLMODE_NONE)
-        render.SuppressEngineLighting(true)
-        render.ResetModelLighting(1, 1, 1)
-        render.SetLightingMode(2)
-        render.Model(Render__, Sphere__)
-        render.SetLightingMode(0)
-        render.ResetModelLighting(1, 1, 1)
-        render.SuppressEngineLighting(false)
-        render.CullMode(MATERIAL_CULLMODE_CCW)
-        render.SetColorModulation(1, 1, 1)
-        render.OverrideDepthEnable(false)
-        cam.End3D()
-    end
-
-    function GMM.Java.DrawSkyboxScreen()
-        if not GMM.Java.SkyboxVisible then return end
-
-        local W__   = math.max(math.floor(ScrW()), 1)
-        local H__   = math.max(math.floor(ScrH()), 1)
-        local Mat__ = GMM.Java.GetSkyboxMaterial()
-
-        cam.Start2D()
-        surface.SetDrawColor(0, 0, 0, 255)
-        surface.DrawRect(0, 0, W__, H__)
-
-        if Mat__ ~= nil then
-            local Color__ = GMM.Java.SkyboxColor or Color(255, 255, 255, 255)
-
-            surface.SetMaterial(Mat__)
-            surface.SetDrawColor(Color__.r, Color__.g, Color__.b, Color__.a)
-            surface.DrawTexturedRectUV(0, 0, W__, H__, 0, 0, 1, 1)
-        end
-        cam.End2D()
-    end
-
-    hook.Add("PostDraw2DSkyBox", "gmm_java_skybox_2d", function()
-        GMM.Java.DrawSkyboxScreen()
-        GMM.Java.DrawSkyboxSphere()
-    end)
-
-    hook.Add("InitPostEntity", "gmm_java_skybox_init", function()
-        GMM.Java.ResetSkybox()
-        GMM.Java.GetSkyboxMaterial()
-        GMM.Java.StartSphereRetry()
-        GMM.Java.EnsureSphere()
-    end)
-
-    hook.Add("ShutDown", "gmm_java_skybox_shutdown", function()
-        GMM.Java.ResetSkybox()
-    end)
-end
-
-
-
---[[ ======================================================================
-    GMM: CAMERA AND VIEW MODEL REWRITE
-    THIS BLOCK IS AUTHORITATIVE. IT REPLACES EVERY EARLIER CAMERA AND
-    VIEW MODEL IMPLEMENTATION IN THIS FILE.
-
-    OPEN API
-    GMM.Java.CamState
-        TABLE. Init, Yaw, Pitch, RenderPitch, RenderYaw, Roll, Inverted,
-        WrittenYaw, WrittenPitch, PitchPerCount, ArrowDeltaYaw,
-        ArrowDeltaPitch, RawMouseY, Debug, DebugHUD, counters.
-    GMM.Java.CamReset()
-        RESETS CAMERA ANGLES, ARROWS AND THE UPSIDE DOWN STATE.
-    GMM.Java.CamComputeRender()
-        CONVERTS THE UNWRAPPED PITCH AND YAW INTO RENDER PITCH, YAW
-        AND ROLL. ROLL IS 180 WHEN LOOKING PAST THE VERTICAL POLE.
-    GMM.Java.CalcCameraView(Ply, Pos, Angles, Fov)
-        ONLY ADDS ARROW OFFSETS, THE UPSIDE DOWN ROLL AND THE SMOOTH
-        ViewFOV. VISUAL POSITION AND MOUSE SENSITIVITY ARE UNTOUCHED.
-    GMM.Java.CalcViewModel(...)
-        ALWAYS RETURNS NOTHING. THE DEFAULT ENGINE VIEW MODEL IS USED.
-        ITS FOV IS NEVER WRITTEN OR RESCALED.
-    GMM.Java.CamDump(Reason)
-        PRINTS THE FULL CAMERA AND VIEW MODEL DIAGNOSTIC SNAPSHOT.
-    GMM.Java.CamSetDebug(bool), GMM.Java.CamSetHUD(bool)
-        TOGGLES THE HEARTBEAT LOG AND THE SCREEN OVERLAY.
-
-    CONSOLE
-        gmm_java_cam_debug <0|1>
-        gmm_java_cam_dump
-        gmm_java_cam_hud <0|1>
-
-    ROTATION PATH
-        THE ENGINE APPLIES THE MOUSE TO THE Cmd VIEW ANGLES WITH THE
-        USER sensitivity, m_yaw AND m_pitch. CreateMove READS THAT
-        APPLIED DELTA, ADDS THE ARROW KEYS DIRECTLY AND WRITES OUR
-        ANGLES BACK IN THE SAME TICK. ARROWS USE engine.TickInterval,
-        SO THEY ARE SYNCHRONIZED WITH THE CAMERA ONE TO ONE.
-        AT THE ±89 POLE THE ENGINE CLAMPS PITCH, SO THE REMAINING
-        MOUSE COUNTS ARE CONVERTED WITH THE LEARNED PitchPerCount.
-        PAST 90 DEGREES THE CAMERA GOES UPSIDE DOWN: PITCH IS
-        REFLECTED, YAW GETS +180, ROLL BECOMES 180 AND THE YAW DELTA
-        IS INVERTED, SO THE MOUSE STILL TURNS THE VIEW THE SAME WAY.
-    NORMAL MODE
-        PILOT LEAVING THE CAMERA ENTERS MOVETYPE_NOCLIP DIRECTLY, SO
-        FLIGHT IS ALREADY ENABLED WHILE THE BODY STAYS VISIBLE AND
-        ALL WEAPONS AND TOOLS KEEP WORKING.
-    VIEW MODEL
-        SWEP TABLES, ViewModelFOV FIELDS, viewmodel_fov AND SetFOV ARE
-        NEVER WRITTEN. THE CONVAR IS READ FOR THE DIAGNOSTIC DUMP
-        ONLY. THE ENGINE RENDERS THE VIEW MODEL WITH WHATEVER VALUE
-        THE PLAYER HAS.
-        VALUE 89 CAME FROM AN OLD BUILD AND WAS NEVER RESTORED BY
-        THE CONSOLE COMMAND IN TIME, SO THE USER SET 54 MANUALLY.
-        THIS BUILD CONTAINS NO CODE THAT TOUCHES IT.
-        CalcViewModelView RETURNS THE VIEW POSITION WITH ROLL 0, SO
-        THE VIEW MODEL STAYS LEVEL WHILE THE WORLD IS UPSIDE DOWN.
-====================================================================== ]]
-
-if CLIENT then
-    GMM.Java.CamState = GMM.Java.CamState or {}
-
-    local Cam__ = GMM.Java.CamState
-
-    Cam__.Init = false
-    Cam__.ForceZero = false
-    Cam__.Yaw = 0
-    Cam__.Pitch = 0
-    Cam__.RenderPitch = 0
-    Cam__.RenderYaw = 0
-    Cam__.Roll = 0
-    Cam__.Inverted = false
-    Cam__.WrittenYaw = 0
-    Cam__.WrittenPitch = 0
-    Cam__.PitchPerCount = nil
-    Cam__.YawPerCount = nil
-    Cam__.WasInverted = false
-    Cam__.NextRaw = false
-    Cam__.ArrowDeltaYaw = 0
-    Cam__.ArrowDeltaPitch = 0
-    Cam__.RawMouseX = 0
-    Cam__.RawMouseY = 0
-    Cam__.Debug = true
-    Cam__.DebugHUD = true
-    Cam__.DebugTime = 0
-    Cam__.CalcViewCalls = 0
-    Cam__.CalcViewModelCalls = 0
-    Cam__.CreateMoveCalls = 0
-    Cam__.LastCalcView = 0
-    Cam__.LastCalcViewModel = 0
-    Cam__.FlipLog = false
-
-    local function Wrap360(Pitch__)
-        return Pitch__ % 360
-    end
-
-    local function ShortestDelta(Current__, Previous__)
-        local Delta__ = Current__ - Previous__
-
-        if Delta__ > 180 then
-            Delta__ = Delta__ - 360
-        elseif Delta__ < -180 then
-            Delta__ = Delta__ + 360
-        end
-
-        return Delta__
     end
 
     function GMM.Java.CamReset()
         local State__ = GMM.Java.CamState
 
-        State__.Init = false
-        State__.Yaw = 0
-        State__.Pitch = 0
-        State__.RenderPitch = 0
-        State__.RenderYaw = 0
-        State__.Roll = 0
-        State__.Inverted = false
-        State__.WrittenYaw = 0
-        State__.WrittenPitch = 0
+        State__.Init          = false
+        State__.Yaw           = 0
+        State__.Pitch         = 0
+        State__.RenderPitch   = 0
+        State__.RenderYaw     = 0
+        State__.Roll          = 0
+        State__.Inverted      = false
+        State__.WrittenYaw    = 0
+        State__.WrittenPitch  = 0
         State__.PitchPerCount = nil
-        State__.YawPerCount = nil
-        State__.ArrowDeltaYaw = 0
-        State__.ArrowDeltaPitch = 0
-        State__.RawMouseX = 0
-        State__.RawMouseY = 0
-        State__.NextRaw = false
-        State__.FlipLog = false
+        State__.YawPerCount   = nil
+        State__.RawMouseX     = 0
+        State__.RawMouseY     = 0
+        State__.NextRaw       = false
     end
 
     function GMM.Java.CamComputeRender()
@@ -2118,27 +2092,10 @@ if CLIENT then
         State__.RenderYaw = (RenderYaw__ + 180) % 360 - 180
         State__.Roll = Roll__
         State__.Inverted = Inverted__
-
-        if Inverted__ ~= State__.FlipLog then
-            State__.FlipLog = Inverted__
-
-            if State__.Debug then
-                print(string.format(
-                        "[GMM] [CAMERA] UPSIDE DOWN %s PITCH %.2f YAW %.2f ROLL %.0f",
-                        Inverted__ and "TRUE" or "FALSE",
-                        State__.Pitch,
-                        State__.Yaw,
-                        Roll__
-                ))
-            end
-        end
     end
 
     function GMM.Java.CalcViewModel(_, _, _, _, Pos__, Ang__)
         local State__ = GMM.Java.CamState
-
-        State__.CalcViewModelCalls = State__.CalcViewModelCalls + 1
-        State__.LastCalcViewModel = RealTime()
 
         if GMM.Java.IsPlayerNormal() or not State__.Init then
             return
@@ -2148,20 +2105,16 @@ if CLIENT then
             return
         end
 
-        return Pos__, Angle(State__.RenderPitch, State__.RenderYaw, 0)
+        return Pos__, Angle(State__.RenderPitch, State__.RenderYaw, State__.Roll)
     end
 
     function GMM.Java.ClientResetView()
-        local State__ = GMM.Java.CamState
-
         GMM.Java.CamReset()
         GMM.Java.CameraScroll = 0
         GMM.Java.CameraFOV = GMM.Java.CameraDefaultFOV
         GMM.Java.ViewFOV = GMM.Java.NormalFOV
         GMM.Java.HomeHeld = false
-
-        State__.ArrowDeltaYaw = 0
-        State__.ArrowDeltaPitch = 0
+        GMM.Java.LastViewModelFOV = -1
     end
 
     function GMM.Java.ResetCamera()
@@ -2174,13 +2127,12 @@ if CLIENT then
 
         local State__ = GMM.Java.CamState
 
-        State__.Init = true
-        State__.ForceZero = true
-        State__.Yaw = 0
-        State__.Pitch = 0
-        State__.WrittenYaw = 0
-        State__.WrittenPitch = 0
-        State__.WasInverted = false
+        State__.Init          = true
+        State__.ForceZero     = true
+        State__.Yaw           = 0
+        State__.Pitch         = 0
+        State__.WrittenYaw    = 0
+        State__.WrittenPitch  = 0
         State__.PitchPerCount = nil
 
         GMM.Java.CamComputeRender()
@@ -2193,7 +2145,6 @@ if CLIENT then
             return
         end
 
-        local State__ = GMM.Java.CamState
         local Frame__ = math.min(FrameTime(), 0.1)
         local Multiplier__ = GMM.Java.GetCameraSpeedMultiplier()
         local Scroll__ = GMM.Java.CameraScroll or 0
@@ -2217,162 +2168,188 @@ if CLIENT then
         if input.IsKeyDown(KEY_MINUS) then
             GMM.Java.MoveFOV(Multiplier__ * Frame__ * GMM.Java.CameraFOVRate)
         end
-
     end
 
-    function GMM.Java.SyncCamera()
-        return
+    function GMM.Java.CalcCameraView(_, Pos__, Angles__, Fov__)
+        local State__ = GMM.Java.CamState
+
+        if not isvector(Pos__) then
+            return
+        end
+
+        if GMM.Java.IsPlayerNormal() then
+            if isangle(Angles__) and isnumber(Fov__) and math.abs(GMM.Java.ViewFOV - Fov__) > 0.35 then
+                return {
+                    origin = Pos__,
+                    angles = Angles__,
+                    fov = GMM.Java.ViewFOV
+                }
+            end
+
+            return
+        end
+
+        if not State__.Init then
+            return
+        end
+
+        return {
+            origin = Pos__,
+            angles = Angle(State__.RenderPitch, State__.RenderYaw, State__.Roll),
+            fov = GMM.Java.ViewFOV,
+            drawviewer = false
+        }
     end
 
-    local function GetWeaponInfo()
-        local Ply__ = LocalPlayer()
-
-        if not IsValid(Ply__) then
-            return "NONE", "NIL", "NIL"
+    function GMM.Java.SuppressPickupNotices()
+        if GAMEMODE == nil then
+            return
         end
 
-        local Weapon__ = Ply__:GetActiveWeapon()
-
-        if not IsValid(Weapon__) then
-            return "NONE", "NIL", "NIL"
+        if GMM.Java.PickupNoticesSuppressed == GAMEMODE then
+            return
         end
 
-        local Class__ = Weapon__:GetClass()
-        local Stored__ = "NIL"
-        local ViewModel__ = tostring(Weapon__.ViewModel or "NIL")
+        GMM.Java.PickupNoticesSuppressed = GAMEMODE
 
-        if weapons ~= nil and weapons.GetStored ~= nil then
-            local Table__ = weapons.GetStored(Class__)
+        local Silent__ = function()
+            return true
+        end
 
-            if istable(Table__) then
-                Stored__ = tostring(Table__.ViewModelFOV)
-                ViewModel__ = tostring(Table__.ViewModel)
+        GAMEMODE.HUDWeaponPickedUp = Silent__
+        GAMEMODE.HUDItemPickedUp = Silent__
+        GAMEMODE.HUDWeaponAmmoPickedUp = Silent__
+    end
+
+    local function ResolveIdleSequence__(ViewModel__)
+        local Activities__ = {
+            ACT_VM_IDLE,
+            ACT_VM_IDLE_EMPTY,
+            ACT_VM_IDLE_LOWERED,
+            ACT_VM_FIDGET
+        }
+
+        for _, Activity__ in ipairs(Activities__) do
+            local Sequence__ = ViewModel__:SelectWeightedSequence(Activity__)
+
+            if isnumber(Sequence__) and Sequence__ >= 0 then
+                return Sequence__
             end
         end
 
-        return Class__, Stored__, ViewModel__
+        local Names__ = { "idle", "Idle", "IDLE", "idle1", "ref" }
+
+        for _, Name__ in ipairs(Names__) do
+            local Sequence__ = ViewModel__:LookupSequence(Name__)
+
+            if isnumber(Sequence__) and Sequence__ >= 0 then
+                return Sequence__
+            end
+        end
     end
 
-    function GMM.Java.CamDump(Reason__)
-        local State__ = GMM.Java.CamState
-        local Ply__ = LocalPlayer()
-        local Eye__ = EyeAngles()
-        local Sensitivity__ = 3
-        local MouseYaw__ = 0.022
-        local MousePitch__ = 0.022
-        local Sens__ = GetConVar("sensitivity")
-        local YawCvar__ = GetConVar("m_yaw")
-        local PitchCvar__ = GetConVar("m_pitch")
-        local ViewModelFov__ = GetConVar("viewmodel_fov")
-        local WeaponClass__, StoredVmFov__, WeaponModel__ = GetWeaponInfo()
+    local function FreezeCameraViewModel__(ViewModel__)
+        if not IsValid(ViewModel__) then
+            return
+        end
 
-        if Sens__ ~= nil then Sensitivity__ = Sens__:GetFloat() end
-        if YawCvar__ ~= nil then MouseYaw__ = YawCvar__:GetFloat() end
-        if PitchCvar__ ~= nil then MousePitch__ = PitchCvar__:GetFloat() end
+        if GMM.Java.IsPlayerNormal() then
+            if ViewModel__:GetPlaybackRate() == 0 then
+                ViewModel__:SetPlaybackRate(1)
+            end
 
-        print("[GMM] [CAMERA] DUMP BEGIN: " .. string.upper(tostring(Reason__ or "MANUAL")))
-        print(string.format(
-                "[GMM] [CAMERA] MODE NORMAL %s WHOLE %s INIT %s INVERTED %s",
-                GMM.Java.IsPlayerNormal() and "TRUE" or "FALSE",
-                GMM.Java.IsPlayerNormal(Ply__) and "TRUE" or "FALSE",
-                State__.Init and "TRUE" or "FALSE",
-                State__.Inverted and "TRUE" or "FALSE"
-        ))
-        print(string.format(
-                "[GMM] [CAMERA] ENGINE PITCH %.3f YAW %.3f FOV %s",
-                Eye__.p,
-                Eye__.y,
-                tostring(Ply__.GetFOV ~= nil and Ply__:GetFOV() or -1)
-        ))
-        print(string.format(
-                "[GMM] [CAMERA] RAW PITCH %.3f YAW %.3f RENDER PITCH %.3f YAW %.3f ROLL %.0f",
-                State__.Pitch,
-                State__.Yaw,
-                State__.RenderPitch,
-                State__.RenderYaw,
-                State__.Roll
-        ))
-        print(string.format(
-                "[GMM] [CAMERA] WRITTEN PITCH %.3f YAW %.3f PITCH PER COUNT %s YAW PER COUNT %s",
-                State__.WrittenPitch,
-                State__.WrittenYaw,
-                tostring(State__.PitchPerCount),
-                tostring(State__.YawPerCount)
-        ))
-        print(string.format(
-                "[GMM] [CAMERA] CYCLE %.2f NEXT RAW %s RAW MOUSE X %s Y %s",
-                State__.Pitch % 360,
-                State__.NextRaw and "TRUE" or "FALSE",
-                tostring(State__.RawMouseX),
-                tostring(State__.RawMouseY)
-        ))
-        print(string.format(
-                "[GMM] [CAMERA] FOV VIEW %.3f CAMERA %.3f DEFAULT %.3f NORMAL %.3f",
-                GMM.Java.ViewFOV,
-                GMM.Java.CameraFOV,
-                GMM.Java.CameraDefaultFOV,
-                GMM.Java.NormalFOV
-        ))
-        print(string.format(
-                "[GMM] [CAMERA] SENSITIVITY %.3f M YAW %.4f M PITCH %.4f",
-                Sensitivity__,
-                MouseYaw__,
-                MousePitch__
-        ))
-        print(string.format(
-                "[GMM] [CAMERA] VIEWMODEL FOV CONVAR %s DEFAULT %s",
-                tostring(ViewModelFov__ ~= nil and ViewModelFov__:GetFloat() or "NIL"),
-                tostring(ViewModelFov__ ~= nil and ViewModelFov__:GetDefault() or "NIL")
-        ))
-        print(string.format(
-                "[GMM] [CAMERA] WEAPON %s STORED VIEWMODEL FOV %s MODEL %s",
-                string.upper(WeaponClass__),
-                string.upper(StoredVmFov__),
-                string.upper(tostring(WeaponModel__))
-        ))
-        print(string.format(
-                "[GMM] [CAMERA] COUNTERS CALCVIEW %s CALCVM %s CREATEMOVE %s",
-                tostring(State__.CalcViewCalls),
-                tostring(State__.CalcViewModelCalls),
-                tostring(State__.CreateMoveCalls)
-        ))
-        print(string.format(
-                "[GMM] [CAMERA] PHYSGUN BLOCK %s HANDS VISIBLE %s",
-                GMM.Java.CanRotateCamera(Ply__) and "FALSE" or "TRUE",
-                GMM.Java.HandsVisible and "TRUE" or "FALSE"
-        ))
-        print("[GMM] [CAMERA] DUMP END")
+            return
+        end
+
+        local Current__ = ViewModel__:GetSequence()
+        local Activity__ = ViewModel__:GetSequenceActivity(Current__)
+
+        if Activity__ == ACT_VM_DRAW or Activity__ == ACT_VM_DRAW_EMPTY
+                or Activity__ == ACT_VM_HOLSTER or Activity__ == ACT_VM_HOLSTER_EMPTY then
+            return
+        end
+
+        local Idle__ = ResolveIdleSequence__(ViewModel__)
+
+        if isnumber(Idle__) and Idle__ >= 0 and Current__ ~= Idle__ then
+            ViewModel__:SetSequence(Idle__)
+        end
+
+        ViewModel__:SetCycle(0)
+        ViewModel__:SetPlaybackRate(0)
+
+        if ViewModel__.RemoveAllGestures ~= nil then
+            ViewModel__:RemoveAllGestures()
+        end
     end
 
-    function GMM.Java.CamSetDebug(Enabled__)
-        GMM.Java.CamState.Debug = Enabled__ == true
+    function GMM.Java.EnsureViewModelWrapper()
+        if GAMEMODE == nil then
+            return
+        end
+
+        if GMM.Java.ViewModelWrapperGamemode == GAMEMODE then
+            return
+        end
+
+        GMM.Java.ViewModelWrapperGamemode = GAMEMODE
+        GMM.Java.OriginalPreDrawViewModel = GAMEMODE.PreDrawViewModel
+
+        local Wrapper__ = function(Self__, ViewModel__, Ply__, Weapon__, Flags__)
+            local Result__ = nil
+
+            if GMM.Java.OriginalPreDrawViewModel ~= nil then
+                Result__ = GMM.Java.OriginalPreDrawViewModel(Self__, ViewModel__, Ply__, Weapon__, Flags__)
+            end
+
+            FreezeCameraViewModel__(ViewModel__)
+
+            return Result__
+        end
+
+        GAMEMODE.GMMViewModelWrapper = Wrapper__
+        GAMEMODE.PreDrawViewModel = Wrapper__
     end
 
-    function GMM.Java.CamSetHUD(Enabled__)
-        GMM.Java.CamState.DebugHUD = Enabled__ == true
+    function GMM.Java.EnsureHandsWrapper()
+        if GAMEMODE == nil then
+            return
+        end
+
+        if GMM.Java.HandsWrappedGamemode == GAMEMODE then
+            return
+        end
+
+        GMM.Java.HandsWrappedGamemode = GAMEMODE
+        GMM.Java.OriginalPreDrawPlayerHands = GAMEMODE.PreDrawPlayerHands
+
+        local Wrapper__ = function(Self__, Hands__, ViewModel__, Ply__, Weapon__, Flags__)
+            if not GMM.Java.IsPlayerNormal() then
+                return true
+            end
+
+            if GMM.Java.OriginalPreDrawPlayerHands ~= nil then
+                return GMM.Java.OriginalPreDrawPlayerHands(Self__, Hands__, ViewModel__, Ply__, Weapon__, Flags__)
+            end
+
+            return false
+        end
+
+        GAMEMODE.GMMHandsWrapper = Wrapper__
+        GAMEMODE.PreDrawPlayerHands = Wrapper__
     end
 
-    concommand.Add("gmm_java_cam_debug", function(_, _, Args__)
-        local Value__ = Args__ and Args__[1] or "1"
-        GMM.Java.CamSetDebug(Value__ ~= "0")
-        print("[GMM] [CAMERA] DEBUG " .. (GMM.Java.CamState.Debug and "ON" or "OFF"))
+    -- ------------------------------------------------------------------
+
+    hook.Add("CalcView", "gmm_java_camera_view", function(Ply__, Pos__, Angles__, Fov__)
+        return GMM.Java.CalcCameraView(Ply__, Pos__, Angles__, Fov__)
     end)
 
-    concommand.Add("gmm_java_cam_hud", function(_, _, Args__)
-        local Value__ = Args__ and Args__[1] or "1"
-        GMM.Java.CamSetHUD(Value__ ~= "0")
-        print("[GMM] [CAMERA] DEBUG HUD " .. (GMM.Java.CamState.DebugHUD and "ON" or "OFF"))
+    hook.Add("CalcViewModelView", "gmm_java_camera_viewmodel", function(Weapon__, ViewModel__, OldPos__, OldAng__, Pos__, Ang__)
+        return GMM.Java.CalcViewModel(Weapon__, ViewModel__, OldPos__, OldAng__, Pos__, Ang__)
     end)
 
-    concommand.Add("gmm_java_cam_dump", function()
-        GMM.Java.CamDump("CONSOLE")
-    end)
-
-    hook.Remove("InputMouseApply", "gmm_java_camera_flip_track")
-    hook.Remove("Think", "gmm_java_camera_update")
-    hook.Remove("PlayerBindPress", "gmm_java_camera_arrow_keys")
-
-    hook.Add("InputMouseApply", "gmm_java_camera_input", function(_, MouseX__, MouseY__, Angle__)
+    hook.Add("InputMouseApply", "gmm_java_camera_input", function(_, MouseX__, MouseY__)
         local State__ = GMM.Java.CamState
 
         if GMM.Java.IsPlayerNormal() then
@@ -2389,8 +2366,6 @@ if CLIENT then
 
         State__.RawMouseX = (State__.RawMouseX or 0) + (MouseX__ or 0)
         State__.RawMouseY = (State__.RawMouseY or 0) + (MouseY__ or 0)
-
-        return
     end)
 
     hook.Add("CreateMove", "gmm_java_camera_create_move", function(Cmd__)
@@ -2402,16 +2377,14 @@ if CLIENT then
         local State__ = GMM.Java.CamState
         local Engine__ = Cmd__:GetViewAngles()
 
-        State__.CreateMoveCalls = State__.CreateMoveCalls + 1
-
         if State__.ForceZero then
             State__.ForceZero = false
             State__.RawMouseX = 0
             State__.RawMouseY = 0
-            State__.ArrowDeltaYaw = 0
-            State__.ArrowDeltaPitch = 0
             GMM.Java.CamComputeRender()
             Cmd__:SetViewAngles(Angle(0, 0, 0))
+            State__.WrittenPitch = State__.RenderPitch
+            State__.WrittenYaw = State__.RenderYaw
             return
         end
 
@@ -2423,16 +2396,6 @@ if CLIENT then
             State__.NextRaw = false
             State__.Init = true
             GMM.Java.CamComputeRender()
-
-            if State__.Debug then
-                print(string.format(
-                        "[GMM] [CAMERA] ATTACHED: ENGINE PITCH %.2f YAW %.2f FOV %s VIEWMODEL FOV %s",
-                        State__.Pitch,
-                        State__.Yaw,
-                        tostring(GMM.Java.CameraFOV),
-                        tostring(GetConVar("viewmodel_fov") ~= nil and GetConVar("viewmodel_fov"):GetFloat() or -1)
-                ))
-            end
         else
             local DeltaYaw__ = 0
             local DeltaPitch__ = 0
@@ -2510,9 +2473,6 @@ if CLIENT then
                 if State__.Inverted ~= PrevInverted__ then
                     State__.NextRaw = true
                 end
-
-                State__.WrittenPitch = State__.RenderPitch
-                State__.WrittenYaw = State__.RenderYaw
             end
         end
 
@@ -2529,48 +2489,8 @@ if CLIENT then
 
         State__.WrittenPitch = State__.RenderPitch
         State__.WrittenYaw = State__.RenderYaw
-    end)
 
-    function GMM.Java.CalcCameraView(_, Pos__, Angles__, Fov__)
-        local State__ = GMM.Java.CamState
-
-        State__.CalcViewCalls = State__.CalcViewCalls + 1
-        State__.LastCalcView = RealTime()
-
-        if not isvector(Pos__) then
-            return
-        end
-
-        if GMM.Java.IsPlayerNormal() then
-            if isangle(Angles__) and isnumber(Fov__) and math.abs(GMM.Java.ViewFOV - Fov__) > 0.35 then
-                return {
-                    origin = Pos__,
-                    angles = Angles__,
-                    fov = GMM.Java.ViewFOV
-                }
-            end
-
-            return
-        end
-
-        if not State__.Init then
-            return
-        end
-
-        return {
-            origin = Pos__,
-            angles = Angle(State__.RenderPitch, State__.RenderYaw, State__.Roll),
-            fov = GMM.Java.ViewFOV,
-            drawviewer = false
-        }
-    end
-
-    hook.Add("CalcView", "gmm_java_camera_view", function(Ply__, Pos__, Angles__, Fov__)
-        return GMM.Java.CalcCameraView(Ply__, Pos__, Angles__, Fov__)
-    end)
-
-    hook.Add("CalcViewModelView", "gmm_java_camera_viewmodel", function(Weapon__, ViewModel__, OldPos__, OldAng__, Pos__, Ang__)
-        return GMM.Java.CalcViewModel(Weapon__, ViewModel__, OldPos__, OldAng__, Pos__, Ang__)
+        GMM.Java.ClearCameraRecoil(LocalPlayer())
     end)
 
     hook.Add("PlayerBindPress", "gmm_java_camera_arrows", function(_, Bind__, Pressed__)
@@ -2583,12 +2503,61 @@ if CLIENT then
         end
     end)
 
+    hook.Add("PlayerBindPress", "gmm_java_camera_scroll", function(_, Bind__, Pressed__)
+        if not Pressed__ or GMM.Java.IsPlayerNormal() then
+            return
+        end
+
+        if GMM.Java.IsWeaponHeld() then
+            return
+        end
+
+        local Steps__ = nil
+
+        if Bind__ == "invnext" then
+            Steps__ = 1
+        elseif Bind__ == "invprev" then
+            Steps__ = -1
+        end
+
+        if Steps__ == nil then
+            return
+        end
+
+        GMM.Java.CameraScroll = (GMM.Java.CameraScroll or 0) - Steps__
+
+        return true
+    end)
+
+    hook.Add("PlayerBindPress", "gmm_java_null_hands_wheel", function(_, Bind__, Pressed__)
+        if not Pressed__ then
+            return
+        end
+
+        if Bind__ ~= "invnext" and Bind__ ~= "invprev" then
+            return
+        end
+
+        if GMM.Java.IsPlayerNormal() and not GMM.Java.IsWeaponHeld() then
+            return true
+        end
+    end)
+
+    hook.Add("PlayerBindPress", "gmm_java_camera_reload_block", function(_, Bind__, Pressed__)
+        if not Pressed__ or Bind__ ~= "+reload" then
+            return
+        end
+
+        if not GMM.Java.IsPlayerNormal() then
+            return true
+        end
+    end)
+
     hook.Add("Think", "gmm_java_camera_think", function()
         if not GMM.Java.FovCaptured then
             GMM.Java.CapturePlayerFOV()
         end
 
-        local State__ = GMM.Java.CamState
         local InCamera__ = not GMM.Java.IsPlayerNormal()
         local Target__ = GMM.Java.NormalFOV
 
@@ -2602,6 +2571,8 @@ if CLIENT then
 
         GMM.Java.ViewFOV = GMM.Java.ViewFOV + (Target__ - GMM.Java.ViewFOV) * Fraction__
 
+        GMM.Java.SyncViewModelFOV()
+
         if InCamera__ then
             local HandsNow__ = RealTime()
 
@@ -2610,60 +2581,579 @@ if CLIENT then
                 GMM.Java.SetHandsVisible(false)
             end
 
-            if State__.Debug and RealTime() - State__.DebugTime > 2 then
-                State__.DebugTime = RealTime()
-                GMM.Java.CamDump("HEARTBEAT")
-            end
+            ClampCameraFire(LocalPlayer())
+            GMM.Java.ClearCameraRecoil(LocalPlayer())
         end
     end)
 
-    hook.Add("HUDPaint", "gmm_java_camera_debug_hud", function()
-        local State__ = GMM.Java.CamState
-
-        if not State__.DebugHUD then
+    hook.Add("Think", "gmm_java_camera_home", function()
+        if GMM.Java.IsPlayerNormal() then
+            GMM.Java.HomeHeld = false
             return
         end
 
-        local Eye__ = EyeAngles()
-        local WeaponClass__, StoredVmFov__, _ = GetWeaponInfo()
-        local ViewModelFov__ = GetConVar("viewmodel_fov")
-        local Lines__ = {
-            "GMM CAMERA DEBUG",
-            string.format("MODE %s INVERTED %s INIT %s",
-                    GMM.Java.IsPlayerNormal() and "NORMAL" or "CAMERA",
-                    State__.Inverted and "YES" or "NO",
-                    State__.Init and "YES" or "NO"),
-            string.format("ENGINE P %.2f Y %.2f", Eye__.p, Eye__.y),
-            string.format("RAW P %.2f Y %.2f", State__.Pitch, State__.Yaw),
-            string.format("RENDER P %.2f Y %.2f R %.0f",
-                    State__.RenderPitch,
-                    State__.RenderYaw,
-                    State__.Roll),
-            string.format("FOV VIEW %.1f CAM %.1f NORMAL %.1f",
-                    GMM.Java.ViewFOV,
-                    GMM.Java.CameraFOV,
-                    GMM.Java.NormalFOV),
-            string.format("VIEWMODEL FOV %s WEAPON %s STORED %s",
-                    tostring(ViewModelFov__ ~= nil and ViewModelFov__:GetFloat() or -1),
-                    string.upper(WeaponClass__),
-                    string.upper(StoredVmFov__)),
-            string.format("CALCVIEW %d CALCVM %d CREATEMOVE %d",
-                    State__.CalcViewCalls,
-                    State__.CalcViewModelCalls,
-                    State__.CreateMoveCalls)
-        }
+        local Down__ = input.IsKeyDown(KEY_HOME)
 
-        surface.SetDrawColor(0, 0, 0, 200)
-        surface.DrawRect(18, 18, 470, 18 + #Lines__ * 18)
-
-        for Index__, Line__ in ipairs(Lines__) do
-            draw.SimpleText(
-                    Line__,
-                    Index__ == 1 and "DermaDefaultBold" or "DermaDefault",
-                    28,
-                    24 + (Index__ - 1) * 18,
-                    Index__ == 1 and Color(120, 220, 255) or Color(235, 235, 235)
-            )
+        if Down__ and not GMM.Java.HomeHeld then
+            if not gui.IsConsoleVisible() and not gui.IsGameUIVisible() then
+                GMM.Java.ResetCamera()
+            end
         end
+
+        GMM.Java.HomeHeld = Down__
+    end)
+
+    hook.Add("PreDrawPlayerHands", "gmm_java_camera_hands_block", function()
+        if not GMM.Java.IsPlayerNormal() then
+            return true
+        end
+    end)
+
+    hook.Add("HUDShouldDraw", "gmm_java_no_pickup_hud", function(Name__)
+        if Name__ == "CHudPickup" or Name__ == "CHudInventoryPickup" then
+            return false
+        end
+    end)
+
+    hook.Add("OnViewModelChanged", "gmm_java_camera_hands_refresh", function()
+        if not GMM.Java.IsPlayerNormal() then
+            GMM.Java.SetHandsVisible(false)
+        end
+    end)
+
+    hook.Add("PlayerSetHandsModel", "gmm_java_camera_hands_refresh", function()
+        if not GMM.Java.IsPlayerNormal() then
+            timer.Simple(0, function()
+                GMM.Java.SetHandsVisible(false)
+            end)
+        end
+    end)
+
+    hook.Add("Think", "gmm_java_mode_key", function()
+        local Down__ = input.IsKeyDown(KEY_T)
+
+        if Down__ and not GMM.Java.ModeKeyHeld then
+            if not gui.IsConsoleVisible() and not gui.IsGameUIVisible() and vgui.GetKeyboardFocus() == nil then
+                RunConsoleCommand("gmm_woowzcore_changeplayerstate")
+            end
+        end
+
+        GMM.Java.ModeKeyHeld = Down__
+    end)
+
+    hook.Add("PlayerBindPress", "gmm_java_mode_key_spray_block", function(_, Bind__, Pressed__)
+        if Pressed__ and Bind__ == "impulse 201" then
+            return true
+        end
+    end)
+
+    hook.Add("PreDrawViewModel", "gmm_java_camera_freeze_viewmodel", function(ViewModel__)
+        FreezeCameraViewModel__(ViewModel__)
+    end)
+
+    hook.Add("InitPostEntity", "gmm_java_client_init", function()
+        GMM.Java.FovCaptured = false
+        GMM.Java.NormalFovInit = false
+        RegisterEmptyHands__()
+        GMM.Java.CapturePlayerFOV()
+        GMM.Java.EnsureHandsWrapper()
+        GMM.Java.EnsureViewModelWrapper()
+        GMM.Java.SuppressPickupNotices()
+    end)
+
+    hook.Add("ShutDown", "gmm_java_viewmodel_restore", function()
+        local ConVar__ = GMM.Java.ViewModelFovConVar
+
+        if ConVar__ == nil then
+            return
+        end
+
+        if math.abs(ConVar__:GetFloat() - GMM.Java.ViewModelBaseFOV) > 0.5 then
+            RunConsoleCommand("viewmodel_fov", string.format("%.2f", GMM.Java.ViewModelBaseFOV))
+        end
+    end)
+
+    concommand.Add("gmm_woowzcore_changeplayerstate", function(_, _, Args__)
+        local Arg__ = nil
+
+        if istable(Args__) and Args__[1] ~= nil then
+            Arg__ = string.lower(Args__[1])
+        end
+
+        local Ply__ = LocalPlayer()
+
+        if not IsValid(Ply__) then
+            return
+        end
+
+        local InCamera__ = not GMM.Java.IsPlayerNormal()
+        local WantCamera__ = not InCamera__
+
+        if Arg__ == "normal" or Arg__ == "1" then
+            WantCamera__ = false
+        elseif Arg__ == "camera" or Arg__ == "0" then
+            WantCamera__ = true
+        end
+
+        if WantCamera__ == InCamera__ then
+            return
+        end
+
+        GMM.Java.CamReset()
+        GMM.Java.CameraScroll = 0
+        GMM.Java.LastViewModelFOV = -1
+
+        GMM.Java.SetPlayerNormal(not WantCamera__)
+    end)
+
+    timer.Simple(0, function()
+        RegisterEmptyHands__()
+        GMM.Java.CapturePlayerFOV()
+    end)
+
+    timer.Create("gmm_java_fov_capture_retry", 1, 15, function()
+        RegisterEmptyHands__()
+
+        if GMM.Java.CapturePlayerFOV() and GMM.Java.FovCaptured then
+            timer.Remove("gmm_java_fov_capture_retry")
+        end
+    end)
+
+    -- ------------------------------------------------------------------
+
+    local function SphereContentReady(Path__)
+        if not isstring(Path__) or Path__ == "" then
+            return false
+        end
+
+        local BasePath__ = string.gsub(Path__, "%.mdl$", "")
+
+        if not file.Exists(Path__, "GAME") then
+            return false
+        end
+
+        if not file.Exists(BasePath__ .. ".vvd", "GAME") then
+            return false
+        end
+
+        return file.Exists(BasePath__ .. ".dx90.vtx", "GAME")
+                or file.Exists(BasePath__ .. ".dx80.vtx", "GAME")
+                or file.Exists(BasePath__ .. ".vtx", "GAME")
+                or file.Exists(BasePath__ .. ".sw.vtx", "GAME")
+                or file.Exists(BasePath__ .. ".360.vtx", "GAME")
+    end
+
+    function GMM.Java.GetSkyboxMaterial()
+        if GMM.Java.SkyboxMaterial ~= nil and not GMM.Java.SkyboxMaterial:IsError() then
+            return GMM.Java.SkyboxMaterial
+        end
+
+        if GMM.Java.SkyboxMaterialTried then
+            return nil
+        end
+
+        GMM.Java.SkyboxMaterialTried = true
+
+        local Mat__ = Material(GMM.Java.SkyboxMaterialPathPNG, GMM.Java.SkyboxMaterialFlags)
+
+        if Mat__ == nil or Mat__:IsError() then
+            return nil
+        end
+
+        GMM.Java.SkyboxMaterial = Mat__
+
+        return Mat__
+    end
+
+    function GMM.Java.GetSphereMaterial()
+        if GMM.Java.SphereMaterial ~= nil and not GMM.Java.SphereMaterial:IsError() then
+            return GMM.Java.SphereMaterial
+        end
+
+        if GMM.Java.SphereMaterialTried then
+            return nil
+        end
+
+        GMM.Java.SphereMaterialTried = true
+
+        local Import__ = Material(GMM.Java.SphereMaterialPathPNG, GMM.Java.SphereMaterialFlags)
+
+        if Import__ == nil or Import__:IsError() then
+            return nil
+        end
+
+        local Texture__ = Import__:GetTexture("$basetexture")
+
+        if Texture__ == nil then
+            return nil
+        end
+
+        local Mat__ = CreateMaterial(GMM.Java.SphereMaterialName, "VertexLitGeneric", {
+            ["$basetexture"] = Texture__:GetName(),
+            ["$translucent"] = 1,
+            ["$model"]       = 1,
+            ["$nocull"]      = 1,
+            ["$nolod"]       = 1,
+            ["$realwidth"]   = tostring(Texture__:Width()),
+            ["$realheight"]  = tostring(Texture__:Height())
+        })
+
+        if Mat__ == nil or Mat__:IsError() then
+            return nil
+        end
+
+        GMM.Java.SphereMaterial = Mat__
+        GMM.Java.SphereSubMaterial = "!" .. GMM.Java.SphereMaterialName
+
+        return Mat__
+    end
+
+    function GMM.Java.ApplySphereMaterial(Sphere__)
+        if not IsValid(Sphere__) then
+            return false
+        end
+
+        if GMM.Java.GetSphereMaterial() == nil then
+            return false
+        end
+
+        Sphere__:SetSubMaterial(0, GMM.Java.SphereSubMaterial)
+        GMM.Java.SphereMaterialApplied = true
+
+        return true
+    end
+
+    function GMM.Java.ResetSkybox()
+        GMM.Java.SkyboxMaterial = nil
+        GMM.Java.SkyboxMaterialTried = false
+        GMM.Java.SphereMaterial = nil
+        GMM.Java.SphereMaterialTried = false
+
+        if IsValid(GMM.Java.SphereEntity) then
+            GMM.Java.SphereEntity:Remove()
+        end
+
+        GMM.Java.SphereEntity = nil
+        GMM.Java.SphereMaterialApplied = false
+        GMM.Java.SphereMissingLogged = false
+        GMM.Java.SphereBaseRadius = nil
+        GMM.Java.SphereRetries = 0
+        GMM.Java.SphereDrawTime = -1
+        GMM.Java.SphereRender = nil
+
+        timer.Remove("gmm_java_sky_sphere_wait")
+    end
+
+    local function ApplySphereScale(Sphere__)
+        if not IsValid(Sphere__) then
+            return
+        end
+
+        if not GMM.Java.SphereAutoScale then
+            Sphere__:SetModelScale(GMM.Java.SphereScale or 1, 0)
+            return
+        end
+
+        local BaseRadius__ = GMM.Java.SphereBaseRadius
+
+        if BaseRadius__ == nil or BaseRadius__ <= 0 then
+            return
+        end
+
+        Sphere__:SetModelScale((GMM.Java.SphereRadius or 8000) / BaseRadius__, 0)
+    end
+
+    function GMM.Java.MeasureSphere(Sphere__)
+        if not IsValid(Sphere__) then
+            return false
+        end
+
+        local Mins__, Maxs__ = nil, nil
+
+        if Sphere__.GetModelBounds ~= nil then
+            Mins__, Maxs__ = Sphere__:GetModelBounds()
+        end
+
+        if (Mins__ == nil or Maxs__ == nil) and Sphere__.GetRenderBounds ~= nil then
+            Mins__, Maxs__ = Sphere__:GetRenderBounds()
+        end
+
+        if Mins__ == nil or Maxs__ == nil then
+            return false
+        end
+
+        local Radius__ = math.max(Mins__:Length(), Maxs__:Length())
+
+        if Radius__ <= 0 then
+            return false
+        end
+
+        GMM.Java.SphereBaseRadius = Radius__
+        ApplySphereScale(Sphere__)
+
+        return true
+    end
+
+    function GMM.Java.GetSphereEntity()
+        if IsValid(GMM.Java.SphereEntity) then
+            return GMM.Java.SphereEntity
+        end
+
+        return nil
+    end
+
+    function GMM.Java.EnsureSphere()
+        if IsValid(GMM.Java.SphereEntity) then
+            return GMM.Java.SphereEntity
+        end
+
+        if not SphereContentReady(GMM.Java.SphereModel) then
+            GMM.Java.SphereRetries = GMM.Java.SphereRetries + 1
+
+            if GMM.Java.SphereRetries >= GMM.Java.SphereMaxRetries and not GMM.Java.SphereMissingLogged then
+                GMM.Java.SphereMissingLogged = true
+                timer.Remove("gmm_java_sky_sphere_wait")
+            end
+
+            return nil
+        end
+
+        local Sphere__ = ClientsideModel(GMM.Java.SphereModel, RENDERGROUP_OTHER)
+
+        if not IsValid(Sphere__) then
+            GMM.Java.SphereRetries = GMM.Java.SphereRetries + 1
+            return nil
+        end
+
+        local AppliedModel__ = Sphere__:GetModel()
+
+        if not isstring(AppliedModel__)
+                or string.lower(AppliedModel__) ~= string.lower(GMM.Java.SphereModel) then
+            Sphere__:Remove()
+            GMM.Java.SphereRetries = GMM.Java.SphereRetries + 1
+            return nil
+        end
+
+        Sphere__:SetNoDraw(true)
+        Sphere__:SetModelScale(1, 0)
+        Sphere__:SetRenderMode(RENDERMODE_NORMAL)
+        Sphere__:SetAngles(GMM.Java.SphereAngle or Angle(0, 180, 0))
+
+        GMM.Java.SphereEntity = Sphere__
+        GMM.Java.SphereBaseRadius = nil
+
+        GMM.Java.ApplySphereMaterial(Sphere__)
+
+        local Attempts__ = 0
+
+        local function TryMeasure__()
+            if not IsValid(Sphere__) then
+                return
+            end
+
+            if GMM.Java.MeasureSphere(Sphere__) then
+                return
+            end
+
+            Attempts__ = Attempts__ + 1
+
+            if Attempts__ < 20 then
+                timer.Simple(0.1, TryMeasure__)
+            end
+        end
+
+        timer.Simple(0.1, TryMeasure__)
+
+        return Sphere__
+    end
+
+    function GMM.Java.StartSphereRetry()
+        timer.Remove("gmm_java_sky_sphere_wait")
+
+        GMM.Java.SphereRetries = 0
+        GMM.Java.SphereMissingLogged = false
+
+        timer.Create("gmm_java_sky_sphere_wait", 1, GMM.Java.SphereMaxRetries, function()
+            if IsValid(GMM.Java.SphereEntity) then
+                timer.Remove("gmm_java_sky_sphere_wait")
+                return
+            end
+
+            GMM.Java.EnsureSphere()
+        end)
+    end
+
+    function GMM.Java.DrawSkyboxSphere()
+        if not GMM.Java.SkyboxVisible then
+            return
+        end
+
+        local Now__ = RealTime()
+
+        if Now__ - GMM.Java.SphereDrawTime < 0.001 then
+            return
+        end
+
+        GMM.Java.SphereDrawTime = Now__
+
+        local Sphere__ = GMM.Java.GetSphereEntity()
+
+        if Sphere__ == nil then
+            return
+        end
+
+        if not GMM.Java.SphereMaterialApplied then
+            GMM.Java.ApplySphereMaterial(Sphere__)
+        end
+
+        ApplySphereScale(Sphere__)
+
+        local View__ = render.GetViewSetup(true)
+        local Origin__ = EyePos()
+        local CameraAngles__ = EyeAngles()
+
+        if View__ ~= nil then
+            if isvector(View__.origin) then
+                Origin__ = View__.origin
+            end
+
+            if isangle(View__.angles) then
+                CameraAngles__ = View__.angles
+            end
+        end
+
+        local Angles__ = GMM.Java.SphereAngle or Angle(0, 180, 0)
+
+        if not isvector(Origin__) then
+            Origin__ = Vector(0, 0, 0)
+        end
+
+        if not isangle(Angles__) then
+            Angles__ = Angle(0, 180, 0)
+        end
+
+        local Render__ = GMM.Java.SphereRender
+
+        if Render__ == nil then
+            Render__ = {
+                model = Sphere__:GetModel(),
+                pos   = Vector(0, 0, 0),
+                angle = Angle(0, 0, 0)
+            }
+
+            GMM.Java.SphereRender = Render__
+        end
+
+        Render__.model = Sphere__:GetModel()
+        Render__.pos = Origin__
+        Render__.angle = Angles__
+
+        Sphere__:SetPos(Origin__)
+        Sphere__:SetAngles(Angles__)
+
+        cam.Start3D(Origin__, CameraAngles__, math.Clamp(GMM.Java.ViewFOV or 90, 1, 179))
+        render.OverrideDepthEnable(true, false)
+        render.SetBlend(1)
+        render.SetColorModulation(1, 1, 1)
+        render.CullMode(MATERIAL_CULLMODE_NONE)
+        render.SuppressEngineLighting(true)
+        render.ResetModelLighting(1, 1, 1)
+        render.SetLightingMode(2)
+        render.Model(Render__, Sphere__)
+        render.SetLightingMode(0)
+        render.ResetModelLighting(1, 1, 1)
+        render.SuppressEngineLighting(false)
+        render.CullMode(MATERIAL_CULLMODE_CCW)
+        render.SetColorModulation(1, 1, 1)
+        render.OverrideDepthEnable(false)
+        cam.End3D()
+    end
+
+    function GMM.Java.DrawSkyboxScreen()
+        if not GMM.Java.SkyboxVisible then
+            return
+        end
+
+        local W__ = math.max(math.floor(ScrW()), 1)
+        local H__ = math.max(math.floor(ScrH()), 1)
+        local Mat__ = GMM.Java.GetSkyboxMaterial()
+
+        cam.Start2D()
+        surface.SetDrawColor(0, 0, 0, 255)
+        surface.DrawRect(0, 0, W__, H__)
+
+        if Mat__ ~= nil then
+            local Color__ = GMM.Java.SkyboxColor or Color(255, 255, 255, 255)
+
+            surface.SetMaterial(Mat__)
+            surface.SetDrawColor(Color__.r, Color__.g, Color__.b, Color__.a)
+            surface.DrawTexturedRectUV(0, 0, W__, H__, 0, 0, 1, 1)
+        end
+
+        cam.End2D()
+    end
+
+    hook.Add("PostDraw2DSkyBox", "gmm_java_skybox_2d", function()
+        GMM.Java.DrawSkyboxScreen()
+        GMM.Java.DrawSkyboxSphere()
+    end)
+
+    hook.Add("InitPostEntity", "gmm_java_skybox_init", function()
+        GMM.Java.ResetSkybox()
+        GMM.Java.GetSkyboxMaterial()
+        GMM.Java.StartSphereRetry()
+        GMM.Java.EnsureSphere()
+    end)
+
+    hook.Add("ShutDown", "gmm_java_skybox_shutdown", function()
+        GMM.Java.ResetSkybox()
+    end)
+end
+
+-- ----------------------------------------------------------------------
+
+if SERVER then
+    util.PrecacheModel(GMM.Java.SphereModel)
+    util.PrecacheModel("models/woowz11/other/woowzcore_compass.mdl")
+
+    GMM.Java.WorldCleanupAt = 0
+
+    hook.Add("Think", "gmm_java_world_cleanup", function()
+        local Now__ = CurTime()
+
+        if Now__ < (GMM.Java.WorldCleanupAt or 0) then
+            return
+        end
+
+        GMM.Java.WorldCleanupAt = Now__ + 0.5
+
+        local Limit__  = GMM.Java.WorldLimit
+        local Edge__   = Limit__ - GMM.Java.WorldCleanMargin
+
+        local function RemoveOutside__(Class__)
+            for _, Ent__ in ipairs(ents.FindByClass(Class__)) do
+                if IsValid(Ent__) and not Ent__.GMMJavaKeep then
+                    local Min__, Max__ = Ent__:WorldSpaceBounds()
+                    local Touch__ = false
+
+                    if Min__ ~= nil and Max__ ~= nil then
+                        Touch__ = Max__.x >= Edge__ or Min__.x <= -Edge__
+                                or Max__.y >= Edge__ or Min__.y <= -Edge__
+                    else
+                        local Pos__ = Ent__:GetPos()
+
+                        Touch__ = Pos__.x >= Edge__ or Pos__.x <= -Edge__
+                                or Pos__.y >= Edge__ or Pos__.y <= -Edge__
+                    end
+
+                    if Touch__ then
+                        Ent__:Remove()
+                    end
+                end
+            end
+        end
+
+        RemoveOutside__("prop_*")
+        RemoveOutside__("npc_*")
     end)
 end

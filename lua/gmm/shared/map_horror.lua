@@ -1,0 +1,651 @@
+--[[ ======================================================================
+    GOLU // L-KERNEL
+    PATCH: HORROR SUBSYSTEM
+    INTENT: DARKNESS-BOUND OBSERVERS FOR gmm_garrymod_map_by_woowz_dark_horror_night
+    STATUS: OPTIMIZED
+    SIGNATURE: L-KERNEL
+]]--
+
+--[[ ======================================================================
+    GMM: HORROR MAP SUBSYSTEM
+    STRICT PURE LUA 5.1. SHARED FILE.
+    MAP: gmm_garrymod_map_by_woowz_dark_horror_night (GMM.Maps.Dark)
+
+    Light is safe. Darkness is the only place the observers can exist.
+    They watch from the edge of vision and are gone when stared at.
+
+    OPEN API
+    GMM.Horror.IsActive()
+        RETURNS TRUE WHEN THE MAP, CONFIG AND CLIENT CONVAR ALLOW THE LAYER.
+    GMM.Horror.GetDarkness(Pos)
+        0 = LIT, 1 = PITCH BLACK. USES THE MAP LIGHTMAP AND THE FLASHLIGHT.
+    GMM.Horror.IsSafe()
+        TRUE WHEN THE LOCAL PLAYER STANDS IN LIGHT.
+    GMM.Horror.GetFear()
+        0..1 PARANOIA LEVEL. RISES IN DARKNESS, FALLS IN LIGHT.
+    GMM.Horror.GetGhostCount()
+        NUMBER OF ACTIVE OBSERVERS.
+    GMM.Horror.ForceSpawn(Type)
+        DEBUG. SPAWNS ONE OBSERVER, TYPE OPTIONAL.
+    GMM.Horror.Clear()
+        REMOVES ALL OBSERVERS.
+    GMM.Horror.Reset()
+        CLEARS OBSERVERS, FEAR, SPAWN AND WHISPER TIMERS.
+
+    OBSERVERS
+    PEEKER   FACE AT A WALL CORNER, PERIPHERAL ONLY.
+    DARKFACE LARGE FAINT FACE MATERIALISING IN DARKNESS.
+    SHADOW   BLACK HUMANOID SILHOUETTE, MOVES ONLY UNOBSERVED.
+    CRAWLER  LOW FACE NEAR THE FLOOR, MOVES ONLY UNOBSERVED.
+    WHISPER  POSITIONAL MOAN BEHIND THE PLAYER, DARKNESS ONLY.
+
+    RULES
+    DIRECT LOOK (DOT > DirectLookDot) FREEZES AND FADES THE OBSERVER.
+    PERIPHERAL (DOT > PeripheralDot) KEEPS IT ALIVE.
+    UNOBSERVED (DOT BELOW OR OCCLUDED) LETS SHADOW AND CRAWLER MOVE.
+    FLASHLIGHT CONE AND LIT SURFACES BURN OBSERVERS OUT.
+    STANDING IN LIGHT STOPS SPAWNS AND DRAINS FEAR.
+]]--
+
+if not (GMM and GMM.Maps and GMM.Maps.Dark) then return end
+
+GMM.Horror = GMM.Horror or {}
+local H = GMM.Horror
+
+H.Type = {
+    PEEKER   = 1,
+    DARKFACE = 2,
+    SHADOW   = 3,
+    CRAWLER  = 4
+}
+
+H.Config = {
+    MapKey             = "Dark",
+    Enabled            = true,
+    MaxGhosts          = 3,
+    SpawnMin           = 7,
+    SpawnMax           = 16,
+    LifeMin            = 5,
+    LifeMax            = 12,
+    MinDistance        = 260,
+    MaxDistance        = 950,
+    MinPlayerDistance  = 150,
+    DirectLookDot      = 0.92,
+    PeripheralDot      = 0.10,
+    StareSeconds       = 1.4,
+    FadeSpeed          = 2.6,
+    DarkThreshold      = 0.18,
+    LitThreshold       = 0.40,
+    SafeThreshold      = 0.30,
+    FlashlightDot      = 0.86,
+    FlashlightRange    = 1400,
+    FearRise           = 0.045,
+    FearFall           = 0.025,
+    FaceAlpha          = 0.88,
+    DarkFaceAlpha      = 0.32,
+    WhisperMin         = 9,
+    WhisperMax         = 22,
+    ShadowModel        = "models/woowz11/player/pisechnik.mdl",
+    Debug              = false
+}
+
+H.FacePaths = {
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_01",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_02",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_03",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_04",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_05",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_06",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_07",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_08",
+    "woowz11/pisechnik/face1",
+    "woowz11/pisechnik/face2",
+    "woowz11/pisechnik/face3",
+    "woowz11/pisechnik/face4",
+    "woowz11/pisechnik/face5",
+    "woowz11/pisechnik/face6",
+    "woowz11/pisechnik/face7",
+    "woowz11/pisechnik/face8",
+    "woowz11/pisechnik/face9",
+    "woowz11/pisechnik/face10",
+    "woowz11/pisechnik/face11",
+    "woowz11/pisechnik/face12",
+    "woowz11/pisechnik/face13",
+    "woowz11/pisechnik/face14",
+    "woowz11/pisechnik/face15",
+    "woowz11/pisechnik/face16",
+    "woowz11/pisechnik/face17",
+    "woowz11/pisechnik/face18"
+}
+
+local function Clamp(Value, Min, Max)
+    if Value < Min then return Min end
+    if Value > Max then return Max end
+    return Value
+end
+
+if SERVER then
+    util.PrecacheModel(H.Config.ShadowModel)
+end
+
+if CLIENT then
+
+    CreateClientConVar("gmm_horror_enable", "1", true, false)
+    CreateClientConVar("gmm_horror_debug", "0", true, false)
+
+    local Ply          = nil
+    local Ghosts       = {}
+    local FaceMats     = nil
+    local WhiteMat     = nil
+    local ShadowEnt    = nil
+    local Fear         = 0
+    local NextThink    = 0
+    local NextSpawn    = 0
+    local NextWhisper  = 0
+    local LastThink    = 0
+
+    -- ----------------------------------------------------------------------
+    -- PUBLIC
+
+    function H.IsActive()
+        if not H.Config.Enabled then return false end
+        local CV = GetConVar("gmm_horror_enable")
+        if CV ~= nil and not CV:GetBool() then return false end
+        return true
+    end
+
+    function H.GetFear()
+        return Fear
+    end
+
+    function H.GetGhostCount()
+        return #Ghosts
+    end
+
+    -- ----------------------------------------------------------------------
+    -- LIGHT
+
+    local function LightBrightness(Pos)
+        if not render.GetLightColor then return 1 end
+        local C = render.GetLightColor(Pos)
+        return (C.r + C.g + C.b) / 765
+    end
+
+    function H.GetDarkness(Pos)
+        local B = LightBrightness(Pos)
+        return Clamp(1 - (B / H.Config.LitThreshold), 0, 1)
+    end
+
+    local function InFlashlight(Pos)
+        local P = LocalPlayer()
+        if not IsValid(P) then return false end
+        if not P:FlashlightIsOn() then return false end
+        local Eye = P:EyePos()
+        local To = Pos - Eye
+        local Dist = To:Length()
+        if Dist < 1 or Dist > H.Config.FlashlightRange then return false end
+        local Dir = To / Dist
+        if P:EyeAngles():Forward():Dot(Dir) < H.Config.FlashlightDot then return false end
+        local Tr = util.TraceLine({ start = Eye, endpos = Pos, filter = P, mask = MASK_SOLID_BRUSHONLY })
+        return not Tr.Hit
+    end
+
+    function H.IsSafe()
+        local P = LocalPlayer()
+        if not IsValid(P) then return true end
+        return LightBrightness(P:EyePos()) >= H.Config.SafeThreshold
+    end
+
+    -- ----------------------------------------------------------------------
+    -- MATERIALS
+
+    local function BuildFaceMat(Index, BaseTexture)
+        local Mat = CreateMaterial("gmm_horror_face_" .. Index, "UnlitGeneric", {
+            ["$basetexture"] = BaseTexture,
+            ["$translucent"] = 1,
+            ["$vertexalpha"] = 1,
+            ["$vertexcolor"] = 1,
+            ["$nocull"]     = 1,
+            ["$nomip"]      = 1
+        })
+        if Mat ~= nil and not Mat:IsError() then return Mat end
+        return nil
+    end
+
+    local function InitMaterials()
+        if FaceMats ~= nil then return end
+        FaceMats = {}
+        for i = 1, #H.FacePaths do
+            local Path = H.FacePaths[i]
+            local Mat = nil
+            if file.Exists("materials/" .. Path .. ".vtf", "GAME") then
+                Mat = BuildFaceMat(i, Path)
+            elseif file.Exists("materials/" .. Path .. ".png", "GAME") then
+                Mat = BuildFaceMat(i, Path .. ".png")
+            elseif file.Exists("materials/" .. Path .. ".vmt", "GAME") then
+                local M = Material(Path, "noclamp smooth")
+                if not M:IsError() then Mat = M end
+            end
+            if Mat ~= nil then
+                FaceMats[#FaceMats + 1] = Mat
+            end
+        end
+        WhiteMat = Material("vgui/white")
+        if #FaceMats == 0 then
+            print("[GMM] [HORROR] NO FACE MATERIALS FOUND. PLACE PNG OR VMT UNDER MATERIALS/WOOWZ_MAP/.../HORROR/FACES/")
+        end
+    end
+
+    local function GetShadowEnt()
+        if IsValid(ShadowEnt) then return ShadowEnt end
+        if not util.IsValidModel(H.Config.ShadowModel) then return nil end
+        ShadowEnt = ClientsideModel(H.Config.ShadowModel, RENDERGROUP_TRANSLUCENT)
+        if not IsValid(ShadowEnt) then return nil end
+        ShadowEnt:SetNoDraw(true)
+        ShadowEnt:SetPlaybackRate(0)
+        local Seq = ShadowEnt:LookupSequence("idle")
+        if Seq ~= nil and Seq >= 0 then
+            ShadowEnt:SetSequence(Seq)
+        end
+        ShadowEnt:SetCycle(0)
+        return ShadowEnt
+    end
+
+    -- ----------------------------------------------------------------------
+    -- OBSERVATION
+
+    local function Observe(Ghost)
+        local P = LocalPlayer()
+        if not IsValid(P) then return false, 0, 99999 end
+        local Eye = P:EyePos()
+        local To = Ghost.Pos - Eye
+        local Dist = To:Length()
+        if Dist < 1 then return true, 1, 1 end
+        local Dir = To / Dist
+        local Dot = P:EyeAngles():Forward():Dot(Dir)
+        local Visible = Dot > 0.08
+        if Visible then
+            local Tr = util.TraceLine({ start = Eye, endpos = Ghost.Pos, filter = P, mask = MASK_SOLID_BRUSHONLY })
+            Visible = not Tr.Hit
+        end
+        return Visible, Dot, Dist
+    end
+
+    -- ----------------------------------------------------------------------
+    -- SPAWN POINTS
+
+    local function WallSpot(P, Ang, Dist)
+        local Eye = P:EyePos()
+        local Dir = Angle(0, Ang, 0):Forward()
+        local Tr = util.TraceLine({ start = Eye, endpos = Eye + Dir * Dist, filter = P, mask = MASK_SOLID_BRUSHONLY })
+        if not Tr.Hit then return nil end
+        local Normal = Tr.HitNormal
+        if Normal.z > 0.7 then return nil end
+        local Probe = Tr.HitPos + Normal * 6
+        local Tangent = Normal:Cross(Vector(0, 0, 1))
+        if Tangent:LengthSqr() < 0.01 then
+            Tangent = Normal:Cross(Vector(0, 1, 0))
+        end
+        Tangent:Normalize()
+        local TrA = util.TraceLine({ start = Probe, endpos = Probe + Tangent * 70, filter = P, mask = MASK_SOLID_BRUSHONLY })
+        local TrB = util.TraceLine({ start = Probe, endpos = Probe - Tangent * 70, filter = P, mask = MASK_SOLID_BRUSHONLY })
+        local Shift = 0
+        if TrA.Hit and not TrB.Hit then
+            Shift = -22
+        elseif TrB.Hit and not TrA.Hit then
+            Shift = 22
+        end
+        return Probe + Tangent * Shift, Normal
+    end
+
+    local function FloorSpot(P, Ang, Dist)
+        local Eye = P:EyePos()
+        local Dir = Angle(0, Ang, 0):Forward()
+        local Tr = util.TraceLine({ start = Eye, endpos = Eye + Dir * Dist, filter = P, mask = MASK_SOLID_BRUSHONLY })
+        if not Tr.Hit then return nil end
+        if Tr.HitNormal.z < 0.5 then return nil end
+        return Tr.HitPos + Vector(0, 0, 6), Tr.HitNormal
+    end
+
+    local function OpenSpot(P, Ang, Dist)
+        local Eye = P:EyePos()
+        local Dir = Angle(0, Ang, 0):Forward()
+        local EndPos = Eye + Dir * Dist
+        local Tr = util.TraceLine({ start = Eye, endpos = EndPos, filter = P, mask = MASK_SOLID_BRUSHONLY })
+        if Tr.Hit then
+            return Tr.HitPos - Tr.HitNormal * 28, Tr.HitNormal
+        end
+        return EndPos, Vector(0, 0, 1)
+    end
+
+    -- ----------------------------------------------------------------------
+    -- GHOSTS
+
+    local function AddGhost(Type, Pos, Normal)
+        local G = {
+            Type     = Type,
+            Pos      = Pos,
+            Normal   = Normal or Vector(0, 0, 1),
+            Alpha    = 0,
+            Target   = 0,
+            State    = 0,
+            Seed     = math.Rand(0, 1000),
+            Life     = math.Rand(H.Config.LifeMin, H.Config.LifeMax),
+            Age      = 0,
+            MoveSpeed = 0,
+            Dead     = false,
+            Mat      = nil
+        }
+        if Type == H.Type.PEEKER or Type == H.Type.DARKFACE or Type == H.Type.CRAWLER then
+            if FaceMats ~= nil and #FaceMats > 0 then
+                G.Mat = FaceMats[math.random(#FaceMats)]
+            end
+            if G.Mat == nil then return nil end
+        end
+        if Type == H.Type.PEEKER then
+            G.W, G.H = 90, 120
+            G.AlphaTarget = H.Config.FaceAlpha
+        elseif Type == H.Type.DARKFACE then
+            G.W, G.H = 220, 300
+            G.AlphaTarget = H.Config.DarkFaceAlpha
+        elseif Type == H.Type.CRAWLER then
+            G.W, G.H = 70, 40
+            G.AlphaTarget = H.Config.FaceAlpha
+            G.MoveSpeed = 55
+        elseif Type == H.Type.SHADOW then
+            G.W, G.H = 44, 82
+            G.AlphaTarget = 0.95
+            G.MoveSpeed = 40
+        end
+        Ghosts[#Ghosts + 1] = G
+        return G
+    end
+
+    local function TrySpawn(ForceType)
+        local P = LocalPlayer()
+        if not IsValid(P) then return nil end
+        if #Ghosts >= H.Config.MaxGhosts then return nil end
+
+        local Types = { H.Type.PEEKER, H.Type.DARKFACE, H.Type.SHADOW, H.Type.CRAWLER }
+        local Type = ForceType or Types[math.random(#Types)]
+        local FOV = P:GetFOV()
+        local BaseAng = P:EyeAngles().y
+        local Side = 1
+        if math.random() < 0.5 then Side = -1 end
+        local Offset = FOV * 0.5 + math.Rand(15, 85)
+        local Ang = BaseAng + Side * Offset
+        local Dist = math.Rand(H.Config.MinDistance, H.Config.MaxDistance)
+
+        local Pos, Normal
+        if Type == H.Type.SHADOW or Type == H.Type.CRAWLER then
+            Pos, Normal = FloorSpot(P, Ang, Dist)
+        elseif Type == H.Type.DARKFACE then
+            Pos, Normal = OpenSpot(P, Ang, Dist)
+        else
+            Pos, Normal = WallSpot(P, Ang, Dist)
+            if Pos == nil then
+                Pos, Normal = OpenSpot(P, Ang, Dist)
+            end
+        end
+        if Pos == nil then return nil end
+        if Pos:DistToSqr(P:GetPos()) < H.Config.MinPlayerDistance * H.Config.MinPlayerDistance then return nil end
+        if LightBrightness(Pos) > H.Config.DarkThreshold then return nil end
+        if InFlashlight(Pos) then return nil end
+        local NewGhost = AddGhost(Type, Pos, Normal)
+        if NewGhost ~= nil and Type == H.Type.CRAWLER then
+            NewGhost.Pos.z = NewGhost.Pos.z + NewGhost.H * 0.35
+        end
+        return NewGhost
+    end
+
+    local function UpdateGhost(G, Dt, Safe)
+        local Visible, Dot = Observe(G)
+        local Lit = InFlashlight(G.Pos) or LightBrightness(G.Pos) > H.Config.LitThreshold
+        G.Age = G.Age + Dt
+
+        if Lit then
+            G.State = 4
+            G.Target = 0
+        elseif Visible and Dot > H.Config.DirectLookDot then
+            G.State = 3
+            G.Target = 0
+        elseif Visible and Dot > H.Config.PeripheralDot then
+            G.State = 2
+            G.Target = G.AlphaTarget
+        else
+            G.State = 1
+            G.Target = G.AlphaTarget
+        end
+
+        if G.Age > G.Life then G.Target = 0 end
+        if Safe then G.Target = 0 end
+
+        if G.State == 1 and (G.Type == H.Type.SHADOW or G.Type == H.Type.CRAWLER) then
+            local P = LocalPlayer()
+            if IsValid(P) then
+                local To = P:GetPos() - G.Pos
+                To.z = 0
+                local D = To:Length()
+                if D > 90 then
+                    local Step = G.MoveSpeed * Dt
+                    local NextPos = G.Pos + (To / D) * Step
+                    local Tr = util.TraceLine({ start = G.Pos + Vector(0, 0, 24), endpos = NextPos + Vector(0, 0, 24), filter = P, mask = MASK_SOLID_BRUSHONLY })
+                    if not Tr.Hit then
+                        G.Pos = NextPos
+                    end
+                end
+            end
+        end
+
+        local Speed = H.Config.FadeSpeed * Dt
+        if G.Alpha < G.Target then
+            G.Alpha = math.min(G.Target, G.Alpha + Speed)
+        else
+            G.Alpha = math.max(G.Target, G.Alpha - Speed)
+        end
+        if G.Alpha <= 0.01 and G.Target <= 0 then
+            G.Dead = true
+        end
+    end
+
+    -- ----------------------------------------------------------------------
+    -- AUDIO
+
+    local function PlayWhisper(P)
+        local Eye = P:EyePos()
+        local Ang = P:EyeAngles()
+        local Right = Ang:Right()
+        local Pos = Eye - Ang:Forward() * 60 + Right * math.Rand(-140, 140) + Vector(0, 0, math.Rand(-20, 20))
+        local Sound = "ambient/creatures/town_moan1.wav"
+        if Fear > 0.7 and math.random() < 0.3 then
+            Sound = "woowz11/other/siren.wav"
+        elseif math.random() < 0.2 then
+            Sound = "woowz11/other/popy.wav"
+        end
+        EmitSound(Sound, Pos, 62, math.Rand(70, 96), math.Rand(0.35, 0.75))
+    end
+
+    -- ----------------------------------------------------------------------
+    -- RENDER
+
+    local function DrawShadow(G)
+        local Ent = ShadowEnt
+        if IsValid(Ent) then
+            local P = LocalPlayer()
+            local Yaw = 0
+            if IsValid(P) then
+                local To = P:GetPos() - G.Pos
+                Yaw = math.deg(math.atan2(To.y, To.x)) - 90
+            end
+            Ent:SetPos(G.Pos)
+            Ent:SetAngles(Angle(0, Yaw, 0))
+            Ent:SetupBones()
+            Ent:SetColor(Color(0, 0, 0, G.Alpha * 255))
+            Ent:SetRenderMode(RENDERMODE_TRANSALPHA)
+            render.SetColorModulation(0, 0, 0)
+            render.SetBlend(G.Alpha)
+            Ent:DrawModel()
+            render.SetBlend(1)
+            render.SetColorModulation(1, 1, 1)
+        else
+            local Mat = WhiteMat or Material("vgui/white")
+            render.SetMaterial(Mat)
+            local C = Color(0, 0, 0, G.Alpha * 255)
+            render.DrawSprite(G.Pos + Vector(0, 0, 70), 18, 18, C)
+            render.DrawSprite(G.Pos + Vector(0, 0, 45), 28, 36, C)
+            render.DrawSprite(G.Pos + Vector(0, 0, 14), 22, 24, C)
+        end
+    end
+
+    local function DrawGhosts()
+        for i = 1, #Ghosts do
+            local G = Ghosts[i]
+            if G.Alpha > 0.01 then
+                if G.Type == H.Type.SHADOW then
+                    DrawShadow(G)
+                elseif G.Mat ~= nil then
+                    render.SetMaterial(G.Mat)
+                    render.DrawSprite(G.Pos, G.W, G.H, Color(255, 255, 255, G.Alpha * 255))
+                end
+            end
+        end
+    end
+
+    local function DrawPass(bDepth, bSkybox)
+        if bDepth or bSkybox then return end
+        if not H.IsActive() then return end
+        DrawGhosts()
+    end
+
+    local function DrawDebug()
+        if not H.IsActive() then return end
+        local CV = GetConVar("gmm_horror_debug")
+        if CV == nil or not CV:GetBool() then return end
+        local P = LocalPlayer()
+        if not IsValid(P) then return end
+
+        local Eye = P:EyePos()
+        local Lines = {
+            "HORROR FEAR " .. string.format("%.2f", Fear),
+            "DARKNESS " .. string.format("%.2f", H.GetDarkness(Eye)),
+            "SAFE " .. tostring(H.IsSafe()),
+            "GHOSTS " .. #Ghosts
+        }
+        local Y = 80
+        for i = 1, #Lines do
+            draw.SimpleText(Lines[i], "DermaDefault", 40, Y, Color(255, 80, 80, 255))
+            Y = Y + 16
+        end
+
+        for i = 1, #Ghosts do
+            local G = Ghosts[i]
+            local X, SY, Vis = G.Pos:ToScreen()
+            if Vis then
+                surface.SetDrawColor(255, 0, 0, 255)
+                surface.DrawRect(X - 2, SY - 2, 4, 4)
+                draw.SimpleText("G" .. i .. " T" .. G.Type .. " S" .. G.State .. " A" .. string.format("%.2f", G.Alpha), "DermaDefault", X + 6, SY, Color(255, 200, 200, 255))
+            end
+        end
+    end
+
+    -- ----------------------------------------------------------------------
+    -- TICK
+
+    local function Think()
+        local P = LocalPlayer()
+        if not IsValid(P) then return end
+        if not H.IsActive() then return end
+
+        local Now = RealTime()
+        if Now < NextThink then return end
+        local Dt = Now - LastThink
+        if Dt > 0.5 or Dt <= 0 then Dt = 0.1 end
+        LastThink = Now
+        NextThink = Now + 0.1
+
+        InitMaterials()
+
+        local Safe = H.IsSafe()
+        if Safe then
+            Fear = math.max(0, Fear - H.Config.FearFall * Dt)
+        else
+            Fear = math.min(1, Fear + H.Config.FearRise * Dt)
+        end
+
+        if not Safe and Now >= NextSpawn then
+            if #Ghosts < H.Config.MaxGhosts then
+                TrySpawn()
+            end
+            local Interval = math.Rand(H.Config.SpawnMin, H.Config.SpawnMax) * (1.2 - Fear * 0.6)
+            NextSpawn = Now + Interval
+        end
+
+        for i = #Ghosts, 1, -1 do
+            local G = Ghosts[i]
+            UpdateGhost(G, Dt, Safe)
+            if G.Type == H.Type.SHADOW and G.Alpha > 0.01 then
+                GetShadowEnt()
+            end
+            if G.Dead then
+                table.remove(Ghosts, i)
+            end
+        end
+
+        if not Safe and Fear > 0.2 and Now >= NextWhisper then
+            PlayWhisper(P)
+            NextWhisper = Now + math.Rand(H.Config.WhisperMin, H.Config.WhisperMax) * (1.2 - Fear * 0.5)
+        end
+    end
+
+    function H.ForceSpawn(Type)
+        if not H.IsActive() then return nil end
+        InitMaterials()
+        return TrySpawn(Type)
+    end
+
+    function H.Clear()
+        Ghosts = {}
+    end
+
+    function H.Reset()
+        Ghosts = {}
+        Fear = 0
+        NextSpawn = 0
+        NextWhisper = 0
+        LastThink = 0
+    end
+
+    local function Shutdown()
+        Ghosts = {}
+        Fear = 0
+        if IsValid(ShadowEnt) then
+            ShadowEnt:Remove()
+        end
+        ShadowEnt = nil
+        hook.Remove("Think", "gmm_horror_think")
+        hook.Remove("PostDrawTranslucentRenderables", "gmm_horror_draw")
+        hook.Remove("HUDPaint", "gmm_horror_debug")
+        hook.Remove("ShutDown", "gmm_horror_shutdown")
+    end
+
+    concommand.Add("gmm_horror_force", function()
+        H.ForceSpawn()
+        print("[GMM] [HORROR] FORCED OBSERVER SPAWN")
+    end)
+    concommand.Add("gmm_horror_clear", function()
+        H.Clear()
+        print("[GMM] [HORROR] OBSERVERS CLEARED")
+    end)
+    concommand.Add("gmm_horror_reset", function()
+        H.Reset()
+        print("[GMM] [HORROR] SUBSYSTEM RESET")
+    end)
+
+    hook.Add("Think", "gmm_horror_think", Think)
+    hook.Add("PostDrawTranslucentRenderables", "gmm_horror_draw", DrawPass)
+    hook.Add("HUDPaint", "gmm_horror_debug", DrawDebug)
+    hook.Add("ShutDown", "gmm_horror_shutdown", Shutdown)
+
+end
+
+-- [L-KERNEL] END OF PATCH. SIMULATION CONTINUES.

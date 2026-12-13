@@ -1,0 +1,149 @@
+﻿# GMM git state snapshot — 2026-12-12
+HEAD: 4852db4afa9cb18fae0821c913b6098d46fe07fd 2026-12-11 22:42:57 +0300 ╨╡╨▒╨░╨╜╨╜╤Л╨╣ ╨▓╤Г╨▓╨╖╨║╨╛╤А ╨┤╨╢╨░╨▓╨░ ╤З╤С ╤В╨░╨║ ╤Б╨╗╨╛╨╢╨╜╨╛ ╤Б ╨╜╨╕╨╝
+BRANCH: main
+TRACKED: 1154
+UNTRACKED: 37
+DIRTY: 141
+
+## git status --porcelain
+ D GOOFY/OTHER/INFO.md
+ D GOOFY/gamemodes/sandbox/backgrounds/alex_gem_our_small_fleet.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/battleghost_alyx.png
+ D GOOFY/gamemodes/sandbox/backgrounds/betel_arg_welcome_to_gmod.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/brezz_prop_wars.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/busti_crazy_builders.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/candyapple_kleiner_and_lamarr.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/chernobill_gary_mod.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/cobalt_tables_have_turned.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/con_citizens_revolt.png
+ D GOOFY/gamemodes/sandbox/backgrounds/cptsledgehammer_gmod_chapel.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/dipski_garrys_express.png
+ D GOOFY/gamemodes/sandbox/backgrounds/dirtypeso_a_world_of_pure_imagination.png
+ D GOOFY/gamemodes/sandbox/backgrounds/du_citadel_core_meltdown.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/edd_construct_isometric.png
+ D GOOFY/gamemodes/sandbox/backgrounds/filmchae_making_way.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/gizmo_the_canbine.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/glassesman_metrocop_in_tunnel.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/hauptmann_cone_thief.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/hiddenwave8d_noshpa_gmod_workshop.png
+ D GOOFY/gamemodes/sandbox/backgrounds/hydralisk_fire.png
+ D GOOFY/gamemodes/sandbox/backgrounds/idiotdoug_bucket_by_the_window.png
+ D GOOFY/gamemodes/sandbox/backgrounds/idiotdoug_red_and_blue.png
+ D GOOFY/gamemodes/sandbox/backgrounds/ink_railroad.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/intruso_orangebox_race.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/ivretor_super_valve_bros.png
+ D GOOFY/gamemodes/sandbox/backgrounds/kushpew_i_want_that_physgun.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/kushpew_mom_help.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/lemon_juice_dome_land.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/lukaswbrr_one_new_universe.png
+ D GOOFY/gamemodes/sandbox/backgrounds/lunascribbles_poker_in_space.png
+ D GOOFY/gamemodes/sandbox/backgrounds/madsonium_welcome_to_gmod.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/minic23_discover.png
+ D GOOFY/gamemodes/sandbox/backgrounds/noga_gm.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/noga_meeting_in_the_ruins.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/noga_the_first_snow.png
+ D GOOFY/gamemodes/sandbox/backgrounds/noshpa_pick_up_that_can.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/olmate_ubafest_kowloon_sky_city.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/olmate_ubafest_shrine_of_the_physgod.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/operator7191_gravity.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/pajtajster_gwick.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/paz_3_star_check_in.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/paz_prop_hunt_alyx.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/piggo_flight_of_the_construct.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/ribbit_stools_and_drinks.png
+ D GOOFY/gamemodes/sandbox/backgrounds/sekai_memories.png
+ D GOOFY/gamemodes/sandbox/backgrounds/shikardos007_under_the_bridge.png
+ D GOOFY/gamemodes/sandbox/backgrounds/shut_up_bofreemian_rhapsody.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/teops_g_planet.png
+ D GOOFY/gamemodes/sandbox/backgrounds/thenebeskymuz_city_seventeen.png
+ D GOOFY/gamemodes/sandbox/backgrounds/underain_midway.jpg
+ D GOOFY/gamemodes/sandbox/backgrounds/xenonuke_gateway_station.png
+ D GOOFY/gamemodes/sandbox/logo.png
+ D GOOFY/lua/.idea/.gitignore
+ D GOOFY/lua/.idea/encodings.xml
+ D GOOFY/lua/.idea/indexLayout.xml
+ D GOOFY/lua/autorun/gmm_bootstrap_help_me.lua
+ D GOOFY/lua/entities/gmm_blackhole.lua
+ D GOOFY/lua/entities/gmm_download_map.lua
+ D GOOFY/maps/gmm_garrymod_0_f5099cd.bsp
+ D GOOFY/maps/gmm_garrymod_map_by_woowz_help_me.bsp
+ D GOOFY/maps/gmm_garrymod_map_by_woowz_help_me.log
+ D GOOFY/maps/gmm_garrymod_map_by_woowz_help_me.prt
+ D GOOFY/maps/gmm_garrymod_map_by_woowz_help_me.vmf
+ D GOOFY/maps/gmm_garrymod_map_by_woowz_help_me.vmx
+ D GOOFY/maps/thumb/gmm_garrymod_0_f5099cd.png
+ D GOOFY/maps/thumb/gmm_garrymod_map_by_woowz_help_me.png
+ D GOOFY/materials/dev/dev_measurewall01c.vtf
+ D GOOFY/materials/effects/flashlight/logo.vtf
+ D GOOFY/materials/effects/flashlight/tech.vtf
+ D GOOFY/materials/models/weapons/v_physcannon/v_physcannon_detail.vtf
+ D GOOFY/materials/models/weapons/v_physcannon/v_physcannon_mask.vtf
+ D GOOFY/materials/models/weapons/v_physcannon/v_physcannon_sheet.vmt
+ D GOOFY/materials/models/weapons/v_physcannon/v_physcannon_sheet.vtf
+ D GOOFY/materials/models/weapons/v_physcannon/v_superphyscannon_sheet.vmt
+ D GOOFY/materials/models/weapons/v_physcannon/v_superphyscannon_sheet.vtf
+ D GOOFY/materials/sprites/physbeam.vmt
+ D GOOFY/materials/sprites/physbeam_active_white.vtf
+ D GOOFY/materials/sprites/physbeam_white.vtf
+ D GOOFY/materials/sprites/physbeama.vmt
+ D GOOFY/materials/sprites/physg_glow1.vmt
+ D GOOFY/materials/sprites/physgbeamb.vmt
+ D GOOFY/materials/sprites/physgun_glowv.vtf
+ D GOOFY/materials/vgui/entities/gmm_blackhole.vmt
+ D GOOFY/materials/vgui/entities/gmm_blackhole.vtf
+ D GOOFY/materials/vgui/entities/gmm_download_map.vmt
+ D GOOFY/materials/vgui/entities/gmm_download_map.vtf
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/1.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/10.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/11.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/12.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/13.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/14.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/15.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/16.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/17.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/18.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/2.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/3.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/4.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/5.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/6.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/7.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/8.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/faces/9.png
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/flashlight.vmt
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/flashlight.vtf
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/killicon_blackhole.vmt
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/killicon_blackhole.vtf
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/killicon_maze.vmt
+ D GOOFY/materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/icons/killicon_maze.vtf
+ M OTHER/AGENTS.md
+ M OTHER/IDEAS.md
+ M lua/gmm/bootstrap.lua
+ M lua/gmm/shared/map_woowzcore_java.lua
+ M maps/gmm_garrymod_map_by_woowz_dark_horror_night.vmf
+ M maps/gmm_garrymod_map_by_woowz_dark_horror_night.vmx
+ M maps/gmm_garrymod_map_by_woowz_map_garry_game.bsp
+ M maps/gmm_garrymod_map_by_woowz_map_garry_game.log
+ M maps/gmm_garrymod_map_by_woowz_map_garry_game.prt
+ M maps/gmm_garrymod_map_by_woowz_map_garry_game.vmf
+ M maps/gmm_garrymod_map_by_woowz_map_garry_game.vmx
+ M maps/gmm_garrymod_map_by_woowz_pavel_pis_tv.vmf
+ M maps/gmm_garrymod_map_by_woowz_pavel_pis_tv.vmx
+?? OTHER/AITRASH/
+?? OTHER/BLEND/woowzcore_compass/
+?? OTHER/WOOWZCORE_JAVA_MODELS.md
+?? OTHER/WOOWZCORE_JAVA_PORT_IDEAS.md
+?? maps/gmm_multiplayer_test.bsp
+?? maps/gmm_multiplayer_test.log
+?? maps/gmm_multiplayer_test.prt
+?? maps/gmm_multiplayer_test.vmf
+?? maps/gmm_multiplayer_test.vmx
+?? maps/thumb/gmm_multiplayer_test.png
+?? materials/skybox/
+?? models/woowz11/other/woowzcore_compass.dx80.vtx
+?? models/woowz11/other/woowzcore_compass.dx90.vtx
+?? models/woowz11/other/woowzcore_compass.mdl
+?? models/woowz11/other/woowzcore_compass.phy
+?? models/woowz11/other/woowzcore_compass.vvd
+?? models/woowz11/scene/

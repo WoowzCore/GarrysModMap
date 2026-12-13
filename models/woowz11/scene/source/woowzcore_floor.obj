@@ -1,0 +1,23 @@
+# WoowzCore Java floor
+# derived from square.mesh, rotated into the horizontal plane
+# size:   8192 x 8192 units
+# axes:   Y up (standard OBJ), origin at the center, plane in XZ at Y=0,
+#          normal +Y (up). In Blender the default Y-up -> Z-up import turns
+#          this into a horizontal plane at Z=0 with normal +Z.
+# UV:     0..16, i.e. one 512-unit texture tile repeated 16 x 16 times
+# physics: thin box below the surface, static
+o woowzcore_floor
+
+v -4096 0  4096
+v  4096 0  4096
+v  4096 0 -4096
+v -4096 0 -4096
+
+vt 0  0
+vt 16 0
+vt 16 16
+vt 0  16
+
+vn 0 1 0
+
+f 1/1/1 2/2/1 3/3/1 4/4/1

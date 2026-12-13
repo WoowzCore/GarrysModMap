@@ -1,0 +1,23 @@
+# WoowzCore Java square
+# source: src/main/resources/assets/meshes/square.mesh (2x2)
+# scale:  32 -> 64 x 64 units
+# axes:   Y up (standard OBJ), origin at the center, plane in XY, normal +Z
+#          (in Blender this becomes a vertical quad facing -Y after the
+#           default Y-up -> Z-up import)
+# faces:  1 quad, full 0..1 UV range
+# physics: none needed, use as a wall/decal/panel
+o woowzcore_square
+
+v -32  32 0
+v -32 -32 0
+v  32 -32 0
+v  32  32 0
+
+vt 1 0
+vt 1 1
+vt 0 1
+vt 0 0
+
+vn 0 0 1
+
+f 1/1/1 2/2/1 3/3/1 4/4/1

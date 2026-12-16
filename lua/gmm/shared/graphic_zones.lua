@@ -699,17 +699,29 @@ do
             local Cos   = math.cos(Phase)
             local Sin   = math.sin(Phase)
 
-            ViewAngles.p = Angles.p + Sin * SwayPitch * Power
-            ViewAngles.y = Angles.y + Cos * SwayYaw * Power
-            ViewAngles.r = Angles.r + math.sin(Phase * 0.7 + 1) * SwayRoll * Power
+            -- Базовый вид движка/гамемода (включая camera tool) + покачивание.
+            local Base = GAMEMODE:CalcView(Ply, Pos, Angles, Fov)
 
-            ViewOrigin:Set(Pos)
-            ViewOrigin:Add(Angles:Right() * (Cos * SwayMove * Power))
-            ViewOrigin:Add(Angles:Up() * (Sin * SwayMove * Power))
+            if Base == nil then
+                Base = { origin = Pos, angles = Angles, fov = Fov }
+            end
+
+            local BaseAngles = Base.angles or Angles
+
+            ViewAngles:Set(BaseAngles)
+            ViewAngles:Add(Angle(
+                Sin * SwayPitch * Power,
+                Cos * SwayYaw * Power,
+                math.sin(Phase * 0.7 + 1) * SwayRoll * Power
+            ))
+
+            ViewOrigin:Set(Base.origin or Pos)
+            ViewOrigin:Add(BaseAngles:Right() * (Cos * SwayMove * Power))
+            ViewOrigin:Add(BaseAngles:Up() * (Sin * SwayMove * Power))
 
             ViewData.origin = ViewOrigin
             ViewData.angles = ViewAngles
-            ViewData.fov    = Fov + math.sin(Phase * 0.5) * SwayFov * Power
+            ViewData.fov    = (Base.fov or Fov) + math.sin(Phase * 0.5) * SwayFov * Power
 
             return ViewData
         end)

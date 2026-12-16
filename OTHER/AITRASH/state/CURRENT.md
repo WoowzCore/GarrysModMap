@@ -99,6 +99,67 @@
 - Window buttons are decorative because the cursor is locked to the camera.
 - The Java skybox stays the older `desktop.png` + `sky2.png`; the repository `skybox.png` is not used.
 
+## BUGFIX PASS (IDEAS.md, 2026-12-16)
+
+Six unmarked bugs from `OTHER/IDEAS.md` fixed. All 7 changed files pass
+`luajit loadfile` and `git diff --check` (exit 0).
+
+1. **Props in walls not frozen** (`lua/gmm/server/anomalies_core.lua`,
+   `lua/gmm/server/anomalies/spawnentity.lua`):
+   - `Core.MovePropSafely` now trace-hulls the destination after `SetPos` and
+     freezes (`EnableMotion(false)` + `Sleep`) any prop that ends up
+     `StartSolid` in a wall, instead of leaving it jittering.
+   - `spawnentity.lua` `PlaceEntity` no longer deletes a stuck prop — it
+     freezes it in place (tracked + CatchNear reported), matching the
+     "still life as a wall prop" behavior.
+2. **Two flashlights** (`lua/gmm/client/utilities_core.lua`,
+   `lua/gmm/bootstrap_server.lua`):
+   - The user confirmed the double flashlight happens on ANY map, shows BOTH
+     the engine light and the Goofy `ProjectedTexture` at once, and is NOT
+     the Unity map (all Unity changes were reverted by the user) and NOT the
+     Java map (its runtime is gated on `GMM.Maps.WoowzCoreJava` at line 907).
+   - Root cause: the engine flashlight in GMod is client-authoritative; the
+     client predicts it ON when F is pressed, then the Goofy server hook sends
+     its net message and the client ALSO draws `ProjectedTexture`. A server
+     `Ply:Flashlight(false)` alone does not roll back the client prediction.
+   - Fix: client `gmm_Core_GoofyFlashSettle` (10 Hz Think) sends `gmm_flashkill`
+     to the server when `GMM.Extra.HelpMe` + `goofy_flashlight` = 1 and
+     `Ply:FlashlightIsOn()`; the server handler calls
+     `Ply:AllowFlashlight(true)` + `Ply:Flashlight(false)` with the Goofy
+     `__GMM_SuppressFlashHook` flag so only the engine light dies.
+   - NOTE: `Ply:SetFlashlightEnabled` does NOT exist in GMod (only
+     `Flashlight`, `AllowFlashlight`, `FlashlightIsOn`, `SetFlashlightColor`);
+     the earlier pcall-based attempt silently did nothing.
+3. **Teleport anomaly breaks lighting / props into walls**
+   (`lua/gmm/server/anomalies_core.lua`, `lua/gmm/server/anomalies/teleport.lua`):
+   - `ClearLightingAnchor` was moved from *before* `SetPos` to *after* it
+     (inside `timer.Simple(0)`), so the lighting origin is reset at the new
+     position, not the old one — exactly "teleport first, then reset light".
+   - `TeleportPlayerVariant` also fires `SetLightingOrigin ""` on the player
+     on the next tick so the lightmap re-evaluates at the destination.
+4. **Java HUD missing on the first frame / on random maps**
+   (`lua/gmm/client/hud.lua`):
+   - `ActiveHUD` resolution was extracted into `ResolveActiveHUD()` which is
+     now called once at file load, so the Java HUD paints on the very first
+     frame instead of waiting up to 0.1 s for the first Think update.
+5. **Crybird invalid UTF-8 crash** (`lua/entities/gmm_crybird.lua`):
+   - `TruncateText` wraps `utf8.codes` in `pcall`; on invalid UTF-8 it falls
+     back to `string.sub(Str, 1, MaxChars)` instead of crashing the chat
+     history path.
+6. **Sphere `SetVelocity` nil crash** (`lua/entities/gmm_sphere.lua`):
+   - `OnRemove` uses `self.ZeroVelocity or Vector(0,0,0)` so removing an
+     entity before `Initialize` ran can no longer pass nil.
+7. **Two flashlights with the Goofy (HelpMe) addon**
+   (`lua/gmm/client/utilities_core.lua`):
+   - The Goofy addon (`GOOFY/lua/autorun/gmm_bootstrap_help_me.lua`) renders a
+     custom flashlight (`ProjectedTexture`) through its own `gmm_flashlight`
+     net message, but the engine flashlight is client-predicted ON at the same
+     time. When both are on, the player sees two light cones.
+   - Fix merged into bug 2 (above): every-frame `gmm_Core_GoofyFlashSettle`
+     kills the engine flashlight client-side while Goofy light is active.
+   - The `RunConsoleCommand("impulse 100")` fallback was removed — it toggles
+     the Goofy custom light instead of only killing the engine one.
+
 ## OPEN RISKS
 
 - `anomaly_render.lua` has its own random `PreDrawViewModel` that can hide the view model during anomaly glitches; unrelated to this file.
@@ -121,6 +182,14 @@
 - Horror: `Observe` and spawn traces use `MASK_SOLID_BRUSHONLY`, so glass/func_brush entities are ignored for occlusion.
 - Horror: ghost positions are chosen by eye-level traces; on steep stairs or multi-floor rooms a `DARKFACE` may float through a thin floor.
 - Horror: no in-engine run yet, so `pisechnik.mdl` `idle` sequence lookup, whisper loudness and peripheral angle feel are unverified.
+- Bugfix 2/7 (Goofy flashlight): the client kill-switch now works through net
+  `gmm_flashkill` -> server `Ply:AllowFlashlight(true)` + `Ply:Flashlight(false)`
+  with the Goofy `__GMM_SuppressFlashHook` flag. It relies on `Ply:Flashlight`
+  existing on the server (it does per wiki). If the Goofy addon changes its
+  suppress flag name, the engine light would stay on; in-engine check needed.
+- Bugfix 2 note: `Ply:SetFlashlightEnabled` does not exist in GMod — the
+  earlier pcall approach was a no-op. Do not reintroduce it.
+- Bugfix 3: resetting the lighting origin on a teleported player relies on `Fire("SetLightingOrigin", "", 0)`; if the engine keeps a stale origin on `Player`, the prop-anchor reset in `MovePropSafely` still covers props but the player's own "broken light" may persist.
 
 ## SCENE (NEXT)
 
@@ -135,6 +204,8 @@
 - HUD smoke test ran five frames at 1920×1080 with fake surface/material/player/cam/render stubs, a clockwise-winding assertion in `surface.DrawPoly`, `surface.DrawCircle` and world-wrap assertions (noclip and walk mirror): 235 draw calls, no errors.
 - `git diff --check` exit `0` (clean).
 - Horror smoke test `luajit OTHER/AITRASH/debug/horror_smoke.lua lua/gmm/shared/map_horror.lua` -> `HORROR_SMOKE_OK` (spawn, stare/despawn, light-safe, darkness fear, shadow model draw, shutdown). Output saved to `debug/horror_smoke_result.txt`.
+- Bugfix pass: `luajit loadfile` OK for `gmm_crybird.lua`, `gmm_sphere.lua`, `hud.lua`, `map_woowzcore_unity.lua`, `anomalies_core.lua`, `spawnentity.lua`, `teleport.lua`; `git diff --check` exit `0` (7 files, +87/-12).
+- Goofy flashlight pass: `luajit loadfile` OK for `utilities_core.lua` and `map_woowzcore_unity.lua`; `git diff --check` exit `0` (8 files total, +128/-13); `utilities_core.lua` stays pure CRLF (3137/0) with a trailing CRLF.
 - CR/LF balanced (3159/3159), UTF-8 BOM preserved, 100379 bytes.
 - VMF border check: `maps/woowzcore_java.vmf` has 6 nodraw solids, interior `-15328..15328` on all axes.
 - Diff saved to `OTHER/AITRASH/patches/woowzcore_java_latest.diff` (reverse-apply check OK).

@@ -1,5 +1,43 @@
 # HISTORY
 
+## 2026-12-16
+
+- Fixed six unmarked bugs from `OTHER/IDEAS.md` across 7 files (+87/-12):
+  1. Props in walls were left unfrozen: `Core.MovePropSafely` now trace-hulls the destination and freezes `StartSolid` props; `spawnentity.lua` `PlaceEntity` freezes stuck props instead of deleting them ("still life wall prop" behavior).
+  2. Two flashlights at once on the Unity map: `PlayerSwitchFlashlight` blocks only system-on, `PlayerInitialSpawn` resets the NW2 custom flag, and a 1 Hz client Think kills a leftover system flashlight via `SetFlashlightEnabled(false)` (pcall) with `impulse 100` fallback.
+  3. Teleport anomaly broke lighting and stuffed props into walls: `ClearLightingAnchor` moved after `SetPos` (inside `timer.Simple(0)`); `TeleportPlayerVariant` fires `SetLightingOrigin ""` next tick.
+  4. Java HUD missing on first frame / random maps: `hud.lua` `ResolveActiveHUD()` now runs once at file load instead of waiting for the first 0.1 s Think.
+  5. Crybird `invalid UTF-8 code` crash: `TruncateText` wraps `utf8.codes` in `pcall`, falls back to `string.sub`.
+  6. Sphere `SetVelocity (Vector expected, got nil)`: `OnRemove` uses `self.ZeroVelocity or Vector(0,0,0)`.
+- Verification: `luajit loadfile` OK on all 7 files; `git diff --check` exit `0`.
+- `OTHER/AITRASH/state/CURRENT.md` updated with a BUGFIX PASS section and new open risks (SetFlashlightEnabled availability, player lighting-origin reset).
+
+## 2026-12-17
+
+- Follow-up on bug 2 (two flashlights). User confirmed: happens on ANY map,
+  both an engine light AND the Goofy `ProjectedTexture` are visible at once,
+  and it is NOT caused by the Unity map (user reverted all Unity changes) and
+  NOT by Java (its whole runtime is gated on `GMM.Maps.WoowzCoreJava` at
+  `map_woowzcore_java.lua:907`, so it cannot affect other maps).
+- Real root cause: the engine flashlight in GMod is client-authoritative.
+  When the player presses F the client predicts the engine flashlight ON,
+  then the Goofy server hook sends its net message and the client ALSO draws
+  its `ProjectedTexture`. `Ply:Flashlight(false)` on the server does not roll
+  back the client prediction, so both lights stay on.
+- Fix (main addon only): client `Think` hook `gmm_Core_GoofyFlashSettle`
+  (`lua/gmm/client/utilities_core.lua`) sends net message `gmm_flashkill`
+  to the server whenever `GMM.Extra.HelpMe` + convar `goofy_flashlight` = 1
+  and `Ply:FlashlightIsOn()`; the server handler
+  (`lua/gmm/bootstrap_server.lua`) calls `Ply:AllowFlashlight(true)` +
+  `Ply:Flashlight(false)` (with the Goofy `__GMM_SuppressFlashHook` flag so
+  the Goofy light is not toggled), killing only the engine flashlight.
+- IMPORTANT: the earlier approach used `Ply:SetFlashlightEnabled(false)`,
+  but that method DOES NOT EXIST in Garry's Mod (only `Player:Flashlight`,
+  `Player:AllowFlashlight`, `Player:FlashlightIsOn`, `Player:SetFlashlightColor`).
+  The `pcall` silently did nothing. The net-based kill is the real fix.
+- `luajit loadfile` OK; `git diff --check` exit 0; `utilities_core.lua` pure
+  CRLF, `bootstrap_server.lua` pure CRLF.
+
 ## 2026-12-12
 
 - Re-read `OTHER/AGENTS.md` (new AITRASH protocol).

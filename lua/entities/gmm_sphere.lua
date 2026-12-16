@@ -515,7 +515,8 @@ if SERVER then
     end
 
     function ENT:OnRemove()
-        self:SetVelocity(self.ZeroVelocity)
+        local Zero = self.ZeroVelocity or Vector(0, 0, 0)
+        self:SetVelocity(Zero)
         self:SetAlert(false)
     end
 

@@ -1499,7 +1499,7 @@ if SERVER then
         }
 
         if Req.Model ~= nil and Req.Model ~= "" then
-            Query__[#Query__ + 1] = "model=" .. GMM.AI.URLEncode(Req.Model)
+            -- Model disabled: Pollinations picks the default.
         end
 
         return "https://text.pollinations.ai/" .. GMM.AI.URLEncode(PromptWithSalt__) .. "?" .. table.concat(Query__, "&")
@@ -1552,7 +1552,7 @@ if SERVER then
     -- Declares: GMM.AI.GuardLimits, GMM.AI.GuardReplacements, GMM.AI.GuardRules, ReplacePlain, GMM.AI.NormalizeUserMessage, GMM.AI.DetectInjection, GMM.AI.IsPromptLeak, GMM.AI.BuildGuardedPrompt, GMM.AI.AskGuarded
 
     GMM.AI.GuardLimits = {
-        MaxMessageBytes = 160,
+        MaxMessageBytes = 1024,
         BoundaryMin = 100000,
         BoundaryMax = 999999,
         LeakMarker = "player_message"

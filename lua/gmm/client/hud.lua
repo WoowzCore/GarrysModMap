@@ -1,12 +1,14 @@
 ﻿GMM_C.HUD = {}
 
 local ActiveHUD  = 0
-local NextUpdate = 0
+GMM_C.HUD.Active = 0
+local GoofyHUD   = 0
+local GoofyNextAt = 0
 
 -- ----------------------------------------------------------------------
 -- Логика переключения интерфейса
 
-GMM_C.HUD.Update = function()
+local function ResolveActiveHUD()
     local ConVarHUD = GMM.ConVars.GetInt("hud")
 
     local Force = GMM.ConVars.GetBool("hud_force")
@@ -15,12 +17,23 @@ GMM_C.HUD.Update = function()
         ActiveHUD = ConVarHUD
     end
 
-    if GMM.Maps.Goofy and math.random() > 0.9 then
-        ActiveHUD = table.Random(GMM.Constant.HUD)
+    if GMM.Maps.Goofy then
+        local Now = RealTime()
+
+        if Now >= GoofyNextAt then
+            GoofyHUD = table.Random(GMM.Constant.HUD)
+            GoofyNextAt = Now + math.Rand(0.035, 0.17)
+        end
+
+        ActiveHUD = GoofyHUD
+        GMM_C.HUD.Active = GoofyHUD
         return
     end
     
-    if Force then return end
+    if Force then
+        GMM_C.HUD.Active = ActiveHUD
+        return
+    end
 
     if GMM_C.Sigterm ~= nil and GMM_C.Sigterm.Active then
         ActiveHUD = GMM.Constant.HUD.SIGTERM
@@ -33,18 +46,19 @@ GMM_C.HUD.Update = function()
     else
         ActiveHUD = ConVarHUD
     end
+
+    GMM_C.HUD.Active = ActiveHUD
 end
+
+GMM_C.HUD.Update = ResolveActiveHUD
+
+ResolveActiveHUD()
 
 -- ----------------------------------------------------------------------
 -- Хуки движка
 
 hook.Add("Think", "gmm_HUD_Think", function()
-    local CurrentTime = RealTime()
-
-    if CurrentTime >= NextUpdate then
-        NextUpdate = CurrentTime + 0.1
-        GMM_C.HUD.Update()
-    end
+    GMM_C.HUD.Update()
 end)
 
 hook.Add("HUDShouldDraw", "gmm_HUD_ShouldDraw", function(Name)

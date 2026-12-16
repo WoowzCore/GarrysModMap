@@ -104,8 +104,6 @@ end
 function Core.MovePropSafely(Prop, NewPos, NewAngles)
     if not IsValid(Prop) then return end
 
-    Core.ClearLightingAnchor(Prop)
-
     local SafePos = NewPos + Vector(0, 0, 2)
 
     Prop:SetPos(SafePos)
@@ -122,10 +120,36 @@ function Core.MovePropSafely(Prop, NewPos, NewAngles)
         Phys:Wake()
     end
 
+    local Stuck = util.TraceHull({
+        start  = SafePos,
+        endpos = SafePos,
+        mins   = Prop:OBBMins(),
+        maxs   = Prop:OBBMaxs(),
+        mask   = MASK_SOLID,
+        filter = Prop
+    })
+
+    if Stuck.StartSolid then
+        if IsValid(Phys) then
+            Phys:EnableMotion(false)
+            Phys:Sleep()
+        end
+
+        Prop:DrawShadow(false)
+        timer.Simple(0, function()
+            if IsValid(Prop) then
+                Prop:DrawShadow(true)
+            end
+        end)
+
+        return
+    end
+
     Prop:DrawShadow(false)
     timer.Simple(0, function()
         if IsValid(Prop) then
             Prop:DrawShadow(true)
+            Core.ClearLightingAnchor(Prop)
         end
     end)
 end

@@ -598,10 +598,23 @@ if ThatGoofy then
             local Shake = Near * Near * 2.5
             local Spike = Hash(Tick * 0.37) > 0.96 and 3 or 1
 
-            ViewData.origin     = Pos
-            ViewData.angles     = Angle(Angles.p + (Hash(Tick * 1.1) - 0.5) * 2 * Shake * Spike, Angles.y + (Hash(Tick * 2.3) - 0.5) * 2 * Shake * Spike, Angles.r + (Hash(Tick * 3.7) - 0.5) * 4 * Shake * Spike)
-            ViewData.fov        = Fov + (Hash(Tick * 4.9) - 0.5) * 6 * Shake
+            -- Базовый вид движка/гамемода (включая camera tool) + тряска.
+            local Base = GAMEMODE:CalcView(Ply, Pos, Angles, Fov)
+
+            if Base == nil then
+                Base = { origin = Pos, angles = Angles, fov = Fov }
+            end
+
+            ViewData.origin = Vector(Base.origin or Pos)
+            ViewData.angles = Angle(Base.angles or Angles)
+            ViewData.angles:Add(Angle(
+                (Hash(Tick * 1.1) - 0.5) * 2 * Shake * Spike,
+                (Hash(Tick * 2.3) - 0.5) * 2 * Shake * Spike,
+                (Hash(Tick * 3.7) - 0.5) * 4 * Shake * Spike
+            ))
+            ViewData.fov        = (Base.fov or Fov) + (Hash(Tick * 4.9) - 0.5) * 6 * Shake
             ViewData.drawviewer = false
+
             return ViewData
         end)
 
@@ -1181,6 +1194,8 @@ do
                         -- Если у игрока включён обычный фонарик движка, переключаем на Goofy с сохранением эффекта
                         if Ply:FlashlightIsOn() and not PlayerState[Ply] then
                             TurnOnGoofy(Ply)
+                        elseif Ply:FlashlightIsOn() and PlayerState[Ply] then
+                            SafeSetEngineFlashlight(Ply, false)
                         end
                     else
                         -- Если отключили Goofy-режим во время активного фонарика

@@ -618,9 +618,21 @@ if CLIENT then
         local Tick  = math.floor(RealTime() * 30)
         local Shake = Near * Near * (IsBurst and 3 or 0.6)
 
-        ViewData.origin     = Pos
-        ViewData.angles     = Angle(Angles.p + (Hash(Tick * 1.1) - 0.5) * 2 * Shake, Angles.y + (Hash(Tick * 2.3) - 0.5) * 2 * Shake, Angles.r + (Hash(Tick * 3.7) - 0.5) * 4 * Shake)
-        ViewData.fov        = Fov
+        -- Базовый вид движка/гамемода (включая camera tool) + тряска.
+        local Base = GAMEMODE:CalcView(Ply, Pos, Angles, Fov)
+
+        if Base == nil then
+            Base = { origin = Pos, angles = Angles, fov = Fov }
+        end
+
+        ViewData.origin = Vector(Base.origin or Pos)
+        ViewData.angles = Angle(Base.angles or Angles)
+        ViewData.angles:Add(Angle(
+            (Hash(Tick * 1.1) - 0.5) * 2 * Shake,
+            (Hash(Tick * 2.3) - 0.5) * 2 * Shake,
+            (Hash(Tick * 3.7) - 0.5) * 4 * Shake
+        ))
+        ViewData.fov        = Base.fov or Fov
         ViewData.drawviewer = false
 
         return ViewData

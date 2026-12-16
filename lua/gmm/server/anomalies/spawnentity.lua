@@ -199,8 +199,19 @@ local function PlaceEntity(Ent, Pos)
     Ent:Activate()
 
     if IsStuck(Ent) then
-        Ent:Remove()
-        return false
+        local Phys = Ent:GetPhysicsObject()
+        if IsValid(Phys) then
+            Phys:EnableMotion(false)
+            Phys:Sleep()
+        end
+
+        TrackSpawned(Ent)
+
+        if GMM_S.Anomaly.CatchNear then
+            GMM_S.Anomaly.CatchNear("SpawnEntity", Ent:GetPos(), 900)
+        end
+
+        return true
     end
 
     if Ent:IsNPC() then

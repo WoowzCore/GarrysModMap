@@ -856,10 +856,34 @@ GMM_C.GlitchHUDShouldDraw = GlitchHUDShouldDraw
 
 hook.Add("CalcView", "gmm_Core_GlitchView", function(Ply, Pos, Ang, Fov)
     if not Glitch.Active then return end
+
+    -- Сначала получаем базовый вид движка/гамемода (это вызывает и
+    -- SWEP:CalcView у camera tool), затем добавляем тряску к нему.
+    local Base = GAMEMODE:CalcView(Ply, Pos, Ang, Fov)
+
+    if Base == nil then
+        Base = { origin = Pos, angles = Ang, fov = Fov }
+    end
+
     local Slot = math.floor(RealTime() * 30) + Glitch.Slot
-    local View = {}
-    View.angles = Angle(Ang.p + (Hash(Slot * 1.3) - 0.5) * 0.7, Ang.y + (Hash(Slot * 2.7) - 0.5) * 0.7, (Hash(Slot * 3.9) - 0.5) * 1.5)
-    View.fov    = Fov + (Hash(Slot * 5.1) - 0.5) * 2
+
+    local View = {
+        origin     = Vector(Base.origin or Pos),
+        angles     = Angle(Base.angles or Ang),
+        fov        = Base.fov or Fov,
+        znear      = Base.znear,
+        zfar       = Base.zfar,
+        drawviewer = Base.drawviewer
+    }
+
+    View.angles:Add(Angle(
+        (Hash(Slot * 1.3) - 0.5) * 0.7,
+        (Hash(Slot * 2.7) - 0.5) * 0.7,
+        (Hash(Slot * 3.9) - 0.5) * 1.5
+    ))
+
+    View.fov = View.fov + (Hash(Slot * 5.1) - 0.5) * 2
+
     return View
 end)
 

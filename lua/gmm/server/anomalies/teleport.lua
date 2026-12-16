@@ -106,6 +106,12 @@ local function TeleportPlayerVariant()
     Target:SetPos(Dest)
     Target:SetVelocity(-Target:GetVelocity())
 
+    timer.Simple(0, function()
+        if IsValid(Target) then
+            Target:Fire("SetLightingOrigin", "", 0)
+        end
+    end)
+
     if HasEffects then
         TriggerTeleportFX(Dest)
         Target:ScreenFade(SCREENFADE.IN, Color(255, 255, 255, 90), 0.25, 0)

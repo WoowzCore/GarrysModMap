@@ -240,10 +240,16 @@ if SERVER then
         local Out = {}
         local Count = 0
 
-        for _, Code in utf8.codes(Str) do
-            Count = Count + 1
-            if Count > MaxChars then break end
-            Out[#Out + 1] = utf8.char(Code)
+        local Ok = pcall(function()
+            for _, Code in utf8.codes(Str) do
+                Count = Count + 1
+                if Count > MaxChars then break end
+                Out[#Out + 1] = utf8.char(Code)
+            end
+        end)
+
+        if not Ok then
+            return string.sub(Str, 1, MaxChars)
         end
 
         return table.concat(Out)

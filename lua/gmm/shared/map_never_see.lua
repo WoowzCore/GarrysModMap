@@ -474,10 +474,17 @@ if CLIENT then
     hook.Add("CalcView", "gmm_Limbo_VoidCamera", function(Ply, Origin, Angles, Fov)
         if not IsRestricted then return end
 
+        -- Базовый вид движка/гамемода + смещение в пустоту.
+        local Base = GAMEMODE:CalcView(Ply, Origin, Angles, Fov)
+
+        if Base == nil then
+            Base = { origin = Origin, angles = Angles, fov = Fov }
+        end
+
         return {
-            origin     = Vector(0, 0, -16000),
-            angles     = Angle(0, 0, 0),
-            fov        = 90,
+            origin     = Vector(Base.origin or Origin) + Vector(0, 0, -16000),
+            angles     = Angle(Base.angles or Angles),
+            fov        = Base.fov or Fov,
             drawviewer = false
         }
     end)

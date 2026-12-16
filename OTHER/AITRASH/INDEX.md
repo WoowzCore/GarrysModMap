@@ -44,8 +44,7 @@ the tree. Key facts:
 
 - Garry's Mod addon, not a website. Repo is dirty by design: never revert
   unrelated changes.
-- 68 Lua files / ~59 062 lines. Shared `map_*.lua` load on every map, so they
-  must self-gate on `GMM.Maps.<Key>` and realm.
+- 69 `.lua` files, ~59 713 lines (excluding the deleted `GOOFY/` fork).
 - `map_woowzcore_java.lua` is the active target (3159 lines, BOM+CRLF,
   SHA-256 `3F0000E329E46C396D4542BDA724BB82203AB2A7958FB76FEE6D11BD8281629F`).
 - Use `[System.IO.File]::ReadAllLines().Length` for line counts;
@@ -61,3 +60,5 @@ the tree. Key facts:
 - `woowzcore_java_scene` - pending: new `woowzcore_cube` / `woowzcore_floor` / `woowzcore_square` MDL models (OBJ sources ready), plus the Java gallery props (teapot, pear, rock, mannequin) and the Alfa 147 car. Full measured list in `context/java_mesh_inventory.md`.
 - `woowzcore_java_port` - research of `Woowz11/Woowzcore-very-very-very-old`; plan in `OTHER/WOOWZCORE_JAVA_PORT_IDEAS.md` (bitmap font, window HUD, clock, compass, cube spawner, scenes, console).
 - `horror` - implemented `lua/gmm/shared/map_horror.lua` for `GMM.Maps.Dark` only: light/dark gate, darkness-bound observers (PEEKER, DARKFACE, SHADOW, CRAWLER) and WHISPER audio. Included from `bootstrap.lua`. Smoke-tested headlessly; waits for an in-engine check and the user's face sprites.
+- `bugfix_ideas_2026-12-16` - fixed 6 unmarked bugs from `OTHER/IDEAS.md`: frozen wall props (`anomalies_core.lua`, `spawnentity.lua`), double flashlight (`map_woowzcore_unity.lua`), teleport lighting/geometry (`teleport.lua`), Java HUD first-frame (`hud.lua`), crybird UTF-8 (`gmm_crybird.lua`), sphere nil velocity (`gmm_sphere.lua`). Details in `state/CURRENT.md` BUGFIX PASS.
+- `bugfix_goofy_flashlight_2026-12-17` - the Goofy (HelpMe) addon's custom flashlight conflicted with the engine flashlight (two light cones on ANY map). Root cause: engine flashlight is client-predicted ON while Goofy draws its `ProjectedTexture`; server `Ply:Flashlight(false)` alone cannot roll back the client prediction. Fix: client `gmm_Core_GoofyFlashSettle` (`utilities_core.lua`) sends net `gmm_flashkill`; server (`bootstrap_server.lua`) does `Ply:AllowFlashlight(true)` + `Ply:Flashlight(false)` with the Goofy `__GMM_SuppressFlashHook` flag. Note: `SetFlashlightEnabled` does NOT exist in GMod (the earlier attempt was a no-op). Unity map was NOT the cause (user reverted those changes); Java map is gated to its own map.

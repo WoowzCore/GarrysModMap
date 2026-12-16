@@ -770,8 +770,8 @@ if CLIENT then
         end
 
         if not (GMM.Maps ~= nil and GMM.Maps.WoowzCoreJava) then
-            if GMM.ConVars == nil or GMM.Constant == nil or GMM.ConVars.GetInt == nil
-                    or GMM.ConVars.GetInt("hud") ~= GMM.Constant.HUD.WoowzCoreJava then
+            if GMM_C == nil or GMM_C.HUD == nil or GMM_C.HUD.Active == nil
+                    or GMM_C.HUD.Active ~= GMM.Constant.HUD.WoowzCoreJava then
                 return
             end
         end
@@ -2179,10 +2179,18 @@ if CLIENT then
 
         if GMM.Java.IsPlayerNormal() then
             if isangle(Angles__) and isnumber(Fov__) and math.abs(GMM.Java.ViewFOV - Fov__) > 0.35 then
+                -- Базовый вид движка/гамемода (включая camera tool) + дельта FOV,
+                -- чтобы не ломать зум инструментов, меняющих камеру.
+                local Base__ = GAMEMODE:CalcView(_, Pos__, Angles__, Fov__)
+
+                if Base__ == nil then
+                    Base__ = { origin = Pos__, angles = Angles__, fov = Fov__ }
+                end
+
                 return {
-                    origin = Pos__,
-                    angles = Angles__,
-                    fov = GMM.Java.ViewFOV
+                    origin = Base__.origin or Pos__,
+                    angles = Base__.angles or Angles__,
+                    fov = (Base__.fov or Fov__) + (GMM.Java.ViewFOV - Fov__)
                 }
             end
 

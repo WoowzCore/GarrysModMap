@@ -916,12 +916,28 @@ end)
 hook.Add("CalcView", "gmm_Anomaly_RenderGlitch_CalcView", function(Ply, Pos, Angles, FOV)
     if not G.Active then return end
 
-    return {
-        origin     = Pos + G.ViewOffset,
-        angles     = Angles + G.ViewAngle,
-        fov        = FOV + G.FovMod,
+    -- Берём базовый вид движка/гамемода (включая camera tool) и добавляем
+    -- смещение/тряску к нему, ничего не заменяя.
+    local Base = GAMEMODE:CalcView(Ply, Pos, Angles, FOV)
+
+    if Base == nil then
+        Base = { origin = Pos, angles = Angles, fov = FOV }
+    end
+
+    local View = {
+        origin     = Vector(Base.origin or Pos),
+        angles     = Angle(Base.angles or Angles),
+        fov        = Base.fov or FOV,
+        znear      = Base.znear,
+        zfar       = Base.zfar,
         drawviewer = false
     }
+
+    View.origin:Add(G.ViewOffset)
+    View.angles:Add(G.ViewAngle)
+    View.fov = View.fov + G.FovMod
+
+    return View
 end)
 
 hook.Add("RenderScreenspaceEffects", "gmm_Anomaly_RenderGlitch_ScreenFX", function()
@@ -1091,6 +1107,12 @@ hook.Add("PreDrawHalos", "gmm_Anomaly_RenderGlitch_Halos", function()
 end)
 
 hook.Add("ShutDown", "gmm_Anomaly_RenderGlitch_ShutDown", function()
+    G.StopAll()
+end)
+
+-- При очистке карты (cleanup) аномалия RenderGlitch должна полностью
+-- исчезнуть: сбрасываем тряску, экранные эффекты, туман и материалы.
+hook.Add("PostCleanupMap", "gmm_Anomaly_RenderGlitch_Cleanup", function()
     G.StopAll()
 end)
 

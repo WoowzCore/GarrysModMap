@@ -397,6 +397,10 @@ end
 local function ApplyRecipeToProp(Prop, Recipe)
     if not IsValid(Prop) or Prop:IsPlayerHolding() then return end
 
+    -- Skip custom entities (tablet, radio, etc.) - their model/material is intentional
+    local Class = Prop:GetClass()
+    if Class ~= "prop_physics" and Class ~= "prop_physics_multiplayer" and Class ~= "prop_physics_respawnable" then return end
+
     if Recipe.ChangeModel then
         TryApplyModel(Prop, 5)
     end

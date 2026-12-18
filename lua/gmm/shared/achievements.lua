@@ -463,7 +463,7 @@ GMM.Achievements.Register(
     "ДОБРО ПОЖАЛОВАТЬ!",
     "ДОБРО ПОЖАЛОВАТЬ В GMM! ВЫ ТУТ НЕ НАВСЕГДА! МЫ ВАС НЕ ИЗУЧЕМ, И НЕ РЕШИМ. ЗАБИРАТЬ ВАС ИЛИ НЕТ! ИГРАЙТЕ СЕБЕ СПОКОЙНО :)",
     "Этот текст невозможно увидеть",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/welcome.png",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/welcome.png",
     function(Player)
         return GMM.Valid and GMM_C.Func.HasAcceptedWarning()
     end,
@@ -475,7 +475,7 @@ GMM.Achievements.Register(
     "ТЫ ЧЕМПИОН!!! (сок)",
     "Ну чё..... ну всё наверное, удаляй мод ты всё прошёл, тебе делать больше нечего",
     "Откройте все остальные достижения в GMM",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/all.png",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/all.png",
     function(Player)
         local TotalOther = 0
 
@@ -498,7 +498,7 @@ GMM.Achievements.Register(
     "Я нашёл нечто странное",
     "Увиденное вами не принесло вам никакого удовольствия, вы считаете это потерянное время",
     "Найдите выход из Goofy лабиринта",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/maze.png",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/maze.png",
     function()
         return GMM.Func ~= nil and isfunction(GMM.Func.MazeCompleted) and GMM.Func.MazeCompleted() == true and GMM.Maps.f5099cd
     end,
@@ -510,7 +510,7 @@ GMM.Achievements.Register(
     "Задания от GOLU?",
     "Не... не думаю что это ЛИЧНО golu писал вам, скорее какой-то вувз мбмб",
     "Завершите вкладку Core",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/core.png",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/core.png",
     function()
         return GMM.Func ~= nil and isfunction(GMM.Func.CoreCompleted) and GMM.Func.CoreCompleted()
     end,
@@ -522,7 +522,7 @@ GMM.Achievements.Register(
     "Вверный пароль.",
     "Это было придумано ради прикола, да ведь?",
     "Ну поспрашивайте чела, мб скажет он пароль нормально? Вы знали если вы будете спамить в поле для ввода пароля, ВЫ ВЗОРВЁТЕСЬ? попробуйте медленее",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/level0.png",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/level0.png",
     function()
         return GMM.Func ~= nil and isfunction(GMM.Func.Level0Completed) and GMM.Func.Level0Completed() == true
     end,
@@ -534,7 +534,7 @@ GMM.Achievements.Register(
     "Наблюдатель",
     "Вы видели каждую бреш в живости GMM, она это запомнила)))",
     "Изучите или переживите все типы аномалий (сначала выполните Core)",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/all_anomalies.png",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/all_anomalies.png",
     function()
         if not (GMM.Func ~= nil and isfunction(GMM.Func.CoreCompleted) and GMM.Func.CoreCompleted()) then
             return false
@@ -576,7 +576,7 @@ GMM.Achievements.Register(
     "В GMM есть команды?",
     "Я скажу вам честно, половина команд вас убьёт",
     "Введите нужную консольную команду, что-бы разблокировать",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/console.png",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/console.png",
     nil
 )
 
@@ -585,7 +585,7 @@ GMM.Achievements.Register(
     "DARKMAZE - WoowzCore Java Unlocked?",
     "а?",
     "Пройдите i_will_never_see_it_again.bsp",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/darkmaze.png",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/darkmaze.png",
     nil
 )
 
@@ -594,7 +594,7 @@ GMM.Achievements.Register(
     "Это ничего не даёт, просто для галочки)",
     "Это было НУУУУУУДНОООО.........",
     "Пройдите i_will_never_see_it_again.bsp, но на редкой вариации...",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/darkmaze_big.png",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/darkmaze_big.png",
     nil
 )
 
@@ -603,7 +603,7 @@ GMM.Achievements.Register(
     "HELPME",
     "Мне этот форк больше всех остальных карт нравится... попробуйте мод на doudou поставить",
     "Зайдите на \"адекватную\" версию...",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/goofy.png",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/goofy.png",
     function()
         return GMM.Maps ~= nil and GMM.Maps.Goofy == true and GMM_C.Func.HasAcceptedWarning()
     end,
@@ -615,9 +615,23 @@ GMM.Achievements.Register(
     "TOILETMAP",
     "Сука ты сделОН СДЕЛАЛ НАВМЕШ!!! УРА!!!амим опять всё делать???",
     "Зайдите на туалетную карту...",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/toilet.png",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/toilet.png",
     function()
         return GMM.Maps ~= nil and GMM.Maps.SToilet == true and GMM_C.Func.HasAcceptedWarning()
+    end,
+    true
+)
+
+GMM.Achievements.Register(
+    "silence",
+    "SILENCE",
+    "Все аномалии отключены. Но SILENCE не пусто - оно смотрит в ответ",
+    "Аномалия без аномалии... Выключите всё",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/silence.png",
+    function()
+        local Silence = GMM_C and GMM_C.Silence
+        if Silence == nil then return false end
+        return Silence.Active == true or (tonumber(Silence.FogAmount) or 0) > 0.05
     end,
     true
 )

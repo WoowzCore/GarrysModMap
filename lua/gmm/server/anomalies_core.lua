@@ -120,12 +120,13 @@ function Core.MovePropSafely(Prop, NewPos, NewAngles)
         Phys:Wake()
     end
 
+    -- Only freeze if stuck in world geometry (walls/floor), not in other props.
     local Stuck = util.TraceHull({
         start  = SafePos,
         endpos = SafePos,
         mins   = Prop:OBBMins(),
         maxs   = Prop:OBBMaxs(),
-        mask   = MASK_SOLID,
+        mask   = MASK_SOLID_BRUSHONLY,
         filter = Prop
     })
 
@@ -141,7 +142,6 @@ function Core.MovePropSafely(Prop, NewPos, NewAngles)
                 Prop:DrawShadow(true)
             end
         end)
-
         return
     end
 
@@ -245,6 +245,13 @@ function Core.GetMovablePhysOrNil(Prop)
     if not Phys:IsMotionEnabled() then return nil end
 
     return Phys
+end
+
+function Core.HasAnyConstraint(Ent)
+    if not IsValid(Ent) then return false end
+    local Constrained = constraint.GetAllConstrainedEntities(Ent)
+    if Constrained == nil then return false end
+    return #Constrained > 0
 end
 
 function Core.GetPropsNear(Center, Radius, Max)

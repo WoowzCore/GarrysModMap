@@ -811,7 +811,7 @@ if SERVER then
             end
         end
 
-        -- Fallback: если навмеша нет — пробуем случайную точку через GetAllNavAreas
+        -- Fallback: если навмеша нет - пробуем случайную точку через GetAllNavAreas
         if not SpawnPos then
             local AllAreas = navmesh.GetAllNavAreas()
             if #AllAreas > 0 then
@@ -982,7 +982,7 @@ if SERVER then
 
 		-- Прыжок через препятствие + возврат анимации после приземления
 	function ENT:HandleJump()
-		-- Если бот в прыжке и уже приземлился — вернуть анимацию ходьбы
+		-- Если бот в прыжке и уже приземлился - вернуть анимацию ходьбы
 		if self.IsJumping and self:IsOnGround() then
 			self.IsJumping = false
 			if self:GetIsMoving() then
@@ -1166,7 +1166,7 @@ if SERVER then
 					end
 
 				else
-					-- Нет навмеша — блуждание
+					-- Нет навмеша - блуждание
 					self:StartActivity(ACT_WALK)
 
 					local RandomDir = VectorRand()

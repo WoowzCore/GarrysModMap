@@ -393,7 +393,7 @@ local function StepLivingProp(Data, DeltaTime)
         Phys:AddAngleVelocity(VectorRand() * math.Rand(25, 60))
     end
 
-    -- 1. Цилиндры и шары — неспешно катятся
+    -- 1. Цилиндры и шары - неспешно катятся
     if Data.Shape == "cylinder" or Data.Shape == "sphere" then
         local TorqueAxis = Vector(0, 0, 1):Cross(MoveDir)
         local RollRate   = MoveSpeed * 1.8
@@ -412,7 +412,7 @@ local function StepLivingProp(Data, DeltaTime)
             Phys:AddVelocity(Vector(0, 0, 75))
         end
 
-        -- 2. Кубы — медленно переворачиваются
+        -- 2. Кубы - медленно переворачиваются
     elseif Data.Shape == "cube" then
         if CurTime() >= Data.NextStep then
             Data.NextStep = CurTime() + math.Rand(0.9, 1.5)
@@ -426,7 +426,7 @@ local function StepLivingProp(Data, DeltaTime)
             sound.Play("physics/wood/wood_box_impact_soft" .. math.random(1, 3) .. ".wav", PropPos, 55, math.random(80, 100), 0.35)
         end
 
-        -- 3. Обычные пропы — неестественно ползут и скребут по полу
+        -- 3. Обычные пропы - неестественно ползут и скребут по полу
     else
         if CurTime() >= Data.NextStep then
             Data.NextStep = CurTime() + math.Rand(0.7, 1.2)

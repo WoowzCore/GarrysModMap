@@ -279,7 +279,27 @@ local cr = H.ForceSpawn(H.Type.CRAWLER)
 assert(cr ~= nil, "crawler spawn failed")
 assert(cr.H < cr.W, "crawler should be wide and low")
 
--- 8) debug convar and shutdown cleanup
+-- 8) silence override forces observers even in light and cleans up
+T.Light = 255
+T.Block = true
+T.Normal = Vector(0, 0, 1)
+H.Reset()
+assert(H.SetSilence(true, 3) == true, "silence override did not enable")
+local SilenceSeen = 0
+for i = 1, 80 do
+    Tick(0.11)
+    if H.GetGhostCount() > SilenceSeen then SilenceSeen = H.GetGhostCount() end
+end
+assert(SilenceSeen > 0, "silence override did not spawn in light")
+assert(H.GetFear() > 0.1, "silence override did not raise fear in light")
+assert(H.SetSilence(true, 5) == true, "silence override level update failed")
+local Cleanup = assert(T.Hooks["PostCleanupMap|gmm_horror_cleanup"], "cleanup hook missing")
+Cleanup()
+assert(H.GetGhostCount() == 0 and H.GetFear() == 0, "cleanup did not clear silence observers")
+assert(H.SetSilence(false) == false, "silence override did not disable")
+print("SILENCE_OK ghosts=" .. SilenceSeen)
+
+-- 9) debug convar and shutdown cleanup
 T.Convars["gmm_horror_debug"] = "1"
 T.Convars["gmm_horror_enable"] = "0"
 assert(H.IsActive() == false, "convar disable ignored")
@@ -291,6 +311,6 @@ assert(T.Hooks["PostDrawTranslucentRenderables|gmm_horror_draw"] == nil, "draw n
 assert(not IsValid(T.Models[1]), "shadow model not removed")
 print("SHUTDOWN_OK")
 
--- 9) commands exist
+-- 10) commands exist
 assert(T.Commands["gmm_horror_force"] and T.Commands["gmm_horror_clear"] and T.Commands["gmm_horror_reset"], "commands missing")
 print("HORROR_SMOKE_OK")

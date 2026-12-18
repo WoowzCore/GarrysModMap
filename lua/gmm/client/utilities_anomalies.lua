@@ -40,6 +40,18 @@ local function GetAnomalyState()
     return GMM_C.AnomalyState or {}
 end
 
+local SilenceBarColor = Color(0, 0, 0, 255)
+
+local function IsSilenceEffectActive()
+    if GMM_C ~= nil and GMM_C.Silence ~= nil then
+        local S = GMM_C.Silence
+        if S.Active == true or (tonumber(S.FogAmount) or 0) > 0.01 then
+            return true
+        end
+    end
+    return false
+end
+
 local function CanManageAnomalies()
     local Ply = LocalPlayer()
     if not IsValid(Ply) then return false end
@@ -72,6 +84,7 @@ local AnomalyStatusInfo = {
     Normal          = {Tag = "TIMER"          , Warn = false, Timer = true , Text = "Время до следующей аномалии"},
     Fast            = {Tag = "FAST"           , Warn = true , Timer = true , Text = "Одна и та же аномалия идёт подряд до конца таймера"},
     Rare            = {Tag = "RARE"           , Warn = false, Timer = false, Text = "Редкие аномалии случаются... (gmm_convar_anomalies_rare = 1)"},
+    AllDisabled     = {Tag = "SILENCE"        , Warn = true , Timer = true , Text = "Все аномалии отключены - наступает SILENCE"},
     Disabled        = {Tag = "DISABLED"       , Warn = true , Timer = false, Text = "Аномалии отключены: gmm_convar_anomalies = 0 и gmm_convar_anomalies_rare = 0"},
     SpecialDisabled = {Tag = "SPECIALDISABLED", Warn = false, Timer = false, Text = "Аномалии специально отключены для этой карты, УВЫ"},
     NotOnMap        = {Tag = "NO"             , Warn = true , Timer = false, Text = "На этой карте нет аномалий, а редкие отключены (gmm_convar_anomalies_rare = 0)"},
@@ -79,13 +92,14 @@ local AnomalyStatusInfo = {
 }
 
 local AnomalySourceNames = {
-    Timer  = "таймер",
-    Fast   = "вспышка",
-    Rare   = "редкая",
-    Manual = "вручную"
+    Timer   = "таймер",
+    Fast    = "вспышка",
+    Rare    = "редкая",
+    Manual  = "вручную",
+    Silence = "SILENCE"
 }
 
-local AnomalyListStatuses = {Normal = true, Fast = true, Rare = true}
+local AnomalyListStatuses = {Normal = true, Fast = true, Rare = true, AllDisabled = true}
 
 local function FindAnomalyTitle(Key)
     if Key == nil or Key == "" then return "" end
@@ -111,6 +125,9 @@ local function GetFastSubject()
     local AnomalyState = GetAnomalyState()
     local Key = AnomalyState.FastKey or ""
     if Key == "" then return "---" end
+    if Key == "Silence" then
+        return (GMM.Anomaly and GMM.Anomaly.SilenceTitle) or "SILENCE"
+    end
     if not IsAnomalyUnlocked(Key) then
         return "???"
     end
@@ -123,6 +140,9 @@ local function GetLastSubject()
     local AnomalyState = GetAnomalyState()
     local Key = AnomalyState.LastKey or ""
     if Key == "" then return "---" end
+    if Key == "Silence" then
+        return (GMM.Anomaly and GMM.Anomaly.SilenceTitle) or "SILENCE"
+    end
     if not IsAnomalyUnlocked(Key) then
         return "???"
     end
@@ -156,7 +176,7 @@ local function GetAnomalyLayoutKey()
     local Show = "N"
     if AnomalyListStatuses[AnomalyState.Status] then Show = "L" end
     local Count = AnomalyState.List and #AnomalyState.List or 0
-    return Show .. Count
+    return Show .. Count .. ":" .. tostring(AnomalyState.DisabledMask or 0)
 end
 
 -- ----------------------------------------------------------------------
@@ -255,6 +275,9 @@ local function CreateAnomalyCard(Panel, Rebuild)
                 TimeColor = UI.ColorWarn or Color(255, 120, 40)
                 BarColor  = UI.ColorBarOrange or Color(245, 140, 20)
             end
+            if self.__StatusKey == "AllDisabled" or IsSilenceEffectActive() then
+                BarColor = SilenceBarColor
+            end
             draw.SimpleText(string.format("%.2f", Left) .. " sec.", "gmm_UI_Big", UI.Pad or 8, 50, TimeColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             local Total    = AnomalyState.Total or 0
             local Fraction = 0
@@ -320,13 +343,51 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
     Row:SetPaintBackground(false)
     Row:SetTall(52)
 
+    local ActiveTotal = 0
+    if AnomalyState.List ~= nil then
+        local Mask = AnomalyState.DisabledMask or 0
+        for i = 1, #AnomalyState.List do
+            if bit.band(Mask, bit.lshift(1, i - 1)) == 0 then
+                ActiveTotal = ActiveTotal + AnomalyState.List[i].Weight
+            end
+        end
+    end
+
     local Percent = 0
-    if TotalWeight > 0 then
-        Percent = Entry.Weight / TotalWeight * 100
+    if ActiveTotal > 0 then
+        Percent = Entry.Weight / ActiveTotal * 100
     end
     local PercentStr = (Percent % 1 == 0) and string.format("%.0f", Percent) or string.format("%.1f", Percent)
     local StudiedTag = Entry.Key .. " / W: " .. Entry.Weight .. " / " .. PercentStr .. "%"
     local LockedTag  = "Шанс появления: " .. PercentStr .. "%"
+
+    local Mask = AnomalyState.DisabledMask or 0
+    local IsDisabled = bit.band(Mask, bit.lshift(1, Index - 1)) ~= 0
+
+    local CheckBtn = vgui.Create("DButton", Row)
+    CheckBtn:SetText("")
+    CheckBtn:SetTextColor(Color(0, 0, 0, 0))
+    CheckBtn:SetCursor("hand")
+    CheckBtn._Checked = not IsDisabled
+
+    CheckBtn.Paint = function(self, w, h)
+        if not UI.DrawCheckBox then return end
+        local IsStudied = IsAnomalyUnlocked(Entry.Key)
+        if not IsStudied then return end
+
+        local Allowed   = CanFire and IsStudied
+        local On = self._Checked
+        local Hot = Allowed and self:IsHovered()
+        UI.DrawCheckBox(math.floor((w - 14) / 2), math.floor((h - 14) / 2), On, Hot)
+    end
+
+    CheckBtn.DoClick = function(self)
+        if not CanFire or not IsAnomalyUnlocked(Entry.Key) then return end
+        self._Checked = not self._Checked
+        net.Start("gmm_AnomalyToggleDisabled")
+        net.WriteString(Entry.Key)
+        net.SendToServer()
+    end
 
     local FastBtn = vgui.Create("DButton", Row)
     FastBtn:SetText("")
@@ -356,6 +417,10 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
             TagText   = LockedTag
             TitleCol  = UI.ColorDim or Color(160, 160, 160)
             TagCol    = UI.ColorWarn or Color(255, 120, 40)
+        elseif IsDisabled then
+            TitleCol  = Color(120, 120, 120)
+            TagCol    = Color(90, 90, 90)
+            TagText   = Entry.Key .. " / W: " .. Entry.Weight .. " / ---%"
         end
 
         draw.SimpleText(TitleText, "gmm_UI_Name" , UI.Pad or 8, 17, TitleCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
@@ -449,6 +514,7 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
     Row.PerformLayout = function(self, w, h)
         local ButtonH = 26
         local ButtonY = math.floor((h - 2 - ButtonH) * 0.5)
+        local CheckW  = 20
         local FastW   = 28
         local RunW    = 76
         local Gap     = 4
@@ -456,6 +522,7 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
         local RightEdge = w - (UI.Pad or 8)
         local RunX      = RightEdge - RunW
         local FastX     = RunX - Gap - FastW
+        local CheckX    = FastX - Gap - CheckW
 
         if IsValid(RunBtn) then
             RunBtn:SetPos(RunX, ButtonY)
@@ -464,6 +531,10 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
         if IsValid(FastBtn) then
             FastBtn:SetPos(FastX, ButtonY)
             FastBtn:SetSize(FastW, ButtonH)
+        end
+        if IsValid(CheckBtn) then
+            CheckBtn:SetPos(CheckX, ButtonY)
+            CheckBtn:SetSize(CheckW, ButtonH)
         end
     end
 
@@ -483,11 +554,6 @@ function GMM_C.AnomaliesTab.Build(Panel)
     if not AnomalyListStatuses[AnomalyState.Status] then return end
 
     local List        = AnomalyState.List or {}
-    local TotalWeight = 0
-    for i = 1, #List do
-        TotalWeight = TotalWeight + List[i].Weight
-    end
-
     local CanFire = CanManageAnomalies()
     local UI      = GetUI()
 
@@ -646,6 +712,6 @@ function GMM_C.AnomaliesTab.Build(Panel)
     -- СТРОКИ АНОМАЛИЙ
     -- ------------------------------------------------------------------
     for i = 1, #List do
-        CreateAnomalyRow(Panel, List[i], i, TotalWeight, CanFire)
+        CreateAnomalyRow(Panel, List[i], i, 0, CanFire)
     end
 end

@@ -184,8 +184,10 @@ function UI.DrawProgress(X, Y, W, H, Fraction, Fill, Alpha)
     if FillW < 1 then return end
     surface.SetDrawColor(Fill.r, Fill.g, Fill.b, Alpha)
     surface.DrawRect(X + 1, Y + 1, FillW, H - 2)
-    surface.SetDrawColor(255, 255, 255, 70)
-    surface.DrawRect(X + 1, Y + 1, FillW, math.floor((H - 2) / 2))
+    if Fill.r > 20 or Fill.g > 20 or Fill.b > 20 then
+        surface.SetDrawColor(255, 255, 255, 70)
+        surface.DrawRect(X + 1, Y + 1, FillW, math.floor((H - 2) / 2))
+    end
 end
 
 function UI.StyleGlossButton(Button, Text)

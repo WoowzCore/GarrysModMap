@@ -112,24 +112,25 @@ Six unmarked bugs from `OTHER/IDEAS.md` fixed. All 7 changed files pass
    - `spawnentity.lua` `PlaceEntity` no longer deletes a stuck prop — it
      freezes it in place (tracked + CatchNear reported), matching the
      "still life as a wall prop" behavior.
-2. **Two flashlights** (`lua/gmm/client/utilities_core.lua`,
-   `lua/gmm/bootstrap_server.lua`):
-   - The user confirmed the double flashlight happens on ANY map, shows BOTH
-     the engine light and the Goofy `ProjectedTexture` at once, and is NOT
-     the Unity map (all Unity changes were reverted by the user) and NOT the
-     Java map (its runtime is gated on `GMM.Maps.WoowzCoreJava` at line 907).
-   - Root cause: the engine flashlight in GMod is client-authoritative; the
-     client predicts it ON when F is pressed, then the Goofy server hook sends
-     its net message and the client ALSO draws `ProjectedTexture`. A server
-     `Ply:Flashlight(false)` alone does not roll back the client prediction.
-   - Fix: client `gmm_Core_GoofyFlashSettle` (10 Hz Think) sends `gmm_flashkill`
-     to the server when `GMM.Extra.HelpMe` + `goofy_flashlight` = 1 and
-     `Ply:FlashlightIsOn()`; the server handler calls
-     `Ply:AllowFlashlight(true)` + `Ply:Flashlight(false)` with the Goofy
-     `__GMM_SuppressFlashHook` flag so only the engine light dies.
-   - NOTE: `Ply:SetFlashlightEnabled` does NOT exist in GMod (only
-     `Flashlight`, `AllowFlashlight`, `FlashlightIsOn`, `SetFlashlightColor`);
-     the earlier pcall-based attempt silently did nothing.
+2. **Two flashlights / Goofy flashlight**
+   (`GOOFY/lua/autorun/gmm_bootstrap_help_me.lua`):
+   - Final design: the Goofy state is a per-player `NW2` bool
+     `gmm_GoofyFlashlight`; no custom net string, no client kill-switch, no
+     Think sync. Every client renders a `ProjectedTexture` in `RenderScene`
+     for each player whose Goofy state is on (first person from the camera,
+     third person from the player's eyes + 8 units forward), so other players
+     see the chosen non-default flashlight too.
+   - With Goofy on, `PlayerSwitchFlashlight` toggles the `NW2` state and
+     returns `false`, so the engine flashlight never turns on (not even one
+     frame) and is never added via `AddEffects`; the one sound comes from the
+     engine when it had to turn off a leftover engine light, otherwise from a
+     single `Ply:EmitSound`.
+   - With Goofy off the default per-player engine flashlight works normally;
+     the old Goofy light is cleared on death.
+   - `Ply:SetFlashlightEnabled` does NOT exist in GMod (only `Flashlight`,
+     `AllowFlashlight`, `FlashlightIsOn`, `SetFlashlightColor`); do not
+     reintroduce it. `utilities_core.lua` no longer contains any Goofy
+     flash kill-switch (`gmm_flashkill` / `gmm_Core_GoofyFlashSettle` gone).
 3. **Teleport anomaly breaks lighting / props into walls**
    (`lua/gmm/server/anomalies_core.lua`, `lua/gmm/server/anomalies/teleport.lua`):
    - `ClearLightingAnchor` was moved from *before* `SetPos` to *after* it
@@ -149,16 +150,21 @@ Six unmarked bugs from `OTHER/IDEAS.md` fixed. All 7 changed files pass
 6. **Sphere `SetVelocity` nil crash** (`lua/entities/gmm_sphere.lua`):
    - `OnRemove` uses `self.ZeroVelocity or Vector(0,0,0)` so removing an
      entity before `Initialize` ran can no longer pass nil.
-7. **Two flashlights with the Goofy (HelpMe) addon**
-   (`lua/gmm/client/utilities_core.lua`):
-   - The Goofy addon (`GOOFY/lua/autorun/gmm_bootstrap_help_me.lua`) renders a
-     custom flashlight (`ProjectedTexture`) through its own `gmm_flashlight`
-     net message, but the engine flashlight is client-predicted ON at the same
-     time. When both are on, the player sees two light cones.
-   - Fix merged into bug 2 (above): every-frame `gmm_Core_GoofyFlashSettle`
-     kills the engine flashlight client-side while Goofy light is active.
-   - The `RunConsoleCommand("impulse 100")` fallback was removed — it toggles
-     the Goofy custom light instead of only killing the engine one.
+7. **Goofy flashlight rework (final)**
+   (`GOOFY/lua/autorun/gmm_bootstrap_help_me.lua`, `do` block starting
+   `ДИНАМИЧЕСКИЙ ФОНАРИК`):
+   - Server: `SetGoofy(Ply, State, PlaySound)` flips `NW2` `gmm_GoofyFlashlight`
+     and `TurnOffEngineFlashlight` silences a leftover engine light via
+     `Ply:Flashlight(false)` under `__GMM_SuppressFlashHook`.
+   - `PlayerSwitchFlashlight` returns `false` while Goofy is on (toggling the
+     `NW2` state) and `true` when Goofy is off; the edge case of a leftover
+     engine light is allowed to turn off first.
+   - Client: `RenderScene` keeps a `ProjectedTexture` per Goofy-on player in
+     the `Lights` table; first person uses `(ViewOrigin, ViewAngles)`,
+     third person uses `Ply:EyePos() + forward * 8` and `Ply:EyeAngles()`.
+   - Removed: `gmm_flashlight` net string, `gmm_flashlight_toggle`, `Think`
+     sync, `PlayerDisconnected` hook, `AddEffects(EF_DIMLIGHT)`, client
+     `net.Receive`/single-light globals. `luajit loadfile` OK; CRLF 1300/0.
 
 ## OPEN RISKS
 
@@ -182,13 +188,14 @@ Six unmarked bugs from `OTHER/IDEAS.md` fixed. All 7 changed files pass
 - Horror: `Observe` and spawn traces use `MASK_SOLID_BRUSHONLY`, so glass/func_brush entities are ignored for occlusion.
 - Horror: ghost positions are chosen by eye-level traces; on steep stairs or multi-floor rooms a `DARKFACE` may float through a thin floor.
 - Horror: no in-engine run yet, so `pisechnik.mdl` `idle` sequence lookup, whisper loudness and peripheral angle feel are unverified.
-- Bugfix 2/7 (Goofy flashlight): the client kill-switch now works through net
-  `gmm_flashkill` -> server `Ply:AllowFlashlight(true)` + `Ply:Flashlight(false)`
-  with the Goofy `__GMM_SuppressFlashHook` flag. It relies on `Ply:Flashlight`
-  existing on the server (it does per wiki). If the Goofy addon changes its
-  suppress flag name, the engine light would stay on; in-engine check needed.
-- Bugfix 2 note: `Ply:SetFlashlightEnabled` does not exist in GMod — the
-  earlier pcall approach was a no-op. Do not reintroduce it.
+- Goofy flashlight: no in-engine run yet. The per-player `NW2` state and the
+  `RenderScene` `ProjectedTexture` need a check for other players and third
+  person. If a leftover engine light was on before Goofy was enabled, that
+  toggle relies on the engine playing `items/flashlight1.wav` from
+  `Player:Flashlight(false)`; otherwise that rare path is silent.
+- Goofy flashlight: `SetGoofy` uses `NW2` `gmm_GoofyFlashlight`; turning the
+  `goofy_flashlight` convar off while the light is on only takes effect on the
+  next flashlight toggle. `Ply:SetFlashlightEnabled` does not exist in GMod.
 - Bugfix 3: resetting the lighting origin on a teleported player relies on `Fire("SetLightingOrigin", "", 0)`; if the engine keeps a stale origin on `Player`, the prop-anchor reset in `MovePropSafely` still covers props but the player's own "broken light" may persist.
 
 ## SCENE (NEXT)
@@ -206,6 +213,7 @@ Six unmarked bugs from `OTHER/IDEAS.md` fixed. All 7 changed files pass
 - Horror smoke test `luajit OTHER/AITRASH/debug/horror_smoke.lua lua/gmm/shared/map_horror.lua` -> `HORROR_SMOKE_OK` (spawn, stare/despawn, light-safe, darkness fear, shadow model draw, shutdown). Output saved to `debug/horror_smoke_result.txt`.
 - Bugfix pass: `luajit loadfile` OK for `gmm_crybird.lua`, `gmm_sphere.lua`, `hud.lua`, `map_woowzcore_unity.lua`, `anomalies_core.lua`, `spawnentity.lua`, `teleport.lua`; `git diff --check` exit `0` (7 files, +87/-12).
 - Goofy flashlight pass: `luajit loadfile` OK for `utilities_core.lua` and `map_woowzcore_unity.lua`; `git diff --check` exit `0` (8 files total, +128/-13); `utilities_core.lua` stays pure CRLF (3137/0) with a trailing CRLF.
+- RenderGlitch sync pass (`lua/gmm/client/anomaly_render.lua`): `luajit loadfile` OK, CRLF 1508/0. All shared RNG globals removed; per-system isolated `NewRng(MakeSeed(BaseSeed, salt))`. RT painting is deterministic per `(BaseSeed, Index, Epoch)`; on trigger all 6 RTs are painted with Epoch 0 so every client gets the identical set, then each 0.08 s tick advances one deterministic RT. Added 3 RT patterns (multiply, broken UV, xor-shift; 12 total), added `rotate`/`broken` UV kinds, `$detail` corruption and `detail` mod list with restore. ScreenFX/VM/motion blur no longer consume shared RNG.
 - CR/LF balanced (3159/3159), UTF-8 BOM preserved, 100379 bytes.
 - VMF border check: `maps/woowzcore_java.vmf` has 6 nodraw solids, interior `-15328..15328` on all axes.
 - Diff saved to `OTHER/AITRASH/patches/woowzcore_java_latest.diff` (reverse-apply check OK).
@@ -220,3 +228,48 @@ Six unmarked bugs from `OTHER/IDEAS.md` fixed. All 7 changed files pass
 - Repo is dirty by design (141 changes, `GOOFY/` deleted locally). Never revert unrelated work.
 - Java HUD textures are currently missing from the mounted tree; see the corrected asset note in the HUD section and `context/PROJECT_MAP.md` §8.
 - Target file unchanged by this pass: SHA-256 `3F0000E329E46C396D4542BDA724BB82203AB2A7958FB76FEE6D11BD8281629F`.
+
+## LATEST PASS (2026-12-17): gmm_stilllife
+
+- `lua/entities/gmm_stilllife.lua`:
+  - Aggression chance/timers reduced (`CalmStartChance=5`, calm 60-120 s, attack 4-8 s); `ResolveAggroTarget` targets all alive players/NPCs/NextBots within 700 except `gmm_stilllife`, attacker becomes aggro target on damage, and hostile target-lost state still hunts nearby enemies.
+  - Target permanently bound at spawn (`MimicBound`, `MimicTargetSteamID`); no reselection after target disconnects/dies; same player rebinds on `PlayerInitialSpawn`.
+  - Own chat history saved client-side only in `garrysmod/data/chat_history.txt` (max 40 own lines). Legacy `gmm/phrases_*.dat` removed on startup. Stilllife fetches target history via request/response net messages (`gmm_sl_hist_add/req/res`), caches in `MimicPhrases` + in-memory `HistoryMemory`; last list survives target disconnect; empty responses do not wipe cache.
+  - Speech blocked after own death and while copied target is dead; global speech cooldown 10-18 s, autonomous 60-110 s, other speech triggers lowered. Syntax OK, CRLF 4236/0, `git diff --check` clean. In-engine retest pending.
+### gmm_stilllife follow-up (2026-12-17)
+- Legacy `phrases_*.dat` are no longer deleted; local history file is `garrysmod/data/chat_history.dat`.
+- Copied nickname is slightly, permanently distorted once on bind (`SlightlyDistortNickname`, UTF-8-safe swap/repeat/homoglyph) and reused in chat/AI.
+- Chat nickname is pale warm yellow with one letter in soft orange; message text remains light.- Correction: local chat history path is `garrysmod/data/gmm/chat_history.dat` (all data in `gmm/`, `.dat` only).
+### Fixes (2026-12-17)
+- `gmm_stilllife` chat nickname: single `chat.AddText(unpack(...))` instead of per-character calls → no line breaks.
+- AI rate-limit (HTTP 402): no more retry storm; waits the reported seconds + 1, decrements attempt counter, retries after cooldown. Max 7 rate-limit waits before giving up.
+### AI model + labels (2026-12-17)
+- No model parameter is ever sent to Pollinations: `Req.Model` and URL model handling removed; `Ask` 4th arg is ignored (`_ModelIgnored`).
+- AI scene labels are English: Distance, Gaze, Condition, Object, Class, Position, Durability.
+### AI URL cleanup (2026-12-17)
+- `BuildRequestUrl` sends only `https://text.pollinations.ai/<encoded prompt + [v:salt]>` — no query params.
+- Server-side Pollinations Classic outage confirmed via curl (bare URL and `?model=openai-fast` both return 400 invalid model `openai/gpt-6-luna:classic`); error is not caused by query params.
+
+## ANOMALY DISABLE FIX (2026-12-18)
+
+- Error: `shared/anomalies.lua:649: attempt to index a nil value` inside `net.Receive("gmm_AnomalyToggleDisabled")`.
+- Fix: server-authoritative `GMM.Anomaly.DisabledMask` (`GetDisabledMask` / `GMM_S.Func.SetAnomalyDisabledMask`); handler never touches `GetConVar`, only toggles the bit and broadcasts `gmm_AnomalyState` with the list + mask.
+- `gmm_anomaly_disabled` convar is created inside the `SERVER` block only; optional archive persistence synced through `SetInt` + change callback. Client reads the mask from the net packet (`GMM.Anomaly.DisabledMask` updated too).
+- `utilities_anomalies.lua`: layout key now includes `DisabledMask`, rows rebuild and percentages/titles refresh after toggle; `DrawCheckBox` nil-guarded; dead `ActiveWeight` loop removed.
+- `FireAnomaly` silences selection error when all anomalies are disabled; manual firing of disabled anomalies still allowed.
+- Verified: `luajit loadfile` OK, `git diff --check` clean, `anomaly_toggle_smoke.lua` -> `ANOMALY_TOGGLE_SMOKE_OK`.
+
+## ANOMALY ALL-DISABLED / SILENCE (2026-12-18)
+
+- Problem: with every anomaly unchecked the timer kept firing empty selections; the UI hid the anomaly rows because `AllDisabled` was not a list status, and nothing signaled the state.
+- Shared/server (`lua/gmm/shared/anomalies.lua`):
+  - `GetAnomalyStatus` returns `"AllDisabled"` when every entry is masked off (after `Fast`/`Empty`); `SendAnomalyState` now uses stored `State.NextTotal` for the timer total (updated on reset, fast stop, normal/rare/silence scheduling) instead of recomputing the interval.
+  - Regular and rare timer branches call `GMM_S.Func.FireSilence()` when the active list is empty; manual `FireAnomalyByKey`, fast events and `gmm_AnomalyFire` still work while all anomalies are disabled.
+  - `SetAnomalyDisabledMask` broadcasts `gmm_AnomalyNotice` ("Все аномалии отключены. Вместо них наступает ТИШИНА.") on the transition to all-disabled; client `gmm_AnomalyNotice` prints a gold `[GMM]` chat line.
+  - Hidden `Silence` event (`ТИШИНА`) is NOT in `GMM.Anomaly.List`; `FireSilence` calls `GMM_S.Anomaly.Silence` and records `LastKey = "Silence"`, `LastTitle = "ТИШИНА"`, `LastSource = "Silence"`. `UnlockAnomaly`, `gmm_AnomalyStudyAnnounce`, `gmm_anomaly Silence` and autocomplete handle it specially; `LastSource` displays as `тишина`.
+- New server `lua/gmm/server/anomalies/silence.lua`: `GMM_S.Anomaly.Silence` broadcasts `gmm_Anomaly_Silence` with a 7-10 second duration, calls `CatchAll("Silence")` and logs `[GMM] [ANOMALY] SILENCE EVENT TRIGGERED: ALL ANOMALIES ARE DISABLED.` (auto-loaded by `anomalies_core.lua`).
+- New client `lua/gmm/client/anomaly_silence.lua` (included from `lua/gmm/bootstrap_client.lua`): receiver sets `GMM_C.Silence`, runs `stopsound`, emits `ambient/creatures/town_scared_breathing1.wav`, adds the `Наступает ТИШИНА...` chat line; `RenderScreenspaceEffects` desaturates/dims the view and `HUDPaint` draws the dark overlay plus `ТИШИНА` / `ВСЕ АНОМАЛИИ ОТКЛЮЧЕНЫ`.
+- UI `lua/gmm/client/utilities_anomalies.lua`: added `AnomalyStatusInfo.AllDisabled` (`SILENCE`, warning, timer, text), `AnomalySourceNames.Silence`, `AnomalyListStatuses.AllDisabled = true` (so rows and checkboxes remain visible/re-enableable), and `GetFastSubject`/`GetLastSubject` display `ТИШИНА (Silence)` without discovery gating.
+- Verification: `luajit loadfile` SYNTAX_OK for all touched Lua files + smoke; `git diff --check` clean; headless `OTHER/AITRASH/debug/anomaly_toggle_smoke.lua` -> `ANOMALY_TOGGLE_SMOKE_OK` (now also invokes the captured `gmm_AnomalyTimer` callback while all disabled, checks `FireSilence` state/broadcast, client notice/state/silence receivers and effect expiry). Verification log: `OTHER/AITRASH/debug/anomaly_silence_verify.txt`.
+- Fingerprints (SHA-256): `anomalies.lua` 1159 lines / 39842 bytes / CRLF+BOM / `5E7A240201DEE0739E7EF9D48177AA7BF93F9A9695329D261CDEABA803B04EF9`; `utilities_anomalies.lua` 702 lines / 29249 bytes / CRLF+BOM / `BAFF1DD7E13A9BC420C9912CAC1A1952D4688BEAA52BC3B7D7181500B459FC6A`; `server/anomalies/silence.lua` 40 lines / 1113 bytes / CRLF+BOM / `B5B2461FD3403E1F0E78FBF6EBA6879383EEE190DEA0947C5FBB8ED679DA516A`; `client/anomaly_silence.lua` 152 lines / 4640 bytes / CRLF+BOM / `F126E3915F28254DB4A54583F5B0B131C126C28D611E607D32F25E5C674DEE6D`; `bootstrap_client.lua` 73 lines / 2142 bytes / CRLF / `FC075BF712C00296CDAEC18A0E0885A654B9C0D9E0FF967CF58EC5A94E12E91D`.
+- Open: needs in-engine check on a live client (status card/rows, gold chat notice, `ТИШИНА` overlay/desaturation and audio).

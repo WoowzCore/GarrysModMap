@@ -1066,7 +1066,7 @@ if CLIENT then
                     self.SamplerChannel:Pause()
                 end
 
-                -- У CSoundPatch нет метода Pause() — останавливаем патч без ошибок
+                -- У CSoundPatch нет метода Pause() - останавливаем патч без ошибок
                 if self.SamplerPatch then
                     self.SamplerPatch:Stop()
                     self.SamplerPatch = nil
@@ -1139,7 +1139,7 @@ if CLIENT then
                 self:SamplerStop()
                 self.SamplerNextPlay = Now + 0.05
 
-                -- Завершился звук — переключаем трек
+                -- Завершился звук - переключаем трек
                 if Session ~= self.RadioEndedSession then
                     self.RadioEndedSession = Session
                     net.Start("gmm_radio_ended")

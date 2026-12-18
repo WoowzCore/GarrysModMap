@@ -14,6 +14,7 @@ include("gmm/client/debug.lua")
 include("gmm/client/graphic.lua")
 include("gmm/client/void.lua")
 include("gmm/client/anomaly_render.lua")
+include("gmm/client/anomaly_silence.lua")
 
 -- ----------------------------------------------------------------------
 

@@ -32,7 +32,22 @@ function ENT:Initialize()
         PhysicsObject:SetMass(20)
     end
 
-    self.PhysgunDisabled = self.m_PlayerCreator == nil
+    self.PhysgunDisabled = false
+
+    -- Thin plate model triggers IsStuck after anomaly spawn → frozen.
+    -- PlaceEntity sets PhysgunDisabled=true AFTER Spawn, overriding us.
+    -- Timer re-enables motion and resets physgun after PlaceEntity finishes.
+    if SERVER then
+        timer.Simple(0.05, function()
+            if not IsValid(self) then return end
+            self.PhysgunDisabled = false
+            local Phys = self:GetPhysicsObject()
+            if IsValid(Phys) then
+                Phys:EnableMotion(true)
+                Phys:Wake()
+            end
+        end)
+    end
 
     if SERVER then
         self:SetUseType(SIMPLE_USE)

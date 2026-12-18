@@ -14,7 +14,7 @@ local TeleportPropSwapMinDistSqr = TeleportPropSwapMinDist * TeleportPropSwapMin
 
 -- ----------------------------------------------------------------------
 local function TriggerTeleportFX(Pos)
-    sound.Play("ambient/machines/teleport" .. math.random(1, 3) .. ".wav", Pos, 85, math.random(90, 115), 1)
+    sound.Play("ambient/machines/teleport" .. math.random(1, 2) == 1 and "1.wav" or "3.wav", Pos, 85, math.random(90, 115), 1)
 
     local Effect = EffectData()
     Effect:SetOrigin(Pos + Vector(0, 0, 24))
@@ -155,7 +155,8 @@ local function TeleportAreaShuffleVariant()
         local PropA = PropsA[i]
         local PropB = PropsB[i]
 
-        if IsValid(PropA) and IsValid(PropB) and not PropA:IsPlayerHolding() and not PropB:IsPlayerHolding() then
+        if IsValid(PropA) and IsValid(PropB) and not PropA:IsPlayerHolding() and not PropB:IsPlayerHolding()
+                and not Core.HasAnyConstraint(PropA) and not Core.HasAnyConstraint(PropB) then
             local PosA = PropA:GetPos()
             local AngA = PropA:GetAngles()
             local PosB = PropB:GetPos()
@@ -169,7 +170,7 @@ local function TeleportAreaShuffleVariant()
     if #PropsA > SwapLimit then
         for i = SwapLimit + 1, #PropsA do
             local Prop = PropsA[i]
-            if IsValid(Prop) and not Prop:IsPlayerHolding() then
+            if IsValid(Prop) and not Prop:IsPlayerHolding() and not Core.HasAnyConstraint(Prop) then
                 local Offset = Prop:GetPos() - CenterA
                 Core.MovePropSafely(Prop, CenterB + Offset + Vector(0, 0, 8), nil)
             end
@@ -198,7 +199,8 @@ local function TeleportPropSwapVariant()
     local Movable = {}
     for i = 1, #Props do
         local Prop = Props[i]
-        if IsValid(Prop) and not Prop:IsPlayerHolding() and Core.GetMovablePhysOrNil(Prop) ~= nil then
+        if IsValid(Prop) and not Prop:IsPlayerHolding() and Core.GetMovablePhysOrNil(Prop) ~= nil
+                and not Core.HasAnyConstraint(Prop) then
             Movable[#Movable + 1] = Prop
         end
     end
@@ -267,7 +269,7 @@ local function TeleportFloorSinkVariant()
 
     for i = 1, Count do
         local Prop = Props[i]
-        if IsValid(Prop) and not Prop:IsPlayerHolding() then
+        if IsValid(Prop) and not Prop:IsPlayerHolding() and not Core.HasAnyConstraint(Prop) then
             local PropCenter = Prop:WorldSpaceCenter()
             local FloorTrace = util.TraceLine({
                 start  = PropCenter,

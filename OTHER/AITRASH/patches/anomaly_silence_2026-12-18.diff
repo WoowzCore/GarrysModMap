@@ -1,0 +1,1789 @@
+diff --git a/lua/gmm/bootstrap_client.lua b/lua/gmm/bootstrap_client.lua
+index cdcdfd8..55c7852 100644
+--- a/lua/gmm/bootstrap_client.lua
++++ b/lua/gmm/bootstrap_client.lua
+@@ -14,6 +14,7 @@ include("gmm/client/debug.lua")
+ include("gmm/client/graphic.lua")
+ include("gmm/client/void.lua")
+ include("gmm/client/anomaly_render.lua")
++include("gmm/client/anomaly_silence.lua")
+ 
+ -- ----------------------------------------------------------------------
+ 
+diff --git a/lua/gmm/client/utilities_anomalies.lua b/lua/gmm/client/utilities_anomalies.lua
+index 40a2d91..d24b7f6 100644
+--- a/lua/gmm/client/utilities_anomalies.lua
++++ b/lua/gmm/client/utilities_anomalies.lua
+@@ -72,6 +72,7 @@ local AnomalyStatusInfo = {
+     Normal          = {Tag = "TIMER"          , Warn = false, Timer = true , Text = "Время до следующей аномалии"},
+     Fast            = {Tag = "FAST"           , Warn = true , Timer = true , Text = "Одна и та же аномалия идёт подряд до конца таймера"},
+     Rare            = {Tag = "RARE"           , Warn = false, Timer = false, Text = "Редкие аномалии случаются... (gmm_convar_anomalies_rare = 1)"},
++    AllDisabled     = {Tag = "SILENCE"        , Warn = true , Timer = true , Text = "Все аномалии отключены — наступает ТΞШΞНΛ"},
+     Disabled        = {Tag = "DISABLED"       , Warn = true , Timer = false, Text = "Аномалии отключены: gmm_convar_anomalies = 0 и gmm_convar_anomalies_rare = 0"},
+     SpecialDisabled = {Tag = "SPECIALDISABLED", Warn = false, Timer = false, Text = "Аномалии специально отключены для этой карты, УВЫ"},
+     NotOnMap        = {Tag = "NO"             , Warn = true , Timer = false, Text = "На этой карте нет аномалий, а редкие отключены (gmm_convar_anomalies_rare = 0)"},
+@@ -79,13 +80,14 @@ local AnomalyStatusInfo = {
+ }
+ 
+ local AnomalySourceNames = {
+-    Timer  = "таймер",
+-    Fast   = "вспышка",
+-    Rare   = "редкая",
+-    Manual = "вручную"
++    Timer   = "таймер",
++    Fast    = "вспышка",
++    Rare    = "редкая",
++    Manual  = "вручную",
++    Silence = "ТΞШΞНΛ"
+ }
+ 
+-local AnomalyListStatuses = {Normal = true, Fast = true, Rare = true}
++local AnomalyListStatuses = {Normal = true, Fast = true, Rare = true, AllDisabled = true}
+ 
+ local function FindAnomalyTitle(Key)
+     if Key == nil or Key == "" then return "" end
+@@ -111,6 +113,9 @@ local function GetFastSubject()
+     local AnomalyState = GetAnomalyState()
+     local Key = AnomalyState.FastKey or ""
+     if Key == "" then return "---" end
++    if Key == "Silence" then
++        return ((GMM.Anomaly and GMM.Anomaly.SilenceTitle) or "ТΞШΞНΛ") .. " (Silence)"
++    end
+     if not IsAnomalyUnlocked(Key) then
+         return "???"
+     end
+@@ -123,6 +128,9 @@ local function GetLastSubject()
+     local AnomalyState = GetAnomalyState()
+     local Key = AnomalyState.LastKey or ""
+     if Key == "" then return "---" end
++    if Key == "Silence" then
++        return ((GMM.Anomaly and GMM.Anomaly.SilenceTitle) or "ТΞШΞНΛ") .. " (Silence)"
++    end
+     if not IsAnomalyUnlocked(Key) then
+         return "???"
+     end
+@@ -156,7 +164,7 @@ local function GetAnomalyLayoutKey()
+     local Show = "N"
+     if AnomalyListStatuses[AnomalyState.Status] then Show = "L" end
+     local Count = AnomalyState.List and #AnomalyState.List or 0
+-    return Show .. Count
++    return Show .. Count .. ":" .. tostring(AnomalyState.DisabledMask or 0)
+ end
+ 
+ -- ----------------------------------------------------------------------
+@@ -320,14 +328,52 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
+     Row:SetPaintBackground(false)
+     Row:SetTall(52)
+ 
++    local ActiveTotal = 0
++    if AnomalyState.List ~= nil then
++        local Mask = AnomalyState.DisabledMask or 0
++        for i = 1, #AnomalyState.List do
++            if bit.band(Mask, bit.lshift(1, i - 1)) == 0 then
++                ActiveTotal = ActiveTotal + AnomalyState.List[i].Weight
++            end
++        end
++    end
++
+     local Percent = 0
+-    if TotalWeight > 0 then
+-        Percent = Entry.Weight / TotalWeight * 100
++    if ActiveTotal > 0 then
++        Percent = Entry.Weight / ActiveTotal * 100
+     end
+     local PercentStr = (Percent % 1 == 0) and string.format("%.0f", Percent) or string.format("%.1f", Percent)
+     local StudiedTag = Entry.Key .. " / W: " .. Entry.Weight .. " / " .. PercentStr .. "%"
+     local LockedTag  = "Шанс появления: " .. PercentStr .. "%"
+ 
++    local Mask = AnomalyState.DisabledMask or 0
++    local IsDisabled = bit.band(Mask, bit.lshift(1, Index - 1)) ~= 0
++
++    local CheckBtn = vgui.Create("DButton", Row)
++    CheckBtn:SetText("")
++    CheckBtn:SetTextColor(Color(0, 0, 0, 0))
++    CheckBtn:SetCursor("hand")
++    CheckBtn._Checked = not IsDisabled
++
++    CheckBtn.Paint = function(self, w, h)
++        if not UI.DrawCheckBox then return end
++        local IsStudied = IsAnomalyUnlocked(Entry.Key)
++        if not IsStudied then return end
++
++        local Allowed   = CanFire and IsStudied
++        local On = self._Checked
++        local Hot = Allowed and self:IsHovered()
++        UI.DrawCheckBox(math.floor((w - 14) / 2), math.floor((h - 14) / 2), On, Hot)
++    end
++
++    CheckBtn.DoClick = function(self)
++        if not CanFire or not IsAnomalyUnlocked(Entry.Key) then return end
++        self._Checked = not self._Checked
++        net.Start("gmm_AnomalyToggleDisabled")
++        net.WriteString(Entry.Key)
++        net.SendToServer()
++    end
++
+     local FastBtn = vgui.Create("DButton", Row)
+     FastBtn:SetText("")
+     FastBtn:SetTextColor(Color(0, 0, 0, 0))
+@@ -356,6 +402,10 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
+             TagText   = LockedTag
+             TitleCol  = UI.ColorDim or Color(160, 160, 160)
+             TagCol    = UI.ColorWarn or Color(255, 120, 40)
++        elseif IsDisabled then
++            TitleCol  = Color(120, 120, 120)
++            TagCol    = Color(90, 90, 90)
++            TagText   = Entry.Key .. " / W: " .. Entry.Weight .. " / ---%"
+         end
+ 
+         draw.SimpleText(TitleText, "gmm_UI_Name" , UI.Pad or 8, 17, TitleCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+@@ -449,6 +499,7 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
+     Row.PerformLayout = function(self, w, h)
+         local ButtonH = 26
+         local ButtonY = math.floor((h - 2 - ButtonH) * 0.5)
++        local CheckW  = 20
+         local FastW   = 28
+         local RunW    = 76
+         local Gap     = 4
+@@ -456,6 +507,7 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
+         local RightEdge = w - (UI.Pad or 8)
+         local RunX      = RightEdge - RunW
+         local FastX     = RunX - Gap - FastW
++        local CheckX    = FastX - Gap - CheckW
+ 
+         if IsValid(RunBtn) then
+             RunBtn:SetPos(RunX, ButtonY)
+@@ -465,6 +517,10 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
+             FastBtn:SetPos(FastX, ButtonY)
+             FastBtn:SetSize(FastW, ButtonH)
+         end
++        if IsValid(CheckBtn) then
++            CheckBtn:SetPos(CheckX, ButtonY)
++            CheckBtn:SetSize(CheckW, ButtonH)
++        end
+     end
+ 
+     Panel:AddItem(Row)
+@@ -483,11 +539,6 @@ function GMM_C.AnomaliesTab.Build(Panel)
+     if not AnomalyListStatuses[AnomalyState.Status] then return end
+ 
+     local List        = AnomalyState.List or {}
+-    local TotalWeight = 0
+-    for i = 1, #List do
+-        TotalWeight = TotalWeight + List[i].Weight
+-    end
+-
+     local CanFire = CanManageAnomalies()
+     local UI      = GetUI()
+ 
+@@ -646,6 +697,6 @@ function GMM_C.AnomaliesTab.Build(Panel)
+     -- СТРОКИ АНОМАЛИЙ
+     -- ------------------------------------------------------------------
+     for i = 1, #List do
+-        CreateAnomalyRow(Panel, List[i], i, TotalWeight, CanFire)
++        CreateAnomalyRow(Panel, List[i], i, 0, CanFire)
+     end
+-end
+\ No newline at end of file
++end
+diff --git a/lua/gmm/shared/achievements.lua b/lua/gmm/shared/achievements.lua
+index 1a2b066..0a36eaf 100644
+--- a/lua/gmm/shared/achievements.lua
++++ b/lua/gmm/shared/achievements.lua
+@@ -620,4 +620,18 @@ GMM.Achievements.Register(
+         return GMM.Maps ~= nil and GMM.Maps.SToilet == true and GMM_C.Func.HasAcceptedWarning()
+     end,
+     true
++)
++
++GMM.Achievements.Register(
++    "silence",
++    "ТΞШΞНΛ",
++    "Все аномалии отключены. Но ТΞШΞНΛ не пуста — она смотрит в ответ.",
++    "Дождитесь, пока все аномалии будут отключены, и переживите ТΞШΞНΛ",
++    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/achievements/all_anomalies.png",
++    function()
++        local Silence = GMM_C and GMM_C.Silence
++        if Silence == nil then return false end
++        return Silence.Active == true or (tonumber(Silence.FogAmount) or 0) > 0.05
++    end,
++    true
+ )
+\ No newline at end of file
+diff --git a/lua/gmm/shared/anomalies.lua b/lua/gmm/shared/anomalies.lua
+index 13b64f8..538c75a 100644
+--- a/lua/gmm/shared/anomalies.lua
++++ b/lua/gmm/shared/anomalies.lua
+@@ -5,13 +5,17 @@
+     SHARED
+         GMM.Anomaly.List: WEIGHTED REGISTRY { WEIGHT, KEY, TITLE }.
+         GMM.Anomaly.GetList(): RETURNS THE REGISTRY.
++        GMM.Anomaly.GetDisabledMask(): RETURNS THE DISABLED ANOMALY BITMASK.
++        GMM.Anomaly.IsDisabled(KEY): CHECKS IF AN ANOMALY IS DISABLED.
++        GMM.Anomaly.GetActiveList(): RETURNS ENABLED ANOMALY ENTRIES.
++        GMM.Anomaly.GetActiveWeightTotal(): SUMS ENABLED WEIGHTS.
+ 
+     SERVER
+         GMM_S.Func: GetAnomalyInterval, ResetAnomalyTimer, IsRegularAnomalies,
+         IsRareAnomalies, GetRareDelay, FindEntryByFunctionOrNil,
+         FindFastEntryOrNil, RememberAnomaly, FireAnomaly, FireAnomalyByKey,
+-        FireRandomAnomaly, StopFastAnomaly, StartFastAnomaly,
+-        GetAnomalyStatus, SendAnomalyState.
++        FireRandomAnomaly, FireSilence, StopFastAnomaly, StartFastAnomaly,
++        GetAnomalyStatus, SendAnomalyState, SetAnomalyDisabledMask.
+         GMM_S.Anomaly: FindEntryOrNil, GetRandom, UnlockAnomaly, CatchAll,
+         CatchNear, CatchPlayer, Reset.
+         GMM_S.AnomalyState: TIMER, FAST EVENT AND LAST EVENT STATE.
+@@ -39,6 +43,44 @@ GMM.Anomaly.List = {
+     { 1 , "RenderGlitch", "GlLiCHtceesi1on"  }
+ }
+ 
++GMM.Anomaly.DisabledMask = GMM.Anomaly.DisabledMask or 0
++GMM.Anomaly.SilenceTitle = "ТΞШΞНΛ"
++
++function GMM.Anomaly.GetDisabledMask()
++    return GMM.Anomaly.DisabledMask or 0
++end
++
++function GMM.Anomaly.IsDisabled(Key)
++    local Mask = GMM.Anomaly.GetDisabledMask()
++    local List = GMM.Anomaly.List
++    for i = 1, #List do
++        if List[i][2] == Key then
++            return bit.band(Mask, bit.lshift(1, i - 1)) ~= 0
++        end
++    end
++    return false
++end
++
++function GMM.Anomaly.GetActiveList()
++    local Full = GMM.Anomaly.List
++    local Active = {}
++    for i = 1, #Full do
++        if not GMM.Anomaly.IsDisabled(Full[i][2]) then
++            Active[#Active + 1] = Full[i]
++        end
++    end
++    return Active
++end
++
++function GMM.Anomaly.GetActiveWeightTotal()
++    local Active = GMM.Anomaly.GetActiveList()
++    local Total = 0
++    for i = 1, #Active do
++        Total = Total + Active[i][1]
++    end
++    return Total
++end
++
+ GMM.Anomaly.GetList = function()
+     return GMM.Anomaly.List
+ end
+@@ -52,12 +94,55 @@ if SERVER then
+     util.AddNetworkString("gmm_AnomalyState")
+     util.AddNetworkString("gmm_AnomalyFire")
+     util.AddNetworkString("gmm_AnomalyFireResult")
++    util.AddNetworkString("gmm_AnomalyToggleDisabled")
++    util.AddNetworkString("gmm_AnomalyNotice")
+ 
+     GMM_S                 = GMM_S or {}
+     GMM_S.Func            = GMM_S.Func or {}
+     GMM_S.Anomaly         = GMM_S.Anomaly or {}
+     GMM_S.Anomaly.Spawned = GMM_S.Anomaly.Spawned or {}
+ 
++    local DisabledCvar = CreateConVar("gmm_anomaly_disabled", "0", bit.bor(FCVAR_ARCHIVE, FCVAR_REPLICATED), "BITMASK OF DISABLED ANOMALY INDICES (1-BASED)")
++    if DisabledCvar ~= nil then
++        local SavedMask = DisabledCvar:GetInt()
++        if SavedMask ~= nil then
++            GMM.Anomaly.DisabledMask = bit.band(SavedMask, 0x7FFFFFFF)
++        end
++    end
++
++    local function SendAnomalyNotice(Text)
++        net.Start("gmm_AnomalyNotice")
++        net.WriteString(Text)
++        net.Broadcast()
++    end
++
++    local function IsAllAnomaliesDisabled()
++        return (#GMM.Anomaly.List > 0) and (#GMM.Anomaly.GetActiveList() == 0)
++    end
++
++    GMM_S.Func.SetAnomalyDisabledMask = function(Mask)
++        local WasAllDisabled = IsAllAnomaliesDisabled()
++        local CleanMask = tonumber(Mask) or 0
++        if CleanMask < 0 then CleanMask = 0 end
++        CleanMask = bit.band(CleanMask, 0x7FFFFFFF)
++        GMM.Anomaly.DisabledMask = CleanMask
++        if DisabledCvar ~= nil then
++            DisabledCvar:SetInt(CleanMask)
++        end
++        if (not WasAllDisabled) and IsAllAnomaliesDisabled() then
++            SendAnomalyNotice("Все аномалии отключены. Вместо них наступает " .. GMM.Anomaly.SilenceTitle .. ".")
++        end
++    end
++
++    cvars.AddChangeCallback("gmm_anomaly_disabled", function(Name, OldValue, NewValue)
++        local NewMask = bit.band(tonumber(NewValue) or 0, 0x7FFFFFFF)
++        if NewMask == GMM.Anomaly.GetDisabledMask() then return end
++        GMM_S.Func.SetAnomalyDisabledMask(NewMask)
++        if isfunction(GMM_S.Func.SendAnomalyState) then
++            GMM_S.Func.SendAnomalyState(nil, true)
++        end
++    end, "gmm_AnomalyDisabledMask")
++
+     local function CanStudyAnomalies(Ply)
+         if GMM ~= nil and GMM.Func ~= nil and isfunction(GMM.Func.CoreCompleted) then
+             local Completed = false
+@@ -84,11 +169,14 @@ if SERVER then
+ 
+     GMM_S.Func.ResetAnomalyTimer = function()
+         if GMM_S.AnomalyState == nil then return end
+-        GMM_S.AnomalyState.NextTick = CurTime() + GMM_S.Func.GetAnomalyInterval()
++        local Interval = GMM_S.Func.GetAnomalyInterval()
++        GMM_S.AnomalyState.NextTick = CurTime() + Interval
++        GMM_S.AnomalyState.NextTotal = Interval
+     end
+ 
+     GMM_S.AnomalyState = GMM_S.AnomalyState or {
+         NextTick    = CurTime() + GMM_S.Func.GetAnomalyInterval(),
++        NextTotal   = GMM_S.Func.GetAnomalyInterval(),
+         NextRare    = 0,
+         FastEndTime = 0,
+         FastAnomaly = nil,
+@@ -159,7 +247,7 @@ if SERVER then
+     end
+ 
+     GMM_S.Anomaly.GetRandom = function()
+-        local List = GMM.Anomaly.List
++        local List = GMM.Anomaly.GetActiveList()
+         if #List == 0 then return nil end
+ 
+         local TotalWeight = 0
+@@ -213,7 +301,9 @@ if SERVER then
+         end
+ 
+         if Anomaly == nil then
+-            print("[GMM] [ERROR] ANOMALY SELECTION FAILED!")
++            if #GMM.Anomaly.GetActiveList() > 0 then
++                print("[GMM] [ERROR] ANOMALY SELECTION FAILED!")
++            end
+             return
+         end
+ 
+@@ -264,6 +354,24 @@ if SERVER then
+         return Entry[2], Ok, Text
+     end
+ 
++    local SilenceEntry = { 0, "Silence", GMM.Anomaly.SilenceTitle }
++
++    GMM_S.Func.FireSilence = function()
++        local Anomaly = GMM_S.Anomaly.Silence
++        if not isfunction(Anomaly) then
++            print("[GMM] [ERROR] SILENCE ANOMALY HANDLER MISSING!")
++            return false
++        end
++
++        local Ok, Error = pcall(Anomaly)
++        if not Ok then
++            print("[GMM] [ERROR] SILENCE ANOMALY CRASHED! " .. tostring(Error))
++        end
++
++        GMM_S.Func.RememberAnomaly(SilenceEntry, "Silence", "", Ok)
++        return Ok
++    end
++
+     GMM_S.Func.StopFastAnomaly = function()
+         local State = GMM_S.AnomalyState
+         if State == nil or State.FastAnomaly == nil then
+@@ -275,7 +383,9 @@ if SERVER then
+ 
+         State.FastAnomaly = nil
+         State.FastEndTime = 0
+-        State.NextTick    = CurTime() + GMM_S.Func.GetAnomalyInterval()
++        local Interval    = GMM_S.Func.GetAnomalyInterval()
++        State.NextTick    = CurTime() + Interval
++        State.NextTotal   = Interval
+ 
+         GMM_S.Func.SendAnomalyState(nil, false)
+         return true, StoppedKey
+@@ -331,6 +441,7 @@ if SERVER then
+ 
+         if #GMM.Anomaly.List == 0 then return "Empty" end
+         if GMM_S.AnomalyState.FastAnomaly ~= nil then return "Fast" end
++        if #GMM.Anomaly.GetActiveList() == 0 then return "AllDisabled" end
+         if Rare then return "Rare" end
+ 
+         return "Normal"
+@@ -347,9 +458,10 @@ if SERVER then
+         local FastTitle = ""
+ 
+         if State ~= nil then
+-            if Status == "Normal" then
++            if Status == "Normal" or Status == "AllDisabled" then
+                 Remaining = math.max((State.NextTick or 0) - Now, 0)
+-                Total     = GMM_S.Func.GetAnomalyInterval()
++                Total     = State.NextTotal or GMM_S.Func.GetAnomalyInterval()
++                if Total <= 0 then Total = math.max(Remaining, 0.01) end
+             elseif Status == "Fast" then
+                 Remaining = math.max((State.FastEndTime or 0) - Now, 0)
+                 local Entry = GMM_S.Func.FindFastEntryOrNil()
+@@ -389,6 +501,7 @@ if SERVER then
+                 net.WriteString(List[i][3])
+                 net.WriteUInt(List[i][1], 16)
+             end
++            net.WriteUInt(GMM.Anomaly.GetDisabledMask(), 32)
+         end
+ 
+         if IsValid(Player) then
+@@ -399,9 +512,10 @@ if SERVER then
+     end
+ 
+     timer.Create("gmm_AnomalyTimer", 0.1, 0, function()
+-        local State    = GMM_S.AnomalyState
+-        local T        = CurTime()
+-        local Interval = GMM_S.Func.GetAnomalyInterval()
++        local State       = GMM_S.AnomalyState
++        local T           = CurTime()
++        local Interval    = GMM_S.Func.GetAnomalyInterval()
++        local ActiveEmpty = (#GMM.Anomaly.GetActiveList() == 0)
+ 
+         if GMM_S.Func.IsRegularAnomalies() then
+             State.NextRare = 0
+@@ -414,14 +528,21 @@ if SERVER then
+ 
+                 State.FastAnomaly = nil
+                 State.NextTick    = T + Interval
++                State.NextTotal   = Interval
+                 GMM_S.Func.SendAnomalyState(nil, false)
+                 return
+             end
+ 
+             if T < State.NextTick then return end
+ 
+-            State.NextTick = T + Interval
+-            GMM_S.Func.FireAnomaly(true)
++            State.NextTick  = T + Interval
++            State.NextTotal = Interval
++            if ActiveEmpty then
++                GMM_S.Func.FireSilence()
++                GMM_S.Func.SendAnomalyState(nil, false)
++            else
++                GMM_S.Func.FireAnomaly(true)
++            end
+             return
+         end
+ 
+@@ -429,7 +550,8 @@ if SERVER then
+             State.FastAnomaly = nil
+             GMM_S.Func.SendAnomalyState(nil, false)
+         end
+-        State.NextTick = T + Interval
++        State.NextTick  = T + Interval
++        State.NextTotal = Interval
+ 
+         if not GMM_S.Func.IsRareAnomalies() then
+             State.NextRare = 0
+@@ -437,14 +559,28 @@ if SERVER then
+         end
+ 
+         if State.NextRare == 0 then
+-            State.NextRare = T + GMM_S.Func.GetRareDelay()
++            local RareDelay = GMM_S.Func.GetRareDelay()
++            State.NextRare  = T + RareDelay
++            State.NextTick  = State.NextRare
++            State.NextTotal = RareDelay
+             return
+         end
+ 
+-        if T < State.NextRare then return end
++        if T < State.NextRare then
++            State.NextTick = State.NextRare
++            return
++        end
+ 
+-        State.NextRare = T + GMM_S.Func.GetRareDelay()
+-        GMM_S.Func.FireAnomaly(false)
++        local RareDelay = GMM_S.Func.GetRareDelay()
++        State.NextRare  = T + RareDelay
++        State.NextTick  = State.NextRare
++        State.NextTotal = RareDelay
++        if ActiveEmpty then
++            GMM_S.Func.FireSilence()
++            GMM_S.Func.SendAnomalyState(nil, false)
++        else
++            GMM_S.Func.FireAnomaly(false)
++        end
+     end)
+ 
+     cvars.AddChangeCallback("gmm_convar_anomalies_timer", function(Name, OldValue, NewValue)
+@@ -454,12 +590,11 @@ if SERVER then
+     GMM_S.Anomaly.UnlockAnomaly = function(Ply, Key)
+         if not IsValid(Ply) or Ply:IsBot() then return end
+         if not CanStudyAnomalies(Ply) then return end
++        if Key == "Silence" then return end
+ 
+         local Entry = GMM_S.Anomaly.FindEntryOrNil(Key)
+-        local Title = Key
+-        if Entry ~= nil and Entry[3] ~= nil then
+-            Title = Entry[3]
+-        end
++        if Entry == nil then return end
++        local Title = Entry[3] or Key
+ 
+         net.Start("gmm_AnomalyDiscovered")
+         net.WriteString(Key)
+@@ -503,9 +638,9 @@ if SERVER then
+         if not CanStudyAnomalies(Player) then return end
+ 
+         local Key = net.ReadString()
++        if Key == "Silence" then return end
+         local Entry = GMM_S.Anomaly.FindEntryOrNil(Key)
+         if Entry == nil then return end
+-
+         local Title = Entry[3] or Key
+ 
+         net.Start("gmm_AnomalyChatNotice")
+@@ -572,7 +707,7 @@ if SERVER then
+         local Text   = "ANOMALIES ARE DISABLED!"
+         local Status = GMM_S.Func.GetAnomalyStatus()
+ 
+-        if Status == "Normal" or Status == "Fast" or Status == "Rare" then
++        if Status == "Normal" or Status == "Fast" or Status == "Rare" or Status == "AllDisabled" then
+             if Key == "" then
+                 Key, Ok, Text = GMM_S.Func.FireRandomAnomaly(Player:Nick())
+             else
+@@ -590,9 +725,43 @@ if SERVER then
+         print("[GMM] [STATUS] " .. Player:Nick() .. " RUN ANOMALY " .. LogKey)
+     end)
+ 
++    net.Receive("gmm_AnomalyToggleDisabled", function(Len, Player)
++        if not IsValid(Player) then return end
++        if not CanManageAnomaliesServer(Player) then return end
++
++        local Key = net.ReadString()
++        local Entry = GMM_S.Anomaly.FindEntryOrNil(Key)
++        if Entry == nil then return end
++
++        local List = GMM.Anomaly.List
++        local Index = nil
++        for i = 1, #List do
++            if List[i][2] == Key then
++                Index = i
++                break
++            end
++        end
++        if Index == nil then return end
++
++        local Mask = GMM.Anomaly.GetDisabledMask()
++        local Bit = bit.lshift(1, Index - 1)
++
++        if bit.band(Mask, Bit) ~= 0 then
++            Mask = bit.band(Mask, bit.bnot(Bit))
++        else
++            Mask = bit.bor(Mask, Bit)
++        end
++
++        GMM_S.Func.SetAnomalyDisabledMask(Mask)
++        GMM_S.Func.SendAnomalyState(nil, true)
++    end)
++
+     local function FindAnomalyKeyCaseInsensitive(InputKey)
+         if InputKey == nil or InputKey == "" then return nil end
+         local LowerInput = string.lower(string.Trim(InputKey))
++        if LowerInput == "silence" then
++            return "Silence"
++        end
+         local List       = GMM.Anomaly.List
+         for i = 1, #List do
+             local Key = List[i][2]
+@@ -622,6 +791,9 @@ if SERVER then
+                 Results[#Results + 1] = Cmd .. " " .. Key
+             end
+         end
++        if ArgStr == "" or string.sub("silence", 1, #LowerArg) == LowerArg then
++            Results[#Results + 1] = Cmd .. " Silence"
++        end
+         return Results
+     end
+ 
+@@ -639,6 +811,7 @@ if SERVER then
+             for i = 1, #List do
+                 PrintFeedback(Ply, "  * " .. List[i][2] .. "  [" .. List[i][3] .. "]")
+             end
++            PrintFeedback(Ply, "  * Silence  [" .. GMM.Anomaly.SilenceTitle .. "] (ALL DISABLED ONLY)")
+             return
+         end
+ 
+@@ -649,7 +822,11 @@ if SERVER then
+         end
+ 
+         PrintFeedback(Ply, "Triggering anomaly: " .. RealKey)
+-        GMM_S.Anomaly[RealKey]()
++        if RealKey == "Silence" then
++            GMM_S.Func.FireSilence()
++        else
++            GMM_S.Anomaly[RealKey]()
++        end
+     end, AnomalyAutoComplete, "Forces execution of an anomaly by ID (Admins only).")
+ 
+     GMM_S.Anomaly.Reset = function(Player, ClearMapEntities)
+@@ -697,6 +874,7 @@ if CLIENT then
+         LastAt          = 0,
+         LastOk          = true,
+         LastReply       = 0,
++        DisabledMask    = 0,
+         List            = {},
+         ListReceived    = false,
+         KnownTitles     = {},
+@@ -850,6 +1028,16 @@ if CLIENT then
+         surface.PlaySound("woowz11/other/tada.wav")
+     end)
+ 
++    net.Receive("gmm_AnomalyNotice", function()
++        local Text = net.ReadString()
++        if not isstring(Text) or Text == "" then return end
++
++        chat.AddText(
++                Color(255, 215, 0), "[GMM] ",
++                Color(255, 225, 80), Text
++        )
++    end)
++
+     net.Receive("gmm_AnomalyReset", function()
+         GMM_C.Anomaly.Reset()
+     end)
+@@ -909,6 +1097,8 @@ if CLIENT then
+             List[i] = {Key = EntryKey, Title = EntryTitle, Weight = EntryWeight}
+             AnomalyState.KnownTitles[EntryKey] = EntryTitle
+         end
++        AnomalyState.DisabledMask = net.ReadUInt(32)
++        GMM.Anomaly.DisabledMask  = AnomalyState.DisabledMask
+         AnomalyState.List         = List
+         AnomalyState.ListReceived = true
+         GMM_C.Anomaly.List        = List
+@@ -924,7 +1114,9 @@ if CLIENT then
+             Title = AnomalyState.KnownTitles[Key]
+         end
+ 
+-        if Key == "" then
++        if Key == "Silence" then
++            Title = (GMM.Anomaly and GMM.Anomaly.SilenceTitle) or "ТΞШΞНΛ"
++        elseif Key == "" then
+             Title = "СЛУЧАЙНАЯ"
+         elseif not GMM_C.Anomaly.IsDiscovered(Key) then
+             Title = "???"
+diff --git a/lua/gmm/shared/map_horror.lua b/lua/gmm/shared/map_horror.lua
+index 05a76d7..17241fd 100644
+--- a/lua/gmm/shared/map_horror.lua
++++ b/lua/gmm/shared/map_horror.lua
+@@ -16,7 +16,7 @@
+ 
+     OPEN API
+     GMM.Horror.IsActive()
+-        RETURNS TRUE WHEN THE MAP, CONFIG AND CLIENT CONVAR ALLOW THE LAYER.
++        RETURNS TRUE WHEN THE CONFIG AND CLIENT CONVAR ALLOW THE LAYER.
+     GMM.Horror.GetDarkness(Pos)
+         0 = LIT, 1 = PITCH BLACK. USES THE MAP LIGHTMAP AND THE FLASHLIGHT.
+     GMM.Horror.IsSafe()
+@@ -31,6 +31,8 @@
+         REMOVES ALL OBSERVERS.
+     GMM.Horror.Reset()
+         CLEARS OBSERVERS, FEAR, SPAWN AND WHISPER TIMERS.
++    GMM.Horror.SetSilence(Active, Level)
++        FORCES OBSERVERS WHILE THE SILENCE ANOMALY IS ACTIVE.
+ 
+     OBSERVERS
+     PEEKER   FACE AT A WALL CORNER, PERIPHERAL ONLY.
+@@ -47,7 +49,9 @@
+     STANDING IN LIGHT STOPS SPAWNS AND DRAINS FEAR.
+ ]]--
+ 
+-if not (GMM and GMM.Maps and GMM.Maps.Dark) then return end
++if not GMM then return end
++
++local DarkMap = (GMM.Maps ~= nil and GMM.Maps.Dark == true)
+ 
+ GMM.Horror = GMM.Horror or {}
+ local H = GMM.Horror
+@@ -143,6 +147,10 @@ if CLIENT then
+     local NextSpawn    = 0
+     local NextWhisper  = 0
+     local LastThink    = 0
++    local SilenceActive      = false
++    local SilenceLevel       = 0
++    local NextSilenceSpawn   = 0
++    local NextSilenceWhisper = 0
+ 
+     -- ----------------------------------------------------------------------
+     -- PUBLIC
+@@ -162,6 +170,13 @@ if CLIENT then
+         return #Ghosts
+     end
+ 
++    local function GetGhostCap()
++        if SilenceActive then
++            return H.Config.MaxGhosts + math.max(0, SilenceLevel - 1)
++        end
++        return H.Config.MaxGhosts
++    end
++
+     -- ----------------------------------------------------------------------
+     -- LIGHT
+ 
+@@ -361,10 +376,10 @@ if CLIENT then
+         return G
+     end
+ 
+-    local function TrySpawn(ForceType)
++    local function TrySpawn(ForceType, IgnoreLight)
+         local P = LocalPlayer()
+         if not IsValid(P) then return nil end
+-        if #Ghosts >= H.Config.MaxGhosts then return nil end
++        if #Ghosts >= GetGhostCap() then return nil end
+ 
+         local Types = { H.Type.PEEKER, H.Type.DARKFACE, H.Type.SHADOW, H.Type.CRAWLER }
+         local Type = ForceType or Types[math.random(#Types)]
+@@ -389,8 +404,10 @@ if CLIENT then
+         end
+         if Pos == nil then return nil end
+         if Pos:DistToSqr(P:GetPos()) < H.Config.MinPlayerDistance * H.Config.MinPlayerDistance then return nil end
+-        if LightBrightness(Pos) > H.Config.DarkThreshold then return nil end
+-        if InFlashlight(Pos) then return nil end
++        if not (IgnoreLight or SilenceActive) then
++            if LightBrightness(Pos) > H.Config.DarkThreshold then return nil end
++            if InFlashlight(Pos) then return nil end
++        end
+         local NewGhost = AddGhost(Type, Pos, Normal)
+         if NewGhost ~= nil and Type == H.Type.CRAWLER then
+             NewGhost.Pos.z = NewGhost.Pos.z + NewGhost.H * 0.35
+@@ -398,9 +415,9 @@ if CLIENT then
+         return NewGhost
+     end
+ 
+-    local function UpdateGhost(G, Dt, Safe)
++    local function UpdateGhost(G, Dt, Safe, IgnoreLight)
+         local Visible, Dot = Observe(G)
+-        local Lit = InFlashlight(G.Pos) or LightBrightness(G.Pos) > H.Config.LitThreshold
++        local Lit = (not IgnoreLight) and (InFlashlight(G.Pos) or LightBrightness(G.Pos) > H.Config.LitThreshold)
+         G.Age = G.Age + Dt
+ 
+         if Lit then
+@@ -554,7 +571,13 @@ if CLIENT then
+     local function Think()
+         local P = LocalPlayer()
+         if not IsValid(P) then return end
+-        if not H.IsActive() then return end
++        if not H.IsActive() then
++            if #Ghosts > 0 then
++                Ghosts = {}
++                Fear = 0
++            end
++            return
++        end
+ 
+         local Now = RealTime()
+         if Now < NextThink then return end
+@@ -563,26 +586,51 @@ if CLIENT then
+         LastThink = Now
+         NextThink = Now + 0.1
+ 
++        local Override  = SilenceActive
++        local DarkLayer = DarkMap
++        if not Override and not DarkLayer and #Ghosts == 0 then
++            return
++        end
++
+         InitMaterials()
+ 
+-        local Safe = H.IsSafe()
+-        if Safe then
+-            Fear = math.max(0, Fear - H.Config.FearFall * Dt)
++        local Safe = false
++        if not Override then
++            Safe = H.IsSafe()
++        end
++
++        if Override then
++            Fear = math.min(1, Fear + H.Config.FearRise * Dt * (1 + SilenceLevel * 0.25))
++        elseif DarkLayer then
++            if Safe then
++                Fear = math.max(0, Fear - H.Config.FearFall * Dt)
++            else
++                Fear = math.min(1, Fear + H.Config.FearRise * Dt)
++            end
++
++            if not Safe and Now >= NextSpawn then
++                if #Ghosts < H.Config.MaxGhosts then
++                    TrySpawn(nil, false)
++                end
++                local Interval = math.Rand(H.Config.SpawnMin, H.Config.SpawnMax) * (1.2 - Fear * 0.6)
++                NextSpawn = Now + Interval
++            end
+         else
+-            Fear = math.min(1, Fear + H.Config.FearRise * Dt)
++            Fear = math.max(0, Fear - H.Config.FearFall * Dt)
+         end
+ 
+-        if not Safe and Now >= NextSpawn then
+-            if #Ghosts < H.Config.MaxGhosts then
+-                TrySpawn()
++        if Override and Now >= NextSilenceSpawn then
++            if #Ghosts < GetGhostCap() then
++                TrySpawn(nil, true)
+             end
+-            local Interval = math.Rand(H.Config.SpawnMin, H.Config.SpawnMax) * (1.2 - Fear * 0.6)
+-            NextSpawn = Now + Interval
++            local Interval = 4.8 - SilenceLevel * 0.65
++            if Interval < 1.15 then Interval = 1.15 end
++            NextSilenceSpawn = Now + Interval
+         end
+ 
+         for i = #Ghosts, 1, -1 do
+             local G = Ghosts[i]
+-            UpdateGhost(G, Dt, Safe)
++            UpdateGhost(G, Dt, Safe, Override)
+             if G.Type == H.Type.SHADOW and G.Alpha > 0.01 then
+                 GetShadowEnt()
+             end
+@@ -591,16 +639,51 @@ if CLIENT then
+             end
+         end
+ 
+-        if not Safe and Fear > 0.2 and Now >= NextWhisper then
+-            PlayWhisper(P)
+-            NextWhisper = Now + math.Rand(H.Config.WhisperMin, H.Config.WhisperMax) * (1.2 - Fear * 0.5)
++        if Override then
++            if Fear > 0.1 and Now >= NextSilenceWhisper then
++                PlayWhisper(P)
++                local WhisperDelay = 8.5 - SilenceLevel * 1.05
++                if WhisperDelay < 2.4 then WhisperDelay = 2.4 end
++                NextSilenceWhisper = Now + WhisperDelay
++            end
++        elseif DarkLayer then
++            if not Safe and Fear > 0.2 and Now >= NextWhisper then
++                PlayWhisper(P)
++                NextWhisper = Now + math.Rand(H.Config.WhisperMin, H.Config.WhisperMax) * (1.2 - Fear * 0.5)
++            end
+         end
+     end
+ 
+     function H.ForceSpawn(Type)
+         if not H.IsActive() then return nil end
+         InitMaterials()
+-        return TrySpawn(Type)
++        return TrySpawn(Type, SilenceActive)
++    end
++
++    function H.SetSilence(Active, Level)
++        if not Active then
++            if SilenceActive or #Ghosts > 0 then
++                SilenceActive      = false
++                SilenceLevel       = 0
++                NextSilenceSpawn   = 0
++                NextSilenceWhisper = 0
++                Ghosts             = {}
++                Fear               = 0
++                NextSpawn          = 0
++            end
++            return false
++        end
++
++        Level = math.Clamp(math.floor(tonumber(Level) or 1), 1, 5)
++        local WasActive = SilenceActive
++        SilenceActive = true
++        SilenceLevel  = Level
++        NextSilenceSpawn = 0
++        if not WasActive then
++            NextSilenceWhisper = RealTime() + 0.35
++        end
++        InitMaterials()
++        return true
+     end
+ 
+     function H.Clear()
+@@ -612,12 +695,26 @@ if CLIENT then
+         Fear = 0
+         NextSpawn = 0
+         NextWhisper = 0
++        NextSilenceSpawn = 0
++        NextSilenceWhisper = 0
++        SilenceActive = false
++        SilenceLevel = 0
+         LastThink = 0
+     end
+ 
++    local function CleanupMap()
++        H.Reset()
++        if IsValid(ShadowEnt) then
++            ShadowEnt:Remove()
++        end
++        ShadowEnt = nil
++    end
++
+     local function Shutdown()
+         Ghosts = {}
+         Fear = 0
++        SilenceActive = false
++        SilenceLevel = 0
+         if IsValid(ShadowEnt) then
+             ShadowEnt:Remove()
+         end
+@@ -625,6 +722,7 @@ if CLIENT then
+         hook.Remove("Think", "gmm_horror_think")
+         hook.Remove("PostDrawTranslucentRenderables", "gmm_horror_draw")
+         hook.Remove("HUDPaint", "gmm_horror_debug")
++        hook.Remove("PostCleanupMap", "gmm_horror_cleanup")
+         hook.Remove("ShutDown", "gmm_horror_shutdown")
+     end
+ 
+@@ -644,6 +742,7 @@ if CLIENT then
+     hook.Add("Think", "gmm_horror_think", Think)
+     hook.Add("PostDrawTranslucentRenderables", "gmm_horror_draw", DrawPass)
+     hook.Add("HUDPaint", "gmm_horror_debug", DrawDebug)
++    hook.Add("PostCleanupMap", "gmm_horror_cleanup", CleanupMap)
+     hook.Add("ShutDown", "gmm_horror_shutdown", Shutdown)
+ 
+ end
+diff --git a/lua/gmm/server/anomalies/silence.lua b/lua/gmm/server/anomalies/silence.lua
+new file mode 100644
+index 0000000..05da44a
+--- /dev/null
++++ b/lua/gmm/server/anomalies/silence.lua
+@@ -0,0 +1,114 @@
++﻿--[[
++	GOLU // L-KERNEL
++	PATCH: ANOMALY_SILENCE
++	INTENT: HIDDEN EVENT FOR THE CASE WHEN EVERY ANOMALY IS DISABLED
++	STATUS: OPTIMIZED
++	SIGNATURE: L-KERNEL
++]]
++--[[ ======================================================================
++    GMM ANOMALY MODULE: SILENCE
++    STRICT PURE LUA 5.1 ONLY.
++
++    SERVER
++        GMM_S.Anomaly.Silence: ADVANCES THE SILENCE LEVEL AND BROADCASTS THE EVENT.
++        GMM_S.Anomaly.SilenceState: ACTIVE FLAG, LEVEL, EXPIRATION AND SEED.
++        GMM_S.Anomaly.SilenceReset: STOPS THE EVENT AND BROADCASTS DEACTIVATION.
++====================================================================== ]]
++
++local NetSilence = "gmm_Anomaly_Silence"
++
++util.AddNetworkString(NetSilence)
++
++local SilenceMaxLevel = 5
++local SilenceHoldMin  = 30.0
++local SilenceHoldMax  = 150.0
++
++GMM_S = GMM_S or {}
++GMM_S.Anomaly = GMM_S.Anomaly or {}
++
++GMM_S.Anomaly.SilenceState = GMM_S.Anomaly.SilenceState or {
++    Active    = false,
++    Level     = 0,
++    ExpireAt  = 0,
++    LastCall  = 0,
++    Seed      = 0
++}
++
++local function BroadcastSilence(Active, Level, Duration)
++    net.Start(NetSilence)
++    net.WriteBool(Active == true)
++    net.WriteUInt(math.Clamp(math.floor(tonumber(Level) or 0), 0, SilenceMaxLevel), 8)
++    net.WriteFloat(tonumber(Duration) or 0)
++    net.Broadcast()
++end
++
++local function GetHoldDuration()
++    local Interval = 20.0
++    if GMM_S.Func ~= nil and isfunction(GMM_S.Func.GetAnomalyInterval) then
++        Interval = tonumber(GMM_S.Func.GetAnomalyInterval()) or 20.0
++    end
++    return math.Clamp(Interval * 1.6 + 6.0, SilenceHoldMin, SilenceHoldMax)
++end
++
++GMM_S.Anomaly.SilenceReset = function(Broadcast)
++    local State = GMM_S.Anomaly.SilenceState
++    local WasActive = State.Active == true
++    State.Active   = false
++    State.Level    = 0
++    State.ExpireAt = 0
++    State.LastCall = 0
++
++    if Broadcast and WasActive then
++        BroadcastSilence(false, 0, 0)
++    end
++end
++
++GMM_S.Anomaly.Silence = function()
++    local State = GMM_S.Anomaly.SilenceState
++    local Now = CurTime()
++
++    if State.Active and Now > State.ExpireAt then
++        State.Active = false
++        State.Level  = 0
++    end
++
++    if State.Active then
++        State.Level = math.min(SilenceMaxLevel, (tonumber(State.Level) or 0) + 1)
++    else
++        State.Active = true
++        State.Level  = 1
++    end
++
++    local Hold = GetHoldDuration()
++    State.LastCall = Now
++    State.ExpireAt = Now + Hold
++    State.Seed = ((tonumber(State.Seed) or 0) + 1) % 2147483647
++
++    BroadcastSilence(true, State.Level, Hold)
++
++    print("[GMM] [ANOMALY] SILENCE EVENT TRIGGERED: ALL ANOMALIES ARE DISABLED. LEVEL: " .. tostring(State.Level))
++end
++
++local function ExpireSilence()
++    local State = GMM_S.Anomaly.SilenceState
++    if not State.Active then return end
++    if CurTime() < State.ExpireAt then return end
++
++    State.Active   = false
++    State.Level    = 0
++    State.ExpireAt = 0
++    BroadcastSilence(false, 0, 0)
++    print("[GMM] [ANOMALY] SILENCE EVENT FADED OUT.")
++end
++
++timer.Create("gmm_Anomaly_SilenceExpire", 0.5, 0, ExpireSilence)
++
++hook.Add("PostCleanupMap", "gmm_anomaly_silence_cleanup", function()
++    GMM_S.Anomaly.SilenceReset(true)
++end)
++
++hook.Add("ShutDown", "gmm_anomaly_silence_shutdown", function()
++    GMM_S.Anomaly.SilenceReset(false)
++end)
++
++-- [L-KERNEL] END OF PATCH. SIMULATION CONTINUES.
+diff --git a/lua/gmm/client/anomaly_silence.lua b/lua/gmm/client/anomaly_silence.lua
+new file mode 100644
+index 0000000..59e852f
+--- /dev/null
++++ b/lua/gmm/client/anomaly_silence.lua
+@@ -0,0 +1,716 @@
++﻿--[[
++	GOLU // L-KERNEL
++	PATCH: ANOMALY_SILENCE_RENDER
++	INTENT: CREEPY BLACK FOG, TEXTURE CORRUPTION AND HORROR FEEDBACK FOR THE SILENCE EVENT
++	STATUS: OPTIMIZED
++	SIGNATURE: L-KERNEL
++]]
++--[[ ======================================================================
++    GMM ANOMALY CLIENT: SILENCE
++    STRICT PURE LUA 5.1 ONLY.
++
++    CLIENT
++        GMM_C.Silence: Active, Level, EndTime, FogAmount, FogDistance and seed.
++        gmm_Anomaly_Silence NET RECEIVER: updates the silence state and horror layer.
++        Think: smooth fog progression, expiry and black texture distortion.
++        RenderScreenspaceEffects: desaturation, dimming and black tint.
++        HUDPaint: dark overlay and distorted title.
++        SetupWorldFog / SetupSkyboxFog: smooth black fog closing with each level.
++        PostCleanupMap / ShutDown: full visual, horror and material cleanup.
++====================================================================== ]]
++
++local NetSilence = "gmm_Anomaly_Silence"
++
++GMM_C = GMM_C or {}
++GMM_C.Silence = GMM_C.Silence or {}
++
++local S = GMM_C.Silence
++
++local SilenceMaxLevel = 5
++local FogDistances = { 2300, 1450, 920, 560, 300 }
++local BaseFogDistance = 6500
++local FadeInSpeed = 0.42
++local FadeOutSpeed = 0.22
++local TitleText = "ТΞШΞНΛ"
++local TitleChars = { "Т", "Ξ", "Ш", "Ξ", "Н", "Λ" }
++local GlitchGlyphs = { "Т", "Ξ", "Ш", "Ξ", "Н", "Λ", "#", "?", "Х", "%" }
++local DarkTexList = { "dev/graygrid", "dev/dev_measuregeneric01", "dev/dev_measurewall01a", "models/wireframe", "error" }
++
++S.Active = false
++S.Level = 0
++S.StartTime = 0
++S.EndTime = 0
++S.Duration = 0
++S.Seed = 0
++S.FogAmount = 0
++S.TargetAmount = 0
++S.FogDistance = FogDistances[1]
++S.TargetDistance = FogDistances[1]
++S.LastUpdate = 0
++S.NextGlitchTick = 0
++S.LastNotice = 0
++
++surface.CreateFont("gmm_Anomaly_Silence_Title", {
++    font      = "Arial",
++    size      = 72,
++    weight    = 900,
++    antialias = true,
++    extended  = true
++})
++
++surface.CreateFont("gmm_Anomaly_Silence_Sub", {
++    font      = "Consolas",
++    size      = 18,
++    weight      = 700,
++    antialias = true,
++    extended  = true
++})
++
++local function Clamp(Value, MinVal, MaxVal)
++    if Value < MinVal then return MinVal end
++    if Value > MaxVal then return MaxVal end
++    return Value
++end
++
++-- ----------------------------------------------------------------------
++-- MATERIAL REGISTRY
++-- ----------------------------------------------------------------------
++
++local SavedMats = {}
++local ActiveMods = {}
++local ModMap = {}
++
++local function RestoreField(Name, Field)
++    local Saved = SavedMats[Name]
++    if Saved == nil or not Saved.Dirty[Field] then return end
++    local Value = Saved.Orig[Field]
++    pcall(function()
++        if Field == "color" then
++            Saved.Mat:SetVector("$color2", Value)
++        elseif Field == "tf" then
++            Saved.Mat:SetMatrix("$basetexturetransform", Value)
++        elseif Field == "tex" and Value ~= nil then
++            Saved.Mat:SetTexture("$basetexture", Value)
++        end
++    end)
++    Saved.Dirty[Field] = nil
++end
++
++local function RestoreAllMaterials()
++    for i = #ActiveMods, 1, -1 do
++        local Mod = ActiveMods[i]
++        RestoreField(Mod.Name, Mod.Field)
++        ActiveMods[i] = nil
++    end
++    ModMap = {}
++
++    local Names = {}
++    for Name in pairs(SavedMats) do
++        Names[#Names + 1] = Name
++    end
++    for i = 1, #Names do
++        local Name = Names[i]
++        local Saved = SavedMats[Name]
++        local Fields = {}
++        for Field, Dirty in pairs(Saved.Dirty) do
++            if Dirty then
++                Fields[#Fields + 1] = Field
++            end
++        end
++        for j = 1, #Fields do
++            RestoreField(Name, Fields[j])
++        end
++    end
++    SavedMats = {}
++end
++
++local function EnsureSaved(Mat, Field)
++    local Name = Mat:GetName()
++    if Name == nil or Name == "" then return nil end
++
++    local Saved = SavedMats[Name]
++    if Saved == nil then
++        Saved = { Mat = Mat, Orig = {}, Dirty = {} }
++        SavedMats[Name] = Saved
++    end
++
++    if not Saved.Dirty[Field] then
++        local Or = nil
++        if Field == "color" then
++            local Ok, Base = pcall(function() return Mat:GetVector("$color2") end)
++            if Ok and Base ~= nil then
++                Or = Vector(Base.x, Base.y, Base.z)
++            else
++                Or = Vector(1, 1, 1)
++            end
++        elseif Field == "tf" then
++            local Ok, MatTf = pcall(function() return Mat:GetMatrix("$basetexturetransform") end)
++            if Ok and MatTf ~= nil then
++                local Copy = Matrix()
++                Copy:SetTranslation(MatTf:GetTranslation())
++                Copy:SetAngles(MatTf:GetAngles())
++                Copy:SetScale(MatTf:GetScale())
++                Or = Copy
++            else
++                local Identity = Matrix()
++                Identity:Identity()
++                Or = Identity
++            end
++        elseif Field == "tex" then
++            local Ok, Tex = pcall(function() return Mat:GetTexture("$basetexture") end)
++            if not Ok or Tex == nil then return nil end
++            Or = Tex
++        end
++        Saved.Orig[Field] = Or
++        Saved.Dirty[Field] = true
++    end
++
++    return Saved
++end
++
++local function RegisterMod(Name, Field, UntilTime)
++    local Key = Name .. "|" .. Field
++    local Existing = ModMap[Key]
++    if Existing ~= nil then
++        Existing.Until = UntilTime
++        return
++    end
++    local Entry = { Name = Name, Field = Field, Until = UntilTime }
++    ModMap[Key] = Entry
++    ActiveMods[#ActiveMods + 1] = Entry
++end
++
++local function ExpireMods(Now)
++    for i = #ActiveMods, 1, -1 do
++        local Mod = ActiveMods[i]
++        if Now >= Mod.Until then
++            RestoreField(Mod.Name, Mod.Field)
++            ModMap[Mod.Name .. "|" .. Mod.Field] = nil
++            table.remove(ActiveMods, i)
++        end
++    end
++end
++
++-- ----------------------------------------------------------------------
++-- MATERIAL POOLS AND DISTORTION
++-- ----------------------------------------------------------------------
++
++local WorldPool = {}
++local ModelPool = {}
++local WorldPoolMap = ""
++local NextWorldRefresh = 0
++local NextModelRefresh = 0
++
++local function WorldMatOK(Mat)
++    if Mat == nil or Mat:IsError() then return false end
++    local Name = string.lower(Mat:GetName() or "")
++    if string.find(Name, "^tools/", 1, false)
++            or string.find(Name, "sky", 1, true)
++            or string.find(Name, "water", 1, true)
++            or string.find(Name, "^effects/", 1, false)
++    then
++        return false
++    end
++    local Shader = Mat:GetShader()
++    return Shader == "LightmappedGeneric" or Shader == "WorldVertexTransition"
++end
++
++local function IsEligibleEntity(Ent)
++    if not IsValid(Ent) or Ent:IsPlayer() or Ent:IsWeapon() or Ent:GetNoDraw() then
++        return false
++    end
++    if Ent.EntIndex ~= nil and Ent:EntIndex() <= 0 then
++        return false
++    end
++    local Mdl = Ent:GetModel()
++    if not Mdl or Mdl == "" then
++        return false
++    end
++    local Class = Ent:GetClass()
++    return Ent:IsNPC()
++            or Ent:IsNextBot()
++            or Ent:IsRagdoll()
++            or (Class ~= nil and string.find(Class, "^prop_", 1, false) ~= nil)
++end
++
++local function AddUniqueMat(Pool, Seen, Mat)
++    if Mat == nil or Mat:IsError() then return end
++    local Name = Mat:GetName()
++    if Name == nil or Name == "" or Seen[Name] then return end
++    Seen[Name] = true
++    Pool[#Pool + 1] = Mat
++end
++
++local function RefreshWorldPool(Now)
++    if game == nil or game.GetMap == nil then return end
++    local Map = game.GetMap() or ""
++    if Map == WorldPoolMap and Now < NextWorldRefresh then return end
++    WorldPoolMap = Map
++    NextWorldRefresh = Now + 3.0
++    WorldPool = {}
++
++    local Seen = {}
++    local World = game.GetWorld and game.GetWorld() or nil
++    if World == nil or World.GetMaterials == nil then
++        World = Entity(0)
++    end
++    if World ~= nil and World.GetMaterials ~= nil then
++        local Mats = World:GetMaterials()
++        if istable(Mats) then
++            for i = 1, #Mats do
++                local Mat = Material(Mats[i])
++                if Mat ~= nil and not Mat:IsError() and WorldMatOK(Mat) then
++                    AddUniqueMat(WorldPool, Seen, Mat)
++                end
++            end
++        end
++    end
++end
++
++local function RefreshModelPool(Now)
++    if Now < NextModelRefresh then return end
++    NextModelRefresh = Now + 0.8
++    ModelPool = {}
++
++    local Ply = LocalPlayer()
++    if not IsValid(Ply) or ents == nil or ents.FindInSphere == nil then return end
++    local Found = ents.FindInSphere(Ply:GetPos(), 2400)
++    if not istable(Found) then return end
++
++    local Seen = {}
++    for i = 1, #Found do
++        local Ent = Found[i]
++        if IsEligibleEntity(Ent) then
++            local Mats = Ent:GetMaterials()
++            if istable(Mats) then
++                for j = 1, #Mats do
++                    local Mat = Material(Mats[j])
++                    if Mat ~= nil and not Mat:IsError() then
++                        local Shader = Mat:GetShader()
++                        if Shader == "VertexLitGeneric" or Shader == "UnlitGeneric" then
++                            AddUniqueMat(ModelPool, Seen, Mat)
++                        end
++                    end
++                end
++            end
++        end
++        if #ModelPool >= 80 then break end
++    end
++end
++
++local function PickGlitchMat()
++    if math.random() < 0.6 and #WorldPool > 0 then
++        return WorldPool[math.random(#WorldPool)]
++    end
++    if #ModelPool > 0 then
++        return ModelPool[math.random(#ModelPool)]
++    end
++    if #WorldPool > 0 then
++        return WorldPool[math.random(#WorldPool)]
++    end
++    return nil
++end
++
++local function ApplyColor(Mat, Now, Phase)
++    if EnsureSaved(Mat, "color") == nil then return false end
++    local LevelFactor = Clamp((S.Level or 1) / SilenceMaxLevel, 0, 1)
++    local Strength = Clamp(S.FogAmount, 0, 1)
++    local Flicker = math.sin(Now * 19.0 + Phase * 3.7) * 0.06
++    local Tint = 1.0 - (0.38 + 0.50 * LevelFactor) * Strength
++    Tint = Clamp(Tint + Flicker, 0.06, 1)
++    local Ok = pcall(function()
++        Mat:SetVector("$color2", Vector(Tint * 0.93, Tint * 0.93, Tint))
++    end)
++    return Ok
++end
++
++local function ApplyTf(Mat, Now, Phase)
++    if EnsureSaved(Mat, "tf") == nil then return false end
++    local Strength = Clamp(S.FogAmount * (0.35 + 0.65 * ((S.Level or 1) / SilenceMaxLevel)), 0.05, 1)
++    local MatTf = Matrix()
++    MatTf:SetTranslation(Vector(
++            math.sin(Now * 13.0 + Phase * 2.1) * 0.08 * Strength,
++            math.cos(Now * 11.0 + Phase * 1.7) * 0.08 * Strength,
++            0
++    ))
++    MatTf:SetScale(Vector(
++            1.0 + math.sin(Now * 7.0 + Phase) * 0.06 * Strength,
++            1.0 + math.cos(Now * 9.0 + Phase) * 0.06 * Strength,
++            1
++    ))
++    local Ok = pcall(function()
++        Mat:SetMatrix("$basetexturetransform", MatTf)
++    end)
++    return Ok
++end
++
++local function ApplyCorruptTex(Mat, Now, Phase)
++    if EnsureSaved(Mat, "tex") == nil then return false end
++    local Index = math.floor(math.abs(math.sin(Now * 5.0 + Phase * 1.3)) * #DarkTexList) + 1
++    if Index > #DarkTexList then Index = #DarkTexList end
++    local Path = DarkTexList[Index]
++    local TexObj = nil
++    local TexMat = Material(Path)
++    if TexMat ~= nil then
++        TexObj = TexMat:GetTexture("$basetexture")
++    end
++    local Ok = pcall(function()
++        if TexObj ~= nil then
++            Mat:SetTexture("$basetexture", TexObj)
++        else
++            Mat:SetTexture("$basetexture", Path)
++        end
++    end)
++    return Ok
++end
++
++local function UpdateMaterialGlitch(Now)
++    ExpireMods(Now)
++
++    if S.TargetAmount <= 0.01 and S.FogAmount <= 0.02 then
++        if #ActiveMods > 0 or next(SavedMats) ~= nil then
++            RestoreAllMaterials()
++        end
++        return
++    end
++    if S.TargetAmount <= 0.01 then return end
++    if Now < S.NextGlitchTick then return end
++
++    local Interval = 0.42 - (S.Level or 1) * 0.055
++    if Interval < 0.12 then Interval = 0.12 end
++    S.NextGlitchTick = Now + Interval
++
++    RefreshWorldPool(Now)
++    RefreshModelPool(Now)
++
++    local Picks = 1 + math.floor((S.Level or 1) * 0.85)
++    for i = 1, Picks do
++        local Mat = PickGlitchMat()
++        if Mat ~= nil then
++            local Name = Mat:GetName()
++            if Name ~= nil and Name ~= "" then
++                local Phase = i * 7 + (S.Seed % 97) + Now
++                if ApplyColor(Mat, Now, Phase) then
++                    RegisterMod(Name, "color", Now + 0.5 + math.random() * 1.5)
++                end
++                if math.random() < 0.25 + 0.10 * (S.Level or 1) then
++                    if ApplyTf(Mat, Now, Phase) then
++                        RegisterMod(Name, "tf", Now + 0.18 + math.random() * 0.7)
++                    end
++                end
++                if math.random() < 0.22 then
++                    if ApplyCorruptTex(Mat, Now, Phase) then
++                        RegisterMod(Name, "tex", Now + 0.08 + math.random() * 0.32)
++                    end
++                end
++            end
++        end
++    end
++end
++
++-- ----------------------------------------------------------------------
++-- STATE
++-- ----------------------------------------------------------------------
++
++local function SetHorror(Active, Level)
++    if GMM == nil or GMM.Horror == nil then return end
++    if type(GMM.Horror.SetSilence) ~= "function" then return end
++    GMM.Horror.SetSilence(Active, Level)
++end
++
++local function ResetSilenceVisual()
++    RestoreAllMaterials()
++    S.Active = false
++    S.Level = 0
++    S.TargetAmount = 0
++    S.FogAmount = 0
++    S.Duration = 0
++    S.EndTime = 0
++    S.StartTime = 0
++    S.TargetDistance = FogDistances[1]
++    S.FogDistance = FogDistances[1]
++    S.LastUpdate = 0
++    S.NextGlitchTick = 0
++    S.LastNotice = 0
++    SetHorror(false, 0)
++end
++
++local function BeginFadeOut()
++    if not S.Active then
++        S.TargetAmount = 0
++        return
++    end
++    S.Active = false
++    S.TargetAmount = 0
++    SetHorror(false, 0)
++end
++
++local function UpdateState(Now)
++    local Dt = Now - (S.LastUpdate or Now)
++    if Dt < 0 then Dt = 0 end
++    if Dt > 0.25 then Dt = 0.25 end
++    S.LastUpdate = Now
++
++    if S.Active and S.EndTime > 0 and Now >= S.EndTime then
++        BeginFadeOut()
++    end
++
++    local Target = S.TargetAmount or 0
++    if S.FogAmount < Target then
++        S.FogAmount = math.min(Target, S.FogAmount + FadeInSpeed * Dt)
++    elseif S.FogAmount > Target then
++        S.FogAmount = math.max(Target, S.FogAmount - FadeOutSpeed * Dt)
++    end
++
++    local Level = Clamp(math.floor(tonumber(S.Level) or 1), 1, SilenceMaxLevel)
++    S.TargetDistance = FogDistances[Level]
++    local Alpha = 1 - math.exp(-Dt * 1.35)
++    S.FogDistance = S.FogDistance + (S.TargetDistance - S.FogDistance) * Alpha
++
++    if (not S.Active) and S.TargetAmount <= 0 and S.FogAmount <= 0.001 and S.Level > 0 then
++        ResetSilenceVisual()
++    end
++end
++
++local function ActivateSilence(Level, Duration)
++    local Now = RealTime()
++    local WasActive = S.Active == true
++    Level = Clamp(math.floor(tonumber(Level) or 1), 1, SilenceMaxLevel)
++    if Duration == nil or Duration <= 0 then Duration = 30 end
++
++    if (not WasActive) and S.FogAmount <= 0.001 then
++        S.FogDistance = BaseFogDistance
++    end
++
++    S.Active = true
++    S.Level = Level
++    S.Duration = Duration
++    S.StartTime = Now
++    S.EndTime = Now + Duration
++    S.TargetAmount = 1
++    S.Seed = math.random(1, 2147483647)
++    S.LastUpdate = Now
++    S.NextGlitchTick = 0
++
++    SetHorror(true, Level)
++
++    if not WasActive then
++        RunConsoleCommand("stopsound")
++    end
++
++    local Ply = LocalPlayer()
++    if IsValid(Ply) then
++        local Pitch = math.max(45, 68 - Level * 4)
++        local Volume = math.min(0.55, 0.35 + Level * 0.04)
++        Ply:EmitSound("ambient/creatures/town_scared_breathing1.wav", 60, Pitch, Volume, CHAN_AUTO)
++    end
++
++    if (not WasActive) or (Now - (S.LastNotice or 0) >= 6.0) then
++        S.LastNotice = Now
++        local Title = TitleText
++        if GMM ~= nil and GMM.Anomaly ~= nil and isstring(GMM.Anomaly.SilenceTitle) then
++            Title = GMM.Anomaly.SilenceTitle
++        end
++        chat.AddText(
++                Color(180, 180, 190), "[GMM] ",
++                Color(215, 215, 225), "Все аномалии отключены. ",
++                Color(240, 240, 245), "Наступает ",
++                Color(255, 105, 105), Title,
++                Color(180, 180, 190), "..."
++        )
++    end
++end
++
++-- ----------------------------------------------------------------------
++-- NETWORK
++-- ----------------------------------------------------------------------
++
++net.Receive(NetSilence, function()
++    local Enabled  = net.ReadBool()
++    local Level    = net.ReadUInt(8)
++    local Duration = net.ReadFloat()
++
++    if Enabled then
++        ActivateSilence(Level, Duration)
++    else
++        BeginFadeOut()
++    end
++end)
++
++-- ----------------------------------------------------------------------
++-- RENDER
++-- ----------------------------------------------------------------------
++
++local function ApplyFog(Scale)
++    local Amount = Clamp(S.FogAmount, 0, 1)
++    if Amount <= 0.001 then return end
++
++    local LevelFactor = Clamp((S.Level or 1) / SilenceMaxLevel, 0, 1)
++    local EndDist = BaseFogDistance + (S.FogDistance - BaseFogDistance) * Amount
++    if EndDist < 64 then EndDist = 64 end
++    local Density = (0.14 + 0.72 * LevelFactor) * Amount
++    if Density > 0.95 then Density = 0.95 end
++
++    local Multiplier = tonumber(Scale) or 1
++    render.FogMode(MATERIAL_FOG_LINEAR)
++    render.FogStart(0)
++    render.FogEnd(EndDist * Multiplier)
++    render.FogMaxDensity(Density)
++    render.FogColor(0, 0, 0)
++    return true
++end
++
++hook.Add("SetupWorldFog", "gmm_anomaly_silence_worldfog", function()
++    return ApplyFog(1)
++end)
++
++hook.Add("SetupSkyboxFog", "gmm_anomaly_silence_skyfog", function(Scale)
++    return ApplyFog(Scale)
++end)
++
++hook.Add("Think", "gmm_anomaly_silence_think", function()
++    local Now = RealTime()
++    UpdateState(Now)
++    if S.Active or S.FogAmount > 0.001 or #ActiveMods > 0 then
++        UpdateMaterialGlitch(Now)
++    elseif next(SavedMats) ~= nil then
++        RestoreAllMaterials()
++    end
++end)
++
++hook.Add("RenderScreenspaceEffects", "gmm_anomaly_silence_screenfx", function()
++    local Now = RealTime()
++    UpdateState(Now)
++
++    local Amount = S.FogAmount
++    if Amount <= 0.001 then return end
++
++    local LevelFactor = Clamp((S.Level or 1) / SilenceMaxLevel, 0, 1)
++    local Pulse = 0.5 + 0.5 * math.sin(Now * 2.1 + (S.Seed % 31))
++    local Saturation = 1.0 - (0.82 + 0.12 * Pulse) * Amount
++    if Saturation < 0.02 then Saturation = 0.02 end
++
++    DrawColorModify({
++        ["$pp_colour_addr"]       = 0.0,
++        ["$pp_colour_addg"]       = 0.0,
++        ["$pp_colour_addb"]       = 0.0,
++        ["$pp_colour_brightness"] = -(0.04 + 0.10 * LevelFactor) * Amount,
++        ["$pp_colour_contrast"]   = 1.0 + 0.15 * Amount,
++        ["$pp_colour_colour"]     = Saturation,
++        ["$pp_colour_mulr"]       = 1.0,
++        ["$pp_colour_mulg"]       = 1.0,
++        ["$pp_colour_mulb"]       = 1.0
++    })
++end)
++
++-- ----------------------------------------------------------------------
++-- HUD
++-- ----------------------------------------------------------------------
++
++local function MeasureGlyph(Char)
++    if surface.GetTextSize ~= nil then
++        return surface.GetTextSize(Char)
++    end
++    return 30
++end
++
++local function DrawGlitchTitle(CenterX, CenterY, Alpha, Now)
++    local Scaled = Clamp(S.FogAmount * 1.4, 0, 1)
++    local Jitter = (2 + (S.Level or 1) * 1.3) * Scaled
++    local Seed = S.Seed or 1
++    local Font = "gmm_Anomaly_Silence_Title"
++    if surface.SetFont ~= nil then
++        surface.SetFont(Font)
++    end
++
++    local CharWidths = {}
++    local TotalWidth = 0
++    for i = 1, #TitleChars do
++        local W = MeasureGlyph(TitleChars[i])
++        CharWidths[i] = W
++        TotalWidth = TotalWidth + W
++    end
++
++    local StartX = CenterX - TotalWidth * 0.5
++    local X = StartX
++    local Flicker = 1
++    if math.sin((Now + Seed) * 17.0) > 0.93 then Flicker = 0.55 end
++    local BaseAlpha = math.floor(255 * Alpha * Flicker)
++    if BaseAlpha < 0 then BaseAlpha = 0 elseif BaseAlpha > 255 then BaseAlpha = 255 end
++
++    for i = 1, #TitleChars do
++        local W = CharWidths[i]
++        local Glyph = TitleChars[i]
++        local Roll = math.floor((Now + Seed * 0.001) * 11) % 17
++        if Scaled > 0.35 and ((i * 5 + Roll) % 19 == 0) then
++            Glyph = GlitchGlyphs[((i + Roll) % #GlitchGlyphs) + 1]
++        end
++        local OffsetX = math.sin(Now * 27.0 + i * 3.1 + Seed) * Jitter
++        local OffsetY = math.cos(Now * 21.0 + i * 5.7 + Seed) * Jitter * 0.6
++        local CX = X + W * 0.5 + OffsetX
++        local CY = CenterY + OffsetY
++        local Ghost = 5 + math.floor(Scaled * 4)
++
++        draw.SimpleText(Glyph, Font, CX + Ghost, CY - 2, Color(0, 0, 0, math.floor(BaseAlpha * 0.55)), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
++        draw.SimpleText(Glyph, Font, CX - Ghost, CY + 1, Color(120, 10, 20, math.floor(BaseAlpha * 0.28)), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
++        draw.SimpleText(Glyph, Font, CX, CY, Color(225, 225, 232, BaseAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
++        X = X + W
++    end
++
++    if surface.SetDrawColor ~= nil and surface.DrawRect ~= nil then
++        local SliceCount = 2 + math.floor((S.Level or 1) * 0.7)
++        for i = 1, SliceCount do
++            local BarY = CenterY - 44 + ((math.floor(Now * 9) * 13 + i * 17) % 88)
++            surface.SetDrawColor(0, 0, 0, math.floor(130 * Alpha))
++            surface.DrawRect(CenterX - TotalWidth * 0.6, BarY, TotalWidth * 1.2, 2 + (i % 3))
++        end
++    end
++
++    if math.sin((Now + Seed) * 7.0) > 0.86 then
++        draw.SimpleText(TitleText, Font, CenterX + 14 * Scaled, CenterY + 5, Color(200, 200, 210, math.floor(BaseAlpha * 0.22)), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
++    end
++
++    local Subtitle = "ВСЕ АНОМАЛИИ ОТКЛЮЧЕНЫ  //  СЛОЙ " .. tostring(S.Level or 1)
++    local SubJitterX = math.sin(Now * 31.0 + Seed) * 2.5 * Scaled
++    draw.SimpleText(Subtitle, "gmm_Anomaly_Silence_Sub", CenterX + SubJitterX, CenterY + 58, Color(170, 170, 182, math.floor(215 * Alpha)), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
++end
++
++hook.Add("HUDPaint", "gmm_anomaly_silence_hud", function()
++    local Now = RealTime()
++    UpdateState(Now)
++
++    local Amount = S.FogAmount
++    if Amount <= 0.01 then return end
++
++    local W = ScrW()
++    local H = ScrH()
++    local LevelFactor = Clamp((S.Level or 1) / SilenceMaxLevel, 0, 1)
++
++    surface.SetDrawColor(0, 0, 0, math.floor((40 + 95 * LevelFactor) * Amount))
++    surface.DrawRect(0, 0, W, H)
++
++    local EdgeW = math.floor(W * 0.08)
++    local EdgeH = math.floor(H * 0.12)
++    surface.SetDrawColor(0, 0, 0, math.floor(70 * Amount))
++    surface.DrawRect(0, 0, EdgeW, H)
++    surface.DrawRect(W - EdgeW, 0, EdgeW, H)
++    surface.DrawRect(0, 0, W, EdgeH)
++    surface.DrawRect(0, H - EdgeH, W, EdgeH)
++
++    local TitleAlpha = Clamp(Amount * 1.2, 0, 1)
++    DrawGlitchTitle(W * 0.5, H * 0.38, TitleAlpha, Now)
++end)
++
++-- ----------------------------------------------------------------------
++-- CLEANUP
++-- ----------------------------------------------------------------------
++
++hook.Add("PostCleanupMap", "gmm_anomaly_silence_cleanup", function()
++    ResetSilenceVisual()
++end)
++
++hook.Add("ShutDown", "gmm_anomaly_silence_shutdown", function()
++    ResetSilenceVisual()
++end)
++
++-- [L-KERNEL] END OF PATCH. SIMULATION CONTINUES.

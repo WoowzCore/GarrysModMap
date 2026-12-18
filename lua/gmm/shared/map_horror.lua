@@ -16,7 +16,7 @@
 
     OPEN API
     GMM.Horror.IsActive()
-        RETURNS TRUE WHEN THE MAP, CONFIG AND CLIENT CONVAR ALLOW THE LAYER.
+        RETURNS TRUE WHEN THE CONFIG AND CLIENT CONVAR ALLOW THE LAYER.
     GMM.Horror.GetDarkness(Pos)
         0 = LIT, 1 = PITCH BLACK. USES THE MAP LIGHTMAP AND THE FLASHLIGHT.
     GMM.Horror.IsSafe()
@@ -31,6 +31,8 @@
         REMOVES ALL OBSERVERS.
     GMM.Horror.Reset()
         CLEARS OBSERVERS, FEAR, SPAWN AND WHISPER TIMERS.
+    GMM.Horror.SetSilence(Active, Level)
+        FORCES OBSERVERS WHILE THE SILENCE ANOMALY IS ACTIVE.
 
     OBSERVERS
     PEEKER   FACE AT A WALL CORNER, PERIPHERAL ONLY.
@@ -47,7 +49,9 @@
     STANDING IN LIGHT STOPS SPAWNS AND DRAINS FEAR.
 ]]--
 
-if not (GMM and GMM.Maps and GMM.Maps.Dark) then return end
+if not GMM then return end
+
+local DarkMap = (GMM.Maps ~= nil and GMM.Maps.Dark == true)
 
 GMM.Horror = GMM.Horror or {}
 local H = GMM.Horror
@@ -143,6 +147,10 @@ if CLIENT then
     local NextSpawn    = 0
     local NextWhisper  = 0
     local LastThink    = 0
+    local SilenceActive      = false
+    local SilenceLevel       = 0
+    local NextSilenceSpawn   = 0
+    local NextSilenceWhisper = 0
 
     -- ----------------------------------------------------------------------
     -- PUBLIC
@@ -160,6 +168,13 @@ if CLIENT then
 
     function H.GetGhostCount()
         return #Ghosts
+    end
+
+    local function GetGhostCap()
+        if SilenceActive then
+            return H.Config.MaxGhosts + math.max(0, SilenceLevel - 1)
+        end
+        return H.Config.MaxGhosts
     end
 
     -- ----------------------------------------------------------------------
@@ -361,10 +376,10 @@ if CLIENT then
         return G
     end
 
-    local function TrySpawn(ForceType)
+    local function TrySpawn(ForceType, IgnoreLight)
         local P = LocalPlayer()
         if not IsValid(P) then return nil end
-        if #Ghosts >= H.Config.MaxGhosts then return nil end
+        if #Ghosts >= GetGhostCap() then return nil end
 
         local Types = { H.Type.PEEKER, H.Type.DARKFACE, H.Type.SHADOW, H.Type.CRAWLER }
         local Type = ForceType or Types[math.random(#Types)]
@@ -389,8 +404,10 @@ if CLIENT then
         end
         if Pos == nil then return nil end
         if Pos:DistToSqr(P:GetPos()) < H.Config.MinPlayerDistance * H.Config.MinPlayerDistance then return nil end
-        if LightBrightness(Pos) > H.Config.DarkThreshold then return nil end
-        if InFlashlight(Pos) then return nil end
+        if not (IgnoreLight or SilenceActive) then
+            if LightBrightness(Pos) > H.Config.DarkThreshold then return nil end
+            if InFlashlight(Pos) then return nil end
+        end
         local NewGhost = AddGhost(Type, Pos, Normal)
         if NewGhost ~= nil and Type == H.Type.CRAWLER then
             NewGhost.Pos.z = NewGhost.Pos.z + NewGhost.H * 0.35
@@ -398,9 +415,9 @@ if CLIENT then
         return NewGhost
     end
 
-    local function UpdateGhost(G, Dt, Safe)
+    local function UpdateGhost(G, Dt, Safe, IgnoreLight)
         local Visible, Dot = Observe(G)
-        local Lit = InFlashlight(G.Pos) or LightBrightness(G.Pos) > H.Config.LitThreshold
+        local Lit = (not IgnoreLight) and (InFlashlight(G.Pos) or LightBrightness(G.Pos) > H.Config.LitThreshold)
         G.Age = G.Age + Dt
 
         if Lit then
@@ -554,7 +571,13 @@ if CLIENT then
     local function Think()
         local P = LocalPlayer()
         if not IsValid(P) then return end
-        if not H.IsActive() then return end
+        if not H.IsActive() then
+            if #Ghosts > 0 then
+                Ghosts = {}
+                Fear = 0
+            end
+            return
+        end
 
         local Now = RealTime()
         if Now < NextThink then return end
@@ -563,26 +586,51 @@ if CLIENT then
         LastThink = Now
         NextThink = Now + 0.1
 
-        InitMaterials()
-
-        local Safe = H.IsSafe()
-        if Safe then
-            Fear = math.max(0, Fear - H.Config.FearFall * Dt)
-        else
-            Fear = math.min(1, Fear + H.Config.FearRise * Dt)
+        local Override  = SilenceActive
+        local DarkLayer = DarkMap
+        if not Override and not DarkLayer and #Ghosts == 0 then
+            return
         end
 
-        if not Safe and Now >= NextSpawn then
-            if #Ghosts < H.Config.MaxGhosts then
-                TrySpawn()
+        InitMaterials()
+
+        local Safe = false
+        if not Override then
+            Safe = H.IsSafe()
+        end
+
+        if Override then
+            Fear = math.min(1, Fear + H.Config.FearRise * Dt * (1 + SilenceLevel * 0.25))
+        elseif DarkLayer then
+            if Safe then
+                Fear = math.max(0, Fear - H.Config.FearFall * Dt)
+            else
+                Fear = math.min(1, Fear + H.Config.FearRise * Dt)
             end
-            local Interval = math.Rand(H.Config.SpawnMin, H.Config.SpawnMax) * (1.2 - Fear * 0.6)
-            NextSpawn = Now + Interval
+
+            if not Safe and Now >= NextSpawn then
+                if #Ghosts < H.Config.MaxGhosts then
+                    TrySpawn(nil, false)
+                end
+                local Interval = math.Rand(H.Config.SpawnMin, H.Config.SpawnMax) * (1.2 - Fear * 0.6)
+                NextSpawn = Now + Interval
+            end
+        else
+            Fear = math.max(0, Fear - H.Config.FearFall * Dt)
+        end
+
+        if Override and Now >= NextSilenceSpawn then
+            if #Ghosts < GetGhostCap() then
+                TrySpawn(nil, true)
+            end
+            local Interval = 4.8 - SilenceLevel * 0.65
+            if Interval < 1.15 then Interval = 1.15 end
+            NextSilenceSpawn = Now + Interval
         end
 
         for i = #Ghosts, 1, -1 do
             local G = Ghosts[i]
-            UpdateGhost(G, Dt, Safe)
+            UpdateGhost(G, Dt, Safe, Override)
             if G.Type == H.Type.SHADOW and G.Alpha > 0.01 then
                 GetShadowEnt()
             end
@@ -591,16 +639,51 @@ if CLIENT then
             end
         end
 
-        if not Safe and Fear > 0.2 and Now >= NextWhisper then
-            PlayWhisper(P)
-            NextWhisper = Now + math.Rand(H.Config.WhisperMin, H.Config.WhisperMax) * (1.2 - Fear * 0.5)
+        if Override then
+            if Fear > 0.1 and Now >= NextSilenceWhisper then
+                PlayWhisper(P)
+                local WhisperDelay = 8.5 - SilenceLevel * 1.05
+                if WhisperDelay < 2.4 then WhisperDelay = 2.4 end
+                NextSilenceWhisper = Now + WhisperDelay
+            end
+        elseif DarkLayer then
+            if not Safe and Fear > 0.2 and Now >= NextWhisper then
+                PlayWhisper(P)
+                NextWhisper = Now + math.Rand(H.Config.WhisperMin, H.Config.WhisperMax) * (1.2 - Fear * 0.5)
+            end
         end
     end
 
     function H.ForceSpawn(Type)
         if not H.IsActive() then return nil end
         InitMaterials()
-        return TrySpawn(Type)
+        return TrySpawn(Type, SilenceActive)
+    end
+
+    function H.SetSilence(Active, Level)
+        if not Active then
+            if SilenceActive or #Ghosts > 0 then
+                SilenceActive      = false
+                SilenceLevel       = 0
+                NextSilenceSpawn   = 0
+                NextSilenceWhisper = 0
+                Ghosts             = {}
+                Fear               = 0
+                NextSpawn          = 0
+            end
+            return false
+        end
+
+        Level = math.Clamp(math.floor(tonumber(Level) or 1), 1, 10)
+        local WasActive = SilenceActive
+        SilenceActive = true
+        SilenceLevel  = Level
+        NextSilenceSpawn = 0
+        if not WasActive then
+            NextSilenceWhisper = RealTime() + 0.35
+        end
+        InitMaterials()
+        return true
     end
 
     function H.Clear()
@@ -612,12 +695,26 @@ if CLIENT then
         Fear = 0
         NextSpawn = 0
         NextWhisper = 0
+        NextSilenceSpawn = 0
+        NextSilenceWhisper = 0
+        SilenceActive = false
+        SilenceLevel = 0
         LastThink = 0
+    end
+
+    local function CleanupMap()
+        H.Reset()
+        if IsValid(ShadowEnt) then
+            ShadowEnt:Remove()
+        end
+        ShadowEnt = nil
     end
 
     local function Shutdown()
         Ghosts = {}
         Fear = 0
+        SilenceActive = false
+        SilenceLevel = 0
         if IsValid(ShadowEnt) then
             ShadowEnt:Remove()
         end
@@ -625,6 +722,7 @@ if CLIENT then
         hook.Remove("Think", "gmm_horror_think")
         hook.Remove("PostDrawTranslucentRenderables", "gmm_horror_draw")
         hook.Remove("HUDPaint", "gmm_horror_debug")
+        hook.Remove("PostCleanupMap", "gmm_horror_cleanup")
         hook.Remove("ShutDown", "gmm_horror_shutdown")
     end
 
@@ -644,6 +742,7 @@ if CLIENT then
     hook.Add("Think", "gmm_horror_think", Think)
     hook.Add("PostDrawTranslucentRenderables", "gmm_horror_draw", DrawPass)
     hook.Add("HUDPaint", "gmm_horror_debug", DrawDebug)
+    hook.Add("PostCleanupMap", "gmm_horror_cleanup", CleanupMap)
     hook.Add("ShutDown", "gmm_horror_shutdown", Shutdown)
 
 end

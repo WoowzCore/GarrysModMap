@@ -337,9 +337,15 @@ if SERVER then
 
         local Prompt   = BuildGhostPrompt(Ply, Ghost.Ent)
         local GhostRef = Ghost
+        local PlayerRef = Ply
 
         GMM.AI.Ask(Prompt, function(Success, Result)
             GhostRef.AIPending = false
+
+            -- Per-player cooldown
+            if GMM.AI.SetPlayerCooldown ~= nil and IsValid(PlayerRef) then
+                GMM.AI.SetPlayerCooldown(PlayerRef)
+            end
 
             if not Success or Result == nil or Result == "" then return end
             if not IsValid(GhostRef.Ent) then return end

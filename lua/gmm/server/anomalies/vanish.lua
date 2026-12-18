@@ -67,6 +67,7 @@ local function IsVanishable(Prop, Players)
     if not IsValid(Prop) then return false end
     if Prop:IsPlayerHolding() then return false end
     if Prop.GMM_IsAwakened == true then return false end
+    if Core.HasAnyConstraint(Prop) then return false end
 
     local PropPos = Prop:WorldSpaceCenter()
 

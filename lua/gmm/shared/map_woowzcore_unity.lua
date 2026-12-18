@@ -968,7 +968,6 @@ if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
     if SERVER then
         util.AddNetworkString("gmm_CoreLock_Ready")
         util.AddNetworkString("gmm_CoreLock_Denied")
-        util.AddNetworkString("gmm_corelock_ai_verdict")
 
         hook.Add("PlayerInitialSpawn", "gmm_corelock_initspawn", function(Ply)
             if not IsValid(Ply) or Ply:IsBot() then return end
@@ -996,50 +995,6 @@ if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
             net.WriteFloat(KickDelay)
             net.Send(Ply)
 
-            -- Запрос AI-вердикта протокола безопасности при изгнании нарушителя
-            if GMM ~= nil and GMM.AI ~= nil and GMM.AI.Ask ~= nil then
-                local Prompt
-                if GMM.AI.NewPrompt ~= nil then
-                    local Builder = GMM.AI.NewPrompt()
-                    Builder:SetSystem(
-                            "Ты охранная подсистема протокола G0LU ядра Woowzcore. " ..
-                                    "Сгенерируй 1 краткий, зловещий машинный приговор об изгнании субъекта без допуска. " ..
-                                    "СТРОГОЕ ПРАВИЛО: Без знаков '?' и без мета-вставок, не больше 12 слов."
-                    )
-                    Builder:SetTask("Приговор об изгнании нарушителя " .. Ply:Nick())
-                    Builder:SetTemperature(1.05)
-                    Builder:SetMaxBytes(150)
-                    Prompt = Builder
-                else
-                    Prompt = "Издай 1 краткий машинный приговор нарушителю ядра: " .. Ply:Nick()
-                end
-
-                pcall(function()
-                    GMM.AI.Ask(Prompt, function(Success, Result)
-                        if Success and Result and Result ~= "" and IsValid(Ply) then
-                            local Verdict = Result
-                            if GMM.AI.CleanResponse ~= nil then
-                                Verdict = GMM.AI.CleanResponse(Verdict, {
-                                    NoThink      = true,
-                                    NoMarkdown   = true,
-                                    NoPrefix     = true,
-                                    NoSuffix     = true,
-                                    NoQuotes     = true,
-                                    MaxSentences = 1
-                                })
-                            end
-                            if GMM.AI.StripAntiCacheTokens ~= nil then
-                                Verdict = GMM.AI.StripAntiCacheTokens(Verdict)
-                            end
-                            Verdict = string.gsub(Verdict, "%?", ".")
-
-                            net.Start("gmm_corelock_ai_verdict")
-                            net.WriteString(Verdict)
-                            net.Send(Ply)
-                        end
-                    end, false)
-                end)
-            end
 
             if game.SinglePlayer() or Ply:IsListenServerHost() then return end
 
@@ -1143,13 +1098,6 @@ if GMM and GMM.Maps and GMM.Maps.WoowzCoreUnityLevel0 then
             net.Start("gmm_CoreLock_Ready")
             net.WriteBool(IsCoreCompleted())
             net.SendToServer()
-        end)
-
-        net.Receive("gmm_corelock_ai_verdict", function()
-            local DynamicLine = net.ReadString()
-            if DynamicLine and DynamicLine ~= "" then
-                WarningLines[#WarningLines + 1] = "[ПРИГОВОР ЯДРА]: " .. DynamicLine
-            end
         end)
 
         net.Receive("gmm_CoreLock_Denied", function()
@@ -1825,77 +1773,9 @@ do
                 "[ KERNEL: ДВЕРЬ №0 ТРЕБУЕТ ОРИГИНАЛЬНЫЙ КЛЮЧ УРОВНЯ 0 ]"
             }
 
-            if GMM ~= nil and GMM.AI ~= nil and GMM.AI.Ask ~= nil then
-                local PromptData
-                if GMM.AI.NewPrompt ~= nil then
-                    local Builder = GMM.AI.NewPrompt()
-                    Builder:SetSystem(
-                            "Ты — бортовой искусственный интеллект охранного терминала Ядра Уровня 0 (Протокол G0LU, Woowzcore Kernel). " ..
-                                    "Стиль: холодный, древний, сбоящий русско-болгарский кибернетический терминал. " ..
-                                    "Темы: Уровень 0, Дверь №0, изоляция био-субъекта, отказ дескриптора, повреждённые сектора памяти. " ..
-                                    "СТРОГОЕ ПРАВИЛО: НИКАКИХ знаков вопроса '?'! Без кавычек, без 'Ты сказал'. " ..
-                                    "Отвечай КРАТКО: 1 короткое машинное предложение до 14 слов."
-                    )
-                    Builder:SetTask("Субъект " .. Ply:Nick() .. " ввёл недопустимый код: \"" .. QueryText .. "\". Выдай краткий машинный вердикт отказа.")
-                    Builder:SetFormat("1 короткая строка системного статуса без знаков '?'")
-                    Builder:AddContext("Попытка", tostring(Attempts))
-                    Builder:AddContext("Субъект", Ply:Nick())
-                    Builder:AddContext("Локация", "Терминал Допуска Двери №0")
-                    Builder:SetTemperature(1.10)
-                    Builder:SetMaxBytes(180)
-                    PromptData = Builder
-                else
-                    PromptData = "Терминал G0LU Уровня 0. Кратко отвергни ввод игрока '" .. QueryText .. "' в 1 предложение без знаков вопроса."
-                end
-
-                local CallOk = pcall(function()
-                    GMM.AI.Ask(PromptData, function(Success, Result)
-                        local FinalReply = ""
-                        if Success and Result and Result ~= "" then
-                            if GMM.AI.CleanResponse ~= nil then
-                                FinalReply = GMM.AI.CleanResponse(Result, {
-                                    NoThink      = true,
-                                    NoMarkdown   = true,
-                                    NoPrefix     = true,
-                                    NoSuffix     = true,
-                                    NoQuotes     = true,
-                                    NoActions    = true,
-                                    MaxSentences = 1
-                                })
-                            else
-                                FinalReply = Result
-                            end
-
-                            if GMM.AI.StripAntiCacheTokens ~= nil then
-                                FinalReply = GMM.AI.StripAntiCacheTokens(FinalReply)
-                            end
-
-                            FinalReply = string.gsub(FinalReply, "%?", ".")
-                            FinalReply = string.Trim(FinalReply)
-                        end
-
-                        if FinalReply == "" then
-                            FinalReply = FallbackAnswers[math.random(1, #FallbackAnswers)]
-                        end
-
-                        if IsValid(Ply) then
-                            net.Start("gmm_term_ai_response")
-                            net.WriteString(FinalReply)
-                            net.Send(Ply)
-                        end
-                    end, false)
-                end)
-
-                if not CallOk and IsValid(Ply) then
-                    net.Start("gmm_term_ai_response")
-                    net.WriteString(FallbackAnswers[math.random(1, #FallbackAnswers)])
-                    net.Send(Ply)
-                end
-            else
-                net.Start("gmm_term_ai_response")
-                net.WriteString(FallbackAnswers[math.random(1, #FallbackAnswers)])
-                net.Send(Ply)
-            end
+            net.Start("gmm_term_ai_response")
+            net.WriteString(FallbackAnswers[math.random(1, #FallbackAnswers)])
+            net.Send(Ply)
         end)
     end
 

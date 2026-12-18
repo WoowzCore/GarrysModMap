@@ -1,0 +1,318 @@
+﻿diff --git a/lua/gmm/client/utilities_anomalies.lua b/lua/gmm/client/utilities_anomalies.lua
+index 40a2d91..9a26ee0 100644
+--- a/lua/gmm/client/utilities_anomalies.lua
++++ b/lua/gmm/client/utilities_anomalies.lua
+@@ -156,7 +156,7 @@ local function GetAnomalyLayoutKey()
+     local Show = "N"
+     if AnomalyListStatuses[AnomalyState.Status] then Show = "L" end
+     local Count = AnomalyState.List and #AnomalyState.List or 0
+-    return Show .. Count
++    return Show .. Count .. ":" .. tostring(AnomalyState.DisabledMask or 0)
+ end
+ 
+ -- ----------------------------------------------------------------------
+@@ -320,14 +320,52 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
+     Row:SetPaintBackground(false)
+     Row:SetTall(52)
+ 
++    local ActiveTotal = 0
++    if AnomalyState.List ~= nil then
++        local Mask = AnomalyState.DisabledMask or 0
++        for i = 1, #AnomalyState.List do
++            if bit.band(Mask, bit.lshift(1, i - 1)) == 0 then
++                ActiveTotal = ActiveTotal + AnomalyState.List[i].Weight
++            end
++        end
++    end
++
+     local Percent = 0
+-    if TotalWeight > 0 then
+-        Percent = Entry.Weight / TotalWeight * 100
++    if ActiveTotal > 0 then
++        Percent = Entry.Weight / ActiveTotal * 100
+     end
+     local PercentStr = (Percent % 1 == 0) and string.format("%.0f", Percent) or string.format("%.1f", Percent)
+     local StudiedTag = Entry.Key .. " / W: " .. Entry.Weight .. " / " .. PercentStr .. "%"
+     local LockedTag  = "╨и╨░╨╜╤Б ╨┐╨╛╤П╨▓╨╗╨╡╨╜╨╕╤П: " .. PercentStr .. "%"
+ 
++    local Mask = AnomalyState.DisabledMask or 0
++    local IsDisabled = bit.band(Mask, bit.lshift(1, Index - 1)) ~= 0
++
++    local CheckBtn = vgui.Create("DButton", Row)
++    CheckBtn:SetText("")
++    CheckBtn:SetTextColor(Color(0, 0, 0, 0))
++    CheckBtn:SetCursor("hand")
++    CheckBtn._Checked = not IsDisabled
++
++    CheckBtn.Paint = function(self, w, h)
++        if not UI.DrawCheckBox then return end
++        local IsStudied = IsAnomalyUnlocked(Entry.Key)
++        if not IsStudied then return end
++
++        local Allowed   = CanFire and IsStudied
++        local On = self._Checked
++        local Hot = Allowed and self:IsHovered()
++        UI.DrawCheckBox(math.floor((w - 14) / 2), math.floor((h - 14) / 2), On, Hot)
++    end
++
++    CheckBtn.DoClick = function(self)
++        if not CanFire or not IsAnomalyUnlocked(Entry.Key) then return end
++        self._Checked = not self._Checked
++        net.Start("gmm_AnomalyToggleDisabled")
++        net.WriteString(Entry.Key)
++        net.SendToServer()
++    end
++
+     local FastBtn = vgui.Create("DButton", Row)
+     FastBtn:SetText("")
+     FastBtn:SetTextColor(Color(0, 0, 0, 0))
+@@ -356,6 +394,10 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
+             TagText   = LockedTag
+             TitleCol  = UI.ColorDim or Color(160, 160, 160)
+             TagCol    = UI.ColorWarn or Color(255, 120, 40)
++        elseif IsDisabled then
++            TitleCol  = Color(120, 120, 120)
++            TagCol    = Color(90, 90, 90)
++            TagText   = Entry.Key .. " / W: " .. Entry.Weight .. " / ---%"
+         end
+ 
+         draw.SimpleText(TitleText, "gmm_UI_Name" , UI.Pad or 8, 17, TitleCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+@@ -449,6 +491,7 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
+     Row.PerformLayout = function(self, w, h)
+         local ButtonH = 26
+         local ButtonY = math.floor((h - 2 - ButtonH) * 0.5)
++        local CheckW  = 20
+         local FastW   = 28
+         local RunW    = 76
+         local Gap     = 4
+@@ -456,6 +499,7 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
+         local RightEdge = w - (UI.Pad or 8)
+         local RunX      = RightEdge - RunW
+         local FastX     = RunX - Gap - FastW
++        local CheckX    = FastX - Gap - CheckW
+ 
+         if IsValid(RunBtn) then
+             RunBtn:SetPos(RunX, ButtonY)
+@@ -465,6 +509,10 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
+             FastBtn:SetPos(FastX, ButtonY)
+             FastBtn:SetSize(FastW, ButtonH)
+         end
++        if IsValid(CheckBtn) then
++            CheckBtn:SetPos(CheckX, ButtonY)
++            CheckBtn:SetSize(CheckW, ButtonH)
++        end
+     end
+ 
+     Panel:AddItem(Row)
+@@ -483,11 +531,6 @@ function GMM_C.AnomaliesTab.Build(Panel)
+     if not AnomalyListStatuses[AnomalyState.Status] then return end
+ 
+     local List        = AnomalyState.List or {}
+-    local TotalWeight = 0
+-    for i = 1, #List do
+-        TotalWeight = TotalWeight + List[i].Weight
+-    end
+-
+     local CanFire = CanManageAnomalies()
+     local UI      = GetUI()
+ 
+@@ -646,6 +689,6 @@ function GMM_C.AnomaliesTab.Build(Panel)
+     -- ╨б╨в╨а╨Ю╨Ъ╨Ш ╨Р╨Э╨Ю╨Ь╨Р╨Ы╨Ш╨Щ
+     -- ------------------------------------------------------------------
+     for i = 1, #List do
+-        CreateAnomalyRow(Panel, List[i], i, TotalWeight, CanFire)
++        CreateAnomalyRow(Panel, List[i], i, 0, CanFire)
+     end
+ end
+\ No newline at end of file
+diff --git a/lua/gmm/shared/anomalies.lua b/lua/gmm/shared/anomalies.lua
+index 13b64f8..43ad33b 100644
+--- a/lua/gmm/shared/anomalies.lua
++++ b/lua/gmm/shared/anomalies.lua
+@@ -5,13 +5,17 @@
+     SHARED
+         GMM.Anomaly.List: WEIGHTED REGISTRY { WEIGHT, KEY, TITLE }.
+         GMM.Anomaly.GetList(): RETURNS THE REGISTRY.
++        GMM.Anomaly.GetDisabledMask(): RETURNS THE DISABLED ANOMALY BITMASK.
++        GMM.Anomaly.IsDisabled(KEY): CHECKS IF AN ANOMALY IS DISABLED.
++        GMM.Anomaly.GetActiveList(): RETURNS ENABLED ANOMALY ENTRIES.
++        GMM.Anomaly.GetActiveWeightTotal(): SUMS ENABLED WEIGHTS.
+ 
+     SERVER
+         GMM_S.Func: GetAnomalyInterval, ResetAnomalyTimer, IsRegularAnomalies,
+         IsRareAnomalies, GetRareDelay, FindEntryByFunctionOrNil,
+         FindFastEntryOrNil, RememberAnomaly, FireAnomaly, FireAnomalyByKey,
+         FireRandomAnomaly, StopFastAnomaly, StartFastAnomaly,
+-        GetAnomalyStatus, SendAnomalyState.
++        GetAnomalyStatus, SendAnomalyState, SetAnomalyDisabledMask.
+         GMM_S.Anomaly: FindEntryOrNil, GetRandom, UnlockAnomaly, CatchAll,
+         CatchNear, CatchPlayer, Reset.
+         GMM_S.AnomalyState: TIMER, FAST EVENT AND LAST EVENT STATE.
+@@ -39,6 +43,43 @@ GMM.Anomaly.List = {
+     { 1 , "RenderGlitch", "GlLiCHtceesi1on"  }
+ }
+ 
++GMM.Anomaly.DisabledMask = GMM.Anomaly.DisabledMask or 0
++
++function GMM.Anomaly.GetDisabledMask()
++    return GMM.Anomaly.DisabledMask or 0
++end
++
++function GMM.Anomaly.IsDisabled(Key)
++    local Mask = GMM.Anomaly.GetDisabledMask()
++    local List = GMM.Anomaly.List
++    for i = 1, #List do
++        if List[i][2] == Key then
++            return bit.band(Mask, bit.lshift(1, i - 1)) ~= 0
++        end
++    end
++    return false
++end
++
++function GMM.Anomaly.GetActiveList()
++    local Full = GMM.Anomaly.List
++    local Active = {}
++    for i = 1, #Full do
++        if not GMM.Anomaly.IsDisabled(Full[i][2]) then
++            Active[#Active + 1] = Full[i]
++        end
++    end
++    return Active
++end
++
++function GMM.Anomaly.GetActiveWeightTotal()
++    local Active = GMM.Anomaly.GetActiveList()
++    local Total = 0
++    for i = 1, #Active do
++        Total = Total + Active[i][1]
++    end
++    return Total
++end
++
+ GMM.Anomaly.GetList = function()
+     return GMM.Anomaly.List
+ end
+@@ -52,12 +93,40 @@ if SERVER then
+     util.AddNetworkString("gmm_AnomalyState")
+     util.AddNetworkString("gmm_AnomalyFire")
+     util.AddNetworkString("gmm_AnomalyFireResult")
++    util.AddNetworkString("gmm_AnomalyToggleDisabled")
+ 
+     GMM_S                 = GMM_S or {}
+     GMM_S.Func            = GMM_S.Func or {}
+     GMM_S.Anomaly         = GMM_S.Anomaly or {}
+     GMM_S.Anomaly.Spawned = GMM_S.Anomaly.Spawned or {}
+ 
++    local DisabledCvar = CreateConVar("gmm_anomaly_disabled", "0", bit.bor(FCVAR_ARCHIVE, FCVAR_REPLICATED), "BITMASK OF DISABLED ANOMALY INDICES (1-BASED)")
++    if DisabledCvar ~= nil then
++        local SavedMask = DisabledCvar:GetInt()
++        if SavedMask ~= nil then
++            GMM.Anomaly.DisabledMask = bit.band(SavedMask, 0x7FFFFFFF)
++        end
++    end
++
++    GMM_S.Func.SetAnomalyDisabledMask = function(Mask)
++        local CleanMask = tonumber(Mask) or 0
++        if CleanMask < 0 then CleanMask = 0 end
++        CleanMask = bit.band(CleanMask, 0x7FFFFFFF)
++        GMM.Anomaly.DisabledMask = CleanMask
++        if DisabledCvar ~= nil then
++            DisabledCvar:SetInt(CleanMask)
++        end
++    end
++
++    cvars.AddChangeCallback("gmm_anomaly_disabled", function(Name, OldValue, NewValue)
++        local NewMask = bit.band(tonumber(NewValue) or 0, 0x7FFFFFFF)
++        if NewMask == GMM.Anomaly.GetDisabledMask() then return end
++        GMM.Anomaly.DisabledMask = NewMask
++        if isfunction(GMM_S.Func.SendAnomalyState) then
++            GMM_S.Func.SendAnomalyState(nil, true)
++        end
++    end, "gmm_AnomalyDisabledMask")
++
+     local function CanStudyAnomalies(Ply)
+         if GMM ~= nil and GMM.Func ~= nil and isfunction(GMM.Func.CoreCompleted) then
+             local Completed = false
+@@ -159,7 +228,7 @@ if SERVER then
+     end
+ 
+     GMM_S.Anomaly.GetRandom = function()
+-        local List = GMM.Anomaly.List
++        local List = GMM.Anomaly.GetActiveList()
+         if #List == 0 then return nil end
+ 
+         local TotalWeight = 0
+@@ -213,7 +282,9 @@ if SERVER then
+         end
+ 
+         if Anomaly == nil then
+-            print("[GMM] [ERROR] ANOMALY SELECTION FAILED!")
++            if #GMM.Anomaly.GetActiveList() > 0 then
++                print("[GMM] [ERROR] ANOMALY SELECTION FAILED!")
++            end
+             return
+         end
+ 
+@@ -389,6 +460,7 @@ if SERVER then
+                 net.WriteString(List[i][3])
+                 net.WriteUInt(List[i][1], 16)
+             end
++            net.WriteUInt(GMM.Anomaly.GetDisabledMask(), 32)
+         end
+ 
+         if IsValid(Player) then
+@@ -590,6 +662,37 @@ if SERVER then
+         print("[GMM] [STATUS] " .. Player:Nick() .. " RUN ANOMALY " .. LogKey)
+     end)
+ 
++    net.Receive("gmm_AnomalyToggleDisabled", function(Len, Player)
++        if not IsValid(Player) then return end
++        if not CanManageAnomaliesServer(Player) then return end
++
++        local Key = net.ReadString()
++        local Entry = GMM_S.Anomaly.FindEntryOrNil(Key)
++        if Entry == nil then return end
++
++        local List = GMM.Anomaly.List
++        local Index = nil
++        for i = 1, #List do
++            if List[i][2] == Key then
++                Index = i
++                break
++            end
++        end
++        if Index == nil then return end
++
++        local Mask = GMM.Anomaly.GetDisabledMask()
++        local Bit = bit.lshift(1, Index - 1)
++
++        if bit.band(Mask, Bit) ~= 0 then
++            Mask = bit.band(Mask, bit.bnot(Bit))
++        else
++            Mask = bit.bor(Mask, Bit)
++        end
++
++        GMM_S.Func.SetAnomalyDisabledMask(Mask)
++        GMM_S.Func.SendAnomalyState(nil, true)
++    end)
++
+     local function FindAnomalyKeyCaseInsensitive(InputKey)
+         if InputKey == nil or InputKey == "" then return nil end
+         local LowerInput = string.lower(string.Trim(InputKey))
+@@ -697,6 +800,7 @@ if CLIENT then
+         LastAt          = 0,
+         LastOk          = true,
+         LastReply       = 0,
++        DisabledMask    = 0,
+         List            = {},
+         ListReceived    = false,
+         KnownTitles     = {},
+@@ -909,6 +1013,8 @@ if CLIENT then
+             List[i] = {Key = EntryKey, Title = EntryTitle, Weight = EntryWeight}
+             AnomalyState.KnownTitles[EntryKey] = EntryTitle
+         end
++        AnomalyState.DisabledMask = net.ReadUInt(32)
++        GMM.Anomaly.DisabledMask  = AnomalyState.DisabledMask
+         AnomalyState.List         = List
+         AnomalyState.ListReceived = true
+         GMM_C.Anomaly.List        = List

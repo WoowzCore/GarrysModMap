@@ -16,17 +16,21 @@ G.RngState       = 1
 G.Origin         = Vector(0, 0, 0)
 G.SavedMats      = G.SavedMats or {}
 G.MatModLists    = G.MatModLists or {
-    tex   = {},
-    color = {},
-    tf    = {},
-    flags = {}
+    tex    = {},
+    color  = {},
+    tf     = {},
+    flags  = {},
+    detail = {}
 }
 G.MatModMap      = G.MatModMap or {
-    tex   = {},
-    color = {},
-    tf    = {},
-    flags = {}
+    tex    = {},
+    color  = {},
+    tf     = {},
+    flags  = {},
+    detail = {}
 }
+G.MatModLists.detail = G.MatModLists.detail or {}
+G.MatModMap.detail   = G.MatModMap.detail or {}
 G.GlitchModels   = G.GlitchModels or {}
 G.DropKind       = nil
 G.LightMode      = 0
@@ -41,46 +45,66 @@ G.FogColor       = Vector(0, 0, 0)
 G.FogDistance    = 2500
 G.BlurStrength   = 0
 G.ViewModelBreak = 0
+G.BlurPhaseX     = 0
+G.BlurPhaseY     = 0
+G.VMPhase        = 0
+G.SlicePhase     = 0
 
 -- ----------------------------------------------------------------------
 -- Изолированный детерминированный ГСЧ
 -- ----------------------------------------------------------------------
 
-local function MakeSeed(Base, Salt)
-    local Num = (Base * 1103515245 + Salt * 12345 + 104729) % 2147483647
+local function HashString(Str)
+    local H = 5381
+    for i = 1, #Str do
+        H = (H * 33 + string.byte(Str, i)) % 2147483647
+    end
+    return H
+end
+
+local function Mix32(Value)
+    Value = Value % 2147483647
+    Value = (Value * 48271) % 2147483647
+    return Value
+end
+
+local function MakeSeed(Base, Salt, Extra)
+    local Num = math.floor(tonumber(Base) or 1) % 2147483647
+    Num = (Num + math.floor(tonumber(Salt) or 0) * 7919) % 2147483647
+    if Extra ~= nil then
+        Num = (Num + math.floor(tonumber(Extra) or 0) * 104729) % 2147483647
+    end
+    Num = Mix32(Num + 12345)
+    Num = Mix32(Num + 54321)
     if Num <= 0 then Num = 123456789 end
     return Num
 end
 
-local function ResetRng(Seed)
-    local Base = math.floor(tonumber(Seed) or 1)
-    if Base <= 0 then Base = 1 end
-    G.RngState = Base % 2147483647
-    if G.RngState == 0 then G.RngState = 123456789 end
+local function NewRng(Seed)
+    local State = math.floor(tonumber(Seed) or 1) % 2147483647
+    if State <= 0 then State = 123456789 end
+    return { State = State }
 end
 
-local function SetStepRng(StepIndex, Salt)
-    local Combined = (G.BaseSeed + (StepIndex * 104729) + (Salt * 7919)) % 2147483647
-    if Combined <= 0 then Combined = 123456789 end
-    G.RngState = Combined
+local function RngNext(Rng)
+    Rng.State = (Rng.State * 16807) % 2147483647
+    return (Rng.State - 1) / 2147483646
 end
 
-local function NextRand()
-    G.RngState = (G.RngState * 16807) % 2147483647
-    return (G.RngState - 1) / 2147483646
+local function RngRange(Rng, MinVal, MaxVal)
+    return MinVal + (MaxVal - MinVal) * RngNext(Rng)
 end
 
-local function RandRange(MinVal, MaxVal)
-    return MinVal + (MaxVal - MinVal) * NextRand()
+local function RngInt(Rng, MinVal, MaxVal)
+    if MaxVal <= MinVal then
+        RngNext(Rng)
+        return MinVal
+    end
+    return math.floor(MinVal + RngNext(Rng) * (MaxVal - MinVal + 1))
 end
 
-local function RandInt(MinVal, MaxVal)
-    if MaxVal <= MinVal then return MinVal end
-    return math.floor(MinVal + NextRand() * (MaxVal - MinVal + 1))
-end
-
-local function RandVector()
-    return Vector(RandRange(-1, 1), RandRange(-1, 1), RandRange(-1, 1))
+local function RngVector(Rng)
+    return Vector(RngRange(Rng, -1, 1), RngRange(Rng, -1, 1), RngRange(Rng, -1, 1))
 end
 
 -- ----------------------------------------------------------------------
@@ -89,8 +113,10 @@ end
 
 local RtSize     = 128
 local RtCount    = 6
+local RtRefresh  = 0.08
 local RTs        = {}
 local CModels    = {}
+local RtEpoch    = {}
 local RtPainted  = false
 local RtForceAll = false
 local LastRtTick = -1
@@ -103,61 +129,159 @@ for i = 1, RtCount do
     })
 end
 
-local function SetRandomDrawColor()
-    surface.SetDrawColor(RandInt(0, 255), RandInt(0, 255), RandInt(0, 255), 255)
+local function SetRandomDrawColor(Rng)
+    surface.SetDrawColor(RngInt(Rng, 0, 255), RngInt(Rng, 0, 255), RngInt(Rng, 0, 255), 255)
 end
 
-local function PaintGlitchRT(Index)
+local function PaintGlitchRT(Index, Epoch)
     local RT = RTs[Index]
     if RT == nil then return end
+
+    local Rng = NewRng(MakeSeed(G.BaseSeed, 2, Index * 1009 + Epoch))
 
     render.PushRenderTarget(RT)
     cam.Start2D()
     render.Clear(0, 0, 0, 255, true)
     draw.NoTexture()
 
-    local Pattern = RandInt(1, 5)
+    local Pattern = RngInt(Rng, 1, 12)
 
     if Pattern == 1 then
         for i = 1, 70 do
-            SetRandomDrawColor()
-            local Size = RandInt(1, 6) * 8
-            surface.DrawRect(RandInt(-8, RtSize), RandInt(-8, RtSize), Size, Size)
+            SetRandomDrawColor(Rng)
+            local Size = RngInt(Rng, 1, 6) * 8
+            surface.DrawRect(RngInt(Rng, -8, RtSize), RngInt(Rng, -8, RtSize), Size, Size)
         end
     elseif Pattern == 2 then
         local Y = 0
         while Y < RtSize do
-            local H = RandInt(1, 14)
-            SetRandomDrawColor()
-            surface.DrawRect(RandInt(-40, 0), Y, RtSize + 40, H)
+            local H = RngInt(Rng, 1, 14)
+            SetRandomDrawColor(Rng)
+            surface.DrawRect(RngInt(Rng, -40, 0), Y, RtSize + 40, H)
             Y = Y + H
         end
     elseif Pattern == 3 then
-        local Cell = RtSize / 8
-        for X = 0, 7 do
-            for Y = 0, 7 do
+        local Cells = RngInt(Rng, 4, 12)
+        local Cell  = RtSize / Cells
+        local R1, G1, B1 = RngInt(Rng, 0, 255), RngInt(Rng, 0, 255), RngInt(Rng, 0, 255)
+        local R2, G2, B2 = RngInt(Rng, 0, 255), RngInt(Rng, 0, 255), RngInt(Rng, 0, 255)
+        for X = 0, Cells - 1 do
+            for Y = 0, Cells - 1 do
                 if (X + Y) % 2 == 0 then
-                    surface.SetDrawColor(255, 0, 60, 255)
+                    surface.SetDrawColor(R1, G1, B1, 255)
                 else
-                    surface.SetDrawColor(0, 230, 255, 255)
+                    surface.SetDrawColor(R2, G2, B2, 255)
                 end
-                surface.DrawRect(X * Cell, Y * Cell, Cell, Cell)
+                surface.DrawRect(X * Cell, Y * Cell, Cell + 1, Cell + 1)
             end
         end
     elseif Pattern == 4 then
         local X = 0
         while X < RtSize do
-            local W = RandInt(1, 10)
-            SetRandomDrawColor()
-            surface.DrawRect(X, RandInt(-30, 0), W, RtSize + 30)
+            local W = RngInt(Rng, 1, 10)
+            SetRandomDrawColor(Rng)
+            surface.DrawRect(X, RngInt(Rng, -30, 0), W, RtSize + 30)
             X = X + W
         end
-    else
+    elseif Pattern == 5 then
         surface.SetDrawColor(0, 0, 0, 255)
         surface.DrawRect(0, 0, RtSize, RtSize)
         for i = 1, 40 do
-            surface.SetDrawColor(255, 255, 255, RandInt(80, 255))
-            surface.DrawRect(RandInt(0, RtSize - 4), RandInt(0, RtSize - 2), RandInt(2, 8), 1)
+            surface.SetDrawColor(255, 255, 255, RngInt(Rng, 80, 255))
+            surface.DrawRect(RngInt(Rng, 0, RtSize - 4), RngInt(Rng, 0, RtSize - 2), RngInt(Rng, 2, 8), 1)
+        end
+    elseif Pattern == 6 then
+        local Step = 8
+        local Add  = RngInt(Rng, 0, 255)
+        for Y = 0, RtSize - 1, Step do
+            for X = 0, RtSize - 1, Step do
+                local V = bit.bxor(X * 2, Y * 2)
+                surface.SetDrawColor(bit.band(V + Add, 255), bit.band(V * 3, 255), bit.band(V * 5 + Add, 255), 255)
+                surface.DrawRect(X, Y, Step, Step)
+            end
+        end
+    elseif Pattern == 7 then
+        local Phase = RngInt(Rng, 0, 255)
+        for X = 0, RtSize - 1, 4 do
+            local C = bit.band(X * 2 + Phase, 255)
+            surface.SetDrawColor(C, bit.band(255 - C, 255), C, 255)
+            surface.DrawRect(X, 0, 4, RtSize)
+        end
+    elseif Pattern == 8 then
+        local Y = 0
+        while Y < RtSize do
+            local H     = RngInt(Rng, 2, 10)
+            local Shift = RngInt(Rng, 0, RtSize - 1)
+            SetRandomDrawColor(Rng)
+            surface.DrawRect(Shift, Y, RtSize - Shift, H)
+            surface.DrawRect(0, Y, Shift, H)
+            surface.SetDrawColor(0, 0, 0, 180)
+            surface.DrawRect(RngInt(Rng, 0, RtSize - 20), Y, RngInt(Rng, 2, 20), H)
+            Y = Y + H
+        end
+    elseif Pattern == 9 then
+        for i = 1, 28 do
+            local Y   = RngInt(Rng, 0, RtSize - 1)
+            local H   = RngInt(Rng, 1, 5)
+            local Off = RngInt(Rng, -12, 12)
+            local A   = RngInt(Rng, 80, 255)
+            surface.SetDrawColor(255, 0, 70, A)
+            surface.DrawRect(Off, Y, RtSize, H)
+            surface.SetDrawColor(0, 240, 255, A)
+            surface.DrawRect(-Off, Y + 1, RtSize, H)
+        end
+    elseif Pattern == 10 then
+        -- Умножение/затемнение: базовая сетка тонов, перекрытая цветными полосами
+        local BaseR, BaseG, BaseB = RngInt(Rng, 60, 255), RngInt(Rng, 60, 255), RngInt(Rng, 60, 255)
+        local Step = RngInt(Rng, 8, 24)
+        for Y = 0, RtSize - 1, Step do
+            for X = 0, RtSize - 1, Step do
+                local K = 1 - ((X + Y) % (Step * 2)) / (Step * 2) * 0.7
+                surface.SetDrawColor(math.floor(BaseR * K), math.floor(BaseG * K), math.floor(BaseB * K), 255)
+                surface.DrawRect(X, Y, Step, Step)
+            end
+        end
+        for i = 1, 18 do
+            surface.SetDrawColor(RngInt(Rng, 0, 255), RngInt(Rng, 0, 255), RngInt(Rng, 0, 255), RngInt(Rng, 60, 150))
+            surface.DrawRect(RngInt(Rng, -16, RtSize), RngInt(Rng, 0, RtSize), RngInt(Rng, 8, 64), RngInt(Rng, 2, 12))
+        end
+    elseif Pattern == 11 then
+        -- Сломанные UV: рваные полосы со сдвигом и инверсией
+        local Rows = RngInt(Rng, 10, 24)
+        local RowH = RtSize / Rows
+        for i = 0, Rows - 1 do
+            local Y = i * RowH
+            local Shift = RngInt(Rng, 0, RtSize - 8)
+            local Invert = RngInt(Rng, 0, 1) == 1
+            local R, G, B = RngInt(Rng, 0, 255), RngInt(Rng, 0, 255), RngInt(Rng, 0, 255)
+            if Invert then
+                R, G, B = 255 - R, 255 - G, 255 - B
+            end
+            surface.SetDrawColor(R, G, B, 255)
+            surface.DrawRect(Shift, Y, RtSize - Shift, RowH + 1)
+            surface.DrawRect(0, Y, Shift, RowH + 1)
+            surface.SetDrawColor(0, 0, 0, RngInt(Rng, 100, 255))
+            surface.DrawRect(RngInt(Rng, 0, RtSize - 12), Y, RngInt(Rng, 2, 12), RowH)
+        end
+    else
+        -- Xor-шум + цветовой разделительный сдвиг
+        local Phase = RngInt(Rng, 0, 255)
+        local Shift = RngInt(Rng, 1, 15)
+        local Step  = RngInt(Rng, 4, 16)
+        for Y = 0, RtSize - 1, Step do
+            for X = 0, RtSize - 1, Step do
+                local V1 = bit.bxor((X + Phase) % 256, (Y * 3) % 256)
+                local V2 = bit.bxor((Y + Shift) % 256, (X * 5) % 256)
+                local R = bit.band(V1 + Phase, 255)
+                local G = bit.band(V2 * 2, 255)
+                local B = bit.band(V1 + V2 + Phase, 255)
+                surface.SetDrawColor(R, G, B, 255)
+                surface.DrawRect(X, Y, Step, Step)
+                if ((X / Step) + (Y / Step)) % 3 == 0 then
+                    surface.SetDrawColor(0, 0, 0, 140)
+                    surface.DrawRect(X, Y, Step, math.max(1, Step / 2))
+                end
+            end
         end
     end
 
@@ -196,7 +320,7 @@ local function GetWorldSurfaces()
     return CachedSurfs
 end
 
-local function PickSurface(MaxDist, Tries)
+local function PickSurface(Rng, MaxDist, Tries)
     local List  = GetWorldSurfaces()
     local Count = #List
     if Count == 0 then return nil end
@@ -206,7 +330,7 @@ local function PickSurface(MaxDist, Tries)
     local MaxTries = Tries or 25
 
     for i = 1, MaxTries do
-        local Surf = List[RandInt(1, Count)]
+        local Surf = List[RngInt(Rng, 1, Count)]
         if Surf ~= nil and not (Surf:IsSky() or Surf:IsWater() or Surf:IsNoDraw()) then
             if not MaxDist2 then return Surf end
             local Verts = Surf:GetVertices()
@@ -217,7 +341,7 @@ local function PickSurface(MaxDist, Tries)
     end
 
     for i = 1, 15 do
-        local Surf = List[RandInt(1, Count)]
+        local Surf = List[RngInt(Rng, 1, Count)]
         if Surf ~= nil and not (Surf:IsSky() or Surf:IsWater() or Surf:IsNoDraw()) then
             return Surf
         end
@@ -282,10 +406,10 @@ local function GetNearbyEntities(ForceRefresh)
     return NearbyPool
 end
 
-local function GetNearbyRandomEntity()
+local function GetNearbyEntity(Index)
     local Pool = GetNearbyEntities(false)
     if #Pool == 0 then return nil end
-    local Ent = Pool[RandInt(1, #Pool)]
+    local Ent = Pool[((Index - 1) % #Pool) + 1]
     if IsValid(Ent) then return Ent end
     return nil
 end
@@ -311,6 +435,14 @@ local function MatApply(Mat, Field, Value)
         Mat:SetVector("$color2", Value)
     elseif Field == "tf" then
         Mat:SetMatrix("$basetexturetransform", Value)
+    elseif Field == "detail" then
+        if type(Value) == "table" and Value.Tex ~= nil then
+            Mat:SetTexture("$detail", Value.Tex)
+            Mat:SetInt("$detailblendmode", Value.Mode)
+            Mat:SetFloat("$detailblendfactor", Value.Factor)
+            Mat:SetFloat("$detailscale", Value.Scale)
+            Mat:Recompute()
+        end
     elseif Field == "flags" then
         Mat:SetInt("$flags", Value)
         Mat:Recompute()
@@ -354,6 +486,15 @@ local function MatSetRaw(Mat, Field, Value)
         elseif Field == "flags" then
             OrigVal = Mat:GetInt("$flags")
             if not OrigVal then return false end
+        elseif Field == "detail" then
+            local OrigTex = Mat:GetTexture("$detail")
+            if not OrigTex or OrigTex:IsError() then return false end
+            OrigVal = {
+                Tex    = OrigTex,
+                Mode   = Mat:GetInt("$detailblendmode") or 0,
+                Factor = Mat:GetFloat("$detailblendfactor") or 1,
+                Scale  = Mat:GetFloat("$detailscale") or 1
+            }
         end
         Saved.Orig[Field]  = OrigVal
         Saved.Dirty[Field] = true
@@ -404,7 +545,7 @@ local function RemoveMatModAt(Field, Index)
 end
 
 local function RestoreAllMaterials()
-    local Fields = { "tex", "color", "tf", "flags" }
+    local Fields = { "tex", "color", "tf", "flags", "detail" }
     for f = 1, #Fields do
         local Field = Fields[f]
         local List  = G.MatModLists[Field]
@@ -435,11 +576,11 @@ end
 -- ----------------------------------------------------------------------
 
 local DevTexList = { "dev/graygrid", "dev/dev_measuregeneric01", "dev/dev_measurewall01a", "models/wireframe" }
-local UvKinds    = { "swim", "scroll", "stretch" }
+local UvKinds    = { "swim", "scroll", "stretch", "rotate", "broken" }
 local WorldFlags = { 268435456, 32768, 128, 8192 }
 
-local function PickWorldMat()
-    local Surf = PickSurface(3500, 40)
+local function PickWorldMat(Rng)
+    local Surf = PickSurface(Rng, 3500, 40)
     if Surf then
         local Mat = Surf:GetMaterial()
         if Mat and not Mat:IsError() and WorldMatOK(Mat) then
@@ -452,7 +593,7 @@ local function PickWorldMat()
     if World and World.GetMaterials then
         local Mats = World:GetMaterials()
         if #Mats > 0 then
-            local MatPath = Mats[RandInt(1, #Mats)]
+            local MatPath = Mats[RngInt(Rng, 1, #Mats)]
             local Mat = Material(MatPath)
             if Mat and not Mat:IsError() and WorldMatOK(Mat) then
                 return Mat
@@ -463,12 +604,14 @@ local function PickWorldMat()
     return nil
 end
 
-local function PickModelMat()
-    local Ent = GetNearbyRandomEntity()
-    if not Ent then return nil end
+local function PickModelMat(Rng)
+    local Pool = GetNearbyEntities(false)
+    if #Pool == 0 then return nil end
+    local Ent = Pool[RngInt(Rng, 1, #Pool)]
+    if not IsValid(Ent) then return nil end
     local List = Ent:GetMaterials()
     if not List or #List == 0 then return nil end
-    local Mat = Material(List[RandInt(1, #List)])
+    local Mat = Material(List[RngInt(Rng, 1, #List)])
     if not Mat or Mat:IsError() then return nil end
     local Shader = Mat:GetShader()
     if Shader == "VertexLitGeneric" or Shader == "UnlitGeneric" then
@@ -477,27 +620,37 @@ local function PickModelMat()
     return nil
 end
 
-local function PickCorruptTex()
-    local Roll = NextRand()
+local function PickCorruptTex(Rng)
+    local Roll = RngNext(Rng)
     if Roll < 0.40 then
-        local Mat = PickWorldMat()
+        local Mat = PickWorldMat(Rng)
         if Mat then
             local Tex = Mat:GetTexture("$basetexture")
             if Tex then return Tex end
         end
     elseif Roll < 0.70 then
-        return RTs[RandInt(1, RtCount)]
+        return RTs[RngInt(Rng, 1, RtCount)]
     elseif Roll < 0.85 then
-        return DevTexList[RandInt(1, #DevTexList)]
+        return DevTexList[RngInt(Rng, 1, #DevTexList)]
     end
     return "error"
 end
 
-local function MakeRandomTint()
-    local Roll = NextRand()
+local function PickDetailTex(Rng)
+    local Roll = RngNext(Rng)
+    if Roll < 0.45 then
+        return RTs[RngInt(Rng, 1, RtCount)]
+    elseif Roll < 0.80 then
+        return DevTexList[RngInt(Rng, 1, #DevTexList)]
+    end
+    return "error"
+end
+
+local function MakeRandomTint(Rng)
+    local Roll = RngNext(Rng)
     if Roll < 0.25 then return Vector(0.05, 0.05, 0.05) end
     if Roll < 0.45 then return Vector(3.5, 0.2, 0.2) end
-    local Col = HSVToColor(RandRange(0, 360), 1, 1)
+    local Col = HSVToColor(RngRange(Rng, 0, 360), 1, 1)
     return Vector(Col.r / 255 * 2.5, Col.g / 255 * 2.5, Col.b / 255 * 2.5)
 end
 
@@ -512,18 +665,27 @@ local function ApplyUvTransform(Mat, Data, Strength, Now)
         local ScrollU = (Data.Vx * Elapsed) % 1.0
         local ScrollV = (Data.Vy * Elapsed) % 1.0
         MatTf:SetTranslation(Vector(ScrollU, ScrollV, 0))
+    elseif Data.Kind == "rotate" then
+        local Rot = math.sin(Now * 2.2 + Data.StartTime * 3.1) * 0.6 * Strength
+        MatTf:SetTranslation(Vector(math.sin(Now * 5 + Data.StartTime) * 0.15 * Strength, math.cos(Now * 5 + Data.StartTime) * 0.15 * Strength, 0))
+        MatTf:SetAngles(Angle(0, 0, Rot * 45))
+    elseif Data.Kind == "broken" then
+        local JitterX = math.sin(Now * 13 + Data.StartTime * 7) * 0.4 * Strength
+        local JitterY = math.cos(Now * 11 + Data.StartTime * 5) * 0.4 * Strength
+        MatTf:SetTranslation(Vector(Data.Vx * 0.5 + JitterX, Data.Vy * 0.5 + JitterY, 0))
+        MatTf:SetScale(Vector(Data.Sx * (2 + math.sin(Now * 7) * Strength), Data.Sy * (2 + math.cos(Now * 9) * Strength), 1))
     else
-        local Jitter = 1 + RandRange(-0.2, 0.2) * Strength
+        local Jitter = 1 + math.sin(Now * 6 + Data.StartTime * 3) * 0.2 * Strength
         MatTf:SetScale(Vector(Data.Sx * Jitter, Data.Sy * Jitter, 1))
     end
     return MatSet(Mat, "tf", MatTf)
 end
 
-local function SpawnWorldTexGlitch(Now)
-    local Mat = PickWorldMat()
+local function SpawnWorldTexGlitch(Now, Rng)
+    local Mat = PickWorldMat(Rng)
     if not Mat then return end
     local Name = Mat:GetName()
-    if MatSet(Mat, "tex", PickCorruptTex()) then
+    if MatSet(Mat, "tex", PickCorruptTex(Rng)) then
         RegisterMatMod("tex", Name, {
             Name      = Name,
             Mat       = Mat,
@@ -532,11 +694,11 @@ local function SpawnWorldTexGlitch(Now)
     end
 end
 
-local function SpawnModelTexGlitch(Now)
-    local Mat = PickModelMat()
+local function SpawnModelTexGlitch(Now, Rng)
+    local Mat = PickModelMat(Rng)
     if not Mat then return end
     local Name = Mat:GetName()
-    if MatSet(Mat, "tex", PickCorruptTex()) then
+    if MatSet(Mat, "tex", PickCorruptTex(Rng)) then
         RegisterMatMod("tex", Name, {
             Name      = Name,
             Mat       = Mat,
@@ -545,19 +707,38 @@ local function SpawnModelTexGlitch(Now)
     end
 end
 
-local function SpawnWorldUvGlitch(Now)
-    local Mat = PickWorldMat()
+local function SpawnWorldDetailGlitch(Now, Rng)
+    local Mat = PickWorldMat(Rng)
+    if not Mat then return end
+    local Name = Mat:GetName()
+    local Data = {
+        Tex    = PickDetailTex(Rng),
+        Mode   = RngInt(Rng, 0, 11),
+        Factor = RngRange(Rng, 0.5, 2.5) * math.max(1, G.Strength),
+        Scale  = 2 ^ RngRange(Rng, -2, 2)
+    }
+    if MatSet(Mat, "detail", Data) then
+        RegisterMatMod("detail", Name, {
+            Name      = Name,
+            Mat       = Mat,
+            UntilTime = Now + MaterialKeepDuration
+        })
+    end
+end
+
+local function SpawnWorldUvGlitch(Now, Rng)
+    local Mat = PickWorldMat(Rng)
     if not Mat then return end
     local Name = Mat:GetName()
     local Data = {
         Name      = Name,
         Mat       = Mat,
-        Kind      = UvKinds[RandInt(1, #UvKinds)],
+        Kind      = UvKinds[RngInt(Rng, 1, #UvKinds)],
         StartTime = Now,
-        Vx        = RandRange(-1.5, 1.5),
-        Vy        = RandRange(-1.5, 1.5),
-        Sx        = 2 ^ RandRange(-2, 2),
-        Sy        = 2 ^ RandRange(-2, 2),
+        Vx        = RngRange(Rng, -1.5, 1.5),
+        Vy        = RngRange(Rng, -1.5, 1.5),
+        Sx        = 2 ^ RngRange(Rng, -2, 2),
+        Sy        = 2 ^ RngRange(Rng, -2, 2),
         UntilTime = Now + MaterialKeepDuration
     }
     if ApplyUvTransform(Mat, Data, G.Strength, Now) then
@@ -565,11 +746,11 @@ local function SpawnWorldUvGlitch(Now)
     end
 end
 
-local function SpawnWorldColorGlitch(Now)
-    local Mat = PickWorldMat()
+local function SpawnWorldColorGlitch(Now, Rng)
+    local Mat = PickWorldMat(Rng)
     if not Mat then return end
     local Name = Mat:GetName()
-    if MatSet(Mat, "color", MakeRandomTint()) then
+    if MatSet(Mat, "color", MakeRandomTint(Rng)) then
         RegisterMatMod("color", Name, {
             Name      = Name,
             Mat       = Mat,
@@ -578,35 +759,37 @@ local function SpawnWorldColorGlitch(Now)
     end
 end
 
-local function SpawnWorldFlagsGlitch(Now)
-    local Mat = PickWorldMat()
+local function SpawnWorldFlagsGlitch(Now, Rng)
+    local Mat = PickWorldMat(Rng)
     if not Mat then return end
     local Name = Mat:GetName()
-    local Flag = WorldFlags[RandInt(1, #WorldFlags)]
+    local Flag = WorldFlags[RngInt(Rng, 1, #WorldFlags)]
     local Cur  = Mat:GetInt("$flags") or 0
     if MatSet(Mat, "flags", bit.bor(Cur, Flag)) then
         RegisterMatMod("flags", Name, {
             Name      = Name,
             Mat       = Mat,
-            UntilTime = Now + RandRange(0.2, 0.9)
+            UntilTime = Now + RngRange(Rng, 0.2, 0.9)
         })
     end
 end
 
 local function ApplyLongMaterials(Now)
-    ResetRng(MakeSeed(G.BaseSeed, 303))
+    local Rng = NewRng(MakeSeed(G.BaseSeed, 303))
 
-    local TexCount   = RandInt(4, 7)
-    local ModelCount = RandInt(2, 5)
-    local UvCount    = RandInt(3, 6)
-    local ColorCount = RandInt(3, 6)
-    local FlagCount  = RandInt(1, 3)
+    local TexCount    = RngInt(Rng, 4, 7)
+    local ModelCount  = RngInt(Rng, 2, 5)
+    local UvCount     = RngInt(Rng, 3, 6)
+    local ColorCount  = RngInt(Rng, 3, 6)
+    local FlagCount   = RngInt(Rng, 1, 3)
+    local DetailCount = RngInt(Rng, 2, 4)
 
-    for i = 1, TexCount do SpawnWorldTexGlitch(Now) end
-    for i = 1, ModelCount do SpawnModelTexGlitch(Now) end
-    for i = 1, UvCount do SpawnWorldUvGlitch(Now) end
-    for i = 1, ColorCount do SpawnWorldColorGlitch(Now) end
-    for i = 1, FlagCount do SpawnWorldFlagsGlitch(Now) end
+    for i = 1, TexCount do SpawnWorldTexGlitch(Now, Rng) end
+    for i = 1, ModelCount do SpawnModelTexGlitch(Now, Rng) end
+    for i = 1, UvCount do SpawnWorldUvGlitch(Now, Rng) end
+    for i = 1, ColorCount do SpawnWorldColorGlitch(Now, Rng) end
+    for i = 1, FlagCount do SpawnWorldFlagsGlitch(Now, Rng) end
+    for i = 1, DetailCount do SpawnWorldDetailGlitch(Now, Rng) end
 end
 
 local LastMatTick = -1
@@ -616,9 +799,10 @@ local function UpdateLongMaterials(Now)
     local MatTick = math.floor(Elapsed / 0.05)
     local DoStep  = MatTick ~= LastMatTick
 
+    local StepRng = nil
     if DoStep then
         LastMatTick = MatTick
-        SetStepRng(MatTick, 1)
+        StepRng = NewRng(MakeSeed(G.BaseSeed, 1, MatTick))
     end
 
     local TexList = G.MatModLists.tex
@@ -627,8 +811,8 @@ local function UpdateLongMaterials(Now)
         if Now >= Data.UntilTime then
             MatRestore(Data.Name, "tex")
             RemoveMatModAt("tex", i)
-        elseif G.Active and DoStep and NextRand() < 0.20 then
-            MatSet(Data.Mat, "tex", PickCorruptTex())
+        elseif G.Active and DoStep and RngNext(StepRng) < 0.20 then
+            MatSet(Data.Mat, "tex", PickCorruptTex(StepRng))
         end
     end
 
@@ -638,8 +822,8 @@ local function UpdateLongMaterials(Now)
         if Now >= Data.UntilTime then
             MatRestore(Data.Name, "color")
             RemoveMatModAt("color", i)
-        elseif G.Active and DoStep and NextRand() < 0.25 then
-            MatSet(Data.Mat, "color", MakeRandomTint())
+        elseif G.Active and DoStep and RngNext(StepRng) < 0.25 then
+            MatSet(Data.Mat, "color", MakeRandomTint(StepRng))
         end
     end
 
@@ -663,12 +847,38 @@ local function UpdateLongMaterials(Now)
         end
     end
 
+    local DetailList = G.MatModLists.detail
+    for i = #DetailList, 1, -1 do
+        local Data = DetailList[i]
+        if Now >= Data.UntilTime then
+            MatRestore(Data.Name, "detail")
+            RemoveMatModAt("detail", i)
+        elseif G.Active and DoStep and RngNext(StepRng) < 0.15 then
+            local Mat = Data.Mat
+            if Mat and not Mat:IsError() then
+                local Name = Data.Name
+                local Old  = G.SavedMats[Name]
+                local Orig = Old and Old.Orig and Old.Orig.detail
+                local Change = {
+                    Tex    = PickDetailTex(StepRng),
+                    Mode   = RngInt(StepRng, 0, 11),
+                    Factor = RngRange(StepRng, 0.5, 2.5) * math.max(1, G.Strength),
+                    Scale  = 2 ^ RngRange(StepRng, -2, 2)
+                }
+                if Orig and Orig.Tex then
+                    MatSet(Mat, "detail", Change)
+                end
+            end
+        end
+    end
+
     if G.Active and DoStep then
-        if NextRand() < 0.25 then SpawnWorldTexGlitch(Now) end
-        if NextRand() < 0.15 then SpawnModelTexGlitch(Now) end
-        if NextRand() < 0.20 then SpawnWorldUvGlitch(Now) end
-        if NextRand() < 0.20 then SpawnWorldColorGlitch(Now) end
-        if NextRand() < 0.10 then SpawnWorldFlagsGlitch(Now) end
+        if RngNext(StepRng) < 0.25 then SpawnWorldTexGlitch(Now, StepRng) end
+        if RngNext(StepRng) < 0.15 then SpawnModelTexGlitch(Now, StepRng) end
+        if RngNext(StepRng) < 0.20 then SpawnWorldUvGlitch(Now, StepRng) end
+        if RngNext(StepRng) < 0.20 then SpawnWorldColorGlitch(Now, StepRng) end
+        if RngNext(StepRng) < 0.10 then SpawnWorldFlagsGlitch(Now, StepRng) end
+        if RngNext(StepRng) < 0.15 then SpawnWorldDetailGlitch(Now, StepRng) end
     end
 end
 
@@ -710,16 +920,16 @@ local function RestoreGlitchModels()
 end
 
 local function ApplyModelGlitches()
-    ResetRng(MakeSeed(G.BaseSeed, 505))
+    local Rng = NewRng(MakeSeed(G.BaseSeed, 505))
 
     local Candidates = GetNearbyEntities(true)
     if #Candidates == 0 then return end
 
-    local PickCount = math.min(#Candidates, RandInt(2, 5))
+    local PickCount = math.min(#Candidates, RngInt(Rng, 2, 5))
 
     for i = 1, PickCount do
-        local Ent  = Candidates[RandInt(1, #Candidates)]
-        local Kind = RandInt(1, 4)
+        local Ent  = Candidates[RngInt(Rng, 1, #Candidates)]
+        local Kind = RngInt(Rng, 1, 4)
 
         local Item = {
             Ent         = Ent,
@@ -729,7 +939,7 @@ local function ApplyModelGlitches()
         }
 
         if Kind == 1 then
-            local OverrideMat = CModels[RandInt(1, RtCount)]
+            local OverrideMat = CModels[RngInt(Rng, 1, RtCount)]
             Item.Hooked = true
             Ent.RenderOverride = function(Self, Flags)
                 if OverrideMat ~= nil and not OverrideMat:IsError() then
@@ -741,16 +951,16 @@ local function ApplyModelGlitches()
         elseif Kind == 2 then
             local Mat = Matrix()
             Mat:Scale(Vector(
-                    math.max(0.1, 1 + RandRange(-0.6, 1.4) * G.Strength),
-                    math.max(0.1, 1 + RandRange(-0.6, 1.4) * G.Strength),
-                    math.max(0.1, 1 + RandRange(-0.6, 1.4) * G.Strength)
+                    math.max(0.1, 1 + RngRange(Rng, -0.6, 1.4) * G.Strength),
+                    math.max(0.1, 1 + RngRange(Rng, -0.6, 1.4) * G.Strength),
+                    math.max(0.1, 1 + RngRange(Rng, -0.6, 1.4) * G.Strength)
             ))
             Ent:EnableMatrix("RenderMultiply", Mat)
         elseif Kind == 3 then
-            Ent:SetRenderOrigin(Ent:GetPos() + RandVector() * RandRange(4, 22) * G.Strength)
-            Ent:SetRenderAngles(Ent:GetAngles() + Angle(RandRange(-30, 30), RandRange(-50, 50), RandRange(-30, 30)) * G.Strength)
+            Ent:SetRenderOrigin(Ent:GetPos() + RngVector(Rng) * RngRange(Rng, 4, 22) * G.Strength)
+            Ent:SetRenderAngles(Ent:GetAngles() + Angle(RngRange(Rng, -30, 30), RngRange(Rng, -50, 50), RngRange(Rng, -30, 30)) * G.Strength)
         else
-            Ent:SetMaterial(ModelOverrideMats[RandInt(1, #ModelOverrideMats)])
+            Ent:SetMaterial(ModelOverrideMats[RngInt(Rng, 1, #ModelOverrideMats)])
         end
 
         G.GlitchModels[#G.GlitchModels + 1] = Item
@@ -762,7 +972,7 @@ local ScreenEffects = { "invert", "chroma", "slices", "solarize" }
 
 -- Полностью изолированный расчет глобальных экранных эффектов
 local function ApplyHookGlitches()
-    ResetRng(MakeSeed(G.BaseSeed, 101))
+    local Rng = NewRng(MakeSeed(G.BaseSeed, 101))
 
     G.DropKind       = nil
     G.LightMode      = 0
@@ -776,50 +986,50 @@ local function ApplyHookGlitches()
     G.ViewAngle      = Angle(0, 0, 0)
 
     -- 1. Сброс слоев рендера
-    if NextRand() < 0.65 then
-        G.DropKind = DropKinds[RandInt(1, #DropKinds)]
+    if RngNext(Rng) < 0.65 then
+        G.DropKind = DropKinds[RngInt(Rng, 1, #DropKinds)]
     end
 
     -- 2. Освещение
-    if NextRand() < 0.60 then
-        G.LightMode = NextRand() < 0.50 and 1 or 2
+    if RngNext(Rng) < 0.60 then
+        G.LightMode = RngNext(Rng) < 0.50 and 1 or 2
     end
 
     -- 3. Экраны и пост-эффекты
-    if NextRand() < 0.85 then
-        G.ScreenEffect = ScreenEffects[RandInt(1, #ScreenEffects)]
-        local Col = HSVToColor(RandRange(0, 360), 0.95, 1)
+    if RngNext(Rng) < 0.85 then
+        G.ScreenEffect = ScreenEffects[RngInt(Rng, 1, #ScreenEffects)]
+        local Col = HSVToColor(RngRange(Rng, 0, 360), 0.95, 1)
         G.ScreenTint = Color(Col.r, Col.g, Col.b, math.Clamp(math.floor(50 * G.Strength), 20, 140))
     end
 
     -- 4. Камера, тряска и FOV
-    if NextRand() < 0.80 then
+    if RngNext(Rng) < 0.80 then
         G.ViewAngle = Angle(
-                RandRange(-8, 8) * G.Strength,
-                RandRange(-12, 12) * G.Strength,
-                RandRange(-18, 18) * G.Strength
+                RngRange(Rng, -8, 8) * G.Strength,
+                RngRange(Rng, -12, 12) * G.Strength,
+                RngRange(Rng, -18, 18) * G.Strength
         )
-        G.ViewOffset = RandVector() * RandRange(6, 26) * G.Strength
-        if NextRand() < 0.40 then
-            G.FovMod = RandRange(-20, 25) * G.Strength
+        G.ViewOffset = RngVector(Rng) * RngRange(Rng, 6, 26) * G.Strength
+        if RngNext(Rng) < 0.40 then
+            G.FovMod = RngRange(Rng, -20, 25) * G.Strength
         end
     end
 
     -- 5. Туман
-    if NextRand() < 0.45 then
+    if RngNext(Rng) < 0.45 then
         G.FogGlitch   = true
-        G.FogDistance = RandRange(150, 700)
-        G.FogColor    = Vector(RandRange(0, 1), RandRange(0, 0.2), RandRange(0, 0.2))
+        G.FogDistance = RngRange(Rng, 150, 700)
+        G.FogColor    = Vector(RngRange(Rng, 0, 1), RngRange(Rng, 0, 0.2), RngRange(Rng, 0, 0.2))
     end
 
     -- 6. Размытие движения
-    if NextRand() < 0.50 then
-        G.BlurStrength = RandRange(0.05, 0.18) * G.Strength
+    if RngNext(Rng) < 0.50 then
+        G.BlurStrength = RngRange(Rng, 0.05, 0.18) * G.Strength
     end
 
     -- 7. Поломка оружия/рук в руках
-    if NextRand() < 0.60 then
-        G.ViewModelBreak = RandInt(1, 3)
+    if RngNext(Rng) < 0.60 then
+        G.ViewModelBreak = RngInt(Rng, 1, 3)
     end
 end
 
@@ -874,6 +1084,7 @@ local function TriggerOnce(StartTime, Duration, Strength, Seed, Origin)
 
     LastMatTick = -1
     LastRtTick  = -1
+    RtPainted   = false
     RtForceAll  = true
 
     -- Сначала строго синхронизируем экраны и камеру от Seed (100% одинаково для всех клиентов)
@@ -983,7 +1194,7 @@ hook.Add("RenderScreenspaceEffects", "gmm_Anomaly_RenderGlitch_ScreenFX", functi
             local SliceH = 4 + (i * 5)
             surface.DrawRect(0, Y, W, SliceH)
             surface.SetDrawColor(255, 0, 60, 60)
-            surface.DrawRect(RandInt(-15, 15), Y + SliceH, W, 2)
+            surface.DrawRect(((i * 37) % 31) - 15, Y + SliceH, W, 2)
         end
     end
 end)
@@ -991,21 +1202,29 @@ end)
 hook.Add("PreRender", "gmm_Anomaly_RenderGlitch_PreRender", function()
     local Now = CurTime()
 
-    if not RtPainted or RtForceAll then
-        SetStepRng(0, 2)
-        for i = 1, RtCount do
-            PaintGlitchRT(i)
-        end
-        RtPainted  = true
-        RtForceAll = false
-    elseif G.Active then
+    if G.Active then
         local Elapsed = math.max(0, Now - G.StartTime)
-        local RtTick  = math.floor(Elapsed / 0.08)
-        if RtTick ~= LastRtTick then
+        local RtTick  = math.floor(Elapsed / RtRefresh)
+
+        if not RtPainted or RtForceAll then
+            -- Стартовый набор RT-текстур детерминирован (Epoch = 0) и одинаков у всех клиентов.
+            for i = 1, RtCount do
+                PaintGlitchRT(i, 0)
+            end
+            RtPainted  = true
+            RtForceAll = false
+            LastRtTick = math.max(0, RtTick)
+        elseif RtTick > LastRtTick then
             LastRtTick = RtTick
-            SetStepRng(RtTick, 2)
-            PaintGlitchRT(RandInt(1, RtCount))
+            local Rng = NewRng(MakeSeed(G.BaseSeed, 4, RtTick))
+            local Idx = RngInt(Rng, 1, RtCount)
+            PaintGlitchRT(Idx, RtTick)
         end
+    elseif not RtPainted then
+        for i = 1, RtCount do
+            PaintGlitchRT(i, 0)
+        end
+        RtPainted = true
     end
 
     if not G.Active or G.LightMode == 0 then return end
@@ -1047,10 +1266,12 @@ hook.Add("PreDrawViewModel", "gmm_Anomaly_RenderGlitch_PreVM", function(VM, Ply,
     if G.ViewModelBreak == 1 then
         local Mat = Matrix()
         Mat:Scale(Vector(1.4, 0.2, 1.8))
-        Mat:SetAngles(Angle(RandRange(-20, 20), RandRange(-20, 20), RandRange(-20, 20)))
+        local Phase = CurTime() * 3.7
+        Mat:SetAngles(Angle(math.sin(Phase) * 20, math.cos(Phase * 1.3) * 20, math.sin(Phase * 0.7) * 20))
         VM:EnableMatrix("RenderMultiply", Mat)
     elseif G.ViewModelBreak == 2 then
-        local OverrideMat = CModels[RandInt(1, RtCount)]
+        local PickRng = NewRng(MakeSeed(G.BaseSeed, 606, math.floor(CurTime() * 10)))
+        local OverrideMat = CModels[RngInt(PickRng, 1, RtCount)]
         if OverrideMat and not OverrideMat:IsError() then
             render.MaterialOverride(OverrideMat)
         end
@@ -1089,7 +1310,8 @@ end)
 
 hook.Add("GetMotionBlurValues", "gmm_Anomaly_RenderGlitch_MotionBlur", function(H, V, F, R)
     if not G.Active or G.BlurStrength <= 0 then return end
-    return G.BlurStrength * RandRange(-1, 1), G.BlurStrength * RandRange(-1, 1), F, R + G.BlurStrength * 0.5
+    local T = CurTime() * 8
+    return G.BlurStrength * math.sin(T), G.BlurStrength * math.cos(T * 1.3), F, R + G.BlurStrength * 0.5
 end)
 
 hook.Add("PreDrawHalos", "gmm_Anomaly_RenderGlitch_Halos", function()

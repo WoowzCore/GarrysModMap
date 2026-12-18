@@ -5,13 +5,17 @@
     SHARED
         GMM.Anomaly.List: WEIGHTED REGISTRY { WEIGHT, KEY, TITLE }.
         GMM.Anomaly.GetList(): RETURNS THE REGISTRY.
+        GMM.Anomaly.GetDisabledMask(): RETURNS THE DISABLED ANOMALY BITMASK.
+        GMM.Anomaly.IsDisabled(KEY): CHECKS IF AN ANOMALY IS DISABLED.
+        GMM.Anomaly.GetActiveList(): RETURNS ENABLED ANOMALY ENTRIES.
+        GMM.Anomaly.GetActiveWeightTotal(): SUMS ENABLED WEIGHTS.
 
     SERVER
         GMM_S.Func: GetAnomalyInterval, ResetAnomalyTimer, IsRegularAnomalies,
         IsRareAnomalies, GetRareDelay, FindEntryByFunctionOrNil,
         FindFastEntryOrNil, RememberAnomaly, FireAnomaly, FireAnomalyByKey,
-        FireRandomAnomaly, StopFastAnomaly, StartFastAnomaly,
-        GetAnomalyStatus, SendAnomalyState.
+        FireRandomAnomaly, FireSilence, StopFastAnomaly, StartFastAnomaly,
+        GetAnomalyStatus, SendAnomalyState, SetAnomalyDisabledMask.
         GMM_S.Anomaly: FindEntryOrNil, GetRandom, UnlockAnomaly, CatchAll,
         CatchNear, CatchPlayer, Reset.
         GMM_S.AnomalyState: TIMER, FAST EVENT AND LAST EVENT STATE.
@@ -39,6 +43,44 @@ GMM.Anomaly.List = {
     { 1 , "RenderGlitch", "GlLiCHtceesi1on"  }
 }
 
+GMM.Anomaly.DisabledMask = GMM.Anomaly.DisabledMask or 0
+GMM.Anomaly.SilenceTitle = "SILENCE"
+
+function GMM.Anomaly.GetDisabledMask()
+    return GMM.Anomaly.DisabledMask or 0
+end
+
+function GMM.Anomaly.IsDisabled(Key)
+    local Mask = GMM.Anomaly.GetDisabledMask()
+    local List = GMM.Anomaly.List
+    for i = 1, #List do
+        if List[i][2] == Key then
+            return bit.band(Mask, bit.lshift(1, i - 1)) ~= 0
+        end
+    end
+    return false
+end
+
+function GMM.Anomaly.GetActiveList()
+    local Full = GMM.Anomaly.List
+    local Active = {}
+    for i = 1, #Full do
+        if not GMM.Anomaly.IsDisabled(Full[i][2]) then
+            Active[#Active + 1] = Full[i]
+        end
+    end
+    return Active
+end
+
+function GMM.Anomaly.GetActiveWeightTotal()
+    local Active = GMM.Anomaly.GetActiveList()
+    local Total = 0
+    for i = 1, #Active do
+        Total = Total + Active[i][1]
+    end
+    return Total
+end
+
 GMM.Anomaly.GetList = function()
     return GMM.Anomaly.List
 end
@@ -52,11 +94,39 @@ if SERVER then
     util.AddNetworkString("gmm_AnomalyState")
     util.AddNetworkString("gmm_AnomalyFire")
     util.AddNetworkString("gmm_AnomalyFireResult")
+    util.AddNetworkString("gmm_AnomalyToggleDisabled")
 
     GMM_S                 = GMM_S or {}
     GMM_S.Func            = GMM_S.Func or {}
     GMM_S.Anomaly         = GMM_S.Anomaly or {}
     GMM_S.Anomaly.Spawned = GMM_S.Anomaly.Spawned or {}
+
+    local DisabledCvar = CreateConVar("gmm_anomaly_disabled", "0", bit.bor(FCVAR_ARCHIVE, FCVAR_REPLICATED), "BITMASK OF DISABLED ANOMALY INDICES (1-BASED)")
+    if DisabledCvar ~= nil then
+        local SavedMask = DisabledCvar:GetInt()
+        if SavedMask ~= nil then
+            GMM.Anomaly.DisabledMask = bit.band(SavedMask, 0x7FFFFFFF)
+        end
+    end
+
+    GMM_S.Func.SetAnomalyDisabledMask = function(Mask)
+        local CleanMask = tonumber(Mask) or 0
+        if CleanMask < 0 then CleanMask = 0 end
+        CleanMask = bit.band(CleanMask, 0x7FFFFFFF)
+        GMM.Anomaly.DisabledMask = CleanMask
+        if DisabledCvar ~= nil then
+            DisabledCvar:SetInt(CleanMask)
+        end
+    end
+
+    cvars.AddChangeCallback("gmm_anomaly_disabled", function(Name, OldValue, NewValue)
+        local NewMask = bit.band(tonumber(NewValue) or 0, 0x7FFFFFFF)
+        if NewMask == GMM.Anomaly.GetDisabledMask() then return end
+        GMM_S.Func.SetAnomalyDisabledMask(NewMask)
+        if isfunction(GMM_S.Func.SendAnomalyState) then
+            GMM_S.Func.SendAnomalyState(nil, true)
+        end
+    end, "gmm_AnomalyDisabledMask")
 
     local function CanStudyAnomalies(Ply)
         if GMM ~= nil and GMM.Func ~= nil and isfunction(GMM.Func.CoreCompleted) then
@@ -84,11 +154,14 @@ if SERVER then
 
     GMM_S.Func.ResetAnomalyTimer = function()
         if GMM_S.AnomalyState == nil then return end
-        GMM_S.AnomalyState.NextTick = CurTime() + GMM_S.Func.GetAnomalyInterval()
+        local Interval = GMM_S.Func.GetAnomalyInterval()
+        GMM_S.AnomalyState.NextTick = CurTime() + Interval
+        GMM_S.AnomalyState.NextTotal = Interval
     end
 
     GMM_S.AnomalyState = GMM_S.AnomalyState or {
         NextTick    = CurTime() + GMM_S.Func.GetAnomalyInterval(),
+        NextTotal   = GMM_S.Func.GetAnomalyInterval(),
         NextRare    = 0,
         FastEndTime = 0,
         FastAnomaly = nil,
@@ -159,7 +232,7 @@ if SERVER then
     end
 
     GMM_S.Anomaly.GetRandom = function()
-        local List = GMM.Anomaly.List
+        local List = GMM.Anomaly.GetActiveList()
         if #List == 0 then return nil end
 
         local TotalWeight = 0
@@ -193,6 +266,12 @@ if SERVER then
         State.LastOk      = (Ok == true)
     end
 
+    GMM_S.Func.StopSilence = function()
+        if GMM_S.Anomaly ~= nil and isfunction(GMM_S.Anomaly.SilenceReset) then
+            GMM_S.Anomaly.SilenceReset(true)
+        end
+    end
+
     GMM_S.Func.FireAnomaly = function(AllowFast)
         local State   = GMM_S.AnomalyState
         local Anomaly = State.FastAnomaly
@@ -213,9 +292,13 @@ if SERVER then
         end
 
         if Anomaly == nil then
-            print("[GMM] [ERROR] ANOMALY SELECTION FAILED!")
+            if #GMM.Anomaly.GetActiveList() > 0 then
+                print("[GMM] [ERROR] ANOMALY SELECTION FAILED!")
+            end
             return
         end
+
+        GMM_S.Func.StopSilence()
 
         local Ok, Error = pcall(Anomaly)
         if not Ok then
@@ -238,6 +321,8 @@ if SERVER then
         if not isfunction(Anomaly) then
             return false, "NO FUNCTION GMM_S.Anomaly." .. Entry[2] .. "!"
         end
+
+        GMM_S.Func.StopSilence()
 
         local Ok, Error = pcall(Anomaly)
         GMM_S.Func.RememberAnomaly(Entry, "Manual", Who, Ok)
@@ -264,6 +349,24 @@ if SERVER then
         return Entry[2], Ok, Text
     end
 
+    local SilenceEntry = { 0, "Silence", GMM.Anomaly.SilenceTitle }
+
+    GMM_S.Func.FireSilence = function()
+        local Anomaly = GMM_S.Anomaly.Silence
+        if not isfunction(Anomaly) then
+            print("[GMM] [ERROR] SILENCE ANOMALY HANDLER MISSING!")
+            return false
+        end
+
+        local Ok, Error = pcall(Anomaly)
+        if not Ok then
+            print("[GMM] [ERROR] SILENCE ANOMALY CRASHED! " .. tostring(Error))
+        end
+
+        GMM_S.Func.RememberAnomaly(SilenceEntry, "Silence", "", Ok)
+        return Ok
+    end
+
     GMM_S.Func.StopFastAnomaly = function()
         local State = GMM_S.AnomalyState
         if State == nil or State.FastAnomaly == nil then
@@ -275,7 +378,9 @@ if SERVER then
 
         State.FastAnomaly = nil
         State.FastEndTime = 0
-        State.NextTick    = CurTime() + GMM_S.Func.GetAnomalyInterval()
+        local Interval    = GMM_S.Func.GetAnomalyInterval()
+        State.NextTick    = CurTime() + Interval
+        State.NextTotal   = Interval
 
         GMM_S.Func.SendAnomalyState(nil, false)
         return true, StoppedKey
@@ -309,6 +414,8 @@ if SERVER then
         State.FastEndTime = CurTime() + Duration
         State.NextTick    = CurTime()
 
+        GMM_S.Func.StopSilence()
+
         local Ok, Error = pcall(TargetFunc)
         GMM_S.Func.RememberAnomaly(TargetEntry, "Fast", Who, Ok)
 
@@ -331,6 +438,7 @@ if SERVER then
 
         if #GMM.Anomaly.List == 0 then return "Empty" end
         if GMM_S.AnomalyState.FastAnomaly ~= nil then return "Fast" end
+        if #GMM.Anomaly.GetActiveList() == 0 then return "AllDisabled" end
         if Rare then return "Rare" end
 
         return "Normal"
@@ -347,9 +455,10 @@ if SERVER then
         local FastTitle = ""
 
         if State ~= nil then
-            if Status == "Normal" then
+            if Status == "Normal" or Status == "AllDisabled" then
                 Remaining = math.max((State.NextTick or 0) - Now, 0)
-                Total     = GMM_S.Func.GetAnomalyInterval()
+                Total     = State.NextTotal or GMM_S.Func.GetAnomalyInterval()
+                if Total <= 0 then Total = math.max(Remaining, 0.01) end
             elseif Status == "Fast" then
                 Remaining = math.max((State.FastEndTime or 0) - Now, 0)
                 local Entry = GMM_S.Func.FindFastEntryOrNil()
@@ -389,6 +498,7 @@ if SERVER then
                 net.WriteString(List[i][3])
                 net.WriteUInt(List[i][1], 16)
             end
+            net.WriteUInt(GMM.Anomaly.GetDisabledMask(), 32)
         end
 
         if IsValid(Player) then
@@ -399,9 +509,10 @@ if SERVER then
     end
 
     timer.Create("gmm_AnomalyTimer", 0.1, 0, function()
-        local State    = GMM_S.AnomalyState
-        local T        = CurTime()
-        local Interval = GMM_S.Func.GetAnomalyInterval()
+        local State       = GMM_S.AnomalyState
+        local T           = CurTime()
+        local Interval    = GMM_S.Func.GetAnomalyInterval()
+        local ActiveEmpty = (#GMM.Anomaly.GetActiveList() == 0)
 
         if GMM_S.Func.IsRegularAnomalies() then
             State.NextRare = 0
@@ -414,14 +525,21 @@ if SERVER then
 
                 State.FastAnomaly = nil
                 State.NextTick    = T + Interval
+                State.NextTotal   = Interval
                 GMM_S.Func.SendAnomalyState(nil, false)
                 return
             end
 
             if T < State.NextTick then return end
 
-            State.NextTick = T + Interval
-            GMM_S.Func.FireAnomaly(true)
+            State.NextTick  = T + Interval
+            State.NextTotal = Interval
+            if ActiveEmpty then
+                GMM_S.Func.FireSilence()
+                GMM_S.Func.SendAnomalyState(nil, false)
+            else
+                GMM_S.Func.FireAnomaly(true)
+            end
             return
         end
 
@@ -429,7 +547,8 @@ if SERVER then
             State.FastAnomaly = nil
             GMM_S.Func.SendAnomalyState(nil, false)
         end
-        State.NextTick = T + Interval
+        State.NextTick  = T + Interval
+        State.NextTotal = Interval
 
         if not GMM_S.Func.IsRareAnomalies() then
             State.NextRare = 0
@@ -437,14 +556,28 @@ if SERVER then
         end
 
         if State.NextRare == 0 then
-            State.NextRare = T + GMM_S.Func.GetRareDelay()
+            local RareDelay = GMM_S.Func.GetRareDelay()
+            State.NextRare  = T + RareDelay
+            State.NextTick  = State.NextRare
+            State.NextTotal = RareDelay
             return
         end
 
-        if T < State.NextRare then return end
+        if T < State.NextRare then
+            State.NextTick = State.NextRare
+            return
+        end
 
-        State.NextRare = T + GMM_S.Func.GetRareDelay()
-        GMM_S.Func.FireAnomaly(false)
+        local RareDelay = GMM_S.Func.GetRareDelay()
+        State.NextRare  = T + RareDelay
+        State.NextTick  = State.NextRare
+        State.NextTotal = RareDelay
+        if ActiveEmpty then
+            GMM_S.Func.FireSilence()
+            GMM_S.Func.SendAnomalyState(nil, false)
+        else
+            GMM_S.Func.FireAnomaly(false)
+        end
     end)
 
     cvars.AddChangeCallback("gmm_convar_anomalies_timer", function(Name, OldValue, NewValue)
@@ -454,12 +587,11 @@ if SERVER then
     GMM_S.Anomaly.UnlockAnomaly = function(Ply, Key)
         if not IsValid(Ply) or Ply:IsBot() then return end
         if not CanStudyAnomalies(Ply) then return end
+        if Key == "Silence" then return end
 
         local Entry = GMM_S.Anomaly.FindEntryOrNil(Key)
-        local Title = Key
-        if Entry ~= nil and Entry[3] ~= nil then
-            Title = Entry[3]
-        end
+        if Entry == nil then return end
+        local Title = Entry[3] or Key
 
         net.Start("gmm_AnomalyDiscovered")
         net.WriteString(Key)
@@ -503,9 +635,9 @@ if SERVER then
         if not CanStudyAnomalies(Player) then return end
 
         local Key = net.ReadString()
+        if Key == "Silence" then return end
         local Entry = GMM_S.Anomaly.FindEntryOrNil(Key)
         if Entry == nil then return end
-
         local Title = Entry[3] or Key
 
         net.Start("gmm_AnomalyChatNotice")
@@ -572,7 +704,7 @@ if SERVER then
         local Text   = "ANOMALIES ARE DISABLED!"
         local Status = GMM_S.Func.GetAnomalyStatus()
 
-        if Status == "Normal" or Status == "Fast" or Status == "Rare" then
+        if Status == "Normal" or Status == "Fast" or Status == "Rare" or Status == "AllDisabled" then
             if Key == "" then
                 Key, Ok, Text = GMM_S.Func.FireRandomAnomaly(Player:Nick())
             else
@@ -590,9 +722,43 @@ if SERVER then
         print("[GMM] [STATUS] " .. Player:Nick() .. " RUN ANOMALY " .. LogKey)
     end)
 
+    net.Receive("gmm_AnomalyToggleDisabled", function(Len, Player)
+        if not IsValid(Player) then return end
+        if not CanManageAnomaliesServer(Player) then return end
+
+        local Key = net.ReadString()
+        local Entry = GMM_S.Anomaly.FindEntryOrNil(Key)
+        if Entry == nil then return end
+
+        local List = GMM.Anomaly.List
+        local Index = nil
+        for i = 1, #List do
+            if List[i][2] == Key then
+                Index = i
+                break
+            end
+        end
+        if Index == nil then return end
+
+        local Mask = GMM.Anomaly.GetDisabledMask()
+        local Bit = bit.lshift(1, Index - 1)
+
+        if bit.band(Mask, Bit) ~= 0 then
+            Mask = bit.band(Mask, bit.bnot(Bit))
+        else
+            Mask = bit.bor(Mask, Bit)
+        end
+
+        GMM_S.Func.SetAnomalyDisabledMask(Mask)
+        GMM_S.Func.SendAnomalyState(nil, true)
+    end)
+
     local function FindAnomalyKeyCaseInsensitive(InputKey)
         if InputKey == nil or InputKey == "" then return nil end
         local LowerInput = string.lower(string.Trim(InputKey))
+        if LowerInput == "silence" then
+            return "Silence"
+        end
         local List       = GMM.Anomaly.List
         for i = 1, #List do
             local Key = List[i][2]
@@ -622,6 +788,9 @@ if SERVER then
                 Results[#Results + 1] = Cmd .. " " .. Key
             end
         end
+        if ArgStr == "" or string.sub("silence", 1, #LowerArg) == LowerArg then
+            Results[#Results + 1] = Cmd .. " Silence"
+        end
         return Results
     end
 
@@ -639,6 +808,7 @@ if SERVER then
             for i = 1, #List do
                 PrintFeedback(Ply, "  * " .. List[i][2] .. "  [" .. List[i][3] .. "]")
             end
+            PrintFeedback(Ply, "  * Silence  [" .. GMM.Anomaly.SilenceTitle .. "] (ALL DISABLED ONLY)")
             return
         end
 
@@ -649,7 +819,12 @@ if SERVER then
         end
 
         PrintFeedback(Ply, "Triggering anomaly: " .. RealKey)
-        GMM_S.Anomaly[RealKey]()
+        if RealKey == "Silence" then
+            GMM_S.Func.FireSilence()
+        else
+            GMM_S.Func.StopSilence()
+            GMM_S.Anomaly[RealKey]()
+        end
     end, AnomalyAutoComplete, "Forces execution of an anomaly by ID (Admins only).")
 
     GMM_S.Anomaly.Reset = function(Player, ClearMapEntities)
@@ -697,6 +872,7 @@ if CLIENT then
         LastAt          = 0,
         LastOk          = true,
         LastReply       = 0,
+        DisabledMask    = 0,
         List            = {},
         ListReceived    = false,
         KnownTitles     = {},
@@ -909,6 +1085,8 @@ if CLIENT then
             List[i] = {Key = EntryKey, Title = EntryTitle, Weight = EntryWeight}
             AnomalyState.KnownTitles[EntryKey] = EntryTitle
         end
+        AnomalyState.DisabledMask = net.ReadUInt(32)
+        GMM.Anomaly.DisabledMask  = AnomalyState.DisabledMask
         AnomalyState.List         = List
         AnomalyState.ListReceived = true
         GMM_C.Anomaly.List        = List
@@ -924,7 +1102,9 @@ if CLIENT then
             Title = AnomalyState.KnownTitles[Key]
         end
 
-        if Key == "" then
+        if Key == "Silence" then
+            Title = (GMM.Anomaly and GMM.Anomaly.SilenceTitle) or "SILENCE"
+        elseif Key == "" then
             Title = "СЛУЧАЙНАЯ"
         elseif not GMM_C.Anomaly.IsDiscovered(Key) then
             Title = "???"

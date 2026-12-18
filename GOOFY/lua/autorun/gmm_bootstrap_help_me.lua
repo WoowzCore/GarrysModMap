@@ -1100,9 +1100,12 @@ end
 
 -- ----------------------------------------------------------------------
 -- ДИНАМИЧЕСКИЙ ФОНАРИК (ОБЫЧНЫЙ / GOOFY)
+-- StateKey: NW2-флаг "gmm_GoofyFlashlight", свой у каждого игрока.
+-- SetGoofy(Ply, State, PlaySound): переключение состояния и один звук.
+-- RenderScene: ProjectedTexture для всех игроков с включённым Goofy.
 -- ----------------------------------------------------------------------
 do
-    local NetName         = "gmm_flashlight"
+    local StateKey        = "gmm_GoofyFlashlight"
     local GoofyTexture    = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/flashlight"
     local BaseFlashFOV    = 60
     local BasePlayerFOV   = 87
@@ -1110,7 +1113,7 @@ do
     local FlashNearZ      = 8
     local FlashBrightness = 3
     local PulseSpeed      = 0.5
-    local ViewModelOffset = -5
+    local ThirdPersonOffset = 8
     local LagSpeed        = 16
     local TextureSpin     = 90
 
@@ -1130,90 +1133,59 @@ do
     -- СЕРВЕР (SERVER)
     -- ==================================================================
     if SERVER then
-        util.AddNetworkString(NetName)
-        local PlayerState = {}
+        local function TurnOffEngineFlashlight(Ply)
+            if not IsValid(Ply) then return false end
+            if not Ply:FlashlightIsOn() then return false end
 
-        local function SafeSetEngineFlashlight(Ply, State)
-            if not IsValid(Ply) then return end
             Ply.__GMM_SuppressFlashHook = true
-            Ply:Flashlight(State)
+            Ply:Flashlight(false)
             Ply.__GMM_SuppressFlashHook = nil
+            return true
         end
 
-        local function TurnOffGoofy(Ply)
-            if not PlayerState[Ply] then return end
-            PlayerState[Ply] = false
-            if IsValid(Ply) then
-                Ply:RemoveEffects(EF_DIMLIGHT)
-            end
-            net.Start(NetName)
-            net.WriteBool(false)
-            net.Send(Ply)
-        end
+        local function SetGoofy(Ply, State, PlaySound)
+            if not IsValid(Ply) then return end
 
-        local function TurnOnGoofy(Ply)
-            if PlayerState[Ply] then return end
-            PlayerState[Ply] = true
-            if IsValid(Ply) then
-                SafeSetEngineFlashlight(Ply, false)
-                Ply:AddEffects(EF_DIMLIGHT)
+            State = State == true
+
+            if Ply:GetNW2Bool(StateKey, false) == State then return end
+
+            local EngineToggled = false
+            if State then
+                EngineToggled = TurnOffEngineFlashlight(Ply)
             end
-            net.Start(NetName)
-            net.WriteBool(true)
-            net.Send(Ply)
+
+            Ply:SetNW2Bool(StateKey, State)
+
+            if PlaySound and not EngineToggled then
+                Ply:EmitSound("items/flashlight1.wav", 60, 100)
+            end
         end
 
         hook.Add("PlayerSwitchFlashlight", "gmm_custom_flashlight", function(Ply, Enabled)
             if Ply.__GMM_SuppressFlashHook then return true end
             if not IsValid(Ply) or not Ply:Alive() then return false end
 
-            local UseGoofy = CheckGoofyCondition(Ply)
-            if UseGoofy then
-                if PlayerState[Ply] then
-                    TurnOffGoofy(Ply)
-                else
-                    TurnOnGoofy(Ply)
-                end
-                Ply:EmitSound("items/flashlight1.wav", 60, 100)
-                return false
-            else
-                if PlayerState[Ply] then
-                    TurnOffGoofy(Ply)
-                end
-                return true
-            end
-        end)
+            if CheckGoofyCondition(Ply) then
+                local GoofyOn = Ply:GetNW2Bool(StateKey, false)
 
-        hook.Add("Think", "gmm_custom_flashlight_sync", function()
-            local AllPlayers = player.GetAll()
-            for i = 1, #AllPlayers do
-                local Ply = AllPlayers[i]
-                if IsValid(Ply) and Ply:Alive() then
-                    local UseGoofy = CheckGoofyCondition(Ply)
-                    if UseGoofy then
-                        -- Если у игрока включён обычный фонарик движка, переключаем на Goofy с сохранением эффекта
-                        if Ply:FlashlightIsOn() and not PlayerState[Ply] then
-                            TurnOnGoofy(Ply)
-                        elseif Ply:FlashlightIsOn() and PlayerState[Ply] then
-                            SafeSetEngineFlashlight(Ply, false)
-                        end
-                    else
-                        -- Если отключили Goofy-режим во время активного фонарика
-                        if PlayerState[Ply] then
-                            TurnOffGoofy(Ply)
-                            SafeSetEngineFlashlight(Ply, true)
-                        end
-                    end
+                if not GoofyOn and not Enabled and Ply:FlashlightIsOn() then
+                    return true
                 end
+
+                SetGoofy(Ply, not GoofyOn, true)
+                return false
             end
+
+            if Ply:GetNW2Bool(StateKey, false) then
+                SetGoofy(Ply, false, false)
+            end
+
+            return true
         end)
 
         hook.Add("DoPlayerDeath", "gmm_custom_flashlight_death", function(Ply)
-            TurnOffGoofy(Ply)
-        end)
-
-        hook.Add("PlayerDisconnected", "gmm_custom_flashlight_disconnect", function(Ply)
-            PlayerState[Ply] = nil
+            SetGoofy(Ply, false, false)
         end)
     end
 
@@ -1221,92 +1193,106 @@ do
     -- КЛИЕНТ (CLIENT)
     -- ==================================================================
     if CLIENT then
-        local Enabled = false
-        local Light   = nil
-        local CurPos  = Vector()
-        local CurAng  = Angle()
-        local HasInit = false
+        local Lights    = {}
+        local SmoothPos = {}
+        local SmoothAng = {}
+        local PulseCol  = Color(255, 255, 255)
+        local BeamAng   = Angle()
 
-        local function RemoveLight()
-            if Light ~= nil and Light:IsValid() then
-                Light:Remove()
+        local function RemoveLight(Ply)
+            local Lamp = Lights[Ply]
+            if IsValid(Lamp) then
+                Lamp:Remove()
             end
-            Light   = nil
-            HasInit = false
+
+            Lights[Ply]    = nil
+            SmoothPos[Ply] = nil
+            SmoothAng[Ply] = nil
         end
 
-        net.Receive(NetName, function()
-            Enabled = net.ReadBool()
-            if not Enabled then
-                RemoveLight()
-            end
-        end)
+        hook.Add("RenderScene", "gmm_custom_flashlight", function(ViewOrigin, ViewAngles)
+            local LocalPly = LocalPlayer()
+            local Dt       = math.Clamp(RealFrameTime(), 0, 0.1)
+            local Alpha    = 1 - math.exp(-Dt * LagSpeed)
+            local PulseT   = (math.sin(RealTime() * math.pi * 2 * PulseSpeed) + 1) * 0.5
+            local PulseMix = 0.15 + PulseT * 0.2
+            local Gray     = math.floor(255 * (1 - PulseMix))
+            local Spin     = RealTime() * TextureSpin
 
-        hook.Add("Think", "gmm_custom_flashlight", function()
-            local Ply = LocalPlayer()
-            if not IsValid(Ply) or not Ply:Alive() then
-                Enabled = false
-                RemoveLight()
-                return
-            end
+            PulseCol.r = 255
+            PulseCol.g = Gray
+            PulseCol.b = Gray
+            PulseCol.a = 255
 
-            local UseGoofy = CheckGoofyCondition(Ply)
-            if not UseGoofy then
-                if Enabled or Light ~= nil then
-                    Enabled = false
-                    RemoveLight()
+            local Players = player.GetAll()
+            for i = 1, #Players do
+                local Ply = Players[i]
+
+                if IsValid(Ply) and Ply:Alive() and Ply:GetNW2Bool(StateKey, false) then
+                    local TargetPos, TargetAng
+
+                    if Ply == LocalPly and not Ply:ShouldDrawLocalPlayer() then
+                        TargetPos = ViewOrigin
+                        TargetAng = ViewAngles
+                    else
+                        TargetAng = Ply:EyeAngles()
+                        TargetPos = Ply:EyePos() + TargetAng:Forward() * ThirdPersonOffset
+                    end
+
+                    local Lamp = Lights[Ply]
+                    if not IsValid(Lamp) then
+                        Lamp = ProjectedTexture()
+                        Lamp:SetTexture(GoofyTexture)
+                        Lamp:SetNearZ(FlashNearZ)
+                        Lamp:SetFarZ(FlashFarZ)
+                        Lamp:SetBrightness(FlashBrightness)
+                        Lamp:SetColor(Color(255, 255, 255))
+                        Lights[Ply]    = Lamp
+                        SmoothPos[Ply] = TargetPos
+                        SmoothAng[Ply] = TargetAng
+                    end
+
+                    local Pos = TargetPos
+                    local Ang = TargetAng
+                    local OldPos = SmoothPos[Ply]
+                    local OldAng = SmoothAng[Ply]
+                    if OldPos ~= nil and OldAng ~= nil then
+                        Pos = LerpVector(Alpha, OldPos, TargetPos)
+                        Ang = LerpAngle(Alpha, OldAng, TargetAng)
+                    end
+
+                    SmoothPos[Ply] = Pos
+                    SmoothAng[Ply] = Ang
+
+                    BeamAng.p = Ang.p
+                    BeamAng.y = Ang.y
+                    BeamAng.r = Spin
+
+                    Lamp:SetPos(Pos)
+                    Lamp:SetAngles(BeamAng)
+
+                    local ViewFOV = BasePlayerFOV
+                    if Ply == LocalPly then ViewFOV = Ply:GetFOV() end
+                    Lamp:SetFOV(math.Clamp(BaseFlashFOV * (ViewFOV / BasePlayerFOV), 1, 500))
+                    Lamp:SetColor(PulseCol)
+                    Lamp:SetBrightness(FlashBrightness)
+                    Lamp:Update()
+                elseif Lights[Ply] ~= nil then
+                    RemoveLight(Ply)
                 end
-                return
             end
 
-            if not Enabled then
-                RemoveLight()
-                return
+            for Ply in pairs(Lights) do
+                if not IsValid(Ply) then
+                    RemoveLight(Ply)
+                end
             end
-
-            if Light == nil or not Light:IsValid() then
-                Light = ProjectedTexture()
-                Light:SetTexture(GoofyTexture)
-                Light:SetFOV(BaseFlashFOV)
-                Light:SetNearZ(FlashNearZ)
-                Light:SetFarZ(FlashFarZ)
-                Light:SetBrightness(FlashBrightness)
-                Light:SetColor(Color(255, 255, 255))
-                HasInit = false
-            end
-
-            local EyeAng    = Ply:EyeAngles()
-            local EyePos    = Ply:EyePos()
-            local TargetPos = EyePos + EyeAng:Forward() * ViewModelOffset
-            local TargetAng = EyeAng
-
-            if not HasInit then
-                CurPos  = TargetPos
-                CurAng  = TargetAng
-                HasInit = true
-            else
-                local Alpha = 1 - math.exp(-FrameTime() * LagSpeed)
-                CurPos = LerpVector(Alpha, CurPos, TargetPos)
-                CurAng = LerpAngle(Alpha, CurAng, TargetAng)
-            end
-
-            local BeamAng = Angle(CurAng.p, CurAng.y, RealTime() * TextureSpin)
-            Light:SetPos(CurPos)
-            Light:SetAngles(BeamAng)
-
-            local CurrentFOV = Ply:GetFOV()
-            local DynamicFOV = BaseFlashFOV * (CurrentFOV / BasePlayerFOV)
-            Light:SetFOV(math.Clamp(DynamicFOV, 1, 500))
-
-            local PulseLow  = 0.15
-            local PulseHigh = 0.35
-            local T   = (math.sin(RealTime() * math.pi * 2 * PulseSpeed) + 1) * 0.5
-            local Mix = PulseLow + T * (PulseHigh - PulseLow)
-            Light:SetColor(Color(255, math.floor(255 * (1 - Mix)), math.floor(255 * (1 - Mix))))
-            Light:SetBrightness(FlashBrightness)
-            Light:Update()
         end)
 
-        hook.Add("ShutDown", "gmm_custom_flashlight_shutdown", RemoveLight)
+        hook.Add("ShutDown", "gmm_custom_flashlight_shutdown", function()
+            for Ply in pairs(Lights) do
+                RemoveLight(Ply)
+            end
+        end)
     end
 end

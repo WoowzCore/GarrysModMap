@@ -383,8 +383,8 @@ do
                     BaseX, PosY, TextColRU, ShadowTextCol, false
             )
             PosY = DrawEchoPair(
-                    "Если у вас эпилепсия или чувствительность к свету — немедленно выйдите.",
-                    "If you are prone to seizures or light sensitivity — disconnect at once.",
+                    "Если у вас эпилепсия или чувствительность к свету - немедленно выйдите.",
+                    "If you are prone to seizures or light sensitivity - disconnect at once.",
                     BaseX, PosY, TextColRU, ShadowTextCol, false
             )
 
@@ -416,8 +416,8 @@ do
                     BaseX, PosY, Color(35, 105, 175, 255), BlueEnHead, true
             )
             PosY = DrawEchoPair(
-                    "Карта использует исключительно русский язык. Английского перевода не будет —",
-                    "The map is entirely in Russian. An English version will never be added —",
+                    "Карта использует исключительно русский язык. Английского перевода не будет -",
+                    "The map is entirely in Russian. An English version will never be added -",
                     BaseX, PosY, TextColRU, ShadowTextCol, false
             )
             PosY = DrawEchoPair(
@@ -440,8 +440,8 @@ do
                     BaseX, PosY, TextColRU, ShadowTextCol, false
             )
             PosY = DrawEchoPair(
-                    "Если вы не согласны с условиями карты — вы ОБЯЗАНЫ ПОКИНУТЬ КАРТУ СЕЙЧАС.",
-                    "If you do not agree with any terms or feel unsafe — YOU MUST LEAVE NOW.",
+                    "Если вы не согласны с условиями карты - вы ОБЯЗАНЫ ПОКИНУТЬ КАРТУ СЕЙЧАС.",
+                    "If you do not agree with any terms or feel unsafe - YOU MUST LEAVE NOW.",
                     BaseX, PosY, TextColRU, ShadowTextCol, false
             )
         end

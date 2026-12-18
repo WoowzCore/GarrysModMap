@@ -15,14 +15,20 @@ ENT.Spawnable = GMM.Func.DoEntitiesUnlock()
 ENT.Information = "Копия жертвы. Повторяет чужие слова без понимания.\n" ..
         "Запоминает фразы, звуки и оружие. Искажает лицо и тело.\n" ..
         "Может смотреть, преследовать, подражать и атаковать.\n\n" ..
-        "Тихий режим — просто копирует игрока и держит дистанцию.\n" ..
-        "Боевой режим — сокращает дистанцию и наносит удар.\n" ..
+        "Тихий режим - просто копирует игрока и держит дистанцию.\n" ..
+        "Боевой режим - сокращает дистанцию и наносит удар.\n" ..
         "Не пытайтесь разговаривать с ним. Оно просто повторяет."
 
-local NetChat = "gmm_stilllife_chat"
+local NetChat           = "gmm_stilllife_chat"
+local NetHistoryAppend  = "gmm_sl_hist_add"
+local NetHistoryRequest = "gmm_sl_hist_req"
+local NetHistoryResponse = "gmm_sl_hist_res"
 
 if SERVER then
     util.AddNetworkString(NetChat)
+    util.AddNetworkString(NetHistoryAppend)
+    util.AddNetworkString(NetHistoryRequest)
+    util.AddNetworkString(NetHistoryResponse)
 end
 
 if CLIENT then
@@ -41,25 +47,28 @@ local FollowRangeMinSqr = 70 * 70
 local FollowRangeMaxSqr = 180 * 180
 
 local MaxSavedPhrases   = 40
+local ChatHistoryFile   = "gmm/chat_history.dat"
 
 local NpcSoundMax          = 40
 local NpcSoundHearRangeSqr = 1400 * 1400
 local NpcSoundEchoChance   = 65
 local NpcSoundDedupe       = 0.3
 local NpcClassSoundMax     = 40
-local VoiceEchoCooldown    = 1.5
-local VoiceSpeechDelayMin  = 1.5
-local VoiceSpeechDelayMax  = 3.5
-local AutonomousMin        = 18.0
-local AutonomousMax        = 35.0
+local NpcMimicIntervalMin  = 15.0
+local NpcMimicIntervalMax  = 40.0
+local AutonomousMin        = 60.0
+local AutonomousMax        = 110.0
+local SpeechIntervalMin    = 10.0
+local SpeechIntervalMax    = 18.0
+local HistoryRequestCooldown = 1.0
 local AggroRange           = 700
 local AggroRangeSqr        = AggroRange * AggroRange
 local AggroRefresh         = 0.5
-local CalmStartChance      = 15
-local AttackPhaseMin       = 6.0
-local AttackPhaseMax       = 12.0
-local CalmPhaseMin         = 30.0
-local CalmPhaseMax         = 60.0
+local CalmStartChance      = 5
+local AttackPhaseMin       = 4.0
+local AttackPhaseMax       = 8.0
+local CalmPhaseMin         = 60.0
+local CalmPhaseMax         = 120.0
 local SteerProbe           = 110
 local SteerStep            = 120
 local StuckCheckDelay      = 1.2
@@ -574,7 +583,7 @@ local function StripAIEchoPrefixes(Text)
     if Text == nil or Text == "" then return "" end
 
     Text = string.gsub(Text, "^%s*[\"'][^\"']+[\"']%s*%-%s*", "")
-    Text = string.gsub(Text, "^%s*[\"'][^\"']+[\"']%s*—%s*", "")
+    Text = string.gsub(Text, "^%s*[\"'][^\"']+[\"']%s*-%s*", "")
 
     for Index__ = 1, #EchoLeadStems do
         Text = string.gsub(Text, "^%s*" .. EchoLeadStems[Index__] .. "[^%:%.\n]+[%:%.\n]%s*", "")
@@ -634,6 +643,47 @@ local function SplitUtf8Chars(Str)
     end
 
     return Chars
+end
+
+local NickHomoglyphs = {
+    ["a"] = "а", ["c"] = "с", ["e"] = "е", ["o"] = "о", ["p"] = "р", ["x"] = "х", ["y"] = "у",
+    ["A"] = "А", ["B"] = "В", ["C"] = "С", ["E"] = "Е", ["H"] = "Н", ["K"] = "К", ["M"] = "М",
+    ["O"] = "О", ["P"] = "Р", ["T"] = "Т", ["X"] = "Х",
+    ["а"] = "a", ["с"] = "c", ["е"] = "e", ["о"] = "o", ["р"] = "p", ["х"] = "x", ["у"] = "y",
+    ["А"] = "A", ["В"] = "B", ["С"] = "C", ["Е"] = "E", ["Н"] = "H", ["К"] = "K", ["М"] = "M",
+    ["О"] = "O", ["Р"] = "P", ["Т"] = "T", ["Х"] = "X"
+}
+
+local function SlightlyDistortNickname(Text)
+    local Chars = SplitUtf8Chars(tostring(Text or ""))
+    if #Chars <= 0 then return "Still Life" end
+    if #Chars == 1 then return Chars[1] .. Chars[1] end
+
+    local Roll = math.random(1, 100)
+    if Roll <= 45 then
+        local SwapIdx = math.random(1, #Chars - 1)
+        Chars[SwapIdx], Chars[SwapIdx + 1] = Chars[SwapIdx + 1], Chars[SwapIdx]
+    elseif Roll <= 80 then
+        local DupIdx = math.random(2, #Chars)
+        Chars[DupIdx] = Chars[DupIdx] .. Chars[DupIdx]
+    else
+        local GlyphIndices = {}
+        for Index = 1, #Chars do
+            if NickHomoglyphs[Chars[Index]] ~= nil then
+                GlyphIndices[#GlyphIndices + 1] = Index
+            end
+        end
+
+        if #GlyphIndices > 0 then
+            local GlyphIdx = GlyphIndices[math.random(1, #GlyphIndices)]
+            Chars[GlyphIdx] = NickHomoglyphs[Chars[GlyphIdx]]
+        else
+            local DupIdx = math.random(1, #Chars)
+            Chars[DupIdx] = Chars[DupIdx] .. Chars[DupIdx]
+        end
+    end
+
+    return table.concat(Chars)
 end
 
 local function ScrambleWordLetters(Word)
@@ -727,59 +777,62 @@ local function CorruptSpeech(Text, IsThreat)
     return Result
 end
 
-local function GetPlayerStoragePath(Ply)
-    local Id = "singleplayer"
-    if IsValid(Ply) and Ply:IsPlayer() then
-        local S64 = Ply:SteamID64()
-        if S64 and S64 ~= "" and S64 ~= "0" then
-            Id = tostring(S64)
-        else
-            local Acc = Ply:AccountID()
-            if Acc and Acc ~= 0 then
-                Id = tostring(Acc)
-            else
-                Id = "player_" .. tostring(Ply:EntIndex())
+local function GetPlayerHistoryId(Ply)
+    if not IsValid(Ply) or not Ply:IsPlayer() then return "" end
+
+    local S64 = Ply:SteamID64()
+    if S64 and S64 ~= "" and S64 ~= "0" then
+        return tostring(S64)
+    end
+
+    local Acc = Ply:AccountID()
+    if Acc and Acc ~= 0 then
+        return tostring(Acc)
+    end
+
+    return "player_" .. tostring(Ply:EntIndex())
+end
+
+local function SanitizeHistoryList(List)
+    local Out = {}
+
+    if type(List) ~= "table" then return Out end
+
+    for Index = 1, #List do
+        local Entry = List[Index]
+        if isstring(Entry) and Entry ~= "" then
+            Entry = string.Trim(Entry)
+            if Entry ~= "" then
+                Out[#Out + 1] = Entry
             end
         end
     end
-    return "gmm/phrases_" .. Id .. ".dat"
+
+    while #Out > MaxSavedPhrases do
+        table.remove(Out, 1)
+    end
+
+    return Out
 end
 
-local function LoadPlayerPhrasesFromFile(Ply)
-    if not file.IsDir("gmm", "DATA") then
-        file.CreateDir("gmm")
-    end
+local HistoryMemory = {}
 
-    local Path = GetPlayerStoragePath(Ply)
-    if file.Exists(Path, "DATA") then
-        local Raw = file.Read(Path, "DATA")
-        if Raw and Raw ~= "" then
-            local Decoded = util.JSONToTable(Raw)
-            if istable(Decoded) then
-                return Decoded
-            end
-        end
-    end
-    return {}
+local function GetRememberedHistory(Id)
+    if Id == nil or Id == "" then return {} end
+    return table.Copy(HistoryMemory[Id] or {})
 end
 
-local function SavePlayerPhraseToFile(Ply, Text)
-    if not file.IsDir("gmm", "DATA") then
-        file.CreateDir("gmm")
+local function StoreRememberedHistory(Id, List)
+    if Id == nil or Id == "" then return {} end
+
+    local Clean = SanitizeHistoryList(List)
+    local Existing = HistoryMemory[Id]
+
+    if #Clean > 0 or Existing == nil then
+        HistoryMemory[Id] = Clean
     end
 
-    local Path = GetPlayerStoragePath(Ply)
-    local List = LoadPlayerPhrasesFromFile(Ply)
-    List[#List + 1] = Text
-
-    for Index = #List, MaxSavedPhrases + 1, -1 do
-        table.remove(List, 1)
-    end
-
-    local Encoded = util.TableToJSON(List, true)
-    if Encoded then
-        file.Write(Path, Encoded)
-    end
+    return table.Copy(HistoryMemory[Id] or {})
 end
 
 local function FindSafeRoamPosition(Origin, MinDist, MaxDist)
@@ -1284,9 +1337,14 @@ if SERVER then
         self.TargetEntity           = nil
         self.VictimNick             = "Unknown"
         self.IsTargetPlayer         = false
+        self.MimicBound             = false
+        self.MimicTargetSteamID     = ""
         self.LastTargetPos          = self:GetPos()
         self.TargetDeadTime         = 0
         self.NextTargetScan         = 0
+        self.NextHistoryRequest     = 0
+        self.NextHistoryRefresh     = CurTime() + 5.0
+        self.IsDead                 = false
 
         self.NextAttack             = 0
         self.NextWeaponPoll         = 0
@@ -1305,8 +1363,9 @@ if SERVER then
         self.MimicPhrases           = {}
         self.HeardPhrasesCount      = 0
         self.NextScheduledSpeech    = 0
-        self.NextAutonomousSpeech   = CurTime() + math.Rand(35.0, 65.0)
+        self.NextAutonomousSpeech   = CurTime() + math.Rand(45.0, 85.0)
         self.NextPainSpeech         = 0
+        self.NextSpeechAt           = 0
 
         local StartHostile          = (math.random(1, 100) <= CalmStartChance)
         self.HostilePhase           = StartHostile and "ATTACKING" or "CALM"
@@ -1328,11 +1387,9 @@ if SERVER then
         self.AnimPlaybackGlitch     = math.Rand(0.96, 1.04)
 
         self.NpcSoundMemory         = {}
-        self.VoiceCloneCount        = 0
         self.NextWorldInteract      = 0
         self.NextSocialReact        = 0
         self.NextNpcMimic           = CurTime() + math.Rand(5.0, 11.0)
-        self.NextVoiceEcho          = 0
         self.WantsMoveAt            = 0
         self.StuckRef               = nil
         self.StuckCount             = 0
@@ -1368,6 +1425,7 @@ if SERVER then
     end
 
     function ENT:SelectMimicTargetOnce()
+        if self.MimicBound then return false end
         if IsValid(self.TargetEntity) then return true end
 
         local Candidates = {}
@@ -1413,7 +1471,7 @@ if SERVER then
 
         self.WantsMoveAt       = 0
         self.NextScheduledSpeech = 0
-        self.NextAutonomousSpeech = CurTime() + 30.0
+        self.NextAutonomousSpeech = CurTime() + 60.0
         self.ChatAIPending     = false
         self.NextMotionSample  = CurTime() + 2.0
         self.NextWeaponSwitch  = CurTime() + 30.0
@@ -1610,15 +1668,98 @@ if SERVER then
         self.NpcSoundMemory = Memory__
     end
 
-    function ENT:ResolveAggroTarget(Victim, Now)
-        if IsIgnorePlayers() then
-            if IsValid(Victim) and not Victim:IsPlayer() then return Victim end
-            return nil
+    local HistoryRequestSerial = 0
+    local PendingHistoryRequests = {}
+
+    local function PrunePendingHistoryRequests(Now)
+        for RequestId__, Entry__ in pairs(PendingHistoryRequests) do
+            if not IsValid(Entry__.Entity) or (Now - Entry__.Time) > 15 then
+                PendingHistoryRequests[RequestId__] = nil
+            end
+        end
+    end
+
+    local function CanBeAggroTarget(Ent, SelfEnt)
+        if not IsValid(Ent) or Ent == SelfEnt then return false end
+        if Ent:GetClass() == "gmm_stilllife" then return false end
+        if Ent.IsMarkedForDeletion ~= nil and Ent:IsMarkedForDeletion() then return false end
+
+        if Ent:IsPlayer() then
+            if IsIgnorePlayers() then return false end
+            return Ent:Alive()
         end
 
-        if IsValid(Victim) and Victim:IsPlayer() then return Victim end
+        if Ent:IsNPC() or Ent:IsNextBot() then
+            if Ent.Health ~= nil and Ent:Health() <= 0 then return false end
+            return true
+        end
 
-        if Now < (self.NextAggroScan or 0) and IsValid(self.AggroTarget) and self.AggroTarget:Alive() then
+        return false
+    end
+
+    function ENT:IsMimicPlayer(Ply)
+        if not IsValid(Ply) or not Ply:IsPlayer() then return false end
+
+        if self.MimicTargetSteamID ~= nil and self.MimicTargetSteamID ~= "" then
+            return GetPlayerHistoryId(Ply) == self.MimicTargetSteamID
+        end
+
+        return self.TargetEntity == Ply or self:GetMimicTarget() == Ply
+    end
+
+    function ENT:IsMimicSourceDead()
+        if not self.IsTargetPlayer then return false end
+
+        local Target__ = self.TargetEntity
+        if not IsValid(Target__) then return false end
+
+        if Target__:IsPlayer() then
+            return not Target__:Alive()
+        end
+
+        return Target__.Health ~= nil and Target__:Health() <= 0
+    end
+
+    function ENT:RequestChatHistory(Ply)
+        if self.IsDead or self:Health() <= 0 then return end
+        if not IsValid(Ply) or not Ply:IsPlayer() then return end
+        if not self:IsMimicPlayer(Ply) then return end
+
+        local Now__ = CurTime()
+        if Now__ < (self.NextHistoryRequest or 0) then return end
+        self.NextHistoryRequest = Now__ + HistoryRequestCooldown
+
+        PrunePendingHistoryRequests(Now__)
+
+        HistoryRequestSerial = (HistoryRequestSerial % 16777215) + 1
+        local RequestId__ = HistoryRequestSerial
+        PendingHistoryRequests[RequestId__] = {
+            Entity = self,
+            Player = Ply,
+            Time   = Now__
+        }
+
+        net.Start(NetHistoryRequest)
+        net.WriteUInt(RequestId__, 24)
+        net.Send(Ply)
+    end
+
+    function ENT:SetMimicHistory(List, Ply)
+        if not IsValid(Ply) or not Ply:IsPlayer() then return end
+        if not self:IsMimicPlayer(Ply) then return end
+
+        local Clean__ = SanitizeHistoryList(List)
+        if #Clean__ == 0 and #self.MimicPhrases > 0 then return end
+
+        self.MimicPhrases = Clean__
+        local Id__ = GetPlayerHistoryId(Ply)
+        if Id__ ~= "" then
+            StoreRememberedHistory(Id__, Clean__)
+        end
+    end
+
+    function ENT:ResolveAggroTarget(Victim, Now)
+        if Now < (self.NextAggroScan or 0) and IsValid(self.AggroTarget) and CanBeAggroTarget(self.AggroTarget, self) then
             return self.AggroTarget
         end
 
@@ -1627,26 +1768,33 @@ if SERVER then
         local Center__ = self:GetPos()
         local Best__ = nil
         local BestSqr__ = AggroRangeSqr
-        local Players__ = player.GetAll()
+        local AllEnts__ = ents.GetAll()
 
-        for Index__ = 1, #Players__ do
-            local Ply__ = Players__[Index__]
-            if Ply__:Alive() then
-                local DistSqr__ = Center__:DistToSqr(Ply__:GetPos())
+        for Index__ = 1, #AllEnts__ do
+            local Ent__ = AllEnts__[Index__]
+            if CanBeAggroTarget(Ent__, self) then
+                local DistSqr__ = Center__:DistToSqr(Ent__:GetPos())
                 if DistSqr__ < BestSqr__ then
-                    Best__ = Ply__
+                    Best__ = Ent__
                     BestSqr__ = DistSqr__
                 end
             end
         end
 
+        if not IsValid(Best__) and CanBeAggroTarget(Victim, self) then
+            Best__ = Victim
+        end
+
         self.AggroTarget = Best__
-        return Best__ or Victim
+        return Best__
     end
 
     function ENT:BindMimic(Target)
         if not IsValid(Target) then return end
 
+        self.MimicBound        = true
+        self.MimicTargetSteamID = Target:IsPlayer() and GetPlayerHistoryId(Target) or ""
+        self.NextHistoryRequest = 0
         self.TargetEntity   = Target
         self.LastTargetPos  = Target:GetPos()
         self.IsTargetPlayer = Target:IsPlayer()
@@ -1668,11 +1816,16 @@ if SERVER then
         self:SetMaxHealth(AdjustedHP)
         self:SetHealth(AdjustedHP)
 
+        local RawNick__ = self.IsTargetPlayer and Target:Nick() or Target:GetClass()
+        if RawNick__ == nil or RawNick__ == "" then
+            RawNick__ = "Still Life"
+        end
+        self.VictimNick = SlightlyDistortNickname(RawNick__)
+
         if self.IsTargetPlayer then
-            self.VictimNick = Target:Nick()
-            self.MimicPhrases = LoadPlayerPhrasesFromFile(Target)
+            self.MimicPhrases = GetRememberedHistory(self.MimicTargetSteamID)
+            self:RequestChatHistory(Target)
         else
-            self.VictimNick = Target:GetClass()
             self.MimicPhrases = {}
         end
 
@@ -1720,7 +1873,6 @@ if SERVER then
 
         self:ApplyPermanentDistortions()
         self:SnapshotVictimInventory(Target)
-        self:AnalyzeVictimSounds(Target)
     end
 
     function ENT:SnapshotVictimInventory(Target)
@@ -1844,26 +1996,35 @@ if SERVER then
     end
 
     function ENT:OnPlayerSpoke(Ply, Text)
+        if self.IsDead or self:Health() <= 0 then return end
+        if self:IsMimicSourceDead() then return end
         if not self.IsTargetPlayer then return end
-        if self:GetMimicTarget() ~= Ply then return end
+        if not self:IsMimicPlayer(Ply) then return end
 
-        self.MimicPhrases[#self.MimicPhrases + 1] = Text
-        while #self.MimicPhrases > MaxSavedPhrases do
-            table.remove(self.MimicPhrases, 1)
+        self:RequestChatHistory(Ply)
+
+        Text = tostring(Text or "")
+        if Text ~= "" then
+            self.MimicPhrases[#self.MimicPhrases + 1] = Text
+            while #self.MimicPhrases > MaxSavedPhrases do
+                table.remove(self.MimicPhrases, 1)
+            end
         end
 
         self.HeardPhrasesCount = self.HeardPhrasesCount + 1
 
         if self.NextScheduledSpeech == 0 then
-            local Threshold = math.random(1, 2)
-            if self.HeardPhrasesCount >= Threshold or math.random(1, 100) <= 50 then
-                self.NextScheduledSpeech = CurTime() + math.Rand(2.5, 6.0)
+            local Threshold = math.random(2, 4)
+            if self.HeardPhrasesCount >= Threshold or math.random(1, 100) <= 20 then
+                self.NextScheduledSpeech = CurTime() + math.Rand(5.0, 10.0)
                 self.HeardPhrasesCount = 0
             end
         end
     end
 
     function ENT:OnInjured(DamageInfo)
+        if self.IsDead or self:Health() <= 0 then return end
+
         local Now = CurTime()
 
         local PainSounds = {
@@ -1886,8 +2047,14 @@ if SERVER then
         self.NextAttack = 0
         self.NextPhaseSwitch = Now + math.Rand(AttackPhaseMin, AttackPhaseMax)
 
-        if self.IsTargetPlayer and Now >= self.NextPainSpeech and math.random(1, 100) <= 35 then
-            self.NextPainSpeech = Now + 25.0
+        local Attacker__ = DamageInfo and DamageInfo:GetAttacker() or nil
+        if CanBeAggroTarget(Attacker__, self) then
+            self.AggroTarget = Attacker__
+            self.NextAggroScan = Now + AggroRefresh
+        end
+
+        if self.IsTargetPlayer and Now >= self.NextPainSpeech and math.random(1, 100) <= 15 then
+            self.NextPainSpeech = Now + 45.0
 
             local PainPhrases = {
                 "больно.. эта оболочка чувствует",
@@ -1898,12 +2065,7 @@ if SERVER then
             }
             local PickedPain = PainPhrases[math.random(1, #PainPhrases)]
 
-            if not self.ChatAIPending then
-                self:TriggerSpeechAI(PickedPain)
-            else
-                local Corrupted = CorruptSpeech(PickedPain, self:GetHostile())
-                self:BroadcastSpeech(self.VictimNick or "Still Life", Corrupted)
-            end
+            self:TriggerSpeechAI(PickedPain)
         end
     end
 
@@ -2034,6 +2196,12 @@ if SERVER then
     end
 
     function ENT:OnKilled(DamageInfo)
+        if self.IsDead then return end
+        self.IsDead = true
+        self.ChatAIPending = false
+        self.NextScheduledSpeech = 0
+        self.NextAutonomousSpeech = 0
+
         local Attacker = nil
         local Inflictor = nil
 
@@ -2046,6 +2214,12 @@ if SERVER then
 
         self:CreatePermanentCorpse(DamageInfo)
         self:Remove()
+    end
+
+    function ENT:OnRemove()
+        self.IsDead = true
+        self.ChatAIPending = false
+        self.NextScheduledSpeech = 0
     end
 
     function ENT:BuildVisualPerceptionContext()
@@ -2235,11 +2409,6 @@ if SERVER then
             Builder:DescribeDistance(Origin, Target:GetPos())
         end
 
-        local VoiceNote__ = ""
-        if CurTime() - (self.LastVoiceAt or -999) < 25 then
-            VoiceNote__ = "Player spoke over microphone recently: you perceive the cadence of target voice, but words are unintelligible."
-        end
-
         Builder:SetTask(BuildStillLifeTask(
                 SafeNick__,
                 SafeSpecific__,
@@ -2257,10 +2426,11 @@ if SERVER then
         local Target = self.TargetEntity
 
         if CmdName == "ATTACK" then
-            if IsValid(Target) then
+            local AttackTarget__ = self:ResolveAggroTarget(Target, CurTime())
+            if IsValid(AttackTarget__) then
                 self:SetHostile(true)
                 self.HostilePhase = "ATTACKING"
-                self:PerformAttack(Target)
+                self:PerformAttack(AttackTarget__)
             end
         elseif CmdName == "POINT" then
             if IsValid(Target) then
@@ -2296,7 +2466,13 @@ if SERVER then
     end
 
     function ENT:TriggerSpeechAI(ContextPhrase)
+        if self.IsDead or self:Health() <= 0 then return end
+        if self:IsMimicSourceDead() then return end
         if not self.IsTargetPlayer or self.ChatAIPending then return end
+
+        local Now__ = CurTime()
+        if Now__ < (self.NextSpeechAt or 0) then return end
+        self.NextSpeechAt = Now__ + math.Rand(SpeechIntervalMin, SpeechIntervalMax)
 
         local TargetNick = self.VictimNick or "Still Life"
         local IsThreat   = (self:GetHostile() and self.HostilePhase == "ATTACKING")
@@ -2325,6 +2501,13 @@ if SERVER then
                 if not IsValid(self) then return end
 
                 self.ChatAIPending = false
+
+                -- Per-player cooldown: StillLife's target
+                if GMM.AI.SetPlayerCooldown ~= nil and IsValid(self.TargetEntity) and self.TargetEntity:IsPlayer() then
+                    GMM.AI.SetPlayerCooldown(self.TargetEntity)
+                end
+
+                if self.IsDead or self:Health() <= 0 then return end
                 local FinalText = ""
 
                 local LeakFound__ = Success and GMM.AI.IsPromptLeak(Result, Boundary) or false
@@ -2371,6 +2554,8 @@ if SERVER then
     end
 
     function ENT:BroadcastSpeech(Name, Text)
+        if self.IsDead or self:Health() <= 0 then return end
+        if self:IsMimicSourceDead() then return end
         if not self.IsTargetPlayer then return end
 
         if GMM ~= nil and GMM.AI ~= nil and GMM.AI.IsRefusal ~= nil and GMM.AI.IsRefusal(Text) then
@@ -2571,18 +2756,14 @@ if SERVER then
             end
         end
 
-        local SelfSound = self:PickMimicSound()
-
-        if SelfSound ~= nil then
-            self:EmitSound(SelfSound, 78, math.random(80, 125), 0.9)
+        if not self.IsTargetPlayer then
+            self:MimicClassSound()
+        else
+            self:EmitSound("npc/zombie/zombie_voice_idle" .. math.random(1, 14) .. ".wav", 78, math.random(80, 125), 0.9)
         end
 
-        if Other.PickMimicSound ~= nil then
-            local OtherSound = Other:PickMimicSound()
-
-            if OtherSound ~= nil then
-                Other:EmitSound(OtherSound, 76, math.random(80, 125), 0.9)
-            end
+        if Other.MimicClassSound ~= nil and not Other.IsTargetPlayer then
+            Other:MimicClassSound()
         end
 
         if self.loco ~= nil then
@@ -3091,19 +3272,29 @@ if SERVER then
         while true do
             local Now = CurTime()
 
-            if IsAiDisabled() then
+            if self.IsDead or self:Health() <= 0 then
+                if self.loco ~= nil then
+                    self.loco:SetDesiredSpeed(0)
+                end
+                coroutine.wait(0.2)
+            elseif IsAiDisabled() then
                 self:FreezeBehavior()
                 coroutine.wait(0.2)
             else
 
                 self:InteractNearby(Now)
 
-                if not IsValid(self.TargetEntity) and Now >= self.NextTargetScan then
+                if not self.MimicBound and not IsValid(self.TargetEntity) and Now >= self.NextTargetScan then
                     self.NextTargetScan = Now + 1.0
                     self:SelectMimicTargetOnce()
                 end
 
                 local Target = self.TargetEntity
+
+                if self.IsTargetPlayer and IsValid(Target) and Target:IsPlayer() and Now >= (self.NextHistoryRefresh or 0) then
+                    self.NextHistoryRefresh = Now + 15.0
+                    self:RequestChatHistory(Target)
+                end
 
                 if IsValid(Target) and Now >= self.NextMotionSample then
                     self.NextMotionSample = Now + 0.6
@@ -3116,11 +3307,11 @@ if SERVER then
                 end
 
                 if Now >= self.NextNpcMimic then
-                    self.NextNpcMimic = Now + math.Rand(5.0, 11.0)
-                    self:MimicRememberedNpcSound()
+                    self.NextNpcMimic = Now + math.Rand(NpcMimicIntervalMin, NpcMimicIntervalMax)
+                    self:MimicClassSound()
                 end
 
-                if self.IsTargetPlayer then
+                if self.IsTargetPlayer and not self.IsDead and self:Health() > 0 then
                     if self.NextScheduledSpeech > 0 and Now >= self.NextScheduledSpeech and not self.ChatAIPending then
                         self.NextScheduledSpeech = 0
                         local LastText = ""
@@ -3153,8 +3344,8 @@ if SERVER then
                         self.HostilePhase = "ATTACKING"
                         self:SetHostile(true)
                         self.NextPhaseSwitch = Now + math.Rand(AttackPhaseMin, AttackPhaseMax)
-                        self:EmitSound(self:PickMimicSound(), 80, math.random(85, 110))
-                        if self.IsTargetPlayer and math.random(1, 100) <= 25 and not self.ChatAIPending then
+                        self:MimicClassSound()
+                        if self.IsTargetPlayer and math.random(1, 100) <= 10 and not self.ChatAIPending then
                             self:TriggerSpeechAI("")
                         end
                     end
@@ -3162,7 +3353,7 @@ if SERVER then
 
                 if self.HostilePhase == "ATTACKING" and Now >= self.NextZombieGrunt then
                     self.NextZombieGrunt = Now + math.Rand(4.0, 8.0)
-                    self:EmitSound(self:PickMimicSound(), 75, math.random(80, 115))
+                    self:MimicClassSound()
                 end
 
                 self:UpdateStuck(Now, Now - self.WantsMoveAt < 0.25)
@@ -3184,12 +3375,22 @@ if SERVER then
                         end
                     end
 
-                    local DistDeathSqr = self:GetPos():DistToSqr(self.LastTargetPos)
-                    if DistDeathSqr > (260 * 260) then
-                        self:NavigateTo(self.LastTargetPos, 140)
-                        self:ApplyNativeSequence(self:ResolveSequenceName(true, false, not self.loco:IsOnGround()))
+                    local Aggro__ = nil
+                    if self:GetHostile() and self.HostilePhase == "ATTACKING" then
+                        Aggro__ = self:ResolveAggroTarget(nil, Now)
+                    end
+
+                    if IsValid(Aggro__) then
+                        local AggroPos__ = Aggro__:GetPos()
+                        self:RunAggressive(Aggro__, AggroPos__, self:GetPos():DistToSqr(AggroPos__), false, Now)
                     else
-                        self:RoamNear(self.LastTargetPos, 50, 240, 115, math.Rand(2.5, 5.0), Now, false, self.LastTargetPos)
+                        local DistDeathSqr = self:GetPos():DistToSqr(self.LastTargetPos)
+                        if DistDeathSqr > (260 * 260) then
+                            self:NavigateTo(self.LastTargetPos, 140)
+                            self:ApplyNativeSequence(self:ResolveSequenceName(true, false, not self.loco:IsOnGround()))
+                        else
+                            self:RoamNear(self.LastTargetPos, 50, 240, 115, math.Rand(2.5, 5.0), Now, false, self.LastTargetPos)
+                        end
                     end
 
                     coroutine.wait(0.1)
@@ -3255,18 +3456,56 @@ if SERVER then
     hook.Add("PlayerSay", "gmm_stilllife_record_chat", function(Ply, Text, TeamChat)
         if not IsValid(Ply) or not Ply:IsPlayer() or Text == nil or Text == "" then return end
 
-        SavePlayerPhraseToFile(Ply, Text)
+        net.Start(NetHistoryAppend)
+        net.WriteString(Text)
+        net.Send(Ply)
 
         local Entities = ents.FindByClass("gmm_stilllife")
         for I = 1, #Entities do
             local Ent = Entities[I]
-            if IsValid(Ent) and Ent:GetMimicTarget() == Ply then
+            if IsValid(Ent) and Ent.IsMimicPlayer ~= nil and Ent:IsMimicPlayer(Ply) then
                 Ent:OnPlayerSpoke(Ply, Text)
             end
         end
     end)
 
-    local VoiceStartTimes = {}
+    hook.Add("PlayerInitialSpawn", "gmm_stilllife_reconnect_history", function(Ply)
+        if not IsValid(Ply) or not Ply:IsPlayer() then return end
+        local Id__ = GetPlayerHistoryId(Ply)
+
+        timer.Simple(1.0, function()
+            if not IsValid(Ply) or not Ply:IsPlayer() then return end
+
+            local Entities = ents.FindByClass("gmm_stilllife")
+            for I = 1, #Entities do
+                local Ent = Entities[I]
+                if IsValid(Ent) and Ent.MimicTargetSteamID == Id__ then
+                    Ent.TargetEntity = Ply
+                    Ent:SetMimicTarget(Ply)
+                    Ent:RequestChatHistory(Ply)
+                end
+            end
+        end)
+    end)
+
+    net.Receive(NetHistoryResponse, function(Len, Ply)
+        if not IsValid(Ply) or not Ply:IsPlayer() then return end
+
+        local RequestId__ = net.ReadUInt(24)
+        local Raw__ = net.ReadString()
+        local Pending__ = PendingHistoryRequests[RequestId__]
+        if Pending__ == nil then return end
+        PendingHistoryRequests[RequestId__] = nil
+
+        local Ent__ = Pending__.Entity
+        if not IsValid(Ent__) or Ent__:GetClass() ~= "gmm_stilllife" then return end
+        if not Ent__:IsMimicPlayer(Ply) then return end
+
+        local Decoded__ = util.JSONToTable(Raw__)
+        if not istable(Decoded__) then return end
+
+        Ent__:SetMimicHistory(Decoded__, Ply)
+    end)
 
     function ENT:RecordNpcSound(Data)
         local Memory__ = self.NpcSoundMemory
@@ -3300,98 +3539,42 @@ if SERVER then
         end
     end
 
-    function ENT:MimicRememberedNpcSound()
-        local Memory__ = self.NpcSoundMemory
-        if #Memory__ <= 0 then return end
-
-        local Entry__ = Memory__[math.random(1, #Memory__)]
-        self:EmitSound(Entry__.Name, 82, math.random(85, 115), 1.0)
-    end
-
-    function ENT:PickMimicSound()
-        local Memory__ = self.NpcSoundMemory
-
-        if #Memory__ > 0 then
-            local Start__ = math.max(1, #Memory__ - 12)
-            local Pick__ = math.random(Start__, #Memory__)
-
-            return Memory__[Pick__].Name
-        end
-
-        return FallbackVoiceSounds[math.random(1, #FallbackVoiceSounds)]
-    end
-
-    function ENT:PlayVoiceCloneSound()
+    -- Play a sound from the mimic target's class sound table (NPCs only, not players)
+    function ENT:MimicClassSound()
         if not IsValid(self) then return end
+        if self.IsTargetPlayer then return end
 
-        local Pool__ = FallbackVoiceSounds
+        local Target = self.TargetEntity
+        if not IsValid(Target) then return end
 
-        if self.NpcSoundMemory ~= nil and #self.NpcSoundMemory > 0 then
-            local Learned__ = {}
+        local ClassName = Target:GetClass()
+        local Sounds = nil
 
-            for I = #self.NpcSoundMemory, 1, -1 do
-                local Entry__ = self.NpcSoundMemory[I]
+        local Learned = NpcClassSounds[ClassName]
+        if Learned ~= nil and #Learned > 0 then
+            Sounds = Learned
+        end
 
-                if Entry__ ~= nil and Entry__.Name ~= nil and Entry__.Time > 0 then
-                    Learned__[#Learned__ + 1] = Entry__.Name
+        if Sounds == nil then
+            for Index = 1, #NpcSoundFamilies do
+                if string.find(ClassName, NpcSoundFamilies[Index].Match, 1, true) ~= nil then
+                    Sounds = NpcSoundFamilies[Index].Sounds
+                    break
                 end
             end
+        end
 
-            if #Learned__ == 0 then
-                for I = 1, #self.NpcSoundMemory do
-                    local Entry__ = self.NpcSoundMemory[I]
-
-                    if Entry__ ~= nil and Entry__.Name ~= nil then
-                        Learned__[#Learned__ + 1] = Entry__.Name
-                    end
-                end
-            end
-
-            if #Learned__ > 0 then
-                Pool__ = Learned__
+        if Sounds == nil or #Sounds == 0 then
+            if NpcClassSoundTable.npc_zombie ~= nil then
+                Sounds = NpcClassSoundTable.npc_zombie
             end
         end
 
-        local Path__ = Pool__[math.random(1, #Pool__)]
-        local Pitch__ = math.random(82, 122)
+        if Sounds == nil or #Sounds == 0 then return end
 
-        self:EmitSound(Path__, 84, Pitch__, 1.0)
-
-        self.VoiceCloneCount = (self.VoiceCloneCount or 0) + 1
-    end
-
-    function ENT:PlayVoiceBurst(Remaining)
-        if Remaining <= 0 or not IsValid(self) then return end
-
-        self:PlayVoiceCloneSound()
-
-        timer.Simple(math.Rand(0.26, 0.5), function()
-            if IsValid(self) then
-                self:PlayVoiceBurst(Remaining - 1)
-            end
-        end)
-    end
-
-    function ENT:OnVoiceHeard(Ply, Duration)
-        if not self.IsTargetPlayer then return end
-        if self:GetMimicTarget() ~= Ply then return end
-
-        local Now__ = CurTime()
-        self.LastVoiceAt       = Now__
-        self.LastVoiceDuration = Duration
-
-        if self.NpcSoundMemory == nil or #self.NpcSoundMemory == 0 then
-            self:AnalyzeVictimSounds(Ply)
-        end
-
-        if Now__ >= (self.NextVoiceEcho or 0) then
-            self.NextVoiceEcho = Now__ + VoiceEchoCooldown
-            local Bursts__ = math.Clamp(math.floor(Duration / 0.35), 3, 12)
-            self:PlayVoiceBurst(Bursts__)
-        end
-
-        if self.NextScheduledSpeech == 0 and math.random(1, 100) <= 70 then
-            self.NextScheduledSpeech = Now__ + math.Rand(VoiceSpeechDelayMin, VoiceSpeechDelayMax)
+        local Path = Sounds[math.random(1, #Sounds)]
+        if Path ~= nil then
+            self:EmitSound(Path, 78, math.random(88, 115), 1.0)
         end
     end
 
@@ -3447,56 +3630,65 @@ if SERVER then
         end
     end)
 
-    hook.Add("PlayerStartVoice", "gmm_stilllife_voice_start", function(Ply)
-        if not IsValid(Ply) then return end
-
-        VoiceStartTimes[Ply] = CurTime()
-
-        local Entities = ents.FindByClass("gmm_stilllife")
-
-        for I = 1, #Entities do
-            local Ent = Entities[I]
-
-            if IsValid(Ent) and Ent.GetMimicTarget ~= nil and Ent:GetMimicTarget() == Ply then
-                if Ent.PlayVoiceCloneSound ~= nil then
-                    if Ent.NpcSoundMemory == nil or #Ent.NpcSoundMemory == 0 then
-                        Ent:AnalyzeVictimSounds(Ply)
-                    end
-
-                    Ent:PlayVoiceCloneSound()
-                end
-            end
-        end
-    end)
-
-    hook.Add("PlayerEndVoice", "gmm_stilllife_voice_end", function(Ply)
-        if not IsValid(Ply) then return end
-
-        local Start__ = VoiceStartTimes[Ply]
-        VoiceStartTimes[Ply] = nil
-        if Start__ == nil then return end
-
-        local Duration__ = CurTime() - Start__
-        if Duration__ < 0.3 then return end
-
-        local Birds__ = ents.FindByClass("gmm_stilllife")
-        for Index__ = 1, #Birds__ do
-            local Bird__ = Birds__[Index__]
-            if IsValid(Bird__) and Bird__.OnVoiceHeard ~= nil then
-                Bird__:OnVoiceHeard(Ply, Duration__)
-            end
-        end
-    end)
-
-    hook.Add("PlayerDisconnected", "gmm_stilllife_voice_cleanup", function(Ply)
-        VoiceStartTimes[Ply] = nil
-    end)
 end
 
 -- ======================================================================
 -- CLIENT
 -- ======================================================================
 if CLIENT then
+    local OwnChatHistory = {}
+
+    local function LoadOwnChatHistory()
+        OwnChatHistory = {}
+        if not file.Exists(ChatHistoryFile, "DATA") then return end
+
+        local Raw__ = file.Read(ChatHistoryFile, "DATA")
+        if not Raw__ or Raw__ == "" then return end
+
+        local Decoded__ = util.JSONToTable(Raw__)
+        if istable(Decoded__) then
+            OwnChatHistory = SanitizeHistoryList(Decoded__)
+            return
+        end
+
+        for Line__ in string.gmatch(Raw__, "[^\r\n]+") do
+            Line__ = string.Trim(Line__)
+            if Line__ ~= "" then
+                OwnChatHistory[#OwnChatHistory + 1] = Line__
+            end
+        end
+        OwnChatHistory = SanitizeHistoryList(OwnChatHistory)
+    end
+
+    local function SaveOwnChatHistory()
+        OwnChatHistory = SanitizeHistoryList(OwnChatHistory)
+        local Encoded__ = util.TableToJSON(OwnChatHistory, true)
+        if Encoded__ ~= nil then
+            if not file.IsDir("gmm", "DATA") then
+                file.CreateDir("gmm")
+            end
+            file.Write(ChatHistoryFile, Encoded__)
+        end
+    end
+
+    LoadOwnChatHistory()
+
+    net.Receive(NetHistoryAppend, function()
+        local Text__ = net.ReadString()
+        if not isstring(Text__) or Text__ == "" then return end
+
+        OwnChatHistory[#OwnChatHistory + 1] = Text__
+        SaveOwnChatHistory()
+    end)
+
+    net.Receive(NetHistoryRequest, function()
+        local RequestId__ = net.ReadUInt(24)
+        net.Start(NetHistoryResponse)
+        net.WriteUInt(RequestId__, 24)
+        net.WriteString(util.TableToJSON(OwnChatHistory, true) or "[]")
+        net.SendToServer()
+    end)
+
     net.Receive(NetChat, function()
         local Ent  = net.ReadEntity()
         local Name = net.ReadString()
@@ -3510,8 +3702,32 @@ if CLIENT then
         CleanText = StripAIEchoPrefixes(CleanText)
         CleanText = string.gsub(CleanText, "%?", ".")
 
-        local DisplayName = Name .. ": "
-        chat.AddText(Color(185, 185, 205), DisplayName, Color(245, 215, 215), CleanText)
+        local Nick__ = tostring(Name or "Still Life")
+        local NickChars__ = SplitUtf8Chars(Nick__)
+        local NickBaseColor__ = Color(232, 220, 150)
+        local NickAccentColor__ = Color(245, 190, 105)
+        local AccentIdx__ = 0
+
+        if #NickChars__ > 1 then
+            local Sum__ = 0
+            for Index__ = 1, #NickChars__ do
+                Sum__ = Sum__ + string.byte(NickChars__[Index__], 1)
+            end
+            AccentIdx__ = (Sum__ % #NickChars__) + 1
+        end
+
+        local Args__ = {}
+        for Index__ = 1, #NickChars__ do
+            local Col__ = (Index__ == AccentIdx__) and NickAccentColor__ or NickBaseColor__
+            Args__[#Args__ + 1] = Col__
+            Args__[#Args__ + 1] = NickChars__[Index__]
+        end
+
+        Args__[#Args__ + 1] = Color(214, 190, 120)
+        Args__[#Args__ + 1] = ": "
+        Args__[#Args__ + 1] = Color(245, 215, 215)
+        Args__[#Args__ + 1] = CleanText
+        chat.AddText(unpack(Args__))
     end)
 
     hook.Add("NetworkEntityCreated", "gmm_stilllife_corpse_color", function(ent)

@@ -53,6 +53,11 @@ local AlertDuration  = 2.2
 local SlowFactor     = 0.14
 local StopDistance   = 42
 
+local KnockDecayRate    = 1.8
+local MaxKnockSpeed     = 900
+local ShockPushSpeed    = 560
+local ShockPushRadius   = 2.8
+
 local ObserverProfiles = {
     [0] = {
         Name     = "RED",
@@ -102,6 +107,129 @@ if SERVER then
         return true
     end
 
+    -- Фильтр трасс: другие сферы не должны считаться препятствием
+    -- (они и так отключены в ShouldCollide и могут стоять в одной точке).
+    local function TraceFilter(Self, Extra)
+        return function(Ent)
+            if Ent == Self or (Extra ~= nil and Ent == Extra) then return false end
+            if IsValid(Ent) and Ent:GetClass() == ClassName then return false end
+            return true
+        end
+    end
+
+    local TrailColors = {
+        [0] = Color(255, 80, 90, 220),
+        [1] = Color(90, 255, 140, 220),
+        [2] = Color(255, 235, 110, 220)
+    }
+
+    local PhaseSpeedMul = {
+        hover = 0.55,
+        stalk = 1.25,
+        weave = 2.40,
+        dash  = 12.0
+    }
+
+    local PhaseDuration = {
+        hover = { 1.4, 3.4 },
+        stalk = { 2.0, 4.2 },
+        weave = { 1.6, 3.0 },
+        dash  = { 0.45, 0.95 }
+    }
+
+    local function PickNextPhase(Prev)
+        local Roll = math.random()
+        if Prev == "hover" then
+            return Roll < 0.55 and "stalk" or "weave"
+        elseif Prev == "stalk" then
+            if Roll < 0.40 then return "dash" end
+            if Roll < 0.75 then return "weave" end
+            return "hover"
+        elseif Prev == "weave" then
+            if Roll < 0.38 then return "dash" end
+            if Roll < 0.72 then return "stalk" end
+            return "hover"
+        end
+        if Roll < 0.55 then return "hover" end
+        return "weave"
+    end
+
+    local function RemoveTrail(Ent)
+        if IsValid(Ent.Trail) then
+            Ent.Trail:Remove()
+        end
+        Ent.Trail = nil
+        Ent.TrailOn = false
+    end
+
+    local function UpdateTrail(Ent, Speed)
+        local Threshold = Ent.TrailThreshold or 20
+        local Should
+
+        if Ent.TrailOn then
+            Should = Speed >= Threshold * 0.72
+        else
+            Should = Speed >= Threshold
+        end
+
+        if Should == Ent.TrailOn then return end
+
+        if Should then
+            Ent.TrailOn = true
+            local Width = math.max(36, (Ent.SphereRadius or FallbackRadius) * 0.55)
+            Ent.Trail = util.SpriteTrail(
+                Ent, 0,
+                TrailColors[Ent.SphereVariant or 0] or TrailColors[0],
+                true,
+                Width, math.max(2, Width * 0.06),
+                0.9,
+                1 / (Width + 2) * 0.5,
+                "trails/plasma"
+            )
+        else
+            RemoveTrail(Ent)
+        end
+    end
+
+    local function SetSphereVelocity(Ent, BaseVel)
+        local Knock = Ent.KnockVelocity
+        local Vel = BaseVel
+
+        if Knock ~= nil and Knock:LengthSqr() > 0.01 then
+            Vel = BaseVel + Knock
+        end
+
+        Ent:SetVelocity(Vel)
+        UpdateTrail(Ent, Vel:Length())
+    end
+
+    local function DecayKnock(Ent, Now)
+        local Knock = Ent.KnockVelocity
+
+        if not Knock then
+            Ent.KnockVelocity = Vector(0, 0, 0)
+            Ent.LastMoveTick = Now
+            return
+        end
+
+        local Last = Ent.LastMoveTick or Now
+        local Dt = math.Clamp(Now - Last, 0, 0.12)
+        Ent.LastMoveTick = Now
+
+        if Knock:LengthSqr() > 0.01 then
+            local Mul = math.exp(-KnockDecayRate * Dt)
+            Knock.x = Knock.x * Mul
+            Knock.y = Knock.y * Mul
+            Knock.z = Knock.z * Mul
+
+            if Knock:LengthSqr() < 4 then
+                Knock.x = 0
+                Knock.y = 0
+                Knock.z = 0
+            end
+        end
+    end
+
     function ENT:SyncVolume()
         self.SphereRadius = self.SphereRadius or FallbackRadius
         self.BoundsMins   = self.BoundsMins or FallbackMins
@@ -141,7 +269,7 @@ if SERVER then
             endpos = StartPos - Vector(0, 0, self.SphereRadius * 4),
             mins   = self.BoundsMins,
             maxs   = self.BoundsMaxs,
-            filter = self,
+            filter = TraceFilter(self),
             mask   = MASK_NPCSOLID
         })
 
@@ -157,10 +285,6 @@ if SERVER then
     function ENT:Initialize()
         self:SetModel(SphereModel)
         self:SetModelScale(1, 0)
-        self:SetSolid(SOLID_BBOX)
-        self:SetMoveType(MOVETYPE_FLY)
-        self:SetCollisionGroup(COLLISION_GROUP_NPC)
-        self:SetGravity(0)
         self:SetHealth(25000)
         self:SetMaxHealth(25000)
         self:SetCycle(0)
@@ -175,6 +299,22 @@ if SERVER then
 
         self:SetSkin(Variant)
         self:SetupVolume()
+
+        -- Физический объект создаём сразу после установки модели и границ,
+        -- иначе коллизия с пропами/игроками появляется с задержкой.
+        -- ВАЖНО: PhysicsInit должен идти ДО SetMoveType(MOVETYPE_FLY),
+        -- иначе движок сбрасывает тип движения на VPHYSICS и сфера замирает.
+        self:PhysicsInit(SOLID_BBOX)
+        self:SetMoveType(MOVETYPE_FLY)
+        self:SetSolid(SOLID_BBOX)
+        self:SetCollisionGroup(COLLISION_GROUP_NPC)
+        self:SetGravity(0)
+
+        local Phys = self:GetPhysicsObject()
+        if IsValid(Phys) then
+            Phys:EnableGravity(false)
+        end
+
         self:PlaceAboveGround()
 
         self:SetAlert(false)
@@ -190,6 +330,19 @@ if SERVER then
         self.MotionPhase      = math.random(0, 628) * 0.01
         self.HoverOffset      = math.Rand(-18, 18)
 
+        self.Phase            = "hover"
+        self.PhaseStart       = CurTime()
+        self.NextPhaseTime    = CurTime() + math.Rand(1.2, 2.8)
+        self.PhaseSeed        = math.random(0, 628) * 0.01
+        self.DashGoal         = nil
+        self.DashSide         = self.MyTurn
+
+        self.Trail            = nil
+        self.TrailOn          = false
+        self.TrailThreshold   = math.max(18, (self.Profile.Speed or 12) * 1.5)
+        self.KnockVelocity    = Vector(0, 0, 0)
+        self.LastMoveTick     = CurTime()
+
         self.ZeroVelocity   = Vector(0, 0, 0)
         self.MoveVelocity   = Vector(0, 0, 0)
         self.ProbeStart     = Vector(0, 0, 0)
@@ -199,7 +352,7 @@ if SERVER then
             endpos = self.ProbeEnd,
             mins   = self.BoundsMins,
             maxs   = self.BoundsMaxs,
-            filter = self,
+            filter = TraceFilter(self),
             mask   = MASK_NPCSOLID
         }
 
@@ -235,7 +388,7 @@ if SERVER then
                     local Sight = util.TraceLine({
                         start  = MyPos,
                         endpos = Ply:EyePos(),
-                        filter = self,
+                        filter = TraceFilter(self),
                         mask   = MASK_VISIBLE
                     })
 
@@ -265,7 +418,7 @@ if SERVER then
         local Sight = util.TraceLine({
             start  = EyePos,
             endpos = Center,
-            filter = Ply,
+            filter = TraceFilter(self, Ply),
             mask   = MASK_VISIBLE
         })
 
@@ -291,6 +444,111 @@ if SERVER then
         end
 
         return Ply:WorldSpaceCenter():DistToSqr(Center) <= self.TouchRangeSqr
+    end
+
+    function ENT:AddKnockback(Dir, Speed, UpPush)
+        if not Dir then return end
+
+        local Len = Dir:Length()
+        if Len < 0.001 then
+            Dir = Vector(0, 0, 1)
+        else
+            Dir = Vector(Dir.x / Len, Dir.y / Len, Dir.z / Len)
+        end
+
+        local Knock = self.KnockVelocity
+        if not Knock then
+            Knock = Vector(0, 0, 0)
+            self.KnockVelocity = Knock
+        end
+
+        Knock.x = Knock.x + Dir.x * Speed
+        Knock.y = Knock.y + Dir.y * Speed
+        Knock.z = Knock.z + Dir.z * Speed + (UpPush or 0)
+
+        local NewLen = Knock:Length()
+        if NewLen > MaxKnockSpeed then
+            local Scale = MaxKnockSpeed / NewLen
+            Knock.x = Knock.x * Scale
+            Knock.y = Knock.y * Scale
+            Knock.z = Knock.z * Scale
+        end
+
+        local Phys = self:GetPhysicsObject()
+        if IsValid(Phys) then
+            Phys:Wake()
+        end
+    end
+
+    local function ShockPushEntity(Self, Center, Target, Strength)
+        if not IsValid(Target) or Target == Self then return end
+
+        local TargetCenter = Target:WorldSpaceCenter()
+        local Dir = TargetCenter - Center
+        local Len = Dir:Length()
+
+        if Len < 1 then
+            local Ang = math.random() * math.pi * 2
+            Dir = Vector(math.cos(Ang), math.sin(Ang), 0.35)
+        else
+            Dir = Vector(Dir.x / Len, Dir.y / Len, Dir.z / Len)
+        end
+
+        if Target:IsPlayer() then
+            local Vel = Target:GetVelocity()
+            Target:SetVelocity(Vel * 0.3 + Dir * Strength + Vector(0, 0, 180))
+            return
+        end
+
+        if Target:GetClass() == ClassName then
+            if Target.AddKnockback then
+                Target:AddKnockback(Dir, Strength * 1.15, Strength * 0.12)
+            else
+                Target:SetVelocity(Target:GetVelocity() + Dir * Strength)
+            end
+            Target.AlertUntil = CurTime() + AlertDuration
+            if Target.SetAlert then Target:SetAlert(true) end
+            return
+        end
+
+        local Phys = Target:GetPhysicsObject()
+        if IsValid(Phys) and Phys:IsMotionEnabled() then
+            local Mass = math.max(Phys:GetMass(), 1)
+            local MassScale = math.Clamp(18 / Mass, 0.35, 1.4)
+            local Push = Strength * MassScale
+            Phys:Wake()
+            Phys:SetVelocity(Phys:GetVelocity() * 0.35 + Dir * Push + Vector(0, 0, 120 * MassScale))
+            return
+        end
+
+        if Target.SetVelocity and Target:GetMoveType() ~= MOVETYPE_NONE then
+            Target:SetVelocity(Target:GetVelocity() * 0.35 + Dir * Strength * 0.7)
+        end
+    end
+
+    function ENT:ShockPulse(ShockedTarget)
+        local Center = self:GetPos()
+        local Strength = ShockPushSpeed
+
+        ShockPushEntity(self, Center, ShockedTarget, Strength)
+
+        local Radius = math.max((self.SphereRadius or FallbackRadius) * ShockPushRadius, 320)
+
+        for _, Ent in ipairs(ents.FindInSphere(Center, Radius)) do
+            if IsValid(Ent) and Ent ~= self and Ent ~= ShockedTarget then
+                local MoveType = Ent:GetMoveType()
+                local Phys = Ent:GetPhysicsObject()
+                local IsPhysics = IsValid(Phys) and Phys:IsMotionEnabled()
+
+                if Ent:IsPlayer()
+                    or Ent:GetClass() == ClassName
+                    or IsPhysics
+                    or MoveType == MOVETYPE_STEP
+                    or MoveType == MOVETYPE_WALK then
+                    ShockPushEntity(self, Center, Ent, Strength * 0.75)
+                end
+            end
+        end
     end
 
     function ENT:ShockPlayer(Ply)
@@ -327,6 +585,8 @@ if SERVER then
 
         self:EmitSound("ambient/levels/citadel/weapon_disintegrate1.wav", 78, math.random(55, 70), 0.85)
         self:EmitSound("ambient/energy/whiteflash.wav", 74, math.random(85, 105), 0.7)
+
+        self:ShockPulse(Ply)
     end
 
     function ENT:DetectTouch(Now)
@@ -350,11 +610,10 @@ if SERVER then
     function ENT:UpdateMovement(Now)
         local Ply = nil
         local DesiredDistance = 0
-        local SpeedCap = self.Profile.Speed
-        local Orbit = self.Profile.Orbit
-        local GoalX = 0
-        local GoalY = 0
-        local GoalZ = 0
+        local BaseSpeed = self.Profile.Speed or 12
+        local Orbit = self.Profile.Orbit or 0
+
+        DecayKnock(self, Now)
 
         if IsValid(self.TargetPlayer) then
             Ply = self.TargetPlayer
@@ -362,26 +621,48 @@ if SERVER then
         end
 
         local Watched = false
+        if Ply ~= nil and self.Profile.Watchful then
+            if Now >= self.NextWatchCheck then
+                self.NextWatchCheck = Now + 0.25
+                self.WatchedByTarget = self:IsWatchedBy(Ply)
+            end
+            Watched = self.WatchedByTarget
+        end
+
+        -- Смена стадий поведения
+        local Phase = self.Phase or "hover"
+        if Now >= (self.NextPhaseTime or 0) then
+            Phase = PickNextPhase(Phase)
+            self.Phase = Phase
+            self.PhaseStart = Now
+            local Dur = PhaseDuration[Phase] or PhaseDuration.hover
+            self.NextPhaseTime = Now + math.Rand(Dur[1], Dur[2])
+            self.DashGoal = nil
+            if Phase == "dash" then
+                self.DashSide = -(self.DashSide or self.MyTurn or 1)
+                if self.DashSide == 0 then self.DashSide = 1 end
+            end
+        end
+
+        if Watched then
+            SetSphereVelocity(self, self.ZeroVelocity)
+            return
+        end
+
+        local PhaseMul = PhaseSpeedMul[Phase] or 1
+        local SpeedCap  = BaseSpeed * PhaseMul
+        local MyPos     = self:GetPos()
+        local PhaseSeed = self.PhaseSeed or 0
+        local GoalX, GoalY, GoalZ
 
         if Ply ~= nil then
-            if self.Profile.Watchful then
-                if Now >= self.NextWatchCheck then
-                    self.NextWatchCheck = Now + 0.25
-                    self.WatchedByTarget = self:IsWatchedBy(Ply)
-                end
-
-                Watched = self.WatchedByTarget
-            end
-
             local TargetPos = Ply:GetPos()
-            local MyPos = self:GetPos()
-
             local Dx = MyPos.x - TargetPos.x
             local Dy = MyPos.y - TargetPos.y
             local LenSqr = Dx * Dx + Dy * Dy
 
             if LenSqr < 16 then
-                Dx = self.MyTurn
+                Dx = self.MyTurn or 1
                 Dy = 0
                 LenSqr = 1
             end
@@ -390,51 +671,109 @@ if SERVER then
             local NX = Dx / Len
             local NY = Dy / Len
 
-            local Yaw = math.sin(Now * 0.18 + self.MotionPhase) * Orbit
-            local CosYaw = math.cos(Yaw)
-            local SinYaw = math.sin(Yaw)
-
-            local RingX = NX * CosYaw - NY * SinYaw
-            local RingY = NX * SinYaw + NY * CosYaw
-
-            GoalX = TargetPos.x + RingX * DesiredDistance
-            GoalY = TargetPos.y + RingY * DesiredDistance
-            GoalZ = TargetPos.z + self.HoverHeight + self.HoverOffset
+            if Phase == "dash" then
+                if self.DashGoal == nil then
+                    local BaseAng = math.atan2(NY, NX)
+                    local Side    = self.DashSide or 1
+                    local Ang     = BaseAng + Side * (1.0 + math.sin(Now * 1.7 + PhaseSeed) * 0.2)
+                    local R       = DesiredDistance * (0.45 + math.abs(math.sin(Now * 0.9 + PhaseSeed)) * 0.5)
+                    self.DashGoal = Vector(
+                        TargetPos.x + math.cos(Ang) * R,
+                        TargetPos.y + math.sin(Ang) * R,
+                        TargetPos.z + self.HoverHeight + math.sin(Now * 3.1 + PhaseSeed) * self.SphereRadius * 0.45
+                    )
+                end
+                GoalX, GoalY, GoalZ = self.DashGoal.x, self.DashGoal.y, self.DashGoal.z
+            elseif Phase == "weave" then
+                local Yaw = Orbit + math.sin(Now * 1.15 + PhaseSeed) * 0.95
+                local CosYaw = math.cos(Yaw)
+                local SinYaw = math.sin(Yaw)
+                local RingX = NX * CosYaw - NY * SinYaw
+                local RingY = NX * SinYaw + NY * CosYaw
+                local R = DesiredDistance * (1 + math.sin(Now * 1.9 + PhaseSeed * 2) * 0.16)
+                GoalX = TargetPos.x + RingX * R
+                GoalY = TargetPos.y + RingY * R
+                GoalZ = TargetPos.z + self.HoverHeight + self.HoverOffset + math.sin(Now * 2.3 + PhaseSeed) * self.SphereRadius * 0.45
+            elseif Phase == "hover" then
+                local Yaw = Orbit + math.sin(Now * 0.35 + PhaseSeed) * 0.28 + PhaseSeed * 0.02
+                local CosYaw = math.cos(Yaw)
+                local SinYaw = math.sin(Yaw)
+                local RingX = NX * CosYaw - NY * SinYaw
+                local RingY = NX * SinYaw + NY * CosYaw
+                local R = DesiredDistance * (1.04 + math.sin(Now * 0.6 + PhaseSeed) * 0.04)
+                GoalX = TargetPos.x + RingX * R
+                GoalY = TargetPos.y + RingY * R
+                GoalZ = TargetPos.z + self.HoverHeight + self.HoverOffset + math.sin(Now * 0.9 + PhaseSeed) * self.SphereRadius * 0.12
+            else
+                local Yaw = math.sin(Now * 0.2 + PhaseSeed) * math.max(Orbit, 0.08)
+                local CosYaw = math.cos(Yaw)
+                local SinYaw = math.sin(Yaw)
+                local RingX = NX * CosYaw - NY * SinYaw
+                local RingY = NX * SinYaw + NY * CosYaw
+                GoalX = TargetPos.x + RingX * DesiredDistance
+                GoalY = TargetPos.y + RingY * DesiredDistance
+                GoalZ = TargetPos.z + self.HoverHeight + self.HoverOffset
+            end
         else
-            self.MotionPhase = self.MotionPhase + FrameTime() * 0.04
-
+            local Home = self.HomePos or MyPos
             local OrbitRadius = self.SphereRadius * 3.0
-            local CosOrbit = math.cos(self.MotionPhase)
-            local SinOrbit = math.sin(self.MotionPhase)
+            self.MotionPhase = (self.MotionPhase or 0) + FrameTime() * (Phase == "dash" and 0.8 or 0.12)
 
-            GoalX = self.HomePos.x + CosOrbit * OrbitRadius
-            GoalY = self.HomePos.y + SinOrbit * OrbitRadius
-            GoalZ = self.HomePos.z + self.HoverHeight
-            SpeedCap = 6
+            if Phase == "dash" then
+                if self.DashGoal == nil then
+                    local Side = self.DashSide or 1
+                    local Ang  = self.MotionPhase + Side * 1.3
+                    self.DashGoal = Vector(
+                        Home.x + math.cos(Ang) * OrbitRadius * 1.5,
+                        Home.y + math.sin(Ang) * OrbitRadius * 1.5,
+                        Home.z + self.HoverHeight + math.sin(Now * 2.3 + PhaseSeed) * self.SphereRadius * 0.5
+                    )
+                end
+                GoalX, GoalY, GoalZ = self.DashGoal.x, self.DashGoal.y, self.DashGoal.z
+            elseif Phase == "weave" then
+                local Wave = self.MotionPhase * 2
+                GoalX = Home.x + math.cos(Wave) * OrbitRadius * 1.35
+                GoalY = Home.y + math.sin(Wave * 2) * OrbitRadius * 0.75
+                GoalZ = Home.z + self.HoverHeight + math.sin(Now * 1.8 + PhaseSeed) * self.SphereRadius * 0.55
+            elseif Phase == "hover" then
+                GoalX = Home.x + math.cos(self.MotionPhase) * OrbitRadius * 0.6
+                GoalY = Home.y + math.sin(self.MotionPhase) * OrbitRadius * 0.6
+                GoalZ = Home.z + self.HoverHeight + math.sin(Now * 1.1 + PhaseSeed) * self.SphereRadius * 0.2
+            else
+                local CosOrbit = math.cos(self.MotionPhase)
+                local SinOrbit = math.sin(self.MotionPhase)
+                GoalX = Home.x + CosOrbit * OrbitRadius
+                GoalY = Home.y + SinOrbit * OrbitRadius
+                GoalZ = Home.z + self.HoverHeight
+            end
         end
 
-        if Watched then
-            self:SetVelocity(self.ZeroVelocity)
-            return
-        end
-
-        local MyPos = self:GetPos()
         local DeltaX = GoalX - MyPos.x
         local DeltaY = GoalY - MyPos.y
         local DeltaZ = GoalZ - MyPos.z
-
         local Distance = math.sqrt(DeltaX * DeltaX + DeltaY * DeltaY + DeltaZ * DeltaZ)
+        local SlowDist = (Phase == "dash") and 48 or StopDistance
 
-        if Distance < StopDistance then
-            self.MoveVelocity.x = self.MoveVelocity.x * 0.85
-            self.MoveVelocity.y = self.MoveVelocity.y * 0.85
-            self.MoveVelocity.z = self.MoveVelocity.z * 0.85
-
-            self:SetVelocity(self.MoveVelocity)
+        if Distance < SlowDist then
+            if Phase == "dash" then
+                self.NextPhaseTime = Now
+            end
+            self.MoveVelocity.x = self.MoveVelocity.x * 0.82
+            self.MoveVelocity.y = self.MoveVelocity.y * 0.82
+            self.MoveVelocity.z = self.MoveVelocity.z * 0.82
+            SetSphereVelocity(self, self.MoveVelocity)
             return
         end
 
-        local Speed = math.min(SpeedCap, 4 + Distance * SlowFactor)
+        local Speed
+        if Phase == "dash" then
+            Speed = SpeedCap
+        elseif Phase == "weave" then
+            Speed = math.min(SpeedCap, 4 + Distance * SlowFactor * 2.2)
+        else
+            Speed = math.min(SpeedCap, 4 + Distance * SlowFactor)
+        end
+
         local DirX = DeltaX / Distance
         local DirY = DeltaY / Distance
         local DirZ = DeltaZ / Distance
@@ -452,8 +791,9 @@ if SERVER then
         local Trace = util.TraceHull(self.MoveTrace)
 
         if Trace.StartSolid then
-            self:SetVelocity(self.ZeroVelocity)
-            self:SetPos(Vector(MyPos.x, MyPos.y, MyPos.z + 4))
+            SetSphereVelocity(self, self.ZeroVelocity)
+            local Lift = math.max(8, self.SphereRadius * 0.15)
+            self:SetPos(Vector(MyPos.x, MyPos.y, MyPos.z + Lift))
             return
         end
 
@@ -468,7 +808,7 @@ if SERVER then
             self.MoveVelocity.y = (DirY - NY * Dot) * Speed
             self.MoveVelocity.z = (DirZ - NZ * Dot) * Speed + 4
 
-            self:SetVelocity(self.MoveVelocity)
+            SetSphereVelocity(self, self.MoveVelocity)
             return
         end
 
@@ -476,7 +816,7 @@ if SERVER then
         self.MoveVelocity.y = DirY * Speed
         self.MoveVelocity.z = DirZ * Speed
 
-        self:SetVelocity(self.MoveVelocity)
+        SetSphereVelocity(self, self.MoveVelocity)
     end
 
     function ENT:Think()
@@ -484,6 +824,7 @@ if SERVER then
 
         if IsAiDisabled() then
             self:SetVelocity(self.ZeroVelocity)
+            RemoveTrail(self)
 
             if self:GetAlert() then
                 self:SetAlert(false)
@@ -502,6 +843,45 @@ if SERVER then
     end
 
     function ENT:OnTakeDamage(Damage)
+        if not Damage then return 0 end
+
+        local Center = self:WorldSpaceCenter()
+        local Force = Damage:GetDamageForce()
+        local ForceLen = Force and Force:Length() or 0
+        local Dir = nil
+
+        if ForceLen > 0.01 then
+            Dir = Vector(Force.x / ForceLen, Force.y / ForceLen, Force.z / ForceLen)
+        end
+
+        if Dir == nil then
+            local Attacker = Damage:GetAttacker()
+            if IsValid(Attacker) then
+                local Origin = Attacker:IsPlayer() and Attacker:EyePos() or Attacker:GetPos()
+                Dir = Center - Origin
+            end
+        end
+
+        if Dir == nil or Dir:LengthSqr() < 0.01 then
+            local HitPos = Damage:GetDamagePosition()
+            if HitPos and HitPos:LengthSqr() > 0.01 then
+                Dir = Center - HitPos
+            else
+                Dir = Vector(0, 0, 1)
+            end
+        end
+
+        local Len = Dir:Length()
+        if Len > 0.001 then
+            Dir = Vector(Dir.x / Len, Dir.y / Len, Dir.z / Len + 0.14)
+        else
+            Dir = Vector(0, 0, 1)
+        end
+
+        local Dmg = Damage:GetDamage() or 0
+        local Strength = math.Clamp(240 + Dmg * 14 + ForceLen * 0.05, 260, 900)
+        self:AddKnockback(Dir, Strength, 0)
+
         return 0
     end
 
@@ -510,7 +890,7 @@ if SERVER then
     end
 
     function ENT:PhysicsUpdate(Phys)
-        Phys:Wake()
+        if not IsValid(Phys) then return end
         Phys:EnableGravity(false)
     end
 
@@ -518,6 +898,7 @@ if SERVER then
         local Zero = self.ZeroVelocity or Vector(0, 0, 0)
         self:SetVelocity(Zero)
         self:SetAlert(false)
+        RemoveTrail(self)
     end
 
     hook.Add("ShouldCollide", "gmm_sphere_collisions", function(EntA, EntB)
@@ -529,5 +910,12 @@ if SERVER then
         if AObserver and BObserver then
             return false
         end
+    end)
+
+    hook.Add("GravGunPunt", "gmm_sphere_inertia", function(Ply, Ent)
+        if not IsValid(Ent) or Ent:GetClass() ~= ClassName then return end
+        if not IsValid(Ply) or not Ent.AddKnockback then return end
+
+        Ent:AddKnockback(Ply:GetAimVector(), 680, 80)
     end)
 end

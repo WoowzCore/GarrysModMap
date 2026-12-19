@@ -8,6 +8,7 @@ include("gmm/client/hud.lua")
 -- ----------------------------------------------------------------------
 
 include("gmm/client/network.lua")
+include("gmm/client/map_chat.lua")
 include("gmm/client/environment.lua")
 include("gmm/client/particle.lua")
 include("gmm/client/debug.lua")

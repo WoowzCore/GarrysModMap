@@ -43,6 +43,7 @@ local Start = function()
     -- ----------------------------------------------------------------------
 
     include("gmm/server/prikols.lua")
+    include("gmm/server/map_chat.lua")
 end
 
 hook.Add("InitPostEntity", "gmm_MapLoad", function()

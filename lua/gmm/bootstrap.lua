@@ -28,6 +28,7 @@ GMM.Maps = {
     Nastol    = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_pre_memories_nastolgic"),
     Backrooms = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_backrooms_liminal_yellow"),
     Anhedonia = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_anhedonia_weariness"),
+    Lane      = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_compress_small_lane"),
     
     Multiplayer = GMM.Func.ThatMap("gmm_multiplayer_test"),
 

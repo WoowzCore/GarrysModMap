@@ -493,10 +493,12 @@ GMM.ConVars.AddEnum(true, "anomalies", 1, "Отвечает за работу а
     {"Только на GMM", 1},
     {"Всегда"       , 2}
 }, {Condition = "Core"})
-GMM.ConVars.Add(true, "Float", "anomalies_timer", 20, "Скорость вызова аномалий", 0.1, 240, {Condition = "Core"})
+GMM.ConVars.Add(true, "Float", "anomalies_timer", 20, "Минимальное время ожидания вызова аномалии (сек)", 0.1, 3600, {Condition = "Core"})
+GMM.ConVars.Add(true, "Float", "anomalies_timer_max", 120, "Максимальное время ожидания вызова аномалии (сек)", 0.1, 3600, {Condition = "Core"})
 GMM.ConVars.Add(true, "Bool" , "anomalies_rare" , 1, "Редкие аномалии, даже если отключены аномалии", {Condition = "Core"})
 GMM.ConVars.Add(true, "Bool" , "entities_unlock", 0, "GMM энтити можно спавнить на любой карте (нужен перезапуск что-бы появилась вкладка GMM)", {Condition = "Core"})
 GMM.ConVars.Add(true, "Bool" , "settings_unlock", 0, "GMM настройки на любой карте (нужен перезапуск что-бы появились настройки)", {Condition = "Core"})
+GMM.ConVars.Add(true, "Bool" , "map_chat", 1, "GMM может тебе иногда ответить если ты один...")
 GMM.ConVars.Add(true, "Bool" , "ai_debug", 0, "Пишет в консоли отладочную информацию об ИИ запросах")
 
 -- ----------------------------------------------------------------------

@@ -533,20 +533,35 @@ local function GlitchApplyWorldMaterials()
         if not string.find(Lower, "tools/") and not string.find(Lower, "skybox/") and not string.find(Lower, "water/") then
             local Mat = Material(MatPath)
             if Mat and not Mat:IsError() then
-                local OrigTex = Mat:GetTexture("$basetexture")
-                if OrigTex and WorldMatBackups[MatPath] == nil then
-                    WorldMatBackups[MatPath] = OrigTex
+                local Backup = WorldMatBackups[MatPath]
+                if Backup == nil then
+                    local OrigTex = Mat:GetTexture("$basetexture")
+                    if OrigTex ~= nil then
+                        Backup = { Tex = OrigTex }
+                    else
+                        local OrigStr = Mat:GetString("$basetexture")
+                        if OrigStr ~= nil and OrigStr ~= "" then
+                            Backup = { Str = OrigStr }
+                        else
+                            Backup = false
+                        end
+                    end
+                    WorldMatBackups[MatPath] = Backup
                 end
 
-                if TargetTex then
-                    Mat:SetTexture("$basetexture", TargetTex)
-                else
-                    Mat:SetString("$basetexture", GlitchWorldMat)
-                end
-                Mat:Recompute()
+                -- Если оригинал текстуры неизвестен — не трогаем материал,
+                -- иначе вернуть его потом будет невозможно.
+                if Backup then
+                    if TargetTex then
+                        Mat:SetTexture("$basetexture", TargetTex)
+                    else
+                        Mat:SetString("$basetexture", GlitchWorldMat)
+                    end
+                    Mat:Recompute()
 
-                GlitchedMaterials[#GlitchedMaterials + 1] = Mat
-                Count = Count + 1
+                    GlitchedMaterials[#GlitchedMaterials + 1] = Mat
+                    Count = Count + 1
+                end
             end
         end
     end
@@ -556,18 +571,20 @@ local function GlitchRestoreWorldMaterials()
     local IdentityMatrix = Matrix()
     IdentityMatrix:Identity()
 
-    local RestoredCount = 0
     for i = 1, #GlitchedMaterials do
         local Mat     = GlitchedMaterials[i]
         local MatPath = Mat:GetName()
-        local OrigTex = WorldMatBackups[MatPath]
+        local Backup  = WorldMatBackups[MatPath]
 
         Mat:SetMatrix("$basetexturetransform", IdentityMatrix)
 
-        if OrigTex then
-            Mat:SetTexture("$basetexture", OrigTex)
+        if Backup then
+            if Backup.Tex ~= nil then
+                Mat:SetTexture("$basetexture", Backup.Tex)
+            elseif Backup.Str ~= nil then
+                Mat:SetString("$basetexture", Backup.Str)
+            end
             Mat:Recompute()
-            RestoredCount = RestoredCount + 1
         end
     end
 
@@ -630,6 +647,7 @@ local function GlitchToggle()
     if Glitch.Active then
         Glitch.Active = false
         timer.Remove("gmm_Core_GlitchSnd")
+        timer.Remove("gmm_Core_AnomalyGlitch")
         GlitchRestoreWorldMaterials()
         render.MaterialOverride(nil)
         render.SetColorModulation(1, 1, 1)
@@ -640,6 +658,7 @@ local function GlitchToggle()
     Glitch.Slot      = math.random(0, 9999)
     Glitch.StartTime = CurTime()
     GlitchApplyWorldMaterials()
+    timer.Remove("gmm_Core_AnomalyGlitch")
     timer.Create("gmm_Core_GlitchSnd", 1.4, 0, function()
         if math.random() > 0.3 then return end
         local Ply = LocalPlayer()
@@ -3051,6 +3070,9 @@ GMM_C.CoreTab.SaveExplore = SaveExplore
 GMM_C.CoreTab.GetKey      = GetMapKey
 GMM_C.PhantomCleanup      = PhantomRemove
 GMM.CoreGlitchCleanup = function()
+    Glitch.Active = false
+    timer.Remove("gmm_Core_GlitchSnd")
+    timer.Remove("gmm_Core_AnomalyGlitch")
     GlitchRestoreWorldMaterials()
     render.MaterialOverride(nil)
     render.SetColorModulation(1, 1, 1)
@@ -3117,8 +3139,9 @@ net.Receive("gmm_AnomalyTriggered", function()
         Glitch.Active    = true
         Glitch.StartTime = CurTime()
         GlitchApplyWorldMaterials()
-        timer.Simple(Glitch.Duration, function()
+        timer.Create("gmm_Core_AnomalyGlitch", Glitch.Duration, 1, function()
             Glitch.Active = false
+            timer.Remove("gmm_Core_GlitchSnd")
             GlitchRestoreWorldMaterials()
         end)
     end

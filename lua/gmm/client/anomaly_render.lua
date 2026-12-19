@@ -5,7 +5,12 @@ GMM_C.RenderGlitch = GMM_C.RenderGlitch or {}
 
 local G = GMM_C.RenderGlitch
 
-local MaterialKeepDuration = 45
+local MaterialKeepMin = 5
+local MaterialKeepMax = 120
+
+local function PickMaterialKeepDuration()
+    return math.Rand(MaterialKeepMin, MaterialKeepMax)
+end
 
 G.Active         = false
 G.StartTime      = 0
@@ -463,8 +468,10 @@ local function MatSetRaw(Mat, Field, Value)
         G.SavedMats[Name] = Saved
     end
 
-    if not Saved.Dirty[Field] then
-        local OrigVal = nil
+    local NeedSave = (not Saved.Dirty[Field]) or Saved.Orig[Field] == nil
+    local OrigVal  = nil
+
+    if NeedSave then
         if Field == "tex" then
             OrigVal = Mat:GetTexture("$basetexture")
             if not OrigVal then return false end
@@ -496,11 +503,28 @@ local function MatSetRaw(Mat, Field, Value)
                 Scale  = Mat:GetFloat("$detailscale") or 1
             }
         end
+    end
+
+    local Ok = pcall(MatApply, Mat, Field, Value)
+    if not Ok then
+        local AnyDirty = false
+        for _, IsDirty in pairs(Saved.Dirty) do
+            if IsDirty then
+                AnyDirty = true
+                break
+            end
+        end
+        if not AnyDirty then
+            G.SavedMats[Name] = nil
+        end
+        return false
+    end
+
+    if NeedSave then
         Saved.Orig[Field]  = OrigVal
         Saved.Dirty[Field] = true
     end
 
-    MatApply(Mat, Field, Value)
     return true
 end
 
@@ -511,24 +535,50 @@ end
 
 local function MatRestore(Name, Field)
     local Saved = G.SavedMats[Name]
-    if not Saved or not Saved.Dirty[Field] then return end
-    pcall(MatApply, Saved.Mat, Field, Saved.Orig[Field])
+    if not Saved or not Saved.Dirty[Field] then return true end
+
+    local Ok = pcall(function()
+        MatApply(Saved.Mat, Field, Saved.Orig[Field])
+        if Field ~= "detail" and Field ~= "flags" then
+            Saved.Mat:Recompute()
+        end
+    end)
+
+    -- Если восстановление не удалось — не сбрасываем флаг и оставляем
+    -- материал в списке, чтобы повторить попытку на следующем тике.
+    if not Ok then
+        return false
+    end
+
     Saved.Dirty[Field] = nil
+
+    local AnyDirty = false
+    for _, IsDirty in pairs(Saved.Dirty) do
+        if IsDirty then
+            AnyDirty = true
+            break
+        end
+    end
+    if not AnyDirty then
+        G.SavedMats[Name] = nil
+    end
+    return true
 end
 
 local function RegisterMatMod(Field, Name, Data)
-    local List = G.MatModLists[Field]
-    local Map  = G.MatModMap[Field]
-    local Old  = Map[Name]
+    local List  = G.MatModLists[Field]
+    local Map   = G.MatModMap[Field]
+    local Found = false
 
-    if Old then
-        for i = 1, #List do
-            if List[i].Name == Name then
-                List[i] = Data
-                break
-            end
+    for i = 1, #List do
+        if List[i].Name == Name then
+            List[i] = Data
+            Found = true
+            break
         end
-    else
+    end
+
+    if not Found then
         List[#List + 1] = Data
     end
 
@@ -550,24 +600,28 @@ local function RestoreAllMaterials()
         local Field = Fields[f]
         local List  = G.MatModLists[Field]
         for i = #List, 1, -1 do
-            MatRestore(List[i].Name, Field)
-            List[i] = nil
-        end
-        G.MatModMap[Field] = {}
-    end
-
-    local IdentityMatrix = Matrix()
-    IdentityMatrix:Identity()
-
-    for Name, Saved in pairs(G.SavedMats) do
-        for Field in pairs(Saved.Dirty) do
-            if Field == "tf" then
-                pcall(MatApply, Saved.Mat, "tf", IdentityMatrix)
-            else
-                MatRestore(Name, Field)
+            if MatRestore(List[i].Name, Field) then
+                RemoveMatModAt(Field, i)
             end
         end
-        G.SavedMats[Name] = nil
+    end
+
+    local Pending = {}
+    for Name in pairs(G.SavedMats) do
+        Pending[#Pending + 1] = Name
+    end
+    for i = 1, #Pending do
+        local Name  = Pending[i]
+        local Saved = G.SavedMats[Name]
+        if Saved ~= nil then
+            local DirtyFields = {}
+            for Field, IsDirty in pairs(Saved.Dirty) do
+                if IsDirty then DirtyFields[#DirtyFields + 1] = Field end
+            end
+            for j = 1, #DirtyFields do
+                MatRestore(Name, DirtyFields[j])
+            end
+        end
     end
 end
 
@@ -689,7 +743,7 @@ local function SpawnWorldTexGlitch(Now, Rng)
         RegisterMatMod("tex", Name, {
             Name      = Name,
             Mat       = Mat,
-            UntilTime = Now + MaterialKeepDuration
+            UntilTime = Now + PickMaterialKeepDuration()
         })
     end
 end
@@ -702,7 +756,7 @@ local function SpawnModelTexGlitch(Now, Rng)
         RegisterMatMod("tex", Name, {
             Name      = Name,
             Mat       = Mat,
-            UntilTime = Now + MaterialKeepDuration
+            UntilTime = Now + PickMaterialKeepDuration()
         })
     end
 end
@@ -721,7 +775,7 @@ local function SpawnWorldDetailGlitch(Now, Rng)
         RegisterMatMod("detail", Name, {
             Name      = Name,
             Mat       = Mat,
-            UntilTime = Now + MaterialKeepDuration
+            UntilTime = Now + PickMaterialKeepDuration()
         })
     end
 end
@@ -739,7 +793,7 @@ local function SpawnWorldUvGlitch(Now, Rng)
         Vy        = RngRange(Rng, -1.5, 1.5),
         Sx        = 2 ^ RngRange(Rng, -2, 2),
         Sy        = 2 ^ RngRange(Rng, -2, 2),
-        UntilTime = Now + MaterialKeepDuration
+        UntilTime = Now + PickMaterialKeepDuration()
     }
     if ApplyUvTransform(Mat, Data, G.Strength, Now) then
         RegisterMatMod("tf", Name, Data)
@@ -754,7 +808,7 @@ local function SpawnWorldColorGlitch(Now, Rng)
         RegisterMatMod("color", Name, {
             Name      = Name,
             Mat       = Mat,
-            UntilTime = Now + MaterialKeepDuration
+            UntilTime = Now + PickMaterialKeepDuration()
         })
     end
 end
@@ -769,7 +823,7 @@ local function SpawnWorldFlagsGlitch(Now, Rng)
         RegisterMatMod("flags", Name, {
             Name      = Name,
             Mat       = Mat,
-            UntilTime = Now + RngRange(Rng, 0.2, 0.9)
+            UntilTime = Now + PickMaterialKeepDuration()
         })
     end
 end
@@ -809,8 +863,9 @@ local function UpdateLongMaterials(Now)
     for i = #TexList, 1, -1 do
         local Data = TexList[i]
         if Now >= Data.UntilTime then
-            MatRestore(Data.Name, "tex")
-            RemoveMatModAt("tex", i)
+            if MatRestore(Data.Name, "tex") then
+                RemoveMatModAt("tex", i)
+            end
         elseif G.Active and DoStep and RngNext(StepRng) < 0.20 then
             MatSet(Data.Mat, "tex", PickCorruptTex(StepRng))
         end
@@ -820,8 +875,9 @@ local function UpdateLongMaterials(Now)
     for i = #ColorList, 1, -1 do
         local Data = ColorList[i]
         if Now >= Data.UntilTime then
-            MatRestore(Data.Name, "color")
-            RemoveMatModAt("color", i)
+            if MatRestore(Data.Name, "color") then
+                RemoveMatModAt("color", i)
+            end
         elseif G.Active and DoStep and RngNext(StepRng) < 0.25 then
             MatSet(Data.Mat, "color", MakeRandomTint(StepRng))
         end
@@ -831,8 +887,9 @@ local function UpdateLongMaterials(Now)
     for i = #TfList, 1, -1 do
         local Data = TfList[i]
         if Now >= Data.UntilTime then
-            MatRestore(Data.Name, "tf")
-            RemoveMatModAt("tf", i)
+            if MatRestore(Data.Name, "tf") then
+                RemoveMatModAt("tf", i)
+            end
         else
             ApplyUvTransform(Data.Mat, Data, G.Strength, Now)
         end
@@ -842,8 +899,9 @@ local function UpdateLongMaterials(Now)
     for i = #FlagList, 1, -1 do
         local Data = FlagList[i]
         if Now >= Data.UntilTime then
-            MatRestore(Data.Name, "flags")
-            RemoveMatModAt("flags", i)
+            if MatRestore(Data.Name, "flags") then
+                RemoveMatModAt("flags", i)
+            end
         end
     end
 
@@ -851,8 +909,9 @@ local function UpdateLongMaterials(Now)
     for i = #DetailList, 1, -1 do
         local Data = DetailList[i]
         if Now >= Data.UntilTime then
-            MatRestore(Data.Name, "detail")
-            RemoveMatModAt("detail", i)
+            if MatRestore(Data.Name, "detail") then
+                RemoveMatModAt("detail", i)
+            end
         elseif G.Active and DoStep and RngNext(StepRng) < 0.15 then
             local Mat = Data.Mat
             if Mat and not Mat:IsError() then
@@ -907,9 +966,9 @@ local function RestoreSingleModel(Item)
     Ent:SetRenderOrigin()
     Ent:SetRenderAngles()
 
-    if Item.OldMat ~= nil then
-        Ent:SetMaterial(Item.OldMat)
-    end
+    -- Всегда возвращаем материал, даже если GetMaterial() вернул nil —
+    -- иначе на сущности навсегда останется glitch-материал.
+    Ent:SetMaterial(Item.OldMat or "")
 end
 
 local function RestoreGlitchModels()
@@ -926,15 +985,26 @@ local function ApplyModelGlitches()
     if #Candidates == 0 then return end
 
     local PickCount = math.min(#Candidates, RngInt(Rng, 2, 5))
+    local Picked = {}
 
     for i = 1, PickCount do
-        local Ent  = Candidates[RngInt(Rng, 1, #Candidates)]
+        local Ent = nil
+        for Try = 1, 8 do
+            local Candidate = Candidates[RngInt(Rng, 1, #Candidates)]
+            if Candidate ~= nil and not Picked[Candidate] then
+                Ent = Candidate
+                break
+            end
+        end
+        if Ent == nil then break end
+        Picked[Ent] = true
+
         local Kind = RngInt(Rng, 1, 4)
 
         local Item = {
             Ent         = Ent,
             OldOverride = Ent.RenderOverride,
-            OldMat      = Ent:GetMaterial(),
+            OldMat      = Ent:GetMaterial() or "",
             Hooked      = false
         }
 
@@ -1051,8 +1121,9 @@ function G.StopPulse()
 
     local FlagList = G.MatModLists.flags
     for i = #FlagList, 1, -1 do
-        MatRestore(FlagList[i].Name, "flags")
-        RemoveMatModAt("flags", i)
+        if MatRestore(FlagList[i].Name, "flags") then
+            RemoveMatModAt("flags", i)
+        end
     end
 
     if G.LitActive then
@@ -1074,10 +1145,13 @@ local function TriggerOnce(StartTime, Duration, Strength, Seed, Origin)
     G.StopPulse()
 
     local ClampedDur = math.Clamp(Duration, 0.2, 60)
+    local LocalNow   = CurTime()
 
     G.Active    = true
-    G.StartTime = StartTime
-    G.EndTime   = StartTime + ClampedDur
+    -- Локальное время клиента, а не серверное: иначе при рассинхроне часов
+    -- таймеры материалов/эффектов могут «зависнуть» навсегда.
+    G.StartTime = LocalNow
+    G.EndTime   = LocalNow + ClampedDur
     G.Strength  = math.Clamp(Strength, 0.2, 2.5)
     G.BaseSeed  = math.floor(tonumber(Seed) or 1)
     G.Origin    = Origin or Vector(0, 0, 0)
@@ -1092,7 +1166,7 @@ local function TriggerOnce(StartTime, Duration, Strength, Seed, Origin)
 
     -- Затем применяем локальные модели и материалы в изолированных пространствах RNG
     ApplyModelGlitches()
-    ApplyLongMaterials(StartTime)
+    ApplyLongMaterials(LocalNow)
 end
 
 net.Receive(NetRenderGlitch, function()

@@ -146,10 +146,17 @@ if SERVER then
 
     GMM_S.Func.GetAnomalyInterval = function()
         if GMM.Maps ~= nil and GMM.Maps.Goofy then return 0.5 end
+        local MinInterval = 20.0
+        local MaxInterval = 120.0
         if GMM.ConVars ~= nil and isfunction(GMM.ConVars.GetFloat) then
-            return GMM.ConVars.GetFloat("anomalies_timer")
+            local MinValue = tonumber(GMM.ConVars.GetFloat("anomalies_timer"))
+            local MaxValue = tonumber(GMM.ConVars.GetFloat("anomalies_timer_max"))
+            if MinValue ~= nil and MinValue > 0 then MinInterval = MinValue end
+            if MaxValue ~= nil and MaxValue > 0 then MaxInterval = MaxValue end
         end
-        return 30.0
+        if MaxInterval < MinInterval then MaxInterval = MinInterval end
+        if MaxInterval <= MinInterval then return MinInterval end
+        return math.Rand(MinInterval, MaxInterval)
     end
 
     GMM_S.Func.ResetAnomalyTimer = function()
@@ -159,21 +166,24 @@ if SERVER then
         GMM_S.AnomalyState.NextTotal = Interval
     end
 
-    GMM_S.AnomalyState = GMM_S.AnomalyState or {
-        NextTick    = CurTime() + GMM_S.Func.GetAnomalyInterval(),
-        NextTotal   = GMM_S.Func.GetAnomalyInterval(),
-        NextRare    = 0,
-        FastEndTime = 0,
-        FastAnomaly = nil,
+    if GMM_S.AnomalyState == nil then
+        local InitialInterval = GMM_S.Func.GetAnomalyInterval()
+        GMM_S.AnomalyState = {
+            NextTick    = CurTime() + InitialInterval,
+            NextTotal   = InitialInterval,
+            NextRare    = 0,
+            FastEndTime = 0,
+            FastAnomaly = nil,
 
-        LastKey     = "",
-        LastTitle   = "",
-        LastSource  = "",
-        LastWho     = "",
-        LastClock   = 0,
-        LastCurTime = 0,
-        LastOk      = true
-    }
+            LastKey     = "",
+            LastTitle   = "",
+            LastSource  = "",
+            LastWho     = "",
+            LastClock   = 0,
+            LastCurTime = 0,
+            LastOk      = true
+        }
+    end
 
     GMM_S.Func.IsRegularAnomalies = function()
         if GMM.Func ~= nil and isfunction(GMM.Func.DoAnomalies) then
@@ -511,7 +521,6 @@ if SERVER then
     timer.Create("gmm_AnomalyTimer", 0.1, 0, function()
         local State       = GMM_S.AnomalyState
         local T           = CurTime()
-        local Interval    = GMM_S.Func.GetAnomalyInterval()
         local ActiveEmpty = (#GMM.Anomaly.GetActiveList() == 0)
 
         if GMM_S.Func.IsRegularAnomalies() then
@@ -524,6 +533,7 @@ if SERVER then
                 end
 
                 State.FastAnomaly = nil
+                local Interval    = GMM_S.Func.GetAnomalyInterval()
                 State.NextTick    = T + Interval
                 State.NextTotal   = Interval
                 GMM_S.Func.SendAnomalyState(nil, false)
@@ -532,6 +542,7 @@ if SERVER then
 
             if T < State.NextTick then return end
 
+            local Interval  = GMM_S.Func.GetAnomalyInterval()
             State.NextTick  = T + Interval
             State.NextTotal = Interval
             if ActiveEmpty then
@@ -547,8 +558,11 @@ if SERVER then
             State.FastAnomaly = nil
             GMM_S.Func.SendAnomalyState(nil, false)
         end
-        State.NextTick  = T + Interval
-        State.NextTotal = Interval
+        if State.NextTotal == nil or State.NextTotal <= 0 then
+            local Interval  = GMM_S.Func.GetAnomalyInterval()
+            State.NextTick  = T + Interval
+            State.NextTotal = Interval
+        end
 
         if not GMM_S.Func.IsRareAnomalies() then
             State.NextRare = 0
@@ -583,6 +597,10 @@ if SERVER then
     cvars.AddChangeCallback("gmm_convar_anomalies_timer", function(Name, OldValue, NewValue)
         GMM_S.Func.ResetAnomalyTimer()
     end, "gmm_AnomalyTimerReset")
+
+    cvars.AddChangeCallback("gmm_convar_anomalies_timer_max", function(Name, OldValue, NewValue)
+        GMM_S.Func.ResetAnomalyTimer()
+    end, "gmm_AnomalyTimerMaxReset")
 
     GMM_S.Anomaly.UnlockAnomaly = function(Ply, Key)
         if not IsValid(Ply) or Ply:IsBot() then return end

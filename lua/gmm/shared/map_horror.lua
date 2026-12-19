@@ -35,11 +35,14 @@
         FORCES OBSERVERS WHILE THE SILENCE ANOMALY IS ACTIVE.
 
     OBSERVERS
-    PEEKER   FACE AT A WALL CORNER, PERIPHERAL ONLY.
-    DARKFACE LARGE FAINT FACE MATERIALISING IN DARKNESS.
+    PEEKER   FULL-BODY APPARITION AT A WALL CORNER, PERIPHERAL ONLY.
+    DARKFACE LARGE FAINT APPARITION MATERIALISING IN DARKNESS.
     SHADOW   BLACK HUMANOID SILHOUETTE, MOVES ONLY UNOBSERVED.
-    CRAWLER  LOW FACE NEAR THE FLOOR, MOVES ONLY UNOBSERVED.
+    CRAWLER  LOW APPARITION NEAR THE FLOOR, MOVES ONLY UNOBSERVED.
     WHISPER  POSITIONAL MOAN BEHIND THE PLAYER, DARKNESS ONLY.
+
+    SPRITE IMAGES (H.FacePaths) ARE FULL-BODY GHOSTS (PNG), NOT JUST FACES.
+    THEIR ASPECT RATIO IS KEPT AND THEY STAND ON THE FLOOR.
 
     RULES
     DIRECT LOOK (DOT > DirectLookDot) FREEZES AND FADES THE OBSERVER.
@@ -93,33 +96,12 @@ H.Config = {
     Debug              = false
 }
 
+-- PNG-спрайты призраков в полный рост (путь без расширения .png).
+-- Клади файлы в materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/horror/.
 H.FacePaths = {
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_01",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_02",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_03",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_04",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_05",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_06",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_07",
-    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/horror/faces/face_08",
-    "woowz11/pisechnik/face1",
-    "woowz11/pisechnik/face2",
-    "woowz11/pisechnik/face3",
-    "woowz11/pisechnik/face4",
-    "woowz11/pisechnik/face5",
-    "woowz11/pisechnik/face6",
-    "woowz11/pisechnik/face7",
-    "woowz11/pisechnik/face8",
-    "woowz11/pisechnik/face9",
-    "woowz11/pisechnik/face10",
-    "woowz11/pisechnik/face11",
-    "woowz11/pisechnik/face12",
-    "woowz11/pisechnik/face13",
-    "woowz11/pisechnik/face14",
-    "woowz11/pisechnik/face15",
-    "woowz11/pisechnik/face16",
-    "woowz11/pisechnik/face17",
-    "woowz11/pisechnik/face18"
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/horror/1",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/horror/2",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/horror/3",
 }
 
 local function Clamp(Value, Min, Max)
@@ -227,27 +209,68 @@ if CLIENT then
         return nil
     end
 
+    local function GetSpriteAspect(Mat)
+        local Ok, Tex = pcall(function() return Mat:GetTexture("$basetexture") end)
+        if Ok and Tex ~= nil and Tex.Width ~= nil and Tex.Height ~= nil then
+            local W, H = Tex:Width(), Tex:Height()
+            if W ~= nil and H ~= nil and W > 0 and H > 0 then
+                return W / H
+            end
+        end
+        return 0.5 -- 256x512 full-body ghost texture fallback (width = height / 2)
+    end
+
+    local function LoadGhostMaterial(Index, RawPath)
+        local Path = tostring(RawPath or "")
+        if string.lower(string.sub(Path, -4)) == ".png" then
+            Path = string.sub(Path, 1, #Path - 4)
+        end
+        if Path == "" then return nil end
+
+        -- PNG - основной формат спрайтов (полноростовые призраки).
+        if file.Exists("materials/" .. Path .. ".png", "GAME") then
+            local PngMat = Material(Path .. ".png", "noclamp smooth")
+            if PngMat ~= nil and not PngMat:IsError() then
+                return PngMat
+            end
+        end
+
+        -- Фолбэк: VMT рядом с картинкой.
+        if file.Exists("materials/" .. Path .. ".vmt", "GAME") then
+            local VmtMat = Material(Path, "noclamp smooth")
+            if VmtMat ~= nil and not VmtMat:IsError() then
+                return VmtMat
+            end
+        end
+
+        -- Фолбэк: старый VTF.
+        if file.Exists("materials/" .. Path .. ".vtf", "GAME") then
+            local VtfMat = BuildFaceMat(Index, Path)
+            if VtfMat ~= nil then
+                return VtfMat
+            end
+        end
+
+        return nil
+    end
+
     local function InitMaterials()
         if FaceMats ~= nil then return end
         FaceMats = {}
         for i = 1, #H.FacePaths do
             local Path = H.FacePaths[i]
-            local Mat = nil
-            if file.Exists("materials/" .. Path .. ".vtf", "GAME") then
-                Mat = BuildFaceMat(i, Path)
-            elseif file.Exists("materials/" .. Path .. ".png", "GAME") then
-                Mat = BuildFaceMat(i, Path .. ".png")
-            elseif file.Exists("materials/" .. Path .. ".vmt", "GAME") then
-                local M = Material(Path, "noclamp smooth")
-                if not M:IsError() then Mat = M end
-            end
+            local Mat = LoadGhostMaterial(i, Path)
             if Mat ~= nil then
-                FaceMats[#FaceMats + 1] = Mat
+                FaceMats[#FaceMats + 1] = {
+                    Mat    = Mat,
+                    Aspect = GetSpriteAspect(Mat),
+                    Path   = Path
+                }
             end
         end
         WhiteMat = Material("vgui/white")
         if #FaceMats == 0 then
-            print("[GMM] [HORROR] NO FACE MATERIALS FOUND. PLACE PNG OR VMT UNDER MATERIALS/WOOWZ_MAP/.../HORROR/FACES/")
+            print("[GMM] [HORROR] NO GHOST SPRITE MATERIALS FOUND. PLACE PNG FILES UNDER MATERIALS/WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/PNG/HORROR/")
         end
     end
 
@@ -273,14 +296,15 @@ if CLIENT then
         local P = LocalPlayer()
         if not IsValid(P) then return false, 0, 99999 end
         local Eye = P:EyePos()
-        local To = Ghost.Pos - Eye
+        local TargetPos = Ghost.Pos + Vector(0, 0, Ghost.DrawOffsetZ or 0)
+        local To = TargetPos - Eye
         local Dist = To:Length()
         if Dist < 1 then return true, 1, 1 end
         local Dir = To / Dist
         local Dot = P:EyeAngles():Forward():Dot(Dir)
         local Visible = Dot > 0.08
         if Visible then
-            local Tr = util.TraceLine({ start = Eye, endpos = Ghost.Pos, filter = P, mask = MASK_SOLID_BRUSHONLY })
+            local Tr = util.TraceLine({ start = Eye, endpos = TargetPos, filter = P, mask = MASK_SOLID_BRUSHONLY })
             Visible = not Tr.Hit
         end
         return Visible, Dot, Dist
@@ -349,22 +373,35 @@ if CLIENT then
             Age      = 0,
             MoveSpeed = 0,
             Dead     = false,
-            Mat      = nil
+            Mat      = nil,
+            Aspect   = 0.5,
+            DrawOffsetZ = 0,
+            BottomAnchored = false
         }
         if Type == H.Type.PEEKER or Type == H.Type.DARKFACE or Type == H.Type.CRAWLER then
             if FaceMats ~= nil and #FaceMats > 0 then
-                G.Mat = FaceMats[math.random(#FaceMats)]
+                local Info = FaceMats[math.random(#FaceMats)]
+                G.Mat = Info.Mat
+                G.Aspect = Info.Aspect or 0.5
             end
             if G.Mat == nil then return nil end
+            G.BottomAnchored = true
         end
+        local function ResolveGhostSize(Height)
+            local Aspect = Clamp(G.Aspect or 0.5, 0.15, 1.5)
+            G.H = Height
+            G.W = Height * Aspect
+        end
+        -- 2 метра в единицах Source (~80 юнитов при росте игрока ~72).
+        local GhostHeight = 80
         if Type == H.Type.PEEKER then
-            G.W, G.H = 90, 120
+            ResolveGhostSize(GhostHeight)
             G.AlphaTarget = H.Config.FaceAlpha
         elseif Type == H.Type.DARKFACE then
-            G.W, G.H = 220, 300
+            ResolveGhostSize(GhostHeight)
             G.AlphaTarget = H.Config.DarkFaceAlpha
         elseif Type == H.Type.CRAWLER then
-            G.W, G.H = 70, 40
+            ResolveGhostSize(GhostHeight)
             G.AlphaTarget = H.Config.FaceAlpha
             G.MoveSpeed = 55
         elseif Type == H.Type.SHADOW then
@@ -374,6 +411,14 @@ if CLIENT then
         end
         Ghosts[#Ghosts + 1] = G
         return G
+    end
+
+    local function FindFloorZ(Pos, IgnorePly)
+        local Start  = Pos + Vector(0, 0, 40)
+        local EndPos = Pos - Vector(0, 0, 360)
+        local Tr = util.TraceLine({ start = Start, endpos = EndPos, filter = IgnorePly, mask = MASK_SOLID_BRUSHONLY })
+        if Tr.Hit and Tr.HitNormal.z > 0.7 then return Tr.HitPos.z end
+        return nil
     end
 
     local function TrySpawn(ForceType, IgnoreLight)
@@ -409,15 +454,22 @@ if CLIENT then
             if InFlashlight(Pos) then return nil end
         end
         local NewGhost = AddGhost(Type, Pos, Normal)
-        if NewGhost ~= nil and Type == H.Type.CRAWLER then
-            NewGhost.Pos.z = NewGhost.Pos.z + NewGhost.H * 0.35
+        if NewGhost ~= nil and NewGhost.BottomAnchored then
+            local FloorZ = FindFloorZ(NewGhost.Pos, P)
+            if FloorZ ~= nil then
+                NewGhost.Pos.z = FloorZ
+                NewGhost.DrawOffsetZ = NewGhost.H * 0.5
+            else
+                NewGhost.DrawOffsetZ = 0
+            end
         end
         return NewGhost
     end
 
     local function UpdateGhost(G, Dt, Safe, IgnoreLight)
         local Visible, Dot = Observe(G)
-        local Lit = (not IgnoreLight) and (InFlashlight(G.Pos) or LightBrightness(G.Pos) > H.Config.LitThreshold)
+        local CenterPos = G.Pos + Vector(0, 0, G.DrawOffsetZ or 0)
+        local Lit = (not IgnoreLight) and (InFlashlight(CenterPos) or LightBrightness(CenterPos) > H.Config.LitThreshold)
         G.Age = G.Age + Dt
 
         if Lit then
@@ -522,7 +574,8 @@ if CLIENT then
                     DrawShadow(G)
                 elseif G.Mat ~= nil then
                     render.SetMaterial(G.Mat)
-                    render.DrawSprite(G.Pos, G.W, G.H, Color(255, 255, 255, G.Alpha * 255))
+                    local DrawPos = G.Pos + Vector(0, 0, G.DrawOffsetZ or 0)
+                    render.DrawSprite(DrawPos, G.W, G.H, Color(255, 255, 255, G.Alpha * 255))
                 end
             end
         end

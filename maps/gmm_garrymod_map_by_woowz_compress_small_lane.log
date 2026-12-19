@@ -1,0 +1,957 @@
+
+==================================================================
+Date: 2026-12-19 00:35:31
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.vmf
+Brush 331553, Side 5: duplicate plane
+Brush 331572, Side 5: duplicate plane
+Brush 331577, Side 5: duplicate plane
+Can't find surfaceprop panel for material METAL/PRODVENTA, using default
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FindPortalSide: Couldn't find a good match for which brush to assign to a portal near (-2283.1 725.0 467.2)
+FindPortalSide: Couldn't find a good match for which brush to assign to a portal near (-2281.5 744.0 248.7)
+FloodEntities...
+FindPortalSide: Couldn't find a good match for which brush to assign to a portal near (-2283.6 728.5 467.2)
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1888 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (1)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4282/32768 primitives, 67755/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6875 brushes and 46623 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (0) (2279798 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 6153 texinfos to 3945
+Reduced 461 texdatas to 415 (15858 bytes to 11563)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+4 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 00:35:35
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.prt
+2145 portalclusters
+4218 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 594 visible clusters (0.46%)
+Total clusters visible: 129003
+Average clusters visible: 60
+Building PAS...
+Average clusters audible: 231
+visdatasize:296885  compressed from 1166880
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+Wrote ZIP buffer, estimated size 142172, actual size 135928
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 00:35:36
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+Displacement patch sample radius clamped to 1500!
+215 props added to raytrace
+24558 faces
+2 degenerate faces
+1033 fake patch planes
+2313789 square feet [333185728.00 square inches]
+21 Displacements
+65744 Square Feet [9467198.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1024556 patches before subdivision
+Zero area child patch near (-1428.98, 2938.09, 1041.48)
+Zero area child patch near (-1428.97, 2938.04, 877.217)
+Zero area child patch near (-1127.54, 1886.3, 1041.17)
+Zero area child patch near (-1127.54, 1886.27, 877.217)
+Zero area child patch near (-969.061, 649.884, 1037.42)
+Zero area child patch near (-969.066, 649.857, 877.218)
+Zero area child patch near (-3747.28, -2938.07, 1041.33)
+Zero area child patch near (-3747.29, -2938.03, 877.217)
+Zero area child patch near (-4207.21, -649.874, 1039.26)
+Zero area child patch near (-4207.19, -649.915, 877.218)
+263648 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10431 lights, 7 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 28033729, max 1137
+transfer lists: 213.9 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(2118816, 967845, 677814)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(552240, 240639, 160346)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(172982, 74686, 46412)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(60224, 26144, 15177)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(22733, 9968, 5391)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(9114, 4054, 2044)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(3835, 1729, 809)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1679, 770, 332)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(760, 355, 140)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(354, 168, 60)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(169, 82, 27)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(82, 41, 12)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(41, 21, 5)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(21, 11, 2)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(11, 6, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(6, 3, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(3, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #19 added RGB(1, 1, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1472 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+49 of 222 (22% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1570/65536    ( 2.4%) 
+models                 228/4096     ( 5.6%) 
+brushes               6875/65536    (10.5%) 
+brushsides           46623/655350   ( 7.1%) 
+planes               16070/65536    (24.5%) 
+vertexes             45254/65536    (69.1%) 
+nodes                 7303/65536    (11.1%) 
+texinfos              3945/32768    (12.0%) 
+texdata                415/8192     ( 5.1%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                24558/65536    (37.5%) 
+hdr faces            24558/65536    (37.5%) 
+origfaces            13661/65536    (20.8%) 
+leaves                7532/65536    (11.5%) 
+leaffaces            29821/65536    (45.5%) 
+leafbrushes          13751/65536    (21.0%) 
+areas                   99/1024     ( 9.7%) 
+surfedges           122961/512000   (24.0%) 
+edges                70137/256000   (27.4%) 
+leafwaterdata           18/32768    ( 0.1%) 
+primitives            4148/32768    (12.7%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65535/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                84/8192     ( 1.0%) 
+vertnormalindices   122740/256000   (47.9%) 
+visdata             296885/16777216 ( 1.8%) 
+entdata             607393/393216   (154.5%) FULL!!!
+LDR ambient table     7532/65536    (11.5%) 
+HDR ambient table     7532/65536    (11.5%) 
+LDR worldlights            0       
+HDR worldlights            431     
+LDR lightdata              0       
+HDR lightdata              42710372
+LDR leaf ambient           7532    
+HDR leaf ambient           15799   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               640     
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               29738   
+pakfile                    135928  
+physics                    2279798 
+physics terrain            6925    
+
+Level flags = 0
+
+Total triangle count: 73624
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+12 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 03:01:10
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.vmf
+Brush 331553, Side 5: duplicate plane
+Brush 331572, Side 5: duplicate plane
+Can't find surfaceprop panel for material METAL/PRODVENTA, using default
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1926 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (1)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4272/32768 primitives, 67800/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6875 brushes and 46247 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (0) (2278992 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 5861 texinfos to 3894
+Reduced 459 texdatas to 413 (15740 bytes to 11445)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+3 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 03:01:14
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.prt
+2009 portalclusters
+3837 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 578 visible clusters (0.51%)
+Total clusters visible: 113637
+Average clusters visible: 56
+Building PAS...
+Average clusters audible: 216
+visdatasize:257780  compressed from 1028608
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+Wrote ZIP buffer, estimated size 142172, actual size 135928
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 03:01:14
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+Displacement patch sample radius clamped to 1500!
+215 props added to raytrace
+24252 faces
+2 degenerate faces
+1033 fake patch planes
+2313937 square feet [333207040.00 square inches]
+21 Displacements
+65744 Square Feet [9467212.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1024250 patches before subdivision
+Zero area child patch near (1361.07, 2938.09, 669.391)
+Zero area child patch near (1361.07, 2938.04, 505.217)
+Zero area child patch near (1662.52, 1886.3, 681.509)
+Zero area child patch near (1662.5, 1886.31, 505.217)
+Zero area child patch near (-1417.15, -649.883, 661.228)
+Zero area child patch near (-1417.14, -649.917, 505.218)
+263822 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10426 lights, 7 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 28018543, max 1145
+transfer lists: 213.8 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(2070703, 989568, 694899)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(542992, 247266, 165610)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(171525, 77141, 48367)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(60210, 27095, 15891)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(22919, 10371, 5687)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(9251, 4222, 2163)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(3917, 1804, 861)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1723, 802, 355)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(782, 369, 150)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(365, 175, 65)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(174, 85, 29)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(85, 42, 13)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(42, 21, 6)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(21, 11, 3)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(11, 6, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(6, 3, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(3, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #19 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1386 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+51 of 217 (23% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1563/65536    ( 2.4%) 
+models                 228/4096     ( 5.6%) 
+brushes               6875/65536    (10.5%) 
+brushsides           46247/655350   ( 7.1%) 
+planes               15304/65536    (23.4%) 
+vertexes             44823/65536    (68.4%) 
+nodes                 7003/65536    (10.7%) 
+texinfos              3894/32768    (11.9%) 
+texdata                413/8192     ( 5.0%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                24252/65536    (37.0%) 
+hdr faces            24252/65536    (37.0%) 
+origfaces            13677/65536    (20.9%) 
+leaves                7232/65536    (11.0%) 
+leaffaces            29110/65536    (44.4%) 
+leafbrushes          13397/65536    (20.4%) 
+areas                   99/1024     ( 9.7%) 
+surfedges           121641/512000   (23.8%) 
+edges                69424/256000   (27.1%) 
+leafwaterdata           18/32768    ( 0.1%) 
+primitives            4133/32768    (12.6%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65532/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                82/8192     ( 1.0%) 
+vertnormalindices   121420/256000   (47.4%) 
+visdata             257780/16777216 ( 1.5%) 
+entdata             603456/393216   (153.5%) FULL!!!
+LDR ambient table     7232/65536    (11.0%) 
+HDR ambient table     7232/65536    (11.0%) 
+LDR worldlights            0       
+HDR worldlights            426     
+LDR lightdata              0       
+HDR lightdata              42660500
+LDR leaf ambient           7232    
+HDR leaf ambient           16071   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               504     
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               29820   
+pakfile                    135928  
+physics                    2278992 
+physics terrain            6925    
+
+Level flags = 0
+
+Total triangle count: 72916
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+12 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 03:10:45
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.vmf
+Brush 331553, Side 5: duplicate plane
+Brush 331572, Side 5: duplicate plane
+Can't find surfaceprop panel for material METAL/PRODVENTA, using default
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1926 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (1)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4269/32768 primitives, 67749/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6875 brushes and 46247 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (1) (2279040 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 5867 texinfos to 3896
+Reduced 459 texdatas to 413 (15740 bytes to 11445)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+4 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 03:10:49
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.prt
+2004 portalclusters
+3828 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 567 visible clusters (0.50%)
+Total clusters visible: 113253
+Average clusters visible: 56
+Building PAS...
+Average clusters audible: 215
+visdatasize:256464  compressed from 1026048
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+Wrote ZIP buffer, estimated size 142172, actual size 135928
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 03:10:49
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+Displacement patch sample radius clamped to 1500!
+215 props added to raytrace
+24246 faces
+2 degenerate faces
+1033 fake patch planes
+2313232 square feet [333105472.00 square inches]
+21 Displacements
+65744 Square Feet [9467212.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1024244 patches before subdivision
+Zero area child patch near (1361.07, 2938.09, 669.391)
+Zero area child patch near (1361.07, 2938.04, 505.217)
+Zero area child patch near (1662.52, 1886.3, 681.509)
+Zero area child patch near (1662.5, 1886.31, 505.217)
+Zero area child patch near (-1417.15, -649.883, 661.228)
+Zero area child patch near (-1417.14, -649.917, 505.218)
+263652 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10426 lights, 7 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 28009342, max 1144
+transfer lists: 213.7 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(2070851, 989830, 695078)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(543052, 247358, 165661)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(171567, 77177, 48382)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(60236, 27109, 15896)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(22933, 10377, 5689)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(9258, 4224, 2164)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(3921, 1805, 862)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1725, 803, 355)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(783, 369, 150)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(365, 175, 65)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(174, 85, 29)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(85, 42, 13)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(42, 21, 6)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(21, 11, 3)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(11, 6, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(6, 3, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(3, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #19 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1401 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+51 of 217 (23% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1563/65536    ( 2.4%) 
+models                 228/4096     ( 5.6%) 
+brushes               6875/65536    (10.5%) 
+brushsides           46247/655350   ( 7.1%) 
+planes               15326/65536    (23.4%) 
+vertexes             44818/65536    (68.4%) 
+nodes                 6997/65536    (10.7%) 
+texinfos              3896/32768    (11.9%) 
+texdata                413/8192     ( 5.0%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                24246/65536    (37.0%) 
+hdr faces            24246/65536    (37.0%) 
+origfaces            13680/65536    (20.9%) 
+leaves                7226/65536    (11.0%) 
+leaffaces            29079/65536    (44.4%) 
+leafbrushes          13386/65536    (20.4%) 
+areas                   99/1024     ( 9.7%) 
+surfedges           121591/512000   (23.7%) 
+edges                69398/256000   (27.1%) 
+leafwaterdata           18/32768    ( 0.1%) 
+primitives            4134/32768    (12.6%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65535/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                82/8192     ( 1.0%) 
+vertnormalindices   121370/256000   (47.4%) 
+visdata             256464/16777216 ( 1.5%) 
+entdata             603455/393216   (153.5%) FULL!!!
+LDR ambient table     7226/65536    (11.0%) 
+HDR ambient table     7226/65536    (11.0%) 
+LDR worldlights            0       
+HDR worldlights            426     
+LDR lightdata              0       
+HDR lightdata              42641300
+LDR leaf ambient           7226    
+HDR leaf ambient           16041   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               504     
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               29816   
+pakfile                    135928  
+physics                    2279040 
+physics terrain            6925    
+
+Level flags = 0
+
+Total triangle count: 72878
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+13 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 03:25:29
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.vmf
+Brush 331553, Side 5: duplicate plane
+Brush 331572, Side 5: duplicate plane
+Can't find surfaceprop panel for material METAL/PRODVENTA, using default
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1926 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (1)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4267/32768 primitives, 67575/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6859 brushes and 46153 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (0) (2274611 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 5891 texinfos to 3905
+Reduced 459 texdatas to 413 (15740 bytes to 11445)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+4 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 03:25:33
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.prt
+1994 portalclusters
+3818 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 598 visible clusters (0.53%)
+Total clusters visible: 112612
+Average clusters visible: 56
+Building PAS...
+Average clusters audible: 219
+visdatasize:257409  compressed from 1020928
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+Wrote ZIP buffer, estimated size 142172, actual size 135928
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 03:25:34
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+Displacement patch sample radius clamped to 1500!
+215 props added to raytrace
+24186 faces
+2 degenerate faces
+1033 fake patch planes
+2310620 square feet [332729280.00 square inches]
+21 Displacements
+65744 Square Feet [9467212.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1024184 patches before subdivision
+Zero area child patch near (1361.07, 2938.09, 669.391)
+Zero area child patch near (1361.07, 2938.04, 505.217)
+Zero area child patch near (1662.52, 1886.3, 681.509)
+Zero area child patch near (1662.5, 1886.31, 505.217)
+Zero area child patch near (-1417.15, -649.883, 661.228)
+Zero area child patch near (-1417.14, -649.917, 505.218)
+263464 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10426 lights, 7 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 28020663, max 1144
+transfer lists: 213.8 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(2074429, 992624, 696488)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(544188, 248129, 165908)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(171957, 77402, 48427)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(60392, 27185, 15905)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(22992, 10401, 5691)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(9283, 4232, 2164)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(3931, 1808, 862)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1729, 804, 355)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(785, 369, 150)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(366, 175, 65)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(175, 85, 29)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(85, 42, 13)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(42, 21, 6)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(21, 11, 3)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(11, 6, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(6, 3, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(3, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #19 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1416 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+51 of 217 (23% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1559/65536    ( 2.4%) 
+models                 228/4096     ( 5.6%) 
+brushes               6859/65536    (10.5%) 
+brushsides           46153/655350   ( 7.0%) 
+planes               15384/65536    (23.5%) 
+vertexes             44745/65536    (68.3%) 
+nodes                 6970/65536    (10.6%) 
+texinfos              3905/32768    (11.9%) 
+texdata                413/8192     ( 5.0%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                24186/65536    (36.9%) 
+hdr faces            24186/65536    (36.9%) 
+origfaces            13639/65536    (20.8%) 
+leaves                7199/65536    (11.0%) 
+leaffaces            29050/65536    (44.3%) 
+leafbrushes          13361/65536    (20.4%) 
+areas                   98/1024     ( 9.6%) 
+surfedges           121304/512000   (23.7%) 
+edges                69237/256000   (27.0%) 
+leafwaterdata           18/32768    ( 0.1%) 
+primitives            4143/32768    (12.6%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65535/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                82/8192     ( 1.0%) 
+vertnormalindices   121083/256000   (47.3%) 
+visdata             257409/16777216 ( 1.5%) 
+entdata             603010/393216   (153.4%) FULL!!!
+LDR ambient table     7199/65536    (11.0%) 
+HDR ambient table     7199/65536    (11.0%) 
+LDR worldlights            0       
+HDR worldlights            426     
+LDR lightdata              0       
+HDR lightdata              42599412
+LDR leaf ambient           7199    
+HDR leaf ambient           16136   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               504     
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               29814   
+pakfile                    135928  
+physics                    2274611 
+physics terrain            6925    
+
+Level flags = 0
+
+Total triangle count: 72711
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+13 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 03:51:35
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.vmf
+Brush 331553, Side 5: duplicate plane
+Brush 331572, Side 5: duplicate plane
+Can't find surfaceprop panel for material METAL/PRODVENTA, using default
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+entity reached from outside -- no filling
+**** leaked ****
+Entity info_player_start (683.27 1103.72 9.52) leaked!
+--- MAP LEAKED ---
+
+==================================================================
+Date: 2026-12-19 03:52:10
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vbspplusplus.exe -allowdynamicpropsasstatic -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+16 threads
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.vmf
+Brush 331553, Side 5: duplicate plane
+Brush 331572, Side 5: duplicate plane
+Can't find surfaceprop panel for material METAL/PRODVENTA, using default
+Locating GameData file 'garrysmod.fgd'...
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\garrysmod.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\halflife2.fgd
+Parsing GameData file w:\programs\steam\steamapps\common\garrysmod\bin\base.fgd
+fixing up env_cubemap materials on brush sides...
+FloodEntities...
+FloodEntities...
+Processing areas...done (0)
+Building Faces...done (0)
+Chop Details...done (0)
+Find Visible Detail Sides...
+Merged 1926 detail faces...done (0)
+Merging details...done (0)
+FixTjuncs...
+PruneNodes...
+WriteBSP...
+done (1)
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.prt...
+Building visibility clusters...
+done (0)
+Exceeded t-junctions limit! (4255/32768 primitives, 67302/65536 indices)
+Generating blank default cubemaps...
+Generating blank default cubemaps...
+Emitted 6775 brushes and 45400 brushsides
+Finding displacement neighbors...
+Finding lightmap sample positions...
+Building Physics collision data...
+done (0) (2230377 bytes)
+Emitting static props...
+Model "models/props_phx/construct/metal_wire1x2x2b.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Model "models/props_phx/construct/metal_wire_angle360x2.mdl" is missing $staticprop. Allowing due to -allowdynamicpropsasstatic
+Placing detail props : 0...1...2...3...4...5...6...7...8...9...10
+Water found with no water_lod_control entity, creating a default one.
+Compacting texture/material tables...
+Reduced 5459 texinfos to 3673
+Reduced 453 texdatas to 408 (15496 bytes to 11275)
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+5 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 03:52:16
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vvisplusplus.exe -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+16 threads
+CPU supports AVX2
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+reading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.prt
+1987 portalclusters
+3804 numportals
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10Optimized: 625 visible clusters (0.55%)
+Total clusters visible: 112840
+Average clusters visible: 56
+Building PAS...
+Average clusters audible: 221
+visdatasize:257900  compressed from 1017344
+writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+Wrote ZIP buffer, estimated size 141634, actual size 135524
+0 seconds elapsed
+
+==================================================================
+Date: 2026-12-19 03:52:16
+W:\Programs\Steam\steamapps\common\GarrysMod\bin\win64\vradplusplus.exe -both -final -game W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane
+==================================================================
+---------------
+gamedir: W:\Programs\Steam\steamapps\common\GarrysMod\garrysmod\
+---------------
+16 threads
+Compiling in LDR+HDR mode
+Reading texlights from 'lights.rad'...
+53 texlights parsed
+Loading w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+Displacement patch sample radius clamped to 1500!
+215 props added to raytrace
+23731 faces
+2 degenerate faces
+797 fake patch planes
+2308967 square feet [332491264.00 square inches]
+21 Displacements
+65744 Square Feet [9467212.00 Square Inches]
+0...1...2...3...4...5...6...7...8...9...1023729 patches before subdivision
+Zero area child patch near (1361.07, 2938.09, 669.391)
+Zero area child patch near (1361.07, 2938.04, 505.217)
+Zero area child patch near (1662.52, 1886.3, 681.509)
+Zero area child patch near (1662.5, 1886.31, 505.217)
+Zero area child patch near (-1417.15, -649.883, 661.228)
+Zero area child patch near (-1417.14, -649.917, 505.218)
+262857 patches after subdivision
+CreateDirectLights...
+0...1...2...3...4...5...6...7...8...9...10426 lights, 7 styled (0.01 seconds)
+0...1...2...3...4...5...6...7...8...9...100...1...2...3...4...5...6...7...8...9...10transfers 27927381, max 1138
+transfer lists: 213.1 megs
+0...1...2...3...4...5...6...7...8...9...10	Bounce #1 added RGB(2071082, 988364, 693792)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #2 added RGB(541430, 246458, 165050)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #3 added RGB(170663, 76846, 48194)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #4 added RGB(59801, 26993, 15841)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #5 added RGB(22725, 10337, 5673)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #6 added RGB(9160, 4210, 2159)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #7 added RGB(3876, 1800, 860)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #8 added RGB(1704, 801, 354)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #9 added RGB(774, 369, 150)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #10 added RGB(361, 175, 65)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #11 added RGB(172, 85, 29)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #12 added RGB(84, 42, 13)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #13 added RGB(42, 21, 6)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #14 added RGB(21, 11, 3)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #15 added RGB(11, 6, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #16 added RGB(6, 3, 1)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #17 added RGB(3, 2, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #18 added RGB(2, 1, 0)
+0...1...2...3...4...5...6...7...8...9...10	Bounce #19 added RGB(1, 0, 0)
+Build Patch/Sample Hash Table(s).....Done<0.1380 sec>
+0...1...2...3...4...5...6...7...8...9...10FinalLightFace Done
+0...1...2...3...4...5...6...7...8...9...10Setting up leaf ambient computation...
+51 of 217 (23% of) surface lights went in leaf ambient cubes.
+0...1...2...3...4...5...6...7...8...9...10Writing leaf ambient...done
+Ready to Finish
+
+Object names       Objects/Maxobjs  Fullness 
+------------       ---------------  -------- 
+entities              1512/65536    ( 2.3%) 
+models                 196/4096     ( 4.8%) 
+brushes               6775/65536    (10.3%) 
+brushsides           45400/655350   ( 6.9%) 
+planes               14164/65536    (21.6%) 
+vertexes             44063/65536    (67.2%) 
+nodes                 6685/65536    (10.2%) 
+texinfos              3673/32768    (11.2%) 
+texdata                408/8192     ( 5.0%) 
+dispinfos               21/16384    ( 0.1%) 
+faces                23731/65536    (36.2%) 
+hdr faces            23731/65536    (36.2%) 
+origfaces            13192/65536    (20.1%) 
+leaves                6882/65536    (10.5%) 
+leaffaces            28527/65536    (43.5%) 
+leafbrushes          13274/65536    (20.3%) 
+areas                   98/1024     ( 9.6%) 
+surfedges           119243/512000   (23.3%) 
+edges                68026/256000   (26.6%) 
+leafwaterdata           18/32768    ( 0.1%) 
+primitives            4142/32768    (12.6%) 
+primverts                0/65536    ( 0.0%) 
+primindices          65535/65536    (100.0%) FULL!!!
+cubemapsamples           0/1024     ( 0.0%) 
+overlays                80/8192     ( 1.0%) 
+vertnormalindices   119054/256000   (46.5%) 
+visdata             257900/16777216 ( 1.5%) 
+entdata             578394/393216   (147.1%) FULL!!!
+LDR ambient table     6882/65536    (10.5%) 
+HDR ambient table     6882/65536    (10.5%) 
+LDR worldlights            0       
+HDR worldlights            426     
+LDR lightdata              0       
+HDR lightdata              42578584
+LDR leaf ambient           6882    
+HDR leaf ambient           15684   
+occluders                  0       
+occluder polygons          0       
+occluder vert ind          0       
+detail props               504     
+dtl prp lght               4       
+HDR dtl prp lght           4       
+static props               29814   
+pakfile                    135524  
+physics                    2230377 
+physics terrain            6925    
+
+Level flags = 0
+
+Total triangle count: 71592
+Writing w:\programs\steam\steamapps\common\garrysmod\garrysmod\addons\garrysmodmap\maps\gmm_garrymod_map_by_woowz_compress_small_lane.bsp
+13 seconds elapsed

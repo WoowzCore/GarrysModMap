@@ -28,6 +28,7 @@ end
 -- ----------------------------------------------------------------------
 local PlateModel        = "models/props_phx/construct/metal_plate1.mdl"
 local PlateMaterial     = "woowz11/other/pavel_ebanoe_steklo"
+local HunterMaterial    = "woowz11/other/pavel_ebanoe_steklo_hunter"
 local ShardModel        = "models/hunter/triangles/025x025.mdl"
 local MaxPlateHealth    = 70
 
@@ -36,6 +37,7 @@ local STATE_ROAM       = 1
 local STATE_OBSERVE    = 2
 local STATE_INSPECT    = 3
 local STATE_SEEK_SLEEP = 4
+local STATE_HUNT       = 5
 
 local SpeedRoam    = 85
 local SpeedObserve = 100
@@ -52,6 +54,18 @@ local NoticePlayerDistSq = 700 * 700
 local WakePlayerDistSq   = 110 * 110
 
 local TickInterval = 0.05
+
+local VariantNormal = 0
+local VariantHunter = 1
+local HunterChance  = 0.05
+
+local HunterSpeedMult   = 1.85
+local HunterTurnMult    = 1.7
+local HunterAccelMult   = 2.0
+local HunterChargeSpeed = 760
+local HunterChargeGain  = 4.5
+local HunterRamSpeed    = 240
+local HunterRamCooldown = 0.75
 
 local WallSensors = {
     Vector( 1.000,  0.000, 0),
@@ -89,6 +103,17 @@ function ENT:SetupDataTables()
     self:NetworkVar("Int",    0, "PlateState")
     self:NetworkVar("Entity", 0, "TargetEntity")
     self:NetworkVar("Vector", 0, "FocusPosition")
+    self:NetworkVar("Int",    1, "Variant")
+    self:NetworkVar("Bool",   0, "Init")
+end
+
+function ENT:ApplyVariant()
+    if self:GetVariant() == VariantHunter then
+        self:SetMaterial(HunterMaterial)
+    else
+        self:SetMaterial(PlateMaterial)
+    end
+    self:SetColor(Color(255, 255, 255, 255))
 end
 
 -- ----------------------------------------------------------------------
@@ -148,6 +173,16 @@ if SERVER then
         self:SetHealth(MaxPlateHealth)
         self.IsShattered = false
 
+        if not self:GetInit() then
+            local SelectedVariant = VariantNormal
+            if math.random() < HunterChance then
+                SelectedVariant = VariantHunter
+            end
+            self:SetVariant(SelectedVariant)
+            self:SetInit(true)
+        end
+        self:ApplyVariant()
+
         local Now = CurTime()
 
         self:SetPlateState(STATE_DORMANT)
@@ -164,6 +199,9 @@ if SERVER then
         self.AwakeUntil        = 0
         self.NextNaturalWake   = Now + math.Rand(35, 80)
         self.PlayerCooldowns   = {}
+        self.NextLunge         = 0
+        self.NextRamDamage     = 0
+        self.AppliedVariant    = self:GetVariant()
 
         GMM_S.RegisterGlassPlate(self)
     end
@@ -207,12 +245,15 @@ if SERVER then
         local DmgForceNorm = DmgForce:GetNormalized()
         local DmgSpeed     = math.Clamp(DmgForce:Length() * 0.05, 45, 230)
 
+        local ShardMaterial = PlateMaterial
+        if self:GetVariant() == VariantHunter then ShardMaterial = HunterMaterial end
+
         for i = 1, ShardCount do
             local Shard = ents.Create("prop_physics")
             if IsValid(Shard) then
                 local Offset = (self:GetRight() * math.Rand(-24, 24)) + (self:GetForward() * math.Rand(-24, 24)) + (self:GetUp() * math.Rand(-3, 3))
                 Shard:SetModel(ShardModel)
-                Shard:SetMaterial(PlateMaterial)
+                Shard:SetMaterial(ShardMaterial)
                 Shard:SetPos(Pos + Offset)
                 Shard:SetAngles(AngleRand())
                 Shard:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
@@ -280,14 +321,22 @@ if SERVER then
         if not IsValid(Phys) then return end
 
         Phys:EnableGravity(false)
-        Phys:SetDamping(0.8, 1.2)
+        if self:GetVariant() == VariantHunter then
+            Phys:SetDamping(0.2, 0.5)
+        else
+            Phys:SetDamping(0.8, 1.2)
+        end
         Phys:Wake()
 
         local Now = CurTime()
         self:SetPlateState(STATE_ROAM)
         self.AwakeUntil        = Now + math.Rand(65, 140)
         self.TargetDestination = self:SelectRandomRoamTarget(250, 600, -45, 45)
-        self.NextStateDecision = Now + math.Rand(8, 14)
+        if self:GetVariant() == VariantHunter then
+            self.NextStateDecision = Now + 0.2
+        else
+            self.NextStateDecision = Now + math.Rand(8, 14)
+        end
 
         local SoundPath = GlassSounds[math.random(#GlassSounds)]
         sound.Play(SoundPath, self:WorldSpaceCenter(), 68, math.random(130, 155), 0.6)
@@ -337,11 +386,13 @@ if SERVER then
         local Center   = self:WorldSpaceCenter()
         local BestPly  = nil
         local BestDist = NoticePlayerDistSq
+        local Hunter   = (self:GetVariant() == VariantHunter)
+        if Hunter then BestDist = 1500 * 1500 end
 
         local Players = player.GetAll()
         for i = 1, #Players do
             local Ply = Players[i]
-            local IsBored = (self.PlayerCooldowns[Ply] ~= nil and self.PlayerCooldowns[Ply] > Now)
+            local IsBored = (not Hunter) and (self.PlayerCooldowns[Ply] ~= nil and self.PlayerCooldowns[Ply] > Now)
             if not IsBored and IsValid(Ply) and Ply:Alive() and not Ply:IsFlagSet(FL_NOTARGET) then
                 local DistSq = Center:DistToSqr(Ply:EyePos())
                 if DistSq < BestDist and CheckLineOfSight(Center, Ply:EyePos(), self) then
@@ -448,6 +499,19 @@ if SERVER then
             return
         end
 
+        if CurrentState == STATE_HUNT then
+            local HuntTarget = self:GetTargetEntity()
+            if self:GetVariant() == VariantHunter and IsValid(HuntTarget) and HuntTarget:Alive() then
+                self.NextStateDecision = Now + math.Rand(3, 6)
+                return
+            end
+            self:SetPlateState(STATE_ROAM)
+            self:SetTargetEntity(NULL)
+            self.TargetDestination = self:SelectRandomRoamTarget(250, 550, -45, 45)
+            self.NextStateDecision = Now + math.Rand(5, 9)
+            return
+        end
+
         if CurrentState == STATE_OBSERVE then
             if (Now - self.ObserveStartTime) >= self.ObserveDuration then
                 local OldTarget = self:GetTargetEntity()
@@ -467,6 +531,16 @@ if SERVER then
         if CurrentState == STATE_SEEK_SLEEP then
             self:GoToSleep()
             return
+        end
+
+        if self:GetVariant() == VariantHunter then
+            local HuntPly = self:FindNearestPlayer()
+            if IsValid(HuntPly) then
+                self:SetPlateState(STATE_HUNT)
+                self:SetTargetEntity(HuntPly)
+                self.NextStateDecision = Now + math.Rand(4, 8)
+                return
+            end
         end
 
         local NearestPly = self:FindNearestPlayer()
@@ -604,13 +678,17 @@ if SERVER then
         local CurrRight = self:GetRight()
         local CurrUp    = self:GetUp()
 
-        local Torque = (CurrFwd:Cross(TargFwd) + CurrRight:Cross(TargRight) + CurrUp:Cross(TargUp)) * 28.65
+        local TurnMult = 1
+        if self:GetVariant() == VariantHunter then TurnMult = HunterTurnMult end
+        local Torque = (CurrFwd:Cross(TargFwd) + CurrRight:Cross(TargRight) + CurrUp:Cross(TargUp)) * 28.65 * TurnMult
         local CurAngVel = Phys:GetAngleVelocity()
         local AngAccel  = (Torque * 7.5) - (CurAngVel * 4.2)
 
-        AngAccel.x = math.Clamp(AngAccel.x, -900, 900)
-        AngAccel.y = math.Clamp(AngAccel.y, -900, 900)
-        AngAccel.z = math.Clamp(AngAccel.z, -900, 900)
+        local AngLimit = 900
+        if self:GetVariant() == VariantHunter then AngLimit = 1500 end
+        AngAccel.x = math.Clamp(AngAccel.x, -AngLimit, AngLimit)
+        AngAccel.y = math.Clamp(AngAccel.y, -AngLimit, AngLimit)
+        AngAccel.z = math.Clamp(AngAccel.z, -AngLimit, AngLimit)
 
         Phys:AddAngleVelocity(AngAccel * TickInterval)
     end
@@ -622,6 +700,13 @@ if SERVER then
         local State = self:GetPlateState()
 
         if State == STATE_DORMANT then return end
+
+        local SpeedScale = 1
+        local AccelScale = 1
+        if self:GetVariant() == VariantHunter then
+            SpeedScale = HunterSpeedMult
+            AccelScale = HunterAccelMult
+        end
 
         self:UpdateAltitude(Phys, Pos, Vel)
         self:UpdateWallRepulsion(Phys, Pos, Vel)
@@ -637,16 +722,16 @@ if SERVER then
                 local MoveDir = Diff:GetNormalized()
 
                 if DistSq > PlayerObserveMaxSq then
-                    local DiffVel = (MoveDir * SpeedObserve) - Vel
-                    Phys:AddVelocity(DiffVel * TickInterval * 2.2)
+                    local DiffVel = (MoveDir * (SpeedObserve * SpeedScale)) - Vel
+                    Phys:AddVelocity(DiffVel * TickInterval * 2.2 * AccelScale)
                 elseif DistSq < PlayerObserveMinSq then
-                    local DiffVel = (-MoveDir * (SpeedObserve * 0.6)) - Vel
-                    Phys:AddVelocity(DiffVel * TickInterval * 2.2)
+                    local DiffVel = (-MoveDir * (SpeedObserve * 0.6 * SpeedScale)) - Vel
+                    Phys:AddVelocity(DiffVel * TickInterval * 2.2 * AccelScale)
                 else
                     local StrafeDir = Vector(-MoveDir.y, MoveDir.x, math.sin(CurTime() * 1.2) * 0.4):GetNormalized()
-                    local StrafeVel = StrafeDir * (math.sin(CurTime() * 0.9) * 24)
+                    local StrafeVel = StrafeDir * (math.sin(CurTime() * 0.9) * 24 * SpeedScale)
                     local DiffVel   = StrafeVel - (Vel * 0.35)
-                    Phys:AddVelocity(DiffVel * TickInterval * 1.5)
+                    Phys:AddVelocity(DiffVel * TickInterval * 1.5 * AccelScale)
                 end
 
                 self:FaceTowardsTarget(Phys, TargetPos)
@@ -660,8 +745,8 @@ if SERVER then
 
             if DistSq > (45 * 45) then
                 local Dir     = (Dest - Pos):GetNormalized()
-                local DiffVel = (Dir * SpeedRoam) - Vel
-                Phys:AddVelocity(DiffVel * TickInterval * 1.8)
+                local DiffVel = (Dir * (SpeedRoam * SpeedScale)) - Vel
+                Phys:AddVelocity(DiffVel * TickInterval * 1.8 * AccelScale)
                 self:FaceTowardsTarget(Phys, Dest)
             else
                 self.TargetDestination = self:SelectRandomRoamTarget(250, 550, -45, 45)
@@ -675,12 +760,12 @@ if SERVER then
             local DistSq = Pos:DistToSqr(HoverSpot)
             if DistSq > (28 * 28) then
                 local Dir     = (HoverSpot - Pos):GetNormalized()
-                local DiffVel = (Dir * SpeedInspect) - Vel
-                Phys:AddVelocity(DiffVel * TickInterval * 2.0)
+                local DiffVel = (Dir * (SpeedInspect * SpeedScale)) - Vel
+                Phys:AddVelocity(DiffVel * TickInterval * 2.0 * AccelScale)
             else
                 local BobVel  = Vector(0, 0, math.sin(CurTime() * 1.6) * 8)
                 local DiffVel = BobVel - (Vel * 0.35)
-                Phys:AddVelocity(DiffVel * TickInterval * 1.2)
+                Phys:AddVelocity(DiffVel * TickInterval * 1.2 * AccelScale)
             end
 
             self:FaceTowardsTarget(Phys, Focus)
@@ -691,11 +776,51 @@ if SERVER then
 
             if DistSq > (50 * 50) then
                 local Dir     = (Dest - Pos):GetNormalized()
-                local DiffVel = (Dir * SpeedFlee) - Vel
-                Phys:AddVelocity(DiffVel * TickInterval * 2.0)
+                local DiffVel = (Dir * (SpeedFlee * SpeedScale)) - Vel
+                Phys:AddVelocity(DiffVel * TickInterval * 2.0 * AccelScale)
                 self:FaceTowardsTarget(Phys, Dest)
             else
                 self:GoToSleep()
+            end
+
+        elseif State == STATE_HUNT then
+            local Target = self:GetTargetEntity()
+            if IsValid(Target) and Target:Alive() then
+                local Now       = CurTime()
+                local TargetPos = Target:WorldSpaceCenter()
+                local TargetVel = Target:GetVelocity()
+                local Lead      = TargetPos + TargetVel * 0.18
+                local Diff      = Lead - Pos
+                local DistSq    = Diff:LengthSqr()
+                local MoveDir   = Diff:GetNormalized()
+
+                self:SetFocusPosition(Target:EyePos())
+
+                if DistSq > (55 * 55) then
+                    if Now >= (self.NextLunge or 0) and DistSq < (520 * 520) then
+                        self.NextLunge = Now + math.Rand(1.8, 2.6)
+                        local LungeVel = MoveDir * HunterChargeSpeed
+                        LungeVel.z = LungeVel.z + 35
+                        Phys:SetVelocity(LungeVel)
+                    else
+                        local DiffVel = (MoveDir * HunterChargeSpeed) - Vel
+                        Phys:AddVelocity(DiffVel * TickInterval * HunterChargeGain)
+                    end
+                end
+
+                local CurVel   = Phys:GetVelocity()
+                local SpeedNow = CurVel:Length()
+                local MaxSpeed = HunterChargeSpeed * 1.25
+                if SpeedNow > MaxSpeed then
+                    Phys:SetVelocity(CurVel * (MaxSpeed / SpeedNow))
+                end
+
+                self:FaceTowardsTarget(Phys, TargetPos)
+            else
+                self:SetPlateState(STATE_ROAM)
+                self:SetTargetEntity(NULL)
+                self.TargetDestination = self:SelectRandomRoamTarget(250, 550, -45, 45)
+                self.NextStateDecision = CurTime() + math.Rand(5, 9)
             end
         end
     end
@@ -703,6 +828,11 @@ if SERVER then
     -- ----------------------------------------------------------------------
     function ENT:Think()
         local Now = CurTime()
+
+        if self.AppliedVariant ~= self:GetVariant() then
+            self.AppliedVariant = self:GetVariant()
+            self:ApplyVariant()
+        end
 
         local IsHeld = self:IsPlayerHolding()
         if IsHeld then
@@ -778,6 +908,41 @@ if SERVER then
                 end
             end
         end
+
+        if self:GetVariant() == VariantHunter and Data.Speed >= HunterRamSpeed then
+            local Victim = Data.HitEntity
+            if IsValid(Victim) and Victim:IsPlayer() and Victim:Alive() then
+                local Now = CurTime()
+                if Now >= (self.NextRamDamage or 0) then
+                    self.NextRamDamage = Now + HunterRamCooldown
+
+                    local Damage = math.Clamp(Data.Speed * 0.055, 14, 60)
+                    local Dir    = Data.OurOldVelocity or Vector(0, 0, 0)
+                    if Dir:LengthSqr() < 1 then
+                        Dir = Victim:WorldSpaceCenter() - self:WorldSpaceCenter()
+                    end
+                    Dir = Dir:GetNormalized()
+
+                    local DmgInfo = DamageInfo()
+                    DmgInfo:SetDamage(Damage)
+                    DmgInfo:SetAttacker(self)
+                    DmgInfo:SetInflictor(self)
+                    DmgInfo:SetDamageType(DMG_CRUSH)
+                    DmgInfo:SetDamagePosition(Data.HitPos or Victim:WorldSpaceCenter())
+                    DmgInfo:SetDamageForce(Dir * 9000)
+                    Victim:TakeDamageInfo(DmgInfo)
+
+                    local VictimPhys = Victim:GetPhysicsObject()
+                    if IsValid(VictimPhys) then
+                        VictimPhys:ApplyForceCenter(Dir * 12000)
+                    end
+                    Victim:SetVelocity(Victim:GetVelocity() + Dir * (Data.Speed * 0.45) + Vector(0, 0, 140))
+
+                    local HitSound = GlassHitSounds[math.random(#GlassHitSounds)]
+                    sound.Play(HitSound, Victim:WorldSpaceCenter(), 80, math.random(95, 115), 0.9)
+                end
+            end
+        end
     end
 end
 
@@ -785,10 +950,16 @@ end
 if CLIENT then
     function ENT:Initialize()
         self:SetMaterial(PlateMaterial)
+        self.AppliedVariant = self:GetVariant()
+        self:ApplyVariant()
     end
 
     -- ----------------------------------------------------------------------
     function ENT:Draw()
+        if self.AppliedVariant ~= self:GetVariant() then
+            self.AppliedVariant = self:GetVariant()
+            self:ApplyVariant()
+        end
         self:DrawModel()
     end
 end

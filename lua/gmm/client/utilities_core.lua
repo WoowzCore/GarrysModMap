@@ -23,6 +23,12 @@ local Links = {
     {Name = "TOILETMAP", Note = "КАРТА МОЕГО ДРУГА, КАЧАЙТЕ", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3816052042", Image = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/toilet.png"},
     {Name = "Evangelium", Note = "h3ИR0sло||", Url = "https://woowz11.github.io/woowzsite/Lituism/Lituism-manifest", Image = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/manifest.png"},
 }
+local RecommendedMods = {
+    {Name = "КОШКА", Note = "Я хочу, что-бы по закулисью бегала кошка", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3807567165"},
+    {Name = "Лиминалы затопленные", Note = "Добавляет атмосферы Poolrooms", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3844857316"},
+    {Name = "Удалите рябь Half-Life", Note = "Что-бы мусора на экране было меньше", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=1214291289"},
+    {Name = "Забавная ситуация", Note = "Представьте как забавно выглядит, когда павел зомби кого-то убивает и у тебя всё в крови...", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3824094759"},
+}
 local MapList = {
     {Key = "Default",   Name = "DEFAULT"},
     {Key = "Flood",     Name = "FLOOD"},
@@ -385,14 +391,44 @@ local function WrapLines(Text, Font, MaxWidth)
     surface.SetFont(Font)
     local Lines = {}
     local Line  = ""
-    for Word in string.gmatch(Text, "%S+") do
-        local Candidate = Word
-        if Line ~= "" then Candidate = Line .. " " .. Word end
-        if Line ~= "" and surface.GetTextSize(Candidate) > MaxWidth then
-            Lines[#Lines + 1] = Line
-            Line = Word
+    for Word in string.gmatch(Text or "", "%S+") do
+        if surface.GetTextSize(Word) > MaxWidth then
+            if Line ~= "" then
+                Lines[#Lines + 1] = Line
+                Line = ""
+            end
+            local Chunks = {}
+            local Cur = ""
+            if utf8 ~= nil and utf8.offset ~= nil and utf8.len ~= nil then
+                local Count = utf8.len(Word)
+                if Count ~= nil then
+                    for i = 1, Count do
+                        local A = utf8.offset(Word, i)
+                        local B = utf8.offset(Word, i + 1)
+                        local Ch = string.sub(Word, A, (B or (#Word + 1)) - 1)
+                        local Cand = Cur .. Ch
+                        if Cur ~= "" and surface.GetTextSize(Cand) > MaxWidth then
+                            Chunks[#Chunks + 1] = Cur
+                            Cur = Ch
+                        else
+                            Cur = Cand
+                        end
+                    end
+                end
+            end
+            if Cur ~= "" then Chunks[#Chunks + 1] = Cur end
+            if #Chunks == 0 then Chunks[1] = Word end
+            for i = 1, #Chunks - 1 do Lines[#Lines + 1] = Chunks[i] end
+            Line = Chunks[#Chunks]
         else
-            Line = Candidate
+            local Candidate = Word
+            if Line ~= "" then Candidate = Line .. " " .. Word end
+            if Line ~= "" and surface.GetTextSize(Candidate) > MaxWidth then
+                Lines[#Lines + 1] = Line
+                Line = Word
+            else
+                Line = Candidate
+            end
         end
     end
     if Line ~= "" then Lines[#Lines + 1] = Line end
@@ -477,6 +513,27 @@ local GlitchedMaterials = {}
 local WorldScrollMatrix = Matrix()
 local GlitchFallbackMat = nil
 
+-- Проверка «аварийной» текстуры: nil, движковая error-клетка или
+-- материал/текстура с именем *error*. Такие значения нельзя сохранять
+-- как оригинал и нельзя восстанавливать на материалах.
+local function IsBadGlitchTexture(Tex)
+    if Tex == nil then return true end
+    local OkErr, IsErr = pcall(function() return Tex:IsError() end)
+    if not OkErr or IsErr then return true end
+    local OkName, Name = pcall(function() return Tex:GetName() end)
+    if not OkName or Name == nil or Name == "" then return true end
+    if string.find(string.lower(tostring(Name)), "error", 1, true) ~= nil then return true end
+    return false
+end
+
+local function IsBadGlitchTexturePath(Path)
+    if Path == nil then return true end
+    local Str = string.lower(tostring(Path))
+    if Str == "" then return true end
+    if string.find(Str, "error", 1, true) ~= nil then return true end
+    return false
+end
+
 -- Запасной материал для глитча. Раньше при отсутствии golubin возвращался
 -- error-материал, из-за чего весь мир/модели покрывались розово-чёрной
 -- «эмо»-текстурой, которая могла не сниматься.
@@ -546,8 +603,8 @@ local function GetGlitchTexture()
     end
     if not Mat or Mat:IsError() then return nil end
 
-    local Tex = Mat:GetTexture("$basetexture")
-    if not Tex or Tex:IsError() then return nil end
+    local Ok, Tex = pcall(function() return Mat:GetTexture("$basetexture") end)
+    if not Ok or IsBadGlitchTexture(Tex) then return nil end
     return Tex
 end
 
@@ -586,18 +643,21 @@ local function GlitchApplyWorldMaterials()
                 if not Seen[MatName] then
                     Seen[MatName] = true
 
-                    local OrigTex = Mat:GetTexture("$basetexture")
+                    local OkTex, OrigTex = pcall(function() return Mat:GetTexture("$basetexture") end)
+                    if not OkTex or IsBadGlitchTexture(OrigTex) then OrigTex = nil end
                     local OrigStr = nil
-                    if not OrigTex then
-                        OrigStr = Mat:GetString("$basetexture")
+                    if OrigTex == nil then
+                        local OkStr, Str = pcall(function() return Mat:GetString("$basetexture") end)
+                        if OkStr and not IsBadGlitchTexturePath(Str) then OrigStr = Str end
                     end
 
-                    -- Если оригинал неизвестен — материал не трогаем: вернуть
-                    -- его потом было бы невозможно.
+                    -- Если оригинал неизвестен или это error-текстура — материал
+                    -- не трогаем: вернуть его потом было бы невозможно.
                     if OrigTex or (OrigStr ~= nil and OrigStr ~= "") then
                         -- Бэкап хранится прямо в записи вместе с материалом,
                         -- поэтому восстановление не зависит от совпадения имён.
                         local Entry = {
+                            Name = MatName,
                             Mat = Mat,
                             Tex = OrigTex,
                             Str = OrigStr,
@@ -620,17 +680,24 @@ GlitchRestoreWorldMaterials = function()
         local Entry = GlitchedMaterials[i]
         local Mat   = Entry.Mat
         if Mat and not Mat:IsError() then
-            if Entry.Tf ~= nil then
-                Mat:SetMatrix("$basetexturetransform", Entry.Tf)
-            end
+            local Ok = pcall(function()
+                if Entry.Tf ~= nil then
+                    Mat:SetMatrix("$basetexturetransform", Entry.Tf)
+                end
 
-            if Entry.Tex ~= nil then
-                Mat:SetTexture("$basetexture", Entry.Tex)
-            elseif Entry.Str ~= nil then
-                Mat:SetString("$basetexture", Entry.Str)
-            end
+                if Entry.Tex ~= nil and not IsBadGlitchTexture(Entry.Tex) then
+                    Mat:SetTexture("$basetexture", Entry.Tex)
+                elseif Entry.Str ~= nil and not IsBadGlitchTexturePath(Entry.Str) then
+                    Mat:SetString("$basetexture", Entry.Str)
+                elseif IsBadGlitchTexture(Entry.Tex) then
+                    print("[GMM] SIGTERM: пропущено восстановление error-текстуры для " .. tostring(Entry.Name or Mat:GetName()))
+                end
 
-            Mat:Recompute()
+                Mat:Recompute()
+            end)
+            if not Ok then
+                print("[GMM] SIGTERM: ошибка восстановления материала " .. tostring(Entry.Name or "?"))
+            end
         end
     end
 
@@ -716,8 +783,6 @@ local function GlitchToggle()
     end)
 end
 
--- ======================================================================
--- ВЫНЕСЕННЫЙ ИНТЕРФЕЙС ЭФФЕКТА SIGTERM (HUD / OVERLAY)
 -- ======================================================================
 local function DrawSigtermOverlay(W, H, Now)
     local IsGlitch    = (GMM_C.Sigterm ~= nil and GMM_C.Sigterm.Active)
@@ -1437,6 +1502,85 @@ local function CreateHeader(Panel, Text)
     return Header
 end
 
+local function FitText(Text, Font, MaxWidth)
+    surface.SetFont(Font)
+    if surface.GetTextSize(Text) <= MaxWidth then return Text end
+    local Ellipsis = "…"
+    if utf8 ~= nil and utf8.offset ~= nil and utf8.len ~= nil then
+        local Count = utf8.len(Text)
+        if Count ~= nil and Count > 1 then
+            local Lo, Hi = 1, Count
+            while Lo < Hi do
+                local Mid  = math.floor((Lo + Hi + 1) / 2)
+                local Byte = utf8.offset(Text, Mid) or (#Text + 1)
+                if surface.GetTextSize(string.sub(Text, 1, Byte - 1) .. Ellipsis) <= MaxWidth then
+                    Lo = Mid
+                else
+                    Hi = Mid - 1
+                end
+            end
+            local Byte = utf8.offset(Text, Lo) or (#Text + 1)
+            return string.sub(Text, 1, Byte - 1) .. Ellipsis
+        end
+    end
+    local Cut = Text
+    while #Cut > 1 and surface.GetTextSize(Cut .. Ellipsis) > MaxWidth do
+        Cut = string.sub(Cut, 1, #Cut - 1)
+    end
+    return Cut .. Ellipsis
+end
+
+GMM_C.CoreTab.CreateRecommendedRow = function(Panel, Info)
+    local Row = vgui.Create("DButton")
+    Row:SetText("")
+    Row:SetTall(48)
+    Row:SetCursor("hand")
+    Row.Info     = Info
+    Row.ShownUrl = string.gsub(Info.Url or "", "^https?://", "")
+    Row.WrapW    = nil
+    Row.NoteLines = {}
+    Row.Paint = function(self, w, h)
+        local Now = RealTime()
+        local Hot = self:IsHovered()
+        local MaxTextW = w - 12 - 40
+        if self.WrapW ~= MaxTextW then
+            self.WrapW = MaxTextW
+            self.NoteLines = WrapLines(self.Info.Note or "", "gmm_Core_Small", MaxTextW)
+        end
+        local Lines = self.NoteLines
+        local DescY = 22
+        local LineH = 15
+        local UrlY  = DescY + #Lines * LineH + 2
+        if #Lines == 0 then UrlY = DescY end
+        local NeedH = UrlY + 16 + 8
+        if self:GetTall() ~= NeedH then self:SetTall(NeedH) end
+        h = NeedH
+        surface.SetDrawColor(ColorBack)
+        surface.DrawRect(0, 0, w, h)
+        local Power = 0
+        if Hot then Power = 1.2 end
+        DrawGlitchText(FitText(self.Info.Name or "", "gmm_Core_Text", MaxTextW), "gmm_Core_Text", 12, 4, ColorBone, Power)
+        for i = 1, #Lines do
+            draw.SimpleText(Lines[i], "gmm_Core_Small", 12, DescY + (i - 1) * LineH, ColorDim)
+        end
+        draw.SimpleText(FitText(self.ShownUrl, "gmm_Core_Small", MaxTextW), "gmm_Core_Small", 12, UrlY, ColorFaint)
+        if Hot or math.floor(Now * 2) % 2 == 0 then
+            draw.SimpleText(">>", "gmm_Core_Small", w - 12, h / 2, ColorRed, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+        end
+        if Hot then
+            DrawFrame(w, h, ColorRed)
+        else
+            DrawFrame(w, h, ColorFaint)
+        end
+    end
+    Row.DoClick = function(self)
+        surface.PlaySound("buttons/blip1.wav")
+        if self.Info.Url ~= nil and self.Info.Url ~= "" then gui.OpenURL(self.Info.Url) end
+    end
+    Panel:AddItem(Row)
+    return Row
+end
+
 local function CreateLinkRow(Panel, Info)
     local Row = vgui.Create("DButton")
     Row:SetText("")
@@ -1446,7 +1590,7 @@ local function CreateLinkRow(Panel, Info)
     Row.Image    = nil
     Row.ShownUrl = string.gsub(Info.Url, "^https?://", "")
     if #Row.ShownUrl > 32 then Row.ShownUrl = string.sub(Row.ShownUrl, 1, 45) .. "…" end
-    if Info.Image ~= "" then
+    if Info.Image ~= nil and Info.Image ~= "" then
         local Mat = Material(Info.Image, "smooth")
         if not Mat:IsError() then Row.Image = Mat end
     end
@@ -3056,6 +3200,8 @@ GMM_C.CoreTab.Build = function(Panel)
     Panel:AddItem(Banner)
     CreateHeader(Panel, ":LINKS:")
     for i = 1, #Links do CreateLinkRow(Panel, Links[i]) end
+    CreateHeader(Panel, ":RECOMMENDED MODS:")
+    for i = 1, #RecommendedMods do GMM_C.CoreTab.CreateRecommendedRow(Panel, RecommendedMods[i]) end
     CreateHeader(Panel, ":DOCUMENTS:")
     local HintCard = vgui.Create("DPanel")
     HintCard:SetPaintBackground(false)

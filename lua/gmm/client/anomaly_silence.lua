@@ -149,6 +149,18 @@ local TfCursor = 0
 local TexCursor = 0
 local NextCorruptRefresh = 0
 
+-- «Аварийная» текстура: nil, движковая error-клетка или имя *error*.
+-- Её нельзя сохранять как оригинал и нельзя восстанавливать на материале.
+local function IsBadSilenceTexture(Tex)
+    if Tex == nil then return true end
+    local OkErr, IsErr = pcall(function() return Tex:IsError() end)
+    if not OkErr or IsErr then return true end
+    local OkName, Name = pcall(function() return Tex:GetName() end)
+    if not OkName or Name == nil or Name == "" then return true end
+    if string.find(string.lower(tostring(Name)), "error", 1, true) ~= nil then return true end
+    return false
+end
+
 local function RestoreField(Name, Field)
     local Saved = SavedMats[Name]
     if Saved == nil or not Saved.Dirty[Field] then return true end
@@ -158,7 +170,8 @@ local function RestoreField(Name, Field)
             Saved.Mat:SetVector("$color2", Value)
         elseif Field == "tf" then
             Saved.Mat:SetMatrix("$basetexturetransform", Value)
-        elseif Field == "tex" and Value ~= nil then
+        elseif Field == "tex" then
+            if IsBadSilenceTexture(Value) then error("bad original texture") end
             Saved.Mat:SetTexture("$basetexture", Value)
         end
     end)
@@ -248,7 +261,7 @@ local function EnsureSaved(Mat, Field)
             end
         elseif Field == "tex" then
             local Ok, Tex = pcall(function() return Mat:GetTexture("$basetexture") end)
-            if not Ok or Tex == nil then return nil end
+            if not Ok or IsBadSilenceTexture(Tex) then return nil end
             Or = Tex
         end
         Saved.Orig[Field] = Or
@@ -453,11 +466,12 @@ local function ApplyCorruptTex(Mat, Now, Phase)
     local TexObj = nil
     local TexMat = Material(Path)
     if TexMat ~= nil and not TexMat:IsError() then
-        TexObj = TexMat:GetTexture("$basetexture")
+        local Ok, T = pcall(function() return TexMat:GetTexture("$basetexture") end)
+        if Ok then TexObj = T end
     end
     -- Не подставляем отсутствующую/error-текстуру: она остаётся на
     -- материале как розово-чёрная клетка.
-    if TexObj == nil or TexObj:IsError() then return false end
+    if IsBadSilenceTexture(TexObj) then return false end
     local Ok = pcall(function()
         Mat:SetTexture("$basetexture", TexObj)
     end)
@@ -955,6 +969,10 @@ hook.Add("HUDPaint", "gmm_anomaly_silence_hud", function()
     local TitleAlpha = Clamp(Amount * 1.2, 0, 1)
     DrawGlitchTitle(W * 0.5, H * 0.38, TitleAlpha, Now)
 end)
+
+-- ----------------------------------------------------------------------
+-- АУДИТ И ОТЛАДКА SILENCE
+-- ----------------------------------------------------------------------
 
 -- ----------------------------------------------------------------------
 -- CLEANUP

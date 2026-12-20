@@ -601,7 +601,7 @@ GMM.Achievements.Register(
 GMM.Achievements.Register(
     "goofy",
     "HELPME",
-    "Мне этот форк больше всех остальных карт нравится... попробуйте мод на doudou поставить",
+    "Мне этот форк больше всех остальных карт нравится...",
     "Зайдите на \"адекватную\" версию...",
     "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/goofy.png",
     function()

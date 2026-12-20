@@ -423,9 +423,37 @@ end
 -- Реестр материалов и сохранение оригинальных состояний
 -- ----------------------------------------------------------------------
 
--- Приводит значение к валидной текстуре. Возвращает nil, если текстура
--- отсутствует или является "error"-текстурой (розово-чёрная клетка).
--- Именно такие текстуры раньше навсегда оставались на материалах.
+-- Имя «аварийной» текстуры: карта содержит собственный error.vmt
+-- (woowzcore/java/error), который IsError() не ловит. Такие текстуры
+-- нельзя выбирать как glitch-текстуру, иначе они расползаются по карте.
+local function IsBadTextureName(Name)
+    if Name == nil then return true end
+    Name = string.lower(tostring(Name))
+    if Name == "" then return true end
+    if string.find(Name, "error", 1, true) ~= nil then return true end
+    return false
+end
+
+-- Только движковая error-текстура (розово-чёрная клетка). Именованный
+-- *error* материал карты не считается движковой ошибкой и должен
+-- корректно восстанавливаться, если был оригиналом материала.
+local function IsEngineErrorTexture(Tex)
+    if Tex == nil then return true end
+    local OkErr, IsErr = pcall(function() return Tex:IsError() end)
+    if OkErr and IsErr then return true end
+    local OkName, Name = pcall(function() return Tex:GetName() end)
+    if not OkName or Name == nil or Name == "" then return true end
+    if string.lower(tostring(Name)) == "error" then return true end
+    return false
+end
+
+local function IsBadTexture(Tex)
+    if IsEngineErrorTexture(Tex) then return true end
+    local OkName, Name = pcall(function() return Tex:GetName() end)
+    if not OkName or Name == nil then return true end
+    return IsBadTextureName(Name)
+end
+
 local function ResolveTexture(Value)
     if Value == nil then return nil end
 
@@ -434,12 +462,11 @@ local function ResolveTexture(Value)
         local TexMat = Material(Value)
         if not TexMat or TexMat:IsError() then return nil end
         local TexObj = TexMat:GetTexture("$basetexture")
-        if not TexObj or TexObj:IsError() then return nil end
+        if IsBadTexture(TexObj) then return nil end
         return TexObj
     end
 
-    local Ok, IsErr = pcall(Value.IsError, Value)
-    if Ok and IsErr then return nil end
+    if IsEngineErrorTexture(Value) then return nil end
     return Value
 end
 
@@ -488,7 +515,7 @@ local function MatSetRaw(Mat, Field, Value)
     if NeedSave then
         if Field == "tex" then
             OrigVal = Mat:GetTexture("$basetexture")
-            if not OrigVal then return false end
+            if OrigVal == nil or IsBadTexture(OrigVal) then return false end
         elseif Field == "color" then
             OrigVal = Mat:GetVector("$color2") or Vector(1, 1, 1)
         elseif Field == "tf" then
@@ -509,7 +536,7 @@ local function MatSetRaw(Mat, Field, Value)
             if not OrigVal then return false end
         elseif Field == "detail" then
             local OrigTex = Mat:GetTexture("$detail")
-            if not OrigTex or OrigTex:IsError() then return false end
+            if OrigTex == nil or IsBadTexture(OrigTex) then return false end
             OrigVal = {
                 Tex    = OrigTex,
                 Mode   = Mat:GetInt("$detailblendmode") or 0,
@@ -551,18 +578,19 @@ local function MatRestore(Name, Field)
     local Saved = G.SavedMats[Name]
     if not Saved or not Saved.Dirty[Field] then return true end
 
-    local Ok = pcall(function()
-        MatApply(Saved.Mat, Field, Saved.Orig[Field])
+    local Ok, Applied = pcall(MatApply, Saved.Mat, Field, Saved.Orig[Field])
+
+    -- Если восстановление не удалось — не сбрасываем флаг и оставляем
+    -- материал в списке, чтобы повторить попытку на следующем тике.
+    if not Ok or Applied == false then
+        return false
+    end
+
+    pcall(function()
         if Field ~= "detail" and Field ~= "flags" then
             Saved.Mat:Recompute()
         end
     end)
-
-    -- Если восстановление не удалось — не сбрасываем флаг и оставляем
-    -- материал в списке, чтобы повторить попытку на следующем тике.
-    if not Ok then
-        return false
-    end
 
     Saved.Dirty[Field] = nil
 
@@ -643,7 +671,7 @@ end
 -- Создание сбоев материалов мира и пропов
 -- ----------------------------------------------------------------------
 
-local DevTexList = { "dev/graygrid", "dev/dev_measuregeneric01", "dev/dev_measurewall01a", "models/wireframe" }
+local DevTexList = { "dev/graygrid", "dev/dev_measuregeneric01", "dev/dev_measurewall01a" }
 local UvKinds    = { "swim", "scroll", "stretch", "rotate", "broken" }
 local WorldFlags = { 268435456, 32768, 128, 8192 }
 
@@ -694,7 +722,7 @@ local function PickCorruptTex(Rng)
         local Mat = PickWorldMat(Rng)
         if Mat then
             local Tex = Mat:GetTexture("$basetexture")
-            if Tex then return Tex end
+            if Tex ~= nil and not IsBadTexture(Tex) then return Tex end
         end
     elseif Roll < 0.70 then
         return RTs[RngInt(Rng, 1, RtCount)]
@@ -878,7 +906,7 @@ local function UpdateLongMaterials(Now)
     local TexList = G.MatModLists.tex
     for i = #TexList, 1, -1 do
         local Data = TexList[i]
-        if not G.Active or Now >= Data.UntilTime then
+        if Now >= Data.UntilTime then
             if MatRestore(Data.Name, "tex") then
                 RemoveMatModAt("tex", i)
             end
@@ -890,7 +918,7 @@ local function UpdateLongMaterials(Now)
     local ColorList = G.MatModLists.color
     for i = #ColorList, 1, -1 do
         local Data = ColorList[i]
-        if not G.Active or Now >= Data.UntilTime then
+        if Now >= Data.UntilTime then
             if MatRestore(Data.Name, "color") then
                 RemoveMatModAt("color", i)
             end
@@ -902,7 +930,7 @@ local function UpdateLongMaterials(Now)
     local TfList = G.MatModLists.tf
     for i = #TfList, 1, -1 do
         local Data = TfList[i]
-        if not G.Active or Now >= Data.UntilTime then
+        if Now >= Data.UntilTime then
             if MatRestore(Data.Name, "tf") then
                 RemoveMatModAt("tf", i)
             end
@@ -914,7 +942,7 @@ local function UpdateLongMaterials(Now)
     local FlagList = G.MatModLists.flags
     for i = #FlagList, 1, -1 do
         local Data = FlagList[i]
-        if not G.Active or Now >= Data.UntilTime then
+        if Now >= Data.UntilTime then
             if MatRestore(Data.Name, "flags") then
                 RemoveMatModAt("flags", i)
             end
@@ -924,7 +952,7 @@ local function UpdateLongMaterials(Now)
     local DetailList = G.MatModLists.detail
     for i = #DetailList, 1, -1 do
         local Data = DetailList[i]
-        if not G.Active or Now >= Data.UntilTime then
+        if Now >= Data.UntilTime then
             if MatRestore(Data.Name, "detail") then
                 RemoveMatModAt("detail", i)
             end
@@ -1054,6 +1082,10 @@ local function ApplyModelGlitches()
     end
 end
 
+-- ----------------------------------------------------------------------
+-- Отладочный аудит и точечный запуск сбоев RenderGlitch
+-- ----------------------------------------------------------------------
+
 local DropKinds     = { "sky", "opaque", "players", "translucent", "viewmodel", "effects" }
 local ScreenEffects = { "invert", "chroma", "slices", "solarize" }
 
@@ -1135,11 +1167,6 @@ function G.StopPulse()
     G.ViewAngle      = Angle(0, 0, 0)
 
     RestoreGlitchModels()
-
-    -- Возвращаем ВСЕ изменённые материалы, а не только flags. Иначе
-    -- glitch-текстура (включая error/«эмо») продолжает висеть на карте
-    -- ещё до 120 секунд после окончания аномалии.
-    RestoreAllMaterials()
 
     -- Снимаем глобальные override/матрицы, если аномалия закончилась
     -- посреди кадра — иначе битая текстура или искажение остаются навсегда.

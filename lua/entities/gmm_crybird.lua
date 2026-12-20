@@ -122,7 +122,9 @@ if SERVER then
 
     -- История переписки: 10 записей (5 циклов "игрок + птица")
     local HistoryLimit        = 10
-    local MaxHistoryLineChars = 80
+    -- Лимит на строку истории для промпта (не для чата). 80 символов резало
+    -- даже короткие русские реплики, из-за чего птица теряла контекст.
+    local MaxHistoryLineChars = 160
 
     local Offences = {
         Pickup     = {Anger = 12, Group = "Pickup"},
@@ -791,7 +793,23 @@ if SERVER then
             return DefaultMood, ""
         end
 
-        local Clean = GMM.AI.CleanResponse(RawText, {
+        local FoundMood = DefaultMood
+
+        -- Снимаем mood-тег ДО CleanResponse. Иначе LimitSentences считает
+        -- строку с тегом отдельным предложением (перевод строки — терминатор)
+        -- и обрезает вторую фразу ответа.
+        local function TakeTag(Str)
+            local Tag, Remaining = string.match(Str, "^%s*%[([%a%d]+)%]%s*(.+)$")
+            if Tag == nil or Remaining == nil then return nil end
+            local Mood = MoodTags[string.upper(Tag)]
+            if Mood == nil then return nil end
+            FoundMood = Mood
+            return Remaining
+        end
+
+        local Work = TakeTag(RawText) or RawText
+
+        local Clean = GMM.AI.CleanResponse(Work, {
             NoThink      = true,
             NoMarkdown   = true,
             NoQuotes     = true,
@@ -801,14 +819,9 @@ if SERVER then
             MaxSentences = 2
         })
 
-        local FoundMood = DefaultMood
-        local Tag, Remaining = string.match(Clean, "^%[([%a%d]+)%]%s*(.+)$")
-        if Tag ~= nil and Remaining ~= nil then
-            local UpperTag = string.upper(Tag)
-            if MoodTags[UpperTag] ~= nil then
-                FoundMood = MoodTags[UpperTag]
-                Clean = Remaining
-            end
+        local WithoutTag = TakeTag(Clean)
+        if WithoutTag ~= nil then
+            Clean = WithoutTag
         end
 
         Clean = string.gsub(Clean, "%[[^%]]*%]", "")

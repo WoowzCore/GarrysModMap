@@ -38,7 +38,7 @@ local FadeInSpeed = 0.42
 local FadeOutSpeed = 0.22
 local TitleText = "SILENCE"
 local TitleChars = { "S", "I", "L", "E", "N", "C", "E" }
-local DarkTexList = { "dev/graygrid", "dev/dev_measuregeneric01", "dev/dev_measurewall01a", "models/wireframe", "error" }
+local DarkTexList = { "dev/graygrid", "dev/dev_measuregeneric01", "dev/dev_measurewall01a", "models/wireframe" }
 
 local AmbientDronePool = {
     "ambient/atmosphere/noise2.wav",
@@ -151,9 +151,9 @@ local NextCorruptRefresh = 0
 
 local function RestoreField(Name, Field)
     local Saved = SavedMats[Name]
-    if Saved == nil or not Saved.Dirty[Field] then return end
+    if Saved == nil or not Saved.Dirty[Field] then return true end
     local Value = Saved.Orig[Field]
-    pcall(function()
+    local Ok = pcall(function()
         if Field == "color" then
             Saved.Mat:SetVector("$color2", Value)
         elseif Field == "tf" then
@@ -162,7 +162,11 @@ local function RestoreField(Name, Field)
             Saved.Mat:SetTexture("$basetexture", Value)
         end
     end)
+    -- Если восстановить не удалось, оставляем флаг — повторная попытка
+    -- произойдёт на следующем тике, а не «забудет» оригинал навсегда.
+    if not Ok then return false end
     Saved.Dirty[Field] = nil
+    return true
 end
 
 local function RestoreAllMaterials()
@@ -189,8 +193,17 @@ local function RestoreAllMaterials()
         for j = 1, #Fields do
             RestoreField(Name, Fields[j])
         end
+        local AnyDirty = false
+        for _, Dirty in pairs(Saved.Dirty) do
+            if Dirty then
+                AnyDirty = true
+                break
+            end
+        end
+        if not AnyDirty then
+            SavedMats[Name] = nil
+        end
     end
-    SavedMats = {}
 
     for i = #CorruptList, 1, -1 do
         CorruptList[i] = nil
@@ -439,15 +452,14 @@ local function ApplyCorruptTex(Mat, Now, Phase)
     local Path = DarkTexList[Index]
     local TexObj = nil
     local TexMat = Material(Path)
-    if TexMat ~= nil then
+    if TexMat ~= nil and not TexMat:IsError() then
         TexObj = TexMat:GetTexture("$basetexture")
     end
+    -- Не подставляем отсутствующую/error-текстуру: она остаётся на
+    -- материале как розово-чёрная клетка.
+    if TexObj == nil or TexObj:IsError() then return false end
     local Ok = pcall(function()
-        if TexObj ~= nil then
-            Mat:SetTexture("$basetexture", TexObj)
-        else
-            Mat:SetTexture("$basetexture", Path)
-        end
+        Mat:SetTexture("$basetexture", TexObj)
     end)
     return Ok
 end

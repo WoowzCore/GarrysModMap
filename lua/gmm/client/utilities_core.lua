@@ -473,14 +473,42 @@ local FullbrightSaved = nil
 
 local GlitchWorldMat    = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/golubin"
 local GlitchModelMat    = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/golubin_vertex"
-local WorldMatBackups   = {}
 local GlitchedMaterials = {}
 local WorldScrollMatrix = Matrix()
+local GlitchFallbackMat = nil
+
+-- Запасной материал для глитча. Раньше при отсутствии golubin возвращался
+-- error-материал, из-за чего весь мир/модели покрывались розово-чёрной
+-- «эмо»-текстурой, которая могла не сниматься.
+local function GetGlitchFallbackMaterial()
+    if GlitchFallbackMat ~= nil and not GlitchFallbackMat:IsError() then
+        return GlitchFallbackMat
+    end
+
+    GlitchFallbackMat = CreateMaterial("gmm_sigterm_glitch_fallback", "UnlitGeneric", {
+        ["$basetexture"] = "vgui/white",
+        ["$color"]       = "[1 0.05 0.05]",
+        ["$nolod"]       = "1"
+    })
+
+    if GlitchFallbackMat == nil or GlitchFallbackMat:IsError() then
+        GlitchFallbackMat = nil
+    end
+
+    return GlitchFallbackMat
+end
+
+-- Создаём запасной материал заранее, на этапе загрузки, а не внутри
+-- рендер-хуков.
+GetGlitchFallbackMaterial()
 
 local function GetGlitchModelMaterial()
     local Mat = Material(GlitchModelMat)
     if not Mat or Mat:IsError() then
         Mat = Material(GlitchWorldMat)
+    end
+    if not Mat or Mat:IsError() then
+        Mat = GetGlitchFallbackMaterial()
     end
     return Mat
 end
@@ -506,13 +534,32 @@ local function GetBinaryModulation()
     end
 end
 
-local function GlitchApplyWorldMaterials()
-    local TargetMat = Material(GlitchWorldMat)
-    if TargetMat:IsError() then
-        TargetMat = Material(GlitchWorldMat .. ".vtf")
+-- Возвращает валидную glitch-текстуру. Никогда не отдаёт nil-путь и не
+-- подставляет отсутствующий материал (иначе появляется error-текстура).
+local function GetGlitchTexture()
+    local Mat = Material(GlitchWorldMat)
+    if not Mat or Mat:IsError() then
+        Mat = Material(GlitchModelMat)
     end
+    if not Mat or Mat:IsError() then
+        Mat = GetGlitchFallbackMaterial()
+    end
+    if not Mat or Mat:IsError() then return nil end
 
-    local TargetTex = TargetMat:GetTexture("$basetexture")
+    local Tex = Mat:GetTexture("$basetexture")
+    if not Tex or Tex:IsError() then return nil end
+    return Tex
+end
+
+local GlitchRestoreWorldMaterials
+
+local function GlitchApplyWorldMaterials()
+    -- Сначала всегда возвращаем предыдущее состояние: повторный запуск
+    -- не должен «запоминать» уже подменённую текстуру как оригинал.
+    GlitchRestoreWorldMaterials()
+
+    local TargetTex = GetGlitchTexture()
+    if not TargetTex then return end
 
     local World = Entity(0)
     if not World or not World.GetMaterials then
@@ -523,9 +570,11 @@ local function GlitchApplyWorldMaterials()
         return
     end
 
-    local Mats        = World:GetMaterials()
-    local Count       = 0
-    GlitchedMaterials = {}
+    local Mats = World:GetMaterials()
+    -- Один и тот же материал может встретиться в списке несколько раз.
+    -- Без дедупликации второй проход сохранил бы уже подменённую
+    -- текстуру как «оригинал» и навсегда вернул бы error-текстуру.
+    local Seen = {}
 
     for i = 1, #Mats do
         local MatPath = Mats[i]
@@ -533,63 +582,59 @@ local function GlitchApplyWorldMaterials()
         if not string.find(Lower, "tools/") and not string.find(Lower, "skybox/") and not string.find(Lower, "water/") then
             local Mat = Material(MatPath)
             if Mat and not Mat:IsError() then
-                local Backup = WorldMatBackups[MatPath]
-                if Backup == nil then
+                local MatName = Mat:GetName() or MatPath
+                if not Seen[MatName] then
+                    Seen[MatName] = true
+
                     local OrigTex = Mat:GetTexture("$basetexture")
-                    if OrigTex ~= nil then
-                        Backup = { Tex = OrigTex }
-                    else
-                        local OrigStr = Mat:GetString("$basetexture")
-                        if OrigStr ~= nil and OrigStr ~= "" then
-                            Backup = { Str = OrigStr }
-                        else
-                            Backup = false
-                        end
+                    local OrigStr = nil
+                    if not OrigTex then
+                        OrigStr = Mat:GetString("$basetexture")
                     end
-                    WorldMatBackups[MatPath] = Backup
-                end
 
-                -- Если оригинал текстуры неизвестен — не трогаем материал,
-                -- иначе вернуть его потом будет невозможно.
-                if Backup then
-                    if TargetTex then
+                    -- Если оригинал неизвестен — материал не трогаем: вернуть
+                    -- его потом было бы невозможно.
+                    if OrigTex or (OrigStr ~= nil and OrigStr ~= "") then
+                        -- Бэкап хранится прямо в записи вместе с материалом,
+                        -- поэтому восстановление не зависит от совпадения имён.
+                        local Entry = {
+                            Mat = Mat,
+                            Tex = OrigTex,
+                            Str = OrigStr,
+                            Tf  = Mat:GetMatrix("$basetexturetransform")
+                        }
+
                         Mat:SetTexture("$basetexture", TargetTex)
-                    else
-                        Mat:SetString("$basetexture", GlitchWorldMat)
-                    end
-                    Mat:Recompute()
+                        Mat:Recompute()
 
-                    GlitchedMaterials[#GlitchedMaterials + 1] = Mat
-                    Count = Count + 1
+                        GlitchedMaterials[#GlitchedMaterials + 1] = Entry
+                    end
                 end
             end
         end
     end
 end
 
-local function GlitchRestoreWorldMaterials()
-    local IdentityMatrix = Matrix()
-    IdentityMatrix:Identity()
-
+GlitchRestoreWorldMaterials = function()
     for i = 1, #GlitchedMaterials do
-        local Mat     = GlitchedMaterials[i]
-        local MatPath = Mat:GetName()
-        local Backup  = WorldMatBackups[MatPath]
-
-        Mat:SetMatrix("$basetexturetransform", IdentityMatrix)
-
-        if Backup then
-            if Backup.Tex ~= nil then
-                Mat:SetTexture("$basetexture", Backup.Tex)
-            elseif Backup.Str ~= nil then
-                Mat:SetString("$basetexture", Backup.Str)
+        local Entry = GlitchedMaterials[i]
+        local Mat   = Entry.Mat
+        if Mat and not Mat:IsError() then
+            if Entry.Tf ~= nil then
+                Mat:SetMatrix("$basetexturetransform", Entry.Tf)
             end
+
+            if Entry.Tex ~= nil then
+                Mat:SetTexture("$basetexture", Entry.Tex)
+            elseif Entry.Str ~= nil then
+                Mat:SetString("$basetexture", Entry.Str)
+            end
+
             Mat:Recompute()
         end
     end
 
     GlitchedMaterials = {}
-    WorldMatBackups   = {}
 end
 
 hook.Add("PreRender", "gmm_SIGTERM_ScrollWorldMaterials", function()
@@ -599,7 +644,10 @@ hook.Add("PreRender", "gmm_SIGTERM_ScrollWorldMaterials", function()
         WorldScrollMatrix:SetTranslation(Vector(0, ScrollOffset, 0))
 
         for i = 1, #GlitchedMaterials do
-            GlitchedMaterials[i]:SetMatrix("$basetexturetransform", WorldScrollMatrix)
+            local Mat = GlitchedMaterials[i].Mat
+            if Mat and not Mat:IsError() then
+                Mat:SetMatrix("$basetexturetransform", WorldScrollMatrix)
+            end
         end
     end
 end)
@@ -650,6 +698,7 @@ local function GlitchToggle()
         timer.Remove("gmm_Core_AnomalyGlitch")
         GlitchRestoreWorldMaterials()
         render.MaterialOverride(nil)
+        render.ModelMaterialOverride()
         render.SetColorModulation(1, 1, 1)
         render.SetBlend(1)
         return
@@ -3075,6 +3124,7 @@ GMM.CoreGlitchCleanup = function()
     timer.Remove("gmm_Core_AnomalyGlitch")
     GlitchRestoreWorldMaterials()
     render.MaterialOverride(nil)
+    render.ModelMaterialOverride()
     render.SetColorModulation(1, 1, 1)
     render.SetBlend(1)
 end
@@ -3140,9 +3190,19 @@ net.Receive("gmm_AnomalyTriggered", function()
         Glitch.StartTime = CurTime()
         GlitchApplyWorldMaterials()
         timer.Create("gmm_Core_AnomalyGlitch", Glitch.Duration, 1, function()
-            Glitch.Active = false
-            timer.Remove("gmm_Core_GlitchSnd")
-            GlitchRestoreWorldMaterials()
+            -- Полная очистка, включая MaterialOverride/ModelMaterialOverride:
+            -- иначе error-текстура остаётся на экране/моделях.
+            if GMM.CoreGlitchCleanup then
+                GMM.CoreGlitchCleanup()
+            else
+                Glitch.Active = false
+                timer.Remove("gmm_Core_GlitchSnd")
+                GlitchRestoreWorldMaterials()
+                render.MaterialOverride(nil)
+                render.ModelMaterialOverride()
+                render.SetColorModulation(1, 1, 1)
+                render.SetBlend(1)
+            end
         end)
     end
 end)

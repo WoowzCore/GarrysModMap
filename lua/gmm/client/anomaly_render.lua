@@ -423,35 +423,49 @@ end
 -- Реестр материалов и сохранение оригинальных состояний
 -- ----------------------------------------------------------------------
 
+-- Приводит значение к валидной текстуре. Возвращает nil, если текстура
+-- отсутствует или является "error"-текстурой (розово-чёрная клетка).
+-- Именно такие текстуры раньше навсегда оставались на материалах.
+local function ResolveTexture(Value)
+    if Value == nil then return nil end
+
+    if type(Value) == "string" then
+        if Value == "" then return nil end
+        local TexMat = Material(Value)
+        if not TexMat or TexMat:IsError() then return nil end
+        local TexObj = TexMat:GetTexture("$basetexture")
+        if not TexObj or TexObj:IsError() then return nil end
+        return TexObj
+    end
+
+    local Ok, IsErr = pcall(Value.IsError, Value)
+    if Ok and IsErr then return nil end
+    return Value
+end
+
 local function MatApply(Mat, Field, Value)
     if Field == "tex" then
-        if type(Value) == "string" then
-            local TexMat = Material(Value)
-            local TexObj = TexMat and TexMat:GetTexture("$basetexture")
-            if TexObj then
-                Mat:SetTexture("$basetexture", TexObj)
-            else
-                Mat:SetTexture("$basetexture", Value)
-            end
-        else
-            Mat:SetTexture("$basetexture", Value)
-        end
+        local Tex = ResolveTexture(Value)
+        if not Tex then return false end
+        Mat:SetTexture("$basetexture", Tex)
     elseif Field == "color" then
         Mat:SetVector("$color2", Value)
     elseif Field == "tf" then
         Mat:SetMatrix("$basetexturetransform", Value)
     elseif Field == "detail" then
-        if type(Value) == "table" and Value.Tex ~= nil then
-            Mat:SetTexture("$detail", Value.Tex)
-            Mat:SetInt("$detailblendmode", Value.Mode)
-            Mat:SetFloat("$detailblendfactor", Value.Factor)
-            Mat:SetFloat("$detailscale", Value.Scale)
-            Mat:Recompute()
-        end
+        if type(Value) ~= "table" or Value.Tex == nil then return false end
+        local Tex = ResolveTexture(Value.Tex)
+        if not Tex then return false end
+        Mat:SetTexture("$detail", Tex)
+        Mat:SetInt("$detailblendmode", Value.Mode)
+        Mat:SetFloat("$detailblendfactor", Value.Factor)
+        Mat:SetFloat("$detailscale", Value.Scale)
+        Mat:Recompute()
     elseif Field == "flags" then
         Mat:SetInt("$flags", Value)
         Mat:Recompute()
     end
+    return true
 end
 
 local function MatSetRaw(Mat, Field, Value)
@@ -505,8 +519,8 @@ local function MatSetRaw(Mat, Field, Value)
         end
     end
 
-    local Ok = pcall(MatApply, Mat, Field, Value)
-    if not Ok then
+    local Ok, Applied = pcall(MatApply, Mat, Field, Value)
+    if not Ok or Applied == false then
         local AnyDirty = false
         for _, IsDirty in pairs(Saved.Dirty) do
             if IsDirty then
@@ -687,7 +701,9 @@ local function PickCorruptTex(Rng)
     elseif Roll < 0.85 then
         return DevTexList[RngInt(Rng, 1, #DevTexList)]
     end
-    return "error"
+    -- Никогда не используем "error": именно эта текстура оставалась на
+    -- материалах после окончания аномалии. Берём валидную RT-текстуру.
+    return RTs[RngInt(Rng, 1, RtCount)]
 end
 
 local function PickDetailTex(Rng)
@@ -697,7 +713,7 @@ local function PickDetailTex(Rng)
     elseif Roll < 0.80 then
         return DevTexList[RngInt(Rng, 1, #DevTexList)]
     end
-    return "error"
+    return RTs[RngInt(Rng, 1, RtCount)]
 end
 
 local function MakeRandomTint(Rng)
@@ -862,7 +878,7 @@ local function UpdateLongMaterials(Now)
     local TexList = G.MatModLists.tex
     for i = #TexList, 1, -1 do
         local Data = TexList[i]
-        if Now >= Data.UntilTime then
+        if not G.Active or Now >= Data.UntilTime then
             if MatRestore(Data.Name, "tex") then
                 RemoveMatModAt("tex", i)
             end
@@ -874,7 +890,7 @@ local function UpdateLongMaterials(Now)
     local ColorList = G.MatModLists.color
     for i = #ColorList, 1, -1 do
         local Data = ColorList[i]
-        if Now >= Data.UntilTime then
+        if not G.Active or Now >= Data.UntilTime then
             if MatRestore(Data.Name, "color") then
                 RemoveMatModAt("color", i)
             end
@@ -886,7 +902,7 @@ local function UpdateLongMaterials(Now)
     local TfList = G.MatModLists.tf
     for i = #TfList, 1, -1 do
         local Data = TfList[i]
-        if Now >= Data.UntilTime then
+        if not G.Active or Now >= Data.UntilTime then
             if MatRestore(Data.Name, "tf") then
                 RemoveMatModAt("tf", i)
             end
@@ -898,7 +914,7 @@ local function UpdateLongMaterials(Now)
     local FlagList = G.MatModLists.flags
     for i = #FlagList, 1, -1 do
         local Data = FlagList[i]
-        if Now >= Data.UntilTime then
+        if not G.Active or Now >= Data.UntilTime then
             if MatRestore(Data.Name, "flags") then
                 RemoveMatModAt("flags", i)
             end
@@ -908,7 +924,7 @@ local function UpdateLongMaterials(Now)
     local DetailList = G.MatModLists.detail
     for i = #DetailList, 1, -1 do
         local Data = DetailList[i]
-        if Now >= Data.UntilTime then
+        if not G.Active or Now >= Data.UntilTime then
             if MatRestore(Data.Name, "detail") then
                 RemoveMatModAt("detail", i)
             end
@@ -949,8 +965,7 @@ local ModelOverrideMats = {
     "models/debug/debugwhite",
     "models/wireframe",
     "debug/env_cubemap_model",
-    "models/shiny",
-    "error"
+    "models/shiny"
 }
 
 local function RestoreSingleModel(Item)
@@ -1015,7 +1030,9 @@ local function ApplyModelGlitches()
                 if OverrideMat ~= nil and not OverrideMat:IsError() then
                     render.ModelMaterialOverride(OverrideMat)
                 end
-                Self:DrawModel(Flags)
+                -- pcall гарантирует, что глобальный override будет снят,
+                -- даже если DrawModel выбросит ошибку.
+                pcall(Self.DrawModel, Self, Flags)
                 render.ModelMaterialOverride()
             end
         elseif Kind == 2 then
@@ -1119,10 +1136,23 @@ function G.StopPulse()
 
     RestoreGlitchModels()
 
-    local FlagList = G.MatModLists.flags
-    for i = #FlagList, 1, -1 do
-        if MatRestore(FlagList[i].Name, "flags") then
-            RemoveMatModAt("flags", i)
+    -- Возвращаем ВСЕ изменённые материалы, а не только flags. Иначе
+    -- glitch-текстура (включая error/«эмо») продолжает висеть на карте
+    -- ещё до 120 секунд после окончания аномалии.
+    RestoreAllMaterials()
+
+    -- Снимаем глобальные override/матрицы, если аномалия закончилась
+    -- посреди кадра — иначе битая текстура или искажение остаются навсегда.
+    render.MaterialOverride(nil)
+    render.ModelMaterialOverride()
+    render.SetColorModulation(1, 1, 1)
+    render.SetBlend(1)
+
+    local Ply = LocalPlayer()
+    if IsValid(Ply) then
+        local VM = Ply:GetViewModel()
+        if IsValid(VM) then
+            VM:DisableMatrix("RenderMultiply")
         end
     end
 
@@ -1355,8 +1385,11 @@ hook.Add("PreDrawViewModel", "gmm_Anomaly_RenderGlitch_PreVM", function(VM, Ply,
 end)
 
 hook.Add("PostDrawViewModel", "gmm_Anomaly_RenderGlitch_PostVM", function(VM)
-    if not G.Active or G.ViewModelBreak == 0 then return end
-    VM:DisableMatrix("RenderMultiply")
+    -- Снимаем состояние всегда: если аномалия выключилась между
+    -- PreDrawViewModel и PostDrawViewModel, override иначе останется навсегда.
+    if IsValid(VM) then
+        VM:DisableMatrix("RenderMultiply")
+    end
     render.MaterialOverride(nil)
 end)
 

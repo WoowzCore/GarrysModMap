@@ -614,6 +614,315 @@ timer.Create("gmm_Fear_Controller", FearConfig.ThinkDelay, 0, function()
 end)
 
 -- ----------------------------------------------------------------------
+-- Фоновая жизнь стандартных NPC (блуждание по навмешу)
+-- ----------------------------------------------------------------------
+
+local AmbientWanderConfig = {
+    ThinkDelay = 0.5,
+    SearchRadius = 1600,
+    MinRoamDist = 220,
+    MaxRoamDist = 1400,
+    MaxHeightDiff = 180,
+    StepHeight = 50,
+    DropHeight = 200,
+    PauseMin = 0.5,
+    PauseMax = 2.0,
+    RetryMin = 0.5,
+    RetryMax = 1.5,
+    StuckTime = 2.5,
+    StuckDistSqr = 36,
+    GoalTries = 10,
+    StartDelayMin = 0.25,
+    StartDelayMax = 1.5
+}
+
+local function IsAmbientWanderEnabled()
+    if GMM.ConVars == nil or GMM.ConVars.GetInt == nil then return false end
+
+    local Mode = GMM.ConVars.GetInt("npc_walk")
+    if Mode == 2 then return true end
+    if Mode ~= 1 then return false end
+
+    return GMM.Valid == true
+end
+
+local AmbientWanderClasses = {
+    npc_citizen = true,
+    npc_barney = true,
+    npc_alyx = true,
+    npc_breen = true,
+    npc_kleiner = true,
+    npc_mossman = true,
+    npc_magnusson = true,
+    npc_monk = true,
+    npc_metropolice = true,
+    npc_combine_s = true,
+    npc_combine_e = true,
+    npc_combine_elite = true,
+    npc_vortigaunt = true,
+    npc_zombie = true,
+    npc_fastzombie = true,
+    npc_poisonzombie = true,
+    npc_zombine = true,
+    npc_headcrab = true,
+    npc_headcrab_fast = true,
+    npc_headcrab_black = true,
+    npc_headcrab_poison = true,
+    npc_antlion = true,
+    npc_antlion_worker = true,
+    npc_antlionguard = true,
+    npc_fisherman = true,
+    npc_stalker = true
+}
+
+local AmbientRunClasses = {
+    npc_metropolice = true,
+    npc_combine_s = true,
+    npc_combine_e = true,
+    npc_combine_elite = true,
+    npc_zombie = true,
+    npc_fastzombie = true,
+    npc_poisonzombie = true,
+    npc_zombine = true,
+    npc_headcrab = true,
+    npc_headcrab_fast = true,
+    npc_headcrab_black = true,
+    npc_headcrab_poison = true,
+    npc_antlion = true,
+    npc_antlion_worker = true,
+    npc_antlionguard = true
+}
+
+local AmbientIdleSchedules = {}
+
+local function AddAmbientIdleSchedule(Schedule)
+    if Schedule ~= nil then
+        AmbientIdleSchedules[#AmbientIdleSchedules + 1] = Schedule
+    end
+end
+
+AddAmbientIdleSchedule(SCHED_IDLE_STAND)
+AddAmbientIdleSchedule(SCHED_IDLE_WALK)
+AddAmbientIdleSchedule(SCHED_IDLE_WANDER)
+AddAmbientIdleSchedule(SCHED_IDLE_FIDGET)
+AddAmbientIdleSchedule(SCHED_IDLE_FIDGET_UNEASY)
+AddAmbientIdleSchedule(SCHED_ALERT_STAND)
+AddAmbientIdleSchedule(SCHED_ALERT_FACE)
+AddAmbientIdleSchedule(SCHED_ALERT_FACE_BESTOBJECT)
+AddAmbientIdleSchedule(SCHED_ALERT_SCAN)
+
+local function ResetAmbientWander(Npc, Now, Pause)
+    Npc.GMMAmbientGoal = nil
+    Npc.GMMAmbientSchedule = nil
+    Npc.GMMAmbientLastPos = nil
+    Npc.GMMAmbientLastMoveAt = nil
+    Npc.GMMAmbientStartedAt = nil
+
+    if Pause ~= nil then
+        Npc.GMMAmbientNextAt = Now + Pause
+    else
+        Npc.GMMAmbientNextAt = Now + math.Rand(AmbientWanderConfig.PauseMin, AmbientWanderConfig.PauseMax)
+    end
+end
+
+local function IsAmbientIdle(Npc)
+    if Npc.IsCurrentSchedule == nil then return true end
+    if #AmbientIdleSchedules == 0 then return true end
+
+    for Index = 1, #AmbientIdleSchedules do
+        if Npc:IsCurrentSchedule(AmbientIdleSchedules[Index]) then
+            return true
+        end
+    end
+
+    return false
+end
+
+local function PickAmbientGoal(Npc)
+    if not navmesh.IsLoaded() then return nil end
+
+    local Pos = Npc:GetPos()
+    local Areas = navmesh.Find(Pos, AmbientWanderConfig.SearchRadius, AmbientWanderConfig.StepHeight, AmbientWanderConfig.DropHeight)
+
+    if Areas == nil or #Areas == 0 then
+        local Area = navmesh.GetNearestNavArea(Pos, false, 800, false, true)
+        if Area ~= nil and Area:IsValid() then
+            Areas = {Area}
+        else
+            return nil
+        end
+    end
+
+    local MinDistSqr = AmbientWanderConfig.MinRoamDist ^ 2
+    local MaxDistSqr = AmbientWanderConfig.MaxRoamDist ^ 2
+
+    for Attempt = 1, AmbientWanderConfig.GoalTries do
+        local Area = Areas[math.random(1, #Areas)]
+        if Area ~= nil and Area:IsValid() then
+            local Goal = Area:GetRandomPoint()
+            if Goal ~= nil then
+                local Delta = Goal - Pos
+                local FlatSqr = Delta.x * Delta.x + Delta.y * Delta.y
+
+                if FlatSqr >= MinDistSqr
+                        and FlatSqr <= MaxDistSqr
+                        and math.abs(Delta.z) <= AmbientWanderConfig.MaxHeightDiff then
+                    return Goal
+                end
+            end
+        end
+    end
+
+    -- Если рядом не нашлось далёкой точки, подойдёт любая соседняя область.
+    MinDistSqr = 64 * 64
+
+    for Attempt = 1, AmbientWanderConfig.GoalTries do
+        local Area = Areas[math.random(1, #Areas)]
+        if Area ~= nil and Area:IsValid() then
+            local Goal = Area:GetRandomPoint()
+            if Goal ~= nil then
+                local Delta = Goal - Pos
+                local FlatSqr = Delta.x * Delta.x + Delta.y * Delta.y
+
+                if FlatSqr >= MinDistSqr
+                        and FlatSqr <= MaxDistSqr
+                        and math.abs(Delta.z) <= AmbientWanderConfig.MaxHeightDiff then
+                    return Goal
+                end
+            end
+        end
+    end
+
+    return nil
+end
+
+local function GetAmbientSchedule(Npc)
+    if AmbientRunClasses[Npc:GetClass()] then
+        return SCHED_FORCED_GO_RUN or SCHED_FORCED_GO
+    end
+
+    if SCHED_FORCED_GO ~= nil then
+        return SCHED_FORCED_GO
+    end
+
+    return SCHED_FORCED_GO_RUN
+end
+
+local function UpdateAmbientWander(Npc, Now)
+    if not AmbientWanderClasses[Npc:GetClass()] then return end
+
+    if Npc:Health() <= 0 then
+        ResetAmbientWander(Npc, Now)
+        return
+    end
+
+    if Npc.GMMFearTarget ~= nil or Npc.GMMFearBehavior ~= nil then
+        ResetAmbientWander(Npc, Now)
+        return
+    end
+
+    local Enemy = Npc.GetEnemy ~= nil and Npc:GetEnemy() or nil
+    if IsValid(Enemy) then
+        ResetAmbientWander(Npc, Now)
+        return
+    end
+
+    if Npc.IsInAScript ~= nil and Npc:IsInAScript() then
+        ResetAmbientWander(Npc, Now)
+        return
+    end
+
+    local Parent = Npc.GetParent ~= nil and Npc:GetParent() or nil
+    if IsValid(Parent) then
+        ResetAmbientWander(Npc, Now)
+        return
+    end
+
+    local MoveType = Npc:GetMoveType()
+    if MoveType == MOVETYPE_NONE or MoveType == MOVETYPE_NOCLIP or MoveType == MOVETYPE_OBSERVER then
+        ResetAmbientWander(Npc, Now)
+        return
+    end
+
+    if not navmesh.IsLoaded() then return end
+
+    if Npc.GMMAmbientNextAt == nil then
+        Npc.GMMAmbientNextAt = Now + math.Rand(AmbientWanderConfig.StartDelayMin, AmbientWanderConfig.StartDelayMax)
+    end
+
+    local Schedule = Npc.GMMAmbientSchedule
+    if Schedule ~= nil then
+        local StillRunning = Npc.IsCurrentSchedule ~= nil and Npc:IsCurrentSchedule(Schedule) or false
+        if not StillRunning then
+            ResetAmbientWander(Npc, Now)
+            return
+        end
+
+        local Pos = Npc:GetPos()
+        if Npc.GMMAmbientLastPos == nil then
+            Npc.GMMAmbientLastPos = Pos
+            Npc.GMMAmbientLastMoveAt = Now
+            return
+        end
+
+        if Pos:DistToSqr(Npc.GMMAmbientLastPos) >= AmbientWanderConfig.StuckDistSqr then
+            Npc.GMMAmbientLastPos = Pos
+            Npc.GMMAmbientLastMoveAt = Now
+        elseif Now - Npc.GMMAmbientLastMoveAt >= AmbientWanderConfig.StuckTime then
+            if Npc.ClearSchedule ~= nil then
+                Npc:ClearSchedule()
+            end
+            if Npc.ClearStuck ~= nil then
+                Npc:ClearStuck()
+            end
+            ResetAmbientWander(Npc, Now, math.Rand(AmbientWanderConfig.RetryMin, AmbientWanderConfig.RetryMax))
+        end
+
+        return
+    end
+
+    if Now < Npc.GMMAmbientNextAt then return end
+    if not IsAmbientIdle(Npc) then return end
+
+    local Goal = PickAmbientGoal(Npc)
+    if Goal == nil then
+        Npc.GMMAmbientNextAt = Now + math.Rand(AmbientWanderConfig.RetryMin, AmbientWanderConfig.RetryMax)
+        return
+    end
+
+    local NextSchedule = GetAmbientSchedule(Npc)
+    if NextSchedule == nil then return end
+
+    if Npc.ClearStuck ~= nil then
+        Npc:ClearStuck()
+    end
+
+    Npc:SetLastPosition(Goal)
+    Npc:SetSchedule(NextSchedule)
+
+    Npc.GMMAmbientGoal = Goal
+    Npc.GMMAmbientSchedule = NextSchedule
+    Npc.GMMAmbientLastPos = Npc:GetPos()
+    Npc.GMMAmbientLastMoveAt = Now
+    Npc.GMMAmbientStartedAt = Now
+end
+
+timer.Remove("gmm_AmbientWander_Controller")
+
+timer.Create("gmm_AmbientWander_Controller", AmbientWanderConfig.ThinkDelay, 0, function()
+    if AiDisabledVar ~= nil and AiDisabledVar:GetBool() then return end
+    if not IsAmbientWanderEnabled() then return end
+
+    local Now = CurTime()
+
+    for _, Npc in ipairs(ents.GetAll()) do
+        if IsValid(Npc) and Npc:IsNPC() then
+            UpdateAmbientWander(Npc, Now)
+        end
+    end
+end)
+
+-- ----------------------------------------------------------------------
 -- Стандартные угрозы
 -- ----------------------------------------------------------------------
 

@@ -22,6 +22,7 @@ local Start = function()
 
     include("gmm/server/network.lua")
     include("gmm/server/anomalies_core.lua")
+    include("gmm/server/map_music.lua")
 
     -- ----------------------------------------------------------------------
 

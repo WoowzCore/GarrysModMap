@@ -542,6 +542,20 @@ hook.Add("HUDPaint", "gmm_interface_draw_coordinates", function()
             LineH = DrawF3Line(LeftX, LeftY, string.format("Mode: %s", ModeText))
             LeftY = LeftY + LineH
 
+            local WaveDuration = (GMM.Anomaly and tonumber(GMM.Anomaly.WaveDuration)) or 3600
+            local WaveElapsed  = tonumber(State.WaveElapsed) or 0
+            if State.LastReply ~= nil and State.LastReply > 0 then
+                WaveElapsed = WaveElapsed + math.max(NowReal - State.LastReply, 0)
+            end
+            if WaveElapsed < 0 then WaveElapsed = 0 end
+            if WaveElapsed > WaveDuration then WaveElapsed = WaveDuration end
+            local ActivityPct = math.floor((WaveElapsed / WaveDuration) * 100 + 0.5)
+            local WaveMin     = math.floor(WaveElapsed / 60)
+            local WaveSec     = math.floor(WaveElapsed) % 60
+            local TotalMin    = math.floor(WaveDuration / 60)
+            LineH = DrawF3Line(LeftX, LeftY, string.format("Аномальность: %d%% | Волна: %02d:%02d / %02d:00", ActivityPct, WaveMin, WaveSec, TotalMin))
+            LeftY = LeftY + LineH
+
             if (ModeText == "Normal" or ModeText == "Fast") and State.EndsAt and State.EndsAt > NowReal then
                 local SecLeft   = math.max(State.EndsAt - NowReal, 0)
                 local TotalTime = State.Total or 0
@@ -758,13 +772,13 @@ hook.Add("PostDrawTranslucentRenderables", "gmm_debug_draw_ambient_sounds", func
     for i = 1, #GMM_C.Environment.AmbientSounds do
         local SoundData = GMM_C.Environment.AmbientSounds[i]
 
-        local Channel   = SoundData[1 ]
-        local Position  = SoundData[2 ]
-        local Volume    = SoundData[3 ]
-        local IDistance = SoundData[4 ]
-        local ADistance = SoundData[5 ]
-        local Speed     = SoundData[7 ]
-        local StartTime = SoundData[9 ]
+        local Channel   = SoundData.channel
+        local Position  = SoundData.target
+        local Volume    = SoundData.volume
+        local IDistance = SoundData.minDist
+        local ADistance = SoundData.maxDist
+        local Speed     = SoundData.speed
+        local StartTime = SoundData.startTime
         local Length    = Channel:GetLength()
 
         if StartTime then

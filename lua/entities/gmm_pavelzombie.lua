@@ -335,6 +335,13 @@ if SERVER then
         return Mdl == string.lower(ModelPavel)
     end
 
+    -- Павел-скин был укушен зомби: пока действует «обида», он валидная цель,
+    -- даже если обычно павел-зомби его считает другом.
+    local function IsGrudgeEnemy(Zombie, Ent)
+        if not IsValid(Zombie) or not IsValid(Ent) then return false end
+        return Ent == Zombie.GrudgeTarget and CurTime() < (Zombie.GrudgeUntil or 0)
+    end
+
     local function GetNavmeshGoal(Pos)
         if not navmesh.IsLoaded() then return Pos end
         local Area = navmesh.GetNearestNavArea(Pos, false, 500, false, true)
@@ -351,7 +358,8 @@ if SERVER then
 
     local NpcSearchRange = 3000
     local RetargetDelay  = 0.5
-    local GrudgeTime     = 3
+    local GrudgeTime      = 3
+    local PavelGrudgeTime = 20
 
     local IgnoreClasses = {
         gmm_pavelzombie     = true,
@@ -410,11 +418,14 @@ if SERVER then
         Loco:Approach(Goal, 1)
     end
 
-    local function IsEnemyValid(Ent)
+    local function IsEnemyValid(Ent, Zombie)
         if not IsValid(Ent) then return false end
 
         if Ent:IsPlayer() then
-            if IsPavelFriend(Ent) then return false end
+            if IsPavelFriend(Ent) then
+                return Zombie ~= nil and IsGrudgeEnemy(Zombie, Ent)
+                    and not IgnorePlayers() and Ent:Alive() and not Ent:IsFlagSet(FL_NOTARGET)
+            end
             return not IgnorePlayers() and Ent:Alive() and not Ent:IsFlagSet(FL_NOTARGET)
         end
 
@@ -1193,7 +1204,7 @@ if SERVER then
         local MyPos     = self:GetPos()
 
         for _, Ply in ipairs(player.GetAll()) do
-            if IsEnemyValid(Ply) then
+            if IsEnemyValid(Ply, self) then
                 local Score = self:GetEnemyPriority(Ply)
                 if Score < BestScore then
                     Best      = Ply
@@ -1205,7 +1216,7 @@ if SERVER then
         local List = ents.FindInSphere(MyPos, math.max(NpcSearchRange, SightRange))
         for i = 1, #List do
             local Ent = List[i]
-            if Ent ~= self and not Ent:IsPlayer() and IsEnemyValid(Ent) then
+            if Ent ~= self and not Ent:IsPlayer() and IsEnemyValid(Ent, self) then
                 local Score = self:GetEnemyPriority(Ent)
                 if Score < BestScore then
                     Best      = Ent
@@ -1452,7 +1463,7 @@ if SERVER then
 
     function ENT:StartAttack(Enemy)
         if IsAiDisabled() then return end
-        if not IsEnemyValid(Enemy) or IsPavelFriend(Enemy) then return end
+        if not IsEnemyValid(Enemy, self) then return end
 
         local Now = CurTime()
         if Now < self.NextAttack or self.AttackState ~= nil then return end
@@ -1477,7 +1488,7 @@ if SERVER then
 
         local Enemy = self.AttackTargetEnemy
 
-        if IsPavelFriend(Enemy) or not IsEnemyValid(Enemy) then
+        if not IsEnemyValid(Enemy, self) then
             self.AttackState       = nil
             self.AttackTargetEnemy = nil
             return
@@ -3031,7 +3042,7 @@ if SERVER then
         end
 
         local Threat = self.Target
-        if IsEnemyValid(Threat) and GetEnemyDistSqr(self, Threat) <= CorpseThreatRangeSqr and CanSeeTarget(self, Threat) then
+        if IsEnemyValid(Threat, self) and GetEnemyDistSqr(self, Threat) <= CorpseThreatRangeSqr and CanSeeTarget(self, Threat) then
             self:EndCorpse()
             return false
         end
@@ -3092,7 +3103,7 @@ if SERVER then
             return
         end
 
-        if IsEnemyValid(self.Target) then
+        if IsEnemyValid(self.Target, self) then
             local DistSqr  = self:GetPos():DistToSqr(self.Target:GetPos())
             local CanSmell = DistSqr <= SmellRangeSqr
             local Visible  = CanSeeTarget(self, self.Target)
@@ -3105,9 +3116,9 @@ if SERVER then
             end
         end
 
-        if not IsEnemyValid(self.Target) or Now >= self.NextRetarget then
+        if not IsEnemyValid(self.Target, self) or Now >= self.NextRetarget then
             local PrevTarget = self.Target
-            local Lost       = not IsEnemyValid(self.Target)
+            local Lost       = not IsEnemyValid(self.Target, self)
 
             self.NextRetarget = Now + RetargetDelay
             local NewTarget   = self:FindNearestEnemy()
@@ -3135,7 +3146,7 @@ if SERVER then
 
         if self.CorpseState ~= nil then
             local Threat = self.Target
-            if IsEnemyValid(Threat) and GetEnemyDistSqr(self, Threat) <= CorpseThreatRangeSqr and CanSeeTarget(self, Threat) then
+            if IsEnemyValid(Threat, self) and GetEnemyDistSqr(self, Threat) <= CorpseThreatRangeSqr and CanSeeTarget(self, Threat) then
                 self:EndCorpse()
                 self:NavigateTowards(Threat:GetPos(), math.max(Speed * 1.1, 80))
                 self:StartAttack(Threat)
@@ -3154,7 +3165,7 @@ if SERVER then
             end
         end
 
-        if IsEnemyValid(self.Target) then
+        if IsEnemyValid(self.Target, self) then
             local Target    = self.Target
             local TargetPos = Target:GetPos()
             local DistSqr   = self:GetPos():DistToSqr(TargetPos)
@@ -3246,11 +3257,16 @@ if SERVER then
         local Now      = CurTime()
         local Attacker = Damage:GetAttacker()
 
-        if IsEnemyValid(Attacker) then
+        local PavelHurt = IsValid(Attacker) and Attacker:IsPlayer() and IsPavelFriend(Attacker)
+            and Attacker:Alive() and not Attacker:IsFlagSet(FL_NOTARGET)
+
+        if PavelHurt or IsEnemyValid(Attacker) then
+            local Grudge = PavelHurt and PavelGrudgeTime or GrudgeTime
+
             self.Target       = Attacker
             self.GrudgeTarget = Attacker
-            self.GrudgeUntil  = Now + GrudgeTime
-            self.NextRetarget = Now + GrudgeTime
+            self.GrudgeUntil  = Now + Grudge
+            self.NextRetarget = Now + Grudge
             self:RememberTarget(Attacker, Now)
         end
 
@@ -3517,7 +3533,7 @@ if SERVER then
         if Position == nil then return end
 
         for _, Bot in ipairs(ents.FindByClass(ClassName)) do
-            if IsValid(Bot) and Bot.CorpseState == nil and not IsEnemyValid(Bot.Target) then
+            if IsValid(Bot) and Bot.CorpseState == nil and not IsEnemyValid(Bot.Target, Bot) then
                 if Bot:GetPos():DistToSqr(Position) > (130 * 130) then
                     Bot:HearPosition(Position, Source, Now)
                 end
@@ -3529,7 +3545,7 @@ if SERVER then
         if not IsValid(Ply) or not Ply:Alive() or IgnorePlayers() or IsPavelFriend(Ply) then return end
         local Now = CurTime()
         for _, Bot in ipairs(ents.FindByClass(ClassName)) do
-            if IsValid(Bot) and Bot.CorpseState == nil and not IsEnemyValid(Bot.Target) then
+            if IsValid(Bot) and Bot.CorpseState == nil and not IsEnemyValid(Bot.Target, Bot) then
                 Bot:HearPosition(Position, Ply, Now)
             end
         end

@@ -35,16 +35,27 @@ GMM.Anomaly.List = {
     { 22, "Shake",        "Shak1Gravitos10n" },
     { 20, "Interact",     "INT=эrac-Tion?"   },
     { 11, "SpawnEntity",  "Spawn1on"         },
-    { 9 , "Vanish",       "DEL;TE-tions"     },
+    { 2 , "Vanish",       "DEL;TE-tions"     },
     { 6 , "Modify",       "Mod1F1cation"     },
     { 5 , "Teleport",     "D1SL0cat1on_Sh1ft"},
     { 1 , "Magnet",       "GraV1-TOPhoresis" },
     { 1 , "Awaken",       "L1FE-UNL1FE"      },
-    { 1 , "RenderGlitch", "GlLiCHtceesi1on"  }
+    { 1 , "RenderGlitch", "GlLiCHtceesi1on"  },
+    { 3 , "Ghost",        "Gh0st_Appar1tion" }
 }
 
 GMM.Anomaly.DisabledMask = GMM.Anomaly.DisabledMask or 0
 GMM.Anomaly.SilenceTitle = "SILENCE"
+GMM.Anomaly.WaveDuration = 3600
+
+function GMM.Anomaly.GetEntryWeight(Entry)
+    if type(Entry) ~= "table" then return 0 end
+    local Weight = tonumber(Entry[1]) or 0
+    if Entry[2] == "Ghost" and GMM.Maps ~= nil and GMM.Maps.Dark then
+        Weight = Weight * 12
+    end
+    return Weight
+end
 
 function GMM.Anomaly.GetDisabledMask()
     return GMM.Anomaly.DisabledMask or 0
@@ -76,13 +87,40 @@ function GMM.Anomaly.GetActiveWeightTotal()
     local Active = GMM.Anomaly.GetActiveList()
     local Total = 0
     for i = 1, #Active do
-        Total = Total + Active[i][1]
+        Total = Total + GMM.Anomaly.GetEntryWeight(Active[i])
     end
     return Total
 end
 
 GMM.Anomaly.GetList = function()
     return GMM.Anomaly.List
+end
+
+GMM.Func = GMM.Func or {}
+
+-- Управлять аномалиями могут обычные администраторы (не только суперадмины).
+-- Создатель Woowz11 всегда имеет эти права, даже без админ-группы.
+GMM.Func.IsAnomalyAdmin = function(Ply)
+    if not IsValid(Ply) then return false end
+    if game.SinglePlayer() then return true end
+    if Ply:IsListenServerHost() then return true end
+
+    local OwnerSteamID = GMM.Constant and GMM.Constant.Woowz11
+    if OwnerSteamID ~= nil and OwnerSteamID ~= "" then
+        if Ply:SteamID() == OwnerSteamID then return true end
+    end
+
+    if Ply:IsSuperAdmin() then return true end
+    if Ply:IsAdmin() then return true end
+
+    if isfunction(Ply.GetUserGroup) then
+        local Group = string.lower(tostring(Ply:GetUserGroup() or ""))
+        if Group == "admin" or Group == "superadmin" or Group == "owner" then
+            return true
+        end
+    end
+
+    return false
 end
 
 if SERVER then
@@ -95,6 +133,7 @@ if SERVER then
     util.AddNetworkString("gmm_AnomalyFire")
     util.AddNetworkString("gmm_AnomalyFireResult")
     util.AddNetworkString("gmm_AnomalyToggleDisabled")
+    util.AddNetworkString("gmm_AnomalyGhost")
 
     GMM_S                 = GMM_S or {}
     GMM_S.Func            = GMM_S.Func or {}
@@ -144,6 +183,24 @@ if SERVER then
         return true
     end
 
+    GMM_S.Func.GetAnomalyWaveElapsed = function()
+        local State = GMM_S.AnomalyState
+        if State == nil then return 0 end
+        local WaveStart = tonumber(State.WaveStart)
+        if WaveStart == nil then return 0 end
+        return math.max(CurTime() - WaveStart, 0)
+    end
+
+    GMM_S.Func.GetAnomalyActivity = function()
+        local Elapsed = GMM_S.Func.GetAnomalyWaveElapsed()
+        local Duration = tonumber(GMM.Anomaly.WaveDuration) or 3600
+        if Duration <= 0 then return 1 end
+        local Activity = Elapsed / Duration
+        if Activity < 0 then Activity = 0 end
+        if Activity > 1 then Activity = 1 end
+        return Activity
+    end
+
     GMM_S.Func.GetAnomalyInterval = function()
         if GMM.Maps ~= nil and GMM.Maps.Goofy then return 0.5 end
         local MinInterval = 20.0
@@ -156,7 +213,14 @@ if SERVER then
         end
         if MaxInterval < MinInterval then MaxInterval = MinInterval end
         if MaxInterval <= MinInterval then return MinInterval end
-        return math.Rand(MinInterval, MaxInterval)
+
+        local Activity     = GMM_S.Func.GetAnomalyActivity()
+        local EffectiveMax = MaxInterval - (MaxInterval - MinInterval) * Activity
+        local EffectiveMin = MinInterval + ((MaxInterval * 0.8) - MinInterval) * (1 - Activity)
+        if EffectiveMin < MinInterval then EffectiveMin = MinInterval end
+        if EffectiveMin > EffectiveMax then EffectiveMin = EffectiveMax end
+        if EffectiveMax <= EffectiveMin then return EffectiveMin end
+        return math.Rand(EffectiveMin, EffectiveMax)
     end
 
     GMM_S.Func.ResetAnomalyTimer = function()
@@ -181,8 +245,21 @@ if SERVER then
             LastWho     = "",
             LastClock   = 0,
             LastCurTime = 0,
-            LastOk      = true
+            LastOk      = true,
+            WaveStart   = CurTime()
         }
+    elseif GMM_S.AnomalyState.WaveStart == nil then
+        GMM_S.AnomalyState.WaveStart = CurTime()
+    end
+
+    GMM_S.Func.ResetAnomalyWave = function(Broadcast)
+        local State = GMM_S.AnomalyState
+        if State == nil then return end
+        State.WaveStart = CurTime()
+        GMM_S.Func.ResetAnomalyTimer()
+        if Broadcast ~= false and isfunction(GMM_S.Func.SendAnomalyState) then
+            GMM_S.Func.SendAnomalyState(nil, false)
+        end
     end
 
     GMM_S.Func.IsRegularAnomalies = function()
@@ -206,8 +283,12 @@ if SERVER then
 
     local function CanManageAnomaliesServer(Ply)
         if not IsValid(Ply) then return true end
+        if GMM.Func ~= nil and isfunction(GMM.Func.IsAnomalyAdmin) then
+            return GMM.Func.IsAnomalyAdmin(Ply) == true
+        end
         if game.SinglePlayer() then return true end
         if Ply:IsListenServerHost() then return true end
+        if GMM.Constant ~= nil and Ply:SteamID() == GMM.Constant.Woowz11 then return true end
         if Ply:IsSuperAdmin() then return true end
         if Ply:IsAdmin() then return true end
         return false
@@ -247,14 +328,14 @@ if SERVER then
 
         local TotalWeight = 0
         for i = 1, #List do
-            TotalWeight = TotalWeight + List[i][1]
+            TotalWeight = TotalWeight + GMM.Anomaly.GetEntryWeight(List[i])
         end
 
-        local RandomChoice  = math.random(1, TotalWeight)
+        local RandomChoice  = math.random(1, math.max(TotalWeight, 1))
         local CurrentWeight = 0
 
         for i = 1, #List do
-            CurrentWeight = CurrentWeight + List[i][1]
+            CurrentWeight = CurrentWeight + GMM.Anomaly.GetEntryWeight(List[i])
             if RandomChoice <= CurrentWeight then
                 return GMM_S.Anomaly[List[i][2]]
             end
@@ -484,6 +565,15 @@ if SERVER then
             LastAgo = math.max(Now - (State.LastCurTime or Now), 0)
         end
 
+        local Activity    = 0
+        local WaveElapsed = 0
+        if isfunction(GMM_S.Func.GetAnomalyActivity) then
+            Activity = GMM_S.Func.GetAnomalyActivity()
+        end
+        if isfunction(GMM_S.Func.GetAnomalyWaveElapsed) then
+            WaveElapsed = GMM_S.Func.GetAnomalyWaveElapsed()
+        end
+
         net.Start("gmm_AnomalyState")
         net.WriteString(Status)
         net.WriteFloat(Remaining)
@@ -497,6 +587,8 @@ if SERVER then
         net.WriteUInt((State and State.LastClock) or 0, 32)
         net.WriteFloat(LastAgo)
         net.WriteBool(State ~= nil and State.LastOk == true)
+        net.WriteFloat(Activity)
+        net.WriteFloat(WaveElapsed)
         net.WriteBool(WithList == true)
 
         if WithList then
@@ -506,7 +598,7 @@ if SERVER then
             for i = 1, Count do
                 net.WriteString(List[i][2])
                 net.WriteString(List[i][3])
-                net.WriteUInt(List[i][1], 16)
+                net.WriteUInt(GMM.Anomaly.GetEntryWeight(List[i]), 16)
             end
             net.WriteUInt(GMM.Anomaly.GetDisabledMask(), 32)
         end
@@ -601,6 +693,12 @@ if SERVER then
     cvars.AddChangeCallback("gmm_convar_anomalies_timer_max", function(Name, OldValue, NewValue)
         GMM_S.Func.ResetAnomalyTimer()
     end, "gmm_AnomalyTimerMaxReset")
+
+    hook.Add("PostCleanupMap", "gmm_AnomalyWaveReset", function()
+        if isfunction(GMM_S.Func.ResetAnomalyWave) then
+            GMM_S.Func.ResetAnomalyWave(true)
+        end
+    end)
 
     GMM_S.Anomaly.UnlockAnomaly = function(Ply, Key)
         if not IsValid(Ply) or Ply:IsBot() then return end
@@ -896,7 +994,9 @@ if CLIENT then
         KnownTitles     = {},
         ResultText      = "",
         ResultOk        = true,
-        ResultAt        = 0
+        ResultAt        = 0,
+        Activity        = 0,
+        WaveElapsed     = 0
     }
 
     local AnomalyState = GMM_C.AnomalyState
@@ -1048,6 +1148,22 @@ if CLIENT then
         GMM_C.Anomaly.Reset()
     end)
 
+    net.Receive("gmm_AnomalyGhost", function()
+        local Count = math.Clamp(net.ReadUInt(8), 1, 8)
+        if GMM == nil or GMM.Horror == nil or not isfunction(GMM.Horror.ForceSpawn) then
+            return
+        end
+
+        for i = 1, Count do
+            timer.Simple((i - 1) * 0.35, function()
+                if GMM == nil or GMM.Horror == nil then return end
+                if isfunction(GMM.Horror.ForceSpawn) then
+                    GMM.Horror.ForceSpawn(nil, true, true)
+                end
+            end)
+        end
+    end)
+
     net.Receive("gmm_AnomalyState", function()
         local Now        = RealTime()
         local Status     = net.ReadString()
@@ -1062,6 +1178,8 @@ if CLIENT then
         local LastClock  = net.ReadUInt(32)
         local LastAgo    = net.ReadFloat()
         local LastOk     = net.ReadBool()
+        local Activity   = net.ReadFloat()
+        local WaveElapsed = net.ReadFloat()
         local WithList   = net.ReadBool()
 
         if Status == "Fast" then
@@ -1084,6 +1202,8 @@ if CLIENT then
         AnomalyState.LastClock  = LastClock
         AnomalyState.LastAt     = Now - LastAgo
         AnomalyState.LastOk     = LastOk
+        AnomalyState.Activity   = Activity
+        AnomalyState.WaveElapsed = WaveElapsed
         AnomalyState.LastReply  = Now
 
         if FastKey ~= "" and FastTitle ~= "" then

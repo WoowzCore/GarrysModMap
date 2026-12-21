@@ -342,11 +342,6 @@ if SERVER then
         GMM.AI.Ask(Prompt, function(Success, Result)
             GhostRef.AIPending = false
 
-            -- Per-player cooldown
-            if GMM.AI.SetPlayerCooldown ~= nil and IsValid(PlayerRef) then
-                GMM.AI.SetPlayerCooldown(PlayerRef)
-            end
-
             if not Success or Result == nil or Result == "" then return end
             if not IsValid(GhostRef.Ent) then return end
 
@@ -363,7 +358,7 @@ if SERVER then
             if GhostRef.NearTriggered and not GhostRef.Pleading then
                 TriggerPlea(GhostRef, CurTime())
             end
-        end, false)
+        end, false, nil, nil, PlayerRef)
     end
 
     local function IsSeenBy(Ply, Ent)

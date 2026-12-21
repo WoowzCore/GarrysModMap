@@ -29,7 +29,7 @@ net.Receive("gmm_RequestSyncNav", function()
 
     if MaxDistance > 0 then
         for _, Data in ipairs(GMM_C.Environment.Nav) do
-            local Position = Data[1]
+            local Position = Data.pos
             if Position and Position:Distance(PlayerPosition) <= MaxDistance then
                 table.insert(Result, Data)
             end

@@ -249,9 +249,26 @@ end
 
 function Core.HasAnyConstraint(Ent)
     if not IsValid(Ent) then return false end
-    local Constrained = constraint.GetAllConstrainedEntities(Ent)
-    if Constrained == nil then return false end
-    return #Constrained > 0
+
+    local Constraints = Ent.Constraints
+    if Constraints ~= nil then
+        for _, Con in pairs(Constraints) do
+            if IsValid(Con) then return true end
+        end
+    end
+
+    if constraint ~= nil and isfunction(constraint.GetAllConstrainedEntities) then
+        local Constrained = constraint.GetAllConstrainedEntities(Ent)
+        if Constrained ~= nil then
+            for Key, Value in pairs(Constrained) do
+                local Other = Key
+                if type(Key) == "number" then Other = Value end
+                if Other ~= nil and Other ~= Ent and IsValid(Other) then return true end
+            end
+        end
+    end
+
+    return false
 end
 
 function Core.GetPropsNear(Center, Radius, Max)

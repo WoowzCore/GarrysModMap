@@ -945,16 +945,6 @@ end
 
 -- ----------------------------------------------------------------------
 
-hook.Add("SetupMove", "gmm_woowzcoreunitylevel0_autojump", function(Ply, Mv)
-    if not IsValid(Ply) or not Ply:Alive() then return end
-    if Ply:GetMoveType() ~= MOVETYPE_WALK or Ply:WaterLevel() >= 2 then return end
-
-    if not Ply:IsOnGround() and bit.band(Mv:GetButtons(), IN_JUMP) ~= 0 then
-        Mv:SetButtons(bit.band(Mv:GetButtons(), bit.bnot(IN_JUMP)))
-    end
-end)
-
--- ----------------------------------------------------------------------
 -- ПРОВЕРКА ПРОХОЖДЕНИЯ CORE & AI ВЕРДИКТ БЛОКИРОВКИ
 -- ----------------------------------------------------------------------
 

@@ -498,12 +498,20 @@ GMM.ConVars.Add(true, "Float", "anomalies_timer_max", 120, "Максимальн
 GMM.ConVars.Add(true, "Bool" , "anomalies_rare" , 1, "Редкие аномалии, даже если отключены аномалии", {Condition = "Core"})
 GMM.ConVars.Add(true, "Bool" , "entities_unlock", 0, "GMM энтити можно спавнить на любой карте (нужен перезапуск что-бы появилась вкладка GMM)", {Condition = "Core"})
 GMM.ConVars.Add(true, "Bool" , "settings_unlock", 0, "GMM настройки на любой карте (нужен перезапуск что-бы появились настройки)", {Condition = "Core"})
+GMM.ConVars.Add(true, "Bool" , "bunnyhop", 0, "Bunnyhop: авто-прыжок при удержании пробела")
 GMM.ConVars.Add(true, "Bool" , "map_chat", 1, "GMM может тебе иногда ответить если ты один...")
+GMM.ConVars.AddEnum(true, "npc_walk", 1, "Ходьба стандартных NPC, без причины (НУЖЕН NAVMESH)", {
+    {"Никогда"      , 0},
+    {"Только на GMM", 1},
+    {"Всегда"       , 2}
+})
 GMM.ConVars.Add(true, "Bool" , "ai_debug", 0, "Пишет в консоли отладочную информацию об ИИ запросах")
 
 -- ----------------------------------------------------------------------
 -- CLIENT
 
+GMM.ConVars.Add(false, "Int", "music_volume", 30, "Громкость фоновой музыки карты", 0, 200)
+GMM.ConVars.Add(false, "Bool", "goofy_flashlight", 1, "Использовать крутой фонарик от Goofy™", {Condition = "HasGoofy"})
 GMM.ConVars.AddEnum(false, "void", 1, "Отображать эффект Void", {
     {"Никогда"      , 0, {Condition = "NoGoofy"}},
     {"Только на GMM", 1},
@@ -511,7 +519,6 @@ GMM.ConVars.AddEnum(false, "void", 1, "Отображать эффект Void", 
     {"ABSOLUTE"     , 3, {Condition = "Core"}}
 })
 GMM.ConVars.Add(false, "Float", "void_power", 1, "Сила эффекта Void", 0.01, 30, {Condition = "NoGoofy"})
-GMM.ConVars.Add(false, "Bool", "goofy_flashlight", 1, "Использовать крутой фонарик от Goofy™", {Condition = "HasGoofy"})
 GMM.ConVars.AddEnum(false, "hud", GMM.Constant.HUD.Default, "Какой интерфейс отображать?", {
     {"Дефолтный"         , GMM.Constant.HUD.Default},
     {"f5099cd"           , GMM.Constant.HUD.f5099cd, {Condition = "Maze"}},

@@ -29,19 +29,25 @@ Debug HUD: net gmm_ai_debug_status.
 
 [1] SERVER
 
-GMM.AI.Ask(PromptData, Callback, RetryUntilSuccess, _ModelIgnored, CustomSeed) -> boolean
+GMM.AI.Ask(PromptData, Callback, RetryUntilSuccess, _ModelIgnored, CustomSeed, OwnerPly) -> boolean
   PromptData: string | PromptBuilder | table
     { System="", Task="", Format="", History={}, Context={}, Seed=num, Temperature=float,
       MaxBytes=num, Unlimited=bool }
   History: строки или {Nick|Speaker, Text|Message} (нормализуется FormatChatHistory).
   Callback(Success: boolean, Result: string)
     фейлы: COOLDOWN_ACTIVE (N.Ns LEFT) | REQUEST_ALREADY_RUNNING | EMPTY_PROMPT |
-           NO_PLAYERS | EXHAUSTED_ALL_ATTEMPTS
+           NO_PLAYERS | EXHAUSTED_ALL_ATTEMPTS | PLAYER_COOLDOWN (N.Ns LEFT) |
+           PLAYER_RATE_LIMITED (N.Ns LEFT)
     фейл-причины внутри попыток не отдаются наружу, логируются в консоль.
+  OwnerPly: необязательный игрок-инициатор. Для него действуют персональный
+    кулдаун (PlayerCooldownDuration) и скользящее окно запросов
+    (RateWindowLimit за RateWindowDuration); кулдаун ставится и снимается
+    автоматически при принятии/завершении запроса.
   RetryUntilSuccess: false=5 попыток, true=50. Модель не передаётся, сайт выбирает сам.
   CustomSeed nil → PromptData.Seed → random(1, 99999999).
   Temperature из PromptData либо 1.05.
-  return false: кулдаун / уже REQUESTING / пустой промпт / нет людей (callback уже вызван).
+  return false: кулдаун / уже REQUESTING / пустой промпт / нет людей /
+    персональный кулдаун или лимит (callback уже вызван).
 
 GMM.AI.GetCooldownRemaining() -> number   (секунды, >= 0)
 GMM.AI.CanRequest() -> boolean            (нет активного запроса и кулдаун == 0)
@@ -186,7 +192,9 @@ local DefaultTemperature      = 1.05
 local DefaultLookDot          = 0.65
 local DefaultAreaRadius       = 512
 GMM.AI.CooldownDuration       = 2.0
-GMM.AI.PlayerCooldownDuration = 8.0
+GMM.AI.PlayerCooldownDuration = 20.0
+GMM.AI.RateWindowDuration     = 60.0
+GMM.AI.RateWindowLimit        = 10
 
 local DistCloseSqr = 100 * 100
 local DistNearSqr  = 250 * 250
@@ -202,7 +210,9 @@ end
 
 local function IsDebug()
     if GMM.ConVars ~= nil and isfunction(GMM.ConVars.GetBool) then
-        return GMM.ConVars.GetBool("ai_debug") == true
+        local Ok, Enabled = pcall(GMM.ConVars.GetBool, "ai_debug")
+        if not Ok then return false end
+        return Enabled == true or Enabled == 1 or Enabled == "1" or Enabled == "true"
     end
     return false
 end
@@ -1442,10 +1452,37 @@ if SERVER then
     local ActivePlayerBusy = {}
     local LeavingPly       = nil
 
-    -- Per-player cooldown to prevent one player from burning the daily AI budget.
-    -- After an AI reply, the same player must wait this long before triggering another.
+    -- Per-player anti-spam: a cooldown after every AI request plus a sliding
+    -- request window, so one player cannot exhaust the shared AI budget.
     local PlayerLastAiTime = {}
-    local PlayerAiCooldown = tonumber(GMM.AI.PlayerCooldownDuration) or 8.0
+    local PlayerRequestTimes = {}
+    local PlayerAiCooldown = tonumber(GMM.AI.PlayerCooldownDuration) or 20.0
+    local PlayerRateWindow = tonumber(GMM.AI.RateWindowDuration) or 60.0
+    local PlayerRateLimit  = math.max(1, math.floor(tonumber(GMM.AI.RateWindowLimit) or 10))
+
+    local function PrunePlayerRequests(Ply, Now)
+        local Times__ = PlayerRequestTimes[Ply]
+        if Times__ == nil then return nil end
+
+        local Cutoff__ = Now - PlayerRateWindow
+        local Write__ = 1
+        for Read__ = 1, #Times__ do
+            local Stamp__ = Times__[Read__]
+            if Stamp__ > Cutoff__ then
+                Times__[Write__] = Stamp__
+                Write__ = Write__ + 1
+            end
+        end
+        for Index__ = Write__, #Times__ do
+            Times__[Index__] = nil
+        end
+
+        if #Times__ == 0 then
+            PlayerRequestTimes[Ply] = nil
+            return nil
+        end
+        return Times__
+    end
 
     function GMM.AI.GetPlayerCooldownRemaining(Ply)
         if not IsValid(Ply) then return 0 end
@@ -1467,6 +1504,39 @@ if SERVER then
 
     function GMM.AI.IsPlayerOnCooldown(Ply)
         return GMM.AI.GetPlayerCooldownRemaining(Ply) > 0
+    end
+
+    function GMM.AI.GetPlayerRateRemaining(Ply)
+        if not IsValid(Ply) then return 0 end
+        if PlayerRateWindow <= 0 then return 0 end
+
+        local Now__ = RealTime()
+        local Times__ = PrunePlayerRequests(Ply, Now__)
+        if Times__ == nil or #Times__ < PlayerRateLimit then return 0 end
+
+        local FirstBlocking__ = #Times__ - PlayerRateLimit + 1
+        local Rem__ = (Times__[FirstBlocking__] + PlayerRateWindow) - Now__
+        if Rem__ < 0 then return 0 end
+        return Rem__
+    end
+
+    function GMM.AI.IsPlayerRateLimited(Ply)
+        return GMM.AI.GetPlayerRateRemaining(Ply) > 0
+    end
+
+    local function RecordPlayerRequest(Ply)
+        if not IsValid(Ply) then return end
+
+        local Now__ = RealTime()
+        local Times__ = PrunePlayerRequests(Ply, Now__)
+        if Times__ == nil then
+            Times__ = {}
+            PlayerRequestTimes[Ply] = Times__
+        end
+        Times__[#Times__ + 1] = Now__
+
+        -- Reserve the cooldown immediately so a pending request cannot be doubled.
+        PlayerLastAiTime[Ply] = Now__
     end
 
     local function GetCooldownRemaining()
@@ -1570,6 +1640,10 @@ if SERVER then
         if Req.Finished then return end
         Req.Finished = true
         ReleasePlayer(Req)
+
+        if Req.OwnerPly ~= nil and IsValid(Req.OwnerPly) then
+            PlayerLastAiTime[Req.OwnerPly] = RealTime()
+        end
 
         if ActiveRunningReq == Req then
             ActiveRunningReq = nil
@@ -1767,7 +1841,7 @@ if SERVER then
         return GMM.AI.SafeTruncateUtf8(Flat__, 32)
     end
     
-    function GMM.AI.Ask(PromptData, Callback, RetryUntilSuccess, _ModelIgnored, CustomSeed)
+    function GMM.AI.Ask(PromptData, Callback, RetryUntilSuccess, _ModelIgnored, CustomSeed, OwnerPly)
         local CooldownLeft__ = GetCooldownRemaining()
         if CooldownLeft__ > 0 then
             if isfunction(Callback) then
@@ -1781,6 +1855,26 @@ if SERVER then
                 Callback(false, "REQUEST_ALREADY_RUNNING")
             end
             return false
+        end
+
+        if IsValid(OwnerPly) then
+            local PlayerCooldown__ = GMM.AI.GetPlayerCooldownRemaining(OwnerPly)
+            if PlayerCooldown__ > 0 then
+                if isfunction(Callback) then
+                    Callback(false, string.format("PLAYER_COOLDOWN (%.1fs LEFT)", PlayerCooldown__))
+                end
+                return false
+            end
+
+            local RateLeft__ = GMM.AI.GetPlayerRateRemaining(OwnerPly)
+            if RateLeft__ > 0 then
+                if isfunction(Callback) then
+                    Callback(false, string.format("PLAYER_RATE_LIMITED (%.1fs LEFT)", RateLeft__))
+                end
+                return false
+            end
+        else
+            OwnerPly = nil
         end
 
         local FinalPrompt__ = GMM.AI.Compress(GMM.AI.FormatPrompt(PromptData), DefaultSafeEncodedBytes - SaltReserveBytes)
@@ -1834,9 +1928,11 @@ if SERVER then
             NextDispatchAt = 0,
             WaitSince      = 0,
             RateLimitWaits = 0,
+            OwnerPly       = OwnerPly,
             Finished       = false
         }
 
+        RecordPlayerRequest(OwnerPly)
         ActiveRunningReq = Req
 
         ConsoleDump("REQUEST #" .. Req.Id .. " PROMPT (CF " .. GMM.AI.CfModel .. ", " .. string.len(FinalPrompt__) .. " BYTES)", FinalPrompt__)
@@ -1955,6 +2051,8 @@ if SERVER then
 
     hook.Add("PlayerDisconnected", "gmm_ai_player_disconnect", function(Ply)
         ActivePlayerBusy[Ply] = nil
+        PlayerLastAiTime[Ply] = nil
+        PlayerRequestTimes[Ply] = nil
 
         local Req = ActiveRunningReq
         if Req == nil or Req.Finished or Req.AssignedPly ~= Ply then return end

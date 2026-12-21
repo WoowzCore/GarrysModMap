@@ -69,7 +69,7 @@ net.Receive("gmm_SyncNav", function(L, Player)
 
     local Count = 0
     for _, Data in ipairs(NavData) do
-        local Position = Data[1]
+        local Position = Data.pos or Data[1]
         if Position then
             navmesh.AddWalkableSeed(Position, Vector(0, 0, 1))
             Count = Count + 1

@@ -29,7 +29,6 @@ GMM.Maps = {
     Backrooms = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_backrooms_liminal_yellow"),
     Anhedonia = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_anhedonia_weariness"),
     Lane      = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_compress_small_lane"),
-	Big       = GMM.Func.ThatMap("gmm_garrymod_map_by_woowz_big_i_small"),
     
     Multiplayer = GMM.Func.ThatMap("gmm_multiplayer_test"),
 
@@ -253,8 +252,8 @@ IncludeBoth("gmm/shared/virus_detect.lua")
 IncludeBoth("gmm/data/anomaly_sounds.lua")
 IncludeBoth("gmm/data/anomaly_spawn.lua")
 IncludeBoth("gmm/data/crybird_talk.lua")
-IncludeBoth("gmm/data/map_assets.lua")
 IncludeBoth("gmm/data/musics.lua")
+IncludeBoth("gmm/data/map_assets.lua")
 IncludeBoth("gmm/data/tablet_content.lua")
 IncludeBoth("gmm/data/toiletman_talk.lua")
 

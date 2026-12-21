@@ -55,8 +55,12 @@ end
 local function CanManageAnomalies()
     local Ply = LocalPlayer()
     if not IsValid(Ply) then return false end
+    if GMM ~= nil and GMM.Func ~= nil and isfunction(GMM.Func.IsAnomalyAdmin) then
+        return GMM.Func.IsAnomalyAdmin(Ply) == true
+    end
     if game.SinglePlayer() then return true end
     if Ply:IsListenServerHost() then return true end
+    if GMM ~= nil and GMM.Constant ~= nil and Ply:SteamID() == GMM.Constant.Woowz11 then return true end
     if Ply:IsSuperAdmin() then return true end
     if Ply:IsAdmin() then return true end
     return false
@@ -367,8 +371,17 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
     local CheckBtn = vgui.Create("DButton", Row)
     CheckBtn:SetText("")
     CheckBtn:SetTextColor(Color(0, 0, 0, 0))
-    CheckBtn:SetCursor("hand")
+    CheckBtn:SetCursor("arrow")
     CheckBtn._Checked = not IsDisabled
+
+    CheckBtn.Think = function(self)
+        local Allowed = CanFire and IsAnomalyUnlocked(Entry.Key)
+        local Cursor = Allowed and "hand" or "arrow"
+        if self.__Cursor ~= Cursor then
+            self.__Cursor = Cursor
+            self:SetCursor(Cursor)
+        end
+    end
 
     CheckBtn.Paint = function(self, w, h)
         if not UI.DrawCheckBox then return end
@@ -378,7 +391,8 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
         local Allowed   = CanFire and IsStudied
         local On = self._Checked
         local Hot = Allowed and self:IsHovered()
-        UI.DrawCheckBox(math.floor((w - 14) / 2), math.floor((h - 14) / 2), On, Hot)
+        local Disabled = not Allowed
+        UI.DrawCheckBox(math.floor((w - 14) / 2), math.floor((h - 14) / 2), On, Hot, Disabled)
     end
 
     CheckBtn.DoClick = function(self)

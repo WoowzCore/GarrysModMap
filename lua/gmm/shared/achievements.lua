@@ -48,21 +48,40 @@ if SERVER then
     util.AddNetworkString("gmm_achievement_unlock_notify")
     util.AddNetworkString("gmm_achievement_sync_data")
     util.AddNetworkString("gmm_achievement_claim")
+    util.AddNetworkString("gmm_achievement_client_sync")
 
+    -- Достижения хранятся ТОЛЬКО на клиенте в garrysmod/data/gmm/achievements.json.
+    -- Сервер держит копию списка в памяти на время сессии: проверяет условия,
+    -- валидирует client-side заявки и не выдаёт достижения повторно.
+    -- При входе клиент сам присылает свой сохранённый список.
     local function GetPlayerUnlockedTable(Player)
         if not IsValid(Player) then return {} end
-        local RawData = Player:GetPData("gmm_achievements_json", "{}")
-        local Table   = util.JSONToTable(RawData)
-        if not istable(Table) then
-            Table = {}
+        if not istable(Player.__GMMAchievementsUnlocked) then
+            Player.__GMMAchievementsUnlocked = {}
         end
-        return Table
+        return Player.__GMMAchievementsUnlocked
     end
 
-    local function SavePlayerUnlockedTable(Player, Table)
+    local function IsPlayerSynced(Player)
+        return IsValid(Player) and Player.__GMMAchievementsSynced == true
+    end
+
+    local function SanitizeUnlockedTable(Source)
+        local Clean = {}
+        if not istable(Source) then return Clean end
+        for ID, Value in pairs(Source) do
+            if isstring(ID) and Value == true and GMM.Achievements.List[ID] ~= nil then
+                Clean[ID] = true
+            end
+        end
+        return Clean
+    end
+
+    local function SendSyncData(Player, Unlocked)
         if not IsValid(Player) then return end
-        local JsonString = util.TableToJSON(Table)
-        Player:SetPData("gmm_achievements_json", JsonString)
+        net.Start("gmm_achievement_sync_data")
+        net.WriteTable(Unlocked)
+        net.Send(Player)
     end
 
     GMM.Achievements.Has = function(Player, ID)
@@ -84,11 +103,7 @@ if SERVER then
             Unlocked["all_achievements"] = nil
         end
 
-        SavePlayerUnlockedTable(Player, Unlocked)
-
-        net.Start("gmm_achievement_sync_data")
-        net.WriteTable(Unlocked)
-        net.Send(Player)
+        SendSyncData(Player, Unlocked)
     end
 
     GMM.Achievements.Unlock = function(Player, ID)
@@ -101,7 +116,6 @@ if SERVER then
         if Unlocked[ID] == true then return end
 
         Unlocked[ID] = true
-        SavePlayerUnlockedTable(Player, Unlocked)
 
         net.Start("gmm_achievement_unlock_notify")
         net.WriteEntity(Player)
@@ -120,18 +134,42 @@ if SERVER then
         end
     end
 
+    net.Receive("gmm_achievement_client_sync", function(Length, Player)
+        if not IsValid(Player) or not Player:IsPlayer() then return end
+
+        local Incoming = net.ReadTable()
+        local Clean = SanitizeUnlockedTable(Incoming)
+
+        -- Сохраняем то, что успело открыться до прихода клиентского списка.
+        local Existing = GetPlayerUnlockedTable(Player)
+        for ID, Value in pairs(Existing) do
+            if Value == true and GMM.Achievements.List[ID] ~= nil then
+                Clean[ID] = true
+            end
+        end
+
+        Player.__GMMAchievementsUnlocked = Clean
+        Player.__GMMAchievementsSynced = true
+
+        SendSyncData(Player, Clean)
+    end)
+
     net.Receive("gmm_achievement_claim", function(Length, Player)
         if not IsValid(Player) or not Player:IsPlayer() then return end
+        if not IsPlayerSynced(Player) then return end
 
         local ID = net.ReadString()
         local Achievement = GMM.Achievements.Get(ID)
 
         if Achievement ~= nil and Achievement.ClientCondition == true then
-            GMM.Achievements.Unlock(Player, ID)
+            if not GMM.Achievements.Has(Player, ID) then
+                GMM.Achievements.Unlock(Player, ID)
+            end
         end
     end)
 
-    -- Сброс: всех достижений либо одного конкретного ID
+    -- Сброс: всех достижений либо одного конкретного ID.
+    -- Клиент получает обновлённый список и перезаписывает свой локальный файл.
     GMM.Achievements.Reset = function(Player, TargetID)
         if not IsValid(Player) then return end
 
@@ -141,11 +179,8 @@ if SERVER then
             return
         end
 
-        SavePlayerUnlockedTable(Player, {})
-
-        net.Start("gmm_achievement_sync_data")
-        net.WriteTable({})
-        net.Send(Player)
+        Player.__GMMAchievementsUnlocked = {}
+        SendSyncData(Player, {})
 
         print("[GMM] [ACHIEVEMENT] ALL ACHIEVEMENTS FULLY RESET FOR: [" .. string.upper(Player:Nick()) .. "]")
     end
@@ -177,17 +212,6 @@ if SERVER then
         Player:ChatPrint("[GMM] ACHIEVEMENT [" .. TargetID .. "] HAS BEEN RESET.")
     end)
 
-    hook.Add("PlayerInitialSpawn", "gmm_achievements_player_sync", function(Player)
-        timer.Simple(1, function()
-            if IsValid(Player) then
-                local Unlocked = GetPlayerUnlockedTable(Player)
-                net.Start("gmm_achievement_sync_data")
-                net.WriteTable(Unlocked)
-                net.Send(Player)
-            end
-        end)
-    end)
-
     local LastConditionCheck = 0
     hook.Add("Think", "gmm_achievements_condition_evaluator", function()
         local CurrentTime = CurTime()
@@ -197,7 +221,7 @@ if SERVER then
         local Players = player.GetAll()
         for i = 1, #Players do
             local Pl = Players[i]
-            if IsValid(Pl) and Pl:Alive() then
+            if IsValid(Pl) and Pl:Alive() and IsPlayerSynced(Pl) then
                 for ID, Data in pairs(GMM.Achievements.List) do
                     if isfunction(Data.Condition) and not Data.ClientCondition then
                         if not GMM.Achievements.Has(Pl, ID) then
@@ -223,9 +247,41 @@ end
 if CLIENT then
     GMM_C                       = GMM_C or {}
     GMM_C.Achievements          = GMM_C.Achievements or {}
-    GMM_C.Achievements.Unlocked = GMM_C.Achievements.Unlocked or {}
     GMM_C.Achievements.Queue    = GMM_C.Achievements.Queue or {}
     GMM_C.Achievements.Current  = nil
+
+    -- Локальное хранилище достижений (общее для всех серверов, файл в garrysmod/data).
+    local StorageDir  = "gmm"
+    local StorageFile = "gmm/achievements.json"
+
+    local function SanitizeLocalUnlocked(Source)
+        local Clean = {}
+        if not istable(Source) then return Clean end
+        for ID, Value in pairs(Source) do
+            if isstring(ID) and Value == true then
+                Clean[ID] = true
+            end
+        end
+        return Clean
+    end
+
+    local function SaveLocalUnlocked()
+        local Encoded = util.TableToJSON(SanitizeLocalUnlocked(GMM_C.Achievements.Unlocked))
+        if Encoded == nil then return end
+        if not file.IsDir(StorageDir, "DATA") then
+            file.CreateDir(StorageDir)
+        end
+        file.Write(StorageFile, Encoded)
+    end
+
+    local function LoadLocalUnlocked()
+        if not file.Exists(StorageFile, "DATA") then return {} end
+        local Raw = file.Read(StorageFile, "DATA")
+        if not Raw or Raw == "" then return {} end
+        return SanitizeLocalUnlocked(util.JSONToTable(Raw))
+    end
+
+    GMM_C.Achievements.Unlocked = LoadLocalUnlocked()
 
     surface.CreateFont("GMM_Achievement_Title", {
         font      = "Arial",
@@ -289,7 +345,9 @@ if CLIENT then
     end
 
     net.Receive("gmm_achievement_sync_data", function()
-        GMM_C.Achievements.Unlocked = net.ReadTable()
+        local Incoming = net.ReadTable()
+        GMM_C.Achievements.Unlocked = SanitizeLocalUnlocked(Incoming)
+        SaveLocalUnlocked()
     end)
 
     net.Receive("gmm_achievement_unlock_notify", function()
@@ -309,16 +367,29 @@ if CLIENT then
         end
 
         if UnlockedPlayer == LocalPlayer() then
+            local WasUnlocked = GMM_C.Achievements.Unlocked[AchievementID] == true
             GMM_C.Achievements.Unlocked[AchievementID] = true
-            surface.PlaySound("woowz11/other/tada.wav")
+            SaveLocalUnlocked()
 
-            table.insert(GMM_C.Achievements.Queue, {
-                ID        = AchievementID,
-                Data      = Achievement,
-                StartTime = -1,
-                Lines     = nil
-            })
+            if not WasUnlocked then
+                surface.PlaySound("woowz11/other/tada.wav")
+
+                table.insert(GMM_C.Achievements.Queue, {
+                    ID        = AchievementID,
+                    Data      = Achievement,
+                    StartTime = -1,
+                    Lines     = nil
+                })
+            end
         end
+    end)
+
+    -- Отправляем сохранённый локальный список серверу при входе на карту/сервер.
+    -- Сервер использует его только для проверки условий и защиты от повторной выдачи.
+    hook.Add("InitPostEntity", "gmm_achievements_client_sync", function()
+        net.Start("gmm_achievement_client_sync")
+        net.WriteTable(SanitizeLocalUnlocked(GMM_C.Achievements.Unlocked))
+        net.SendToServer()
     end)
 
     -- Регулярная проверка клиентских условий

@@ -1279,9 +1279,11 @@ function ENT:SetupDataTables()
     self:NetworkVar("Entity", 0, "MimicTarget")
     self:NetworkVar("Bool",   0, "Hostile")
     self:NetworkVar("Bool",   1, "CopyingCrouch")
+    self:NetworkVar("Bool",   2, "MimicIsPlayer")
     self:NetworkVar("Vector", 0, "MimicPlayerColor")
     self:NetworkVar("String", 0, "MimicWeaponModel")
     self:NetworkVar("String", 1, "MimicHoldType")
+    self:NetworkVar("String", 2, "MimicVictimNick")
     self:NetworkVar("Int",    0, "MimicSeed")
 end
 
@@ -1318,8 +1320,9 @@ end
 if SERVER then
     function ENT:Initialize()
         self:SetModel("models/player/kleiner.mdl")
-        self:SetHealth(350)
-        self:SetMaxHealth(350)
+        local SpawnHealth = math.random(50, 150)
+        self:SetMaxHealth(SpawnHealth)
+        self:SetHealth(SpawnHealth)
         self:SetCollisionGroup(COLLISION_GROUP_NPC)
         self:SetSolid(SOLID_BBOX)
         self:SetCollisionBounds(Vector(-16, -16, 0), Vector(16, 16, 72))
@@ -1402,6 +1405,8 @@ if SERVER then
         self:SetMimicPlayerColor(Vector(1, 1, 1))
         self:SetMimicWeaponModel("")
         self:SetMimicHoldType("normal")
+        self:SetMimicVictimNick("")
+        self:SetMimicIsPlayer(false)
         self:SetMimicSeed(math.random(1, 999999))
 
         self:SelectMimicTargetOnce()
@@ -1801,26 +1806,13 @@ if SERVER then
         self.TargetDeadTime = 0
         self:SetMimicTarget(Target)
 
-        local VictimBaseHP = 100
-        if Target.GetMaxHealth ~= nil and Target:GetMaxHealth() > 0 then
-            VictimBaseHP = Target:GetMaxHealth()
-        elseif Target.Health ~= nil and Target:Health() > 0 then
-            VictimBaseHP = Target:Health()
-        end
-
-        local VariationPercent = math.Rand(-0.25, 0.35)
-        local FlatOffset       = math.random(-30, 45)
-        local AdjustedHP       = math.floor(VictimBaseHP * (1.0 + VariationPercent) + FlatOffset)
-        AdjustedHP             = math.Clamp(AdjustedHP, 120, 1600)
-
-        self:SetMaxHealth(AdjustedHP)
-        self:SetHealth(AdjustedHP)
-
         local RawNick__ = self.IsTargetPlayer and Target:Nick() or Target:GetClass()
         if RawNick__ == nil or RawNick__ == "" then
             RawNick__ = "Still Life"
         end
         self.VictimNick = SlightlyDistortNickname(RawNick__)
+        self:SetMimicVictimNick(self.VictimNick)
+        self:SetMimicIsPlayer(self.IsTargetPlayer)
 
         if self.IsTargetPlayer then
             self.MimicPhrases = GetRememberedHistory(self.MimicTargetSteamID)
@@ -2502,11 +2494,6 @@ if SERVER then
 
                 self.ChatAIPending = false
 
-                -- Per-player cooldown: StillLife's target
-                if GMM.AI.SetPlayerCooldown ~= nil and IsValid(self.TargetEntity) and self.TargetEntity:IsPlayer() then
-                    GMM.AI.SetPlayerCooldown(self.TargetEntity)
-                end
-
                 if self.IsDead or self:Health() <= 0 then return end
                 local FinalText = ""
 
@@ -2546,7 +2533,7 @@ if SERVER then
                 end
 
                 self:BroadcastSpeech(TargetNick, FinalText)
-            end, false)
+            end, false, nil, nil, self.TargetEntity)
         else
             local FinalText = CorruptSpeech(FallbackText, IsThreat)
             self:BroadcastSpeech(TargetNick, FinalText)
@@ -2784,9 +2771,14 @@ if SERVER then
 
         if DoorClasses[ClassName] then
             if ClassName == "func_button" or ClassName == "func_rot_button" then
-                Ent:Fire("Press", "", 0)
+                Ent:Fire("Press", "", 0, self, self)
             else
-                Ent:Fire("Open", "", 0)
+                Ent:Fire("Unlock", "", 0, self, self)
+                Ent:Fire("Open", "", 0, self, self)
+            end
+
+            if Ent.Use ~= nil then
+                pcall(Ent.Use, Ent, self, self, USE_TOGGLE, 0)
             end
 
             self:EmitSound("ambient/materials/door_hit1.wav", 62, math.random(90, 110), 0.45)
@@ -2796,17 +2788,21 @@ if SERVER then
 
         local Phys = Ent:GetPhysicsObject()
 
-        if IsValid(Phys) and Phys:IsMoveable() then
+        if IsValid(Phys) then
             Phys:Wake()
 
-            local Dir = Ent:WorldSpaceCenter() - self:WorldSpaceCenter()
-            Dir.z = math.max(Dir.z, 8)
-            Dir:Normalize()
+            if Phys:IsMoveable() then
+                local Dir = Ent:WorldSpaceCenter() - self:WorldSpaceCenter()
+                Dir.z = math.max(Dir.z, 10)
+                Dir:Normalize()
 
-            local Mass = math.Clamp(Phys:GetMass(), 2, 120)
-            Phys:ApplyForceCenter(Dir * Mass * math.Rand(20, 55) + Vector(0, 0, math.Rand(8, 24)))
+                local Mass = math.Clamp(Phys:GetMass(), 2, 150)
+                local Force = Dir * Mass * math.Rand(30, 75) + Vector(0, 0, math.Rand(10, 30))
+                Phys:ApplyForceCenter(Force)
+                Phys:AddVelocity(Vector(0, 0, math.Rand(6, 20)))
 
-            return true
+                return true
+            end
         end
 
         return false
@@ -2816,10 +2812,10 @@ if SERVER then
         if IsAiDisabled() then return end
         if Now < (self.NextWorldInteract or 0) then return end
 
-        self.NextWorldInteract = Now + math.Rand(2.5, 5.5)
+        self.NextWorldInteract = Now + math.Rand(1.2, 2.8)
 
         local Center = self:WorldSpaceCenter()
-        local List   = ents.FindInSphere(Center, 110)
+        local List   = ents.FindInSphere(Center, 150)
 
         for I = 1, #List do
             local Ent = List[I]

@@ -95,6 +95,74 @@ hook.Add("HUDDrawTargetID", "gmm_HUD_HUDDrawTargetID", function()
     elseif ActiveHUD == GMM.Constant.HUD.WoowzCoreJava then
         return GMM.Hud.WoowzCoreJava_HUDDrawTargetID()
     end
+
+    local Player = LocalPlayer()
+    if not IsValid(Player) then return end
+
+    local Trace = Player:GetEyeTrace()
+    if not Trace.Hit or not Trace.HitNonWorld then return end
+
+    local Ent = Trace.Entity
+    if not IsValid(Ent) or Ent:GetClass() ~= "gmm_stilllife" then return end
+    if Ent.GetMimicIsPlayer == nil or not Ent:GetMimicIsPlayer() then return end
+
+    -- Не показываем табличку «фейкового игрока» на всём прицеле:
+    -- дальше MaxTargetDistance HUD исчезает, иначе видно её с другого конца карты.
+    if Player:GetPos():DistToSqr(Ent:WorldSpaceCenter()) > (400 * 400) then return end
+
+    local MimicNick = Ent.GetMimicVictimNick ~= nil and Ent:GetMimicVictimNick() or ""
+    local Target = Ent.GetMimicTarget ~= nil and Ent:GetMimicTarget() or NULL
+
+    if not isstring(MimicNick) or MimicNick == "" then
+        if IsValid(Target) and Target:IsPlayer() then
+            MimicNick = Target:Nick()
+        elseif IsValid(Target) then
+            MimicNick = Target:GetClass()
+        else
+            MimicNick = "Still Life"
+        end
+    end
+
+    local TeamId = TEAM_UNASSIGNED
+    if IsValid(Target) and Target:IsPlayer() then
+        TeamId = Target:Team()
+    end
+
+    local EntMeta = FindMetaTable("Entity")
+    if EntMeta == nil then return end
+
+    local OldIsPlayer = EntMeta.IsPlayer
+    local OldNick = EntMeta.Nick
+    local OldTeam = EntMeta.Team
+
+    EntMeta.IsPlayer = function(E)
+        if E == Ent then return true end
+        return OldIsPlayer(E)
+    end
+    EntMeta.Nick = function(E)
+        if E == Ent then return MimicNick end
+        if OldNick ~= nil then return OldNick(E) end
+        return tostring(E)
+    end
+    EntMeta.Team = function(E)
+        if E == Ent then return TeamId end
+        if OldTeam ~= nil then return OldTeam(E) end
+        return TEAM_UNASSIGNED
+    end
+
+    local Ok, Err = pcall(function()
+        if GAMEMODE ~= nil and GAMEMODE.HUDDrawTargetID ~= nil then
+            GAMEMODE:HUDDrawTargetID()
+        end
+    end)
+
+    EntMeta.IsPlayer = OldIsPlayer
+    EntMeta.Nick = OldNick
+    EntMeta.Team = OldTeam
+
+    if not Ok then
+        print("[GMM] [STILLLIFE] TARGETID_DRAW_ERROR: " .. tostring(Err))
+    end
 end)
 
 hook.Add("HUDPaint", "gmm_HUD_Paint", function()

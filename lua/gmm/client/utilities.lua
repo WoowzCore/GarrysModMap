@@ -170,11 +170,21 @@ function UI.DrawCheckMark(X, Y, ColorMark)
     surface.DrawLine(X + 6, Y + 11, X + 11, Y + 5)
 end
 
-function UI.DrawCheckBox(X, Y, Checked, Hot)
+function UI.DrawCheckBox(X, Y, Checked, Hot, Disabled)
     local Style = UI.ButtonStyles.Normal
-    if Hot then Style = UI.ButtonStyles.Hover end
+    if Disabled then
+        Style = UI.ButtonStyles.Disabled
+    elseif Hot then
+        Style = UI.ButtonStyles.Hover
+    end
     UI.DrawGlossBox(X, Y, 14, 14, Style, 2)
-    if Checked then UI.DrawCheckMark(X, Y, UI.ColorCheck) end
+    if Checked then
+        local CheckColor = UI.ColorCheck
+        if Disabled then
+            CheckColor = Color(140, 145, 152, 255)
+        end
+        UI.DrawCheckMark(X, Y, CheckColor)
+    end
 end
 
 function UI.DrawProgress(X, Y, W, H, Fraction, Fill, Alpha)

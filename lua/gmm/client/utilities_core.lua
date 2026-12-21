@@ -28,6 +28,7 @@ local RecommendedMods = {
     {Name = "Лиминалы затопленные", Note = "Добавляет атмосферы Poolrooms", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3844857316"},
     {Name = "Удалите рябь Half-Life", Note = "Что-бы мусора на экране было меньше", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=1214291289"},
     {Name = "Забавная ситуация", Note = "Представьте как забавно выглядит, когда павел зомби кого-то убивает и у тебя всё в крови...", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3824094759"},
+    {Name = "Я считаю без этого никуда", Note = "Камера, смешной эффект съёмка", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3780178294"},
 }
 local MapList = {
     {Key = "Default",   Name = "DEFAULT"},

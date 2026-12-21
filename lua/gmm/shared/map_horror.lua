@@ -184,7 +184,7 @@ if CLIENT then
         local Dir = To / Dist
         if P:EyeAngles():Forward():Dot(Dir) < H.Config.FlashlightDot then return false end
         local Tr = util.TraceLine({ start = Eye, endpos = Pos, filter = P, mask = MASK_SOLID_BRUSHONLY })
-        return not Tr.Hit
+        return Tr ~= nil and not Tr.Hit
     end
 
     function H.IsSafe()
@@ -305,7 +305,7 @@ if CLIENT then
         local Visible = Dot > 0.08
         if Visible then
             local Tr = util.TraceLine({ start = Eye, endpos = TargetPos, filter = P, mask = MASK_SOLID_BRUSHONLY })
-            Visible = not Tr.Hit
+            Visible = Tr ~= nil and not Tr.Hit
         end
         return Visible, Dot, Dist
     end
@@ -317,7 +317,7 @@ if CLIENT then
         local Eye = P:EyePos()
         local Dir = Angle(0, Ang, 0):Forward()
         local Tr = util.TraceLine({ start = Eye, endpos = Eye + Dir * Dist, filter = P, mask = MASK_SOLID_BRUSHONLY })
-        if not Tr.Hit then return nil end
+        if Tr == nil or not Tr.Hit then return nil end
         local Normal = Tr.HitNormal
         if Normal.z > 0.7 then return nil end
         local Probe = Tr.HitPos + Normal * 6
@@ -328,10 +328,12 @@ if CLIENT then
         Tangent:Normalize()
         local TrA = util.TraceLine({ start = Probe, endpos = Probe + Tangent * 70, filter = P, mask = MASK_SOLID_BRUSHONLY })
         local TrB = util.TraceLine({ start = Probe, endpos = Probe - Tangent * 70, filter = P, mask = MASK_SOLID_BRUSHONLY })
+        local HitA = TrA ~= nil and TrA.Hit
+        local HitB = TrB ~= nil and TrB.Hit
         local Shift = 0
-        if TrA.Hit and not TrB.Hit then
+        if HitA and not HitB then
             Shift = -22
-        elseif TrB.Hit and not TrA.Hit then
+        elseif HitB and not HitA then
             Shift = 22
         end
         return Probe + Tangent * Shift, Normal
@@ -341,7 +343,7 @@ if CLIENT then
         local Eye = P:EyePos()
         local Dir = Angle(0, Ang, 0):Forward()
         local Tr = util.TraceLine({ start = Eye, endpos = Eye + Dir * Dist, filter = P, mask = MASK_SOLID_BRUSHONLY })
-        if not Tr.Hit then return nil end
+        if Tr == nil or not Tr.Hit then return nil end
         if Tr.HitNormal.z < 0.5 then return nil end
         return Tr.HitPos + Vector(0, 0, 6), Tr.HitNormal
     end
@@ -351,7 +353,7 @@ if CLIENT then
         local Dir = Angle(0, Ang, 0):Forward()
         local EndPos = Eye + Dir * Dist
         local Tr = util.TraceLine({ start = Eye, endpos = EndPos, filter = P, mask = MASK_SOLID_BRUSHONLY })
-        if Tr.Hit then
+        if Tr ~= nil and Tr.Hit then
             return Tr.HitPos - Tr.HitNormal * 28, Tr.HitNormal
         end
         return EndPos, Vector(0, 0, 1)
@@ -376,7 +378,8 @@ if CLIENT then
             Mat      = nil,
             Aspect   = 0.5,
             DrawOffsetZ = 0,
-            BottomAnchored = false
+            BottomAnchored = false,
+            IgnoreLight = false
         }
         if Type == H.Type.PEEKER or Type == H.Type.DARKFACE or Type == H.Type.CRAWLER then
             if FaceMats ~= nil and #FaceMats > 0 then
@@ -417,14 +420,16 @@ if CLIENT then
         local Start  = Pos + Vector(0, 0, 40)
         local EndPos = Pos - Vector(0, 0, 360)
         local Tr = util.TraceLine({ start = Start, endpos = EndPos, filter = IgnorePly, mask = MASK_SOLID_BRUSHONLY })
-        if Tr.Hit and Tr.HitNormal.z > 0.7 then return Tr.HitPos.z end
+        if Tr ~= nil and Tr.Hit and Tr.HitNormal.z > 0.7 then return Tr.HitPos.z end
         return nil
     end
 
-    local function TrySpawn(ForceType, IgnoreLight)
+    local function TrySpawn(ForceType, IgnoreLight, BypassCap)
         local P = LocalPlayer()
         if not IsValid(P) then return nil end
-        if #Ghosts >= GetGhostCap() then return nil end
+        local GhostCap = GetGhostCap()
+        if BypassCap then GhostCap = GhostCap + 2 end
+        if #Ghosts >= GhostCap then return nil end
 
         local Types = { H.Type.PEEKER, H.Type.DARKFACE, H.Type.SHADOW, H.Type.CRAWLER }
         local Type = ForceType or Types[math.random(#Types)]
@@ -454,13 +459,16 @@ if CLIENT then
             if InFlashlight(Pos) then return nil end
         end
         local NewGhost = AddGhost(Type, Pos, Normal)
-        if NewGhost ~= nil and NewGhost.BottomAnchored then
-            local FloorZ = FindFloorZ(NewGhost.Pos, P)
-            if FloorZ ~= nil then
-                NewGhost.Pos.z = FloorZ
-                NewGhost.DrawOffsetZ = NewGhost.H * 0.5
-            else
-                NewGhost.DrawOffsetZ = 0
+        if NewGhost ~= nil then
+            if IgnoreLight then NewGhost.IgnoreLight = true end
+            if NewGhost.BottomAnchored then
+                local FloorZ = FindFloorZ(NewGhost.Pos, P)
+                if FloorZ ~= nil then
+                    NewGhost.Pos.z = FloorZ
+                    NewGhost.DrawOffsetZ = NewGhost.H * 0.5
+                else
+                    NewGhost.DrawOffsetZ = 0
+                end
             end
         end
         return NewGhost
@@ -469,7 +477,7 @@ if CLIENT then
     local function UpdateGhost(G, Dt, Safe, IgnoreLight)
         local Visible, Dot = Observe(G)
         local CenterPos = G.Pos + Vector(0, 0, G.DrawOffsetZ or 0)
-        local Lit = (not IgnoreLight) and (InFlashlight(CenterPos) or LightBrightness(CenterPos) > H.Config.LitThreshold)
+        local Lit = (not IgnoreLight) and (not G.IgnoreLight) and (InFlashlight(CenterPos) or LightBrightness(CenterPos) > H.Config.LitThreshold)
         G.Age = G.Age + Dt
 
         if Lit then
@@ -487,7 +495,7 @@ if CLIENT then
         end
 
         if G.Age > G.Life then G.Target = 0 end
-        if Safe then G.Target = 0 end
+        if Safe and not G.IgnoreLight then G.Target = 0 end
 
         if G.State == 1 and (G.Type == H.Type.SHADOW or G.Type == H.Type.CRAWLER) then
             local P = LocalPlayer()
@@ -499,7 +507,7 @@ if CLIENT then
                     local Step = G.MoveSpeed * Dt
                     local NextPos = G.Pos + (To / D) * Step
                     local Tr = util.TraceLine({ start = G.Pos + Vector(0, 0, 24), endpos = NextPos + Vector(0, 0, 24), filter = P, mask = MASK_SOLID_BRUSHONLY })
-                    if not Tr.Hit then
+                    if Tr ~= nil and not Tr.Hit then
                         G.Pos = NextPos
                     end
                 end
@@ -707,10 +715,10 @@ if CLIENT then
         end
     end
 
-    function H.ForceSpawn(Type)
+    function H.ForceSpawn(Type, IgnoreLight, BypassCap)
         if not H.IsActive() then return nil end
         InitMaterials()
-        return TrySpawn(Type, SilenceActive)
+        return TrySpawn(Type, SilenceActive or IgnoreLight == true, BypassCap == true)
     end
 
     function H.SetSilence(Active, Level)

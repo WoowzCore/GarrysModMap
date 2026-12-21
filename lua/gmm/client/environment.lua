@@ -5,13 +5,306 @@ GMM_C.Environment.Particles     = {}
 GMM_C.Environment.Zones         = {}
 GMM_C.Environment.Nav           = {}
 
+local MUSIC_RETRY_DELAY      = 5
+local MUSIC_REQUEST_INTERVAL = 2
+
+local AMBIENT_FADE_OUT_SPEED = 2
+local AMBIENT_RETURN_DELAY   = 3
+local AMBIENT_FADE_IN_SPEED  = 0.5
+
+local Ambient = {
+    CreateGeneration = 0,
+    LastUpdate       = 0,
+    Mute             = 1,
+    ReturnAt         = 0
+}
+
+local Music = {
+    Channel    = nil,
+    OldChannel = nil,
+    RequestId  = 0,
+    Pending    = false,
+    State      = nil,
+    RetryAt    = 0,
+    RequestAt  = 0,
+    Duck       = 1,
+    VoidMute   = 1,
+    LengthSent = false
+}
+
+local ParticleSpawners = {
+    Bubbles = function(Position)
+        effects.Bubbles(Position, Position, 1, 200)
+    end,
+    Fly = function(Position)
+        PrecacheParticleSystem("fly_child")
+        ParticleEffect("fly_child", Position, Angle(0, 0, 0))
+    end,
+    Cockroach = function(Position)
+        PrecacheParticleSystem("roach_fx_4")
+        ParticleEffect("roach_fx_4", Position, Angle(0, 0, 0))
+    end,
+    Droplet = function(Position, AngleValue, Power)
+        local FinalAngle = AngleValue
+        if type(AngleValue) == "function" then
+            FinalAngle = AngleValue()
+        end
+        GMM_C.Func.SpawnRainDrop(Position, nil, FinalAngle, Power)
+    end
+}
+
+local function Approach(Current, Target, Speed, Delta)
+    local Next = Current + (Target - Current) * math.Clamp(Delta * Speed, 0, 1)
+    if math.abs(Next - Target) < 0.002 then return Target end
+    return Next
+end
+
+local function SafeUrlEncode(Url)
+    if type(Url) ~= "string" or Url == "" then return "" end
+    return string.gsub(Url, "[^%w%-%_%.%~%!%*%'%(%);%:%@%&%=%+%$,%/%?%%%#]", function(Char)
+        return string.format("%%%02X", string.byte(Char))
+    end)
+end
+
+local function GetMusicVolume()
+    if GMM.ConVars ~= nil and GMM.ConVars.GetInt ~= nil then
+        local Ok, Value = pcall(GMM.ConVars.GetInt, "music_volume")
+        if Ok and type(Value) == "number" then
+            return math.Clamp(Value, 0, 200) / 100
+        end
+    end
+    return 0.1
+end
+
+local function IsVoidActive()
+    if GMM_C.Func == nil or GMM_C.Func.IsVoidActive == nil then return false end
+    local Ok, Active = pcall(GMM_C.Func.IsVoidActive)
+    return Ok and Active == true
+end
+
+local function ResolveAmbientPosition(Target)
+    if type(Target) ~= "number" then return Target, true end
+
+    local Positions = GMM_C.Data and GMM_C.Data.Positions
+    if not Positions then return GMM.Constant.ErrorPosition, true end
+
+    local Position = Positions[Target]
+    if Position == nil then return GMM.Constant.ErrorPosition, true end
+    if TypeID(Position) ~= TYPE_VECTOR then return GMM.Constant.ErrorPosition, false end
+
+    return Position, true
+end
+
+local function StartMusicTrack(State, IsRetry)
+    if type(State) ~= "table" or type(State.Url) ~= "string" or State.Url == "" then return end
+
+    Music.RequestId = Music.RequestId + 1
+    local RequestId = Music.RequestId
+    Music.Pending = true
+    Music.RetryAt = 0
+    Music.LengthSent = false
+
+    if not IsRetry then
+        if IsValid(Music.OldChannel) then Music.OldChannel:Stop() end
+        Music.OldChannel = nil
+        if IsValid(Music.Channel) then
+            Music.OldChannel = Music.Channel
+            Music.Channel = nil
+        end
+    end
+
+    local Generation = State.Generation
+    local Position = State.Position
+    local EncodedUrl = SafeUrlEncode(State.Url)
+
+    sound.PlayURL(EncodedUrl, "noblock", function(Channel, ErrID, ErrName)
+        if RequestId ~= Music.RequestId then
+            if IsValid(Channel) then Channel:Stop() end
+            return
+        end
+
+        Music.Pending = false
+
+        if not IsValid(Channel) then
+            Music.RetryAt = RealTime() + MUSIC_RETRY_DELAY
+            print("[GMM] [MAP_MUSIC] TRACK LOAD FAILED: " .. tostring(ErrID) .. " " .. tostring(ErrName))
+            return
+        end
+
+        Channel:SetVolume(0)
+        Channel:Play()
+
+        local Length = Channel:GetLength()
+        if Length > 1 and State.Elapsed > 1 then
+            Channel:SetTime(math.min(State.Elapsed, Length - 0.5))
+        end
+
+        if IsValid(Music.Channel) and Music.Channel ~= Channel then
+            Music.Channel:Stop()
+        end
+        Music.Channel = Channel
+
+        if Length > 1 then
+            Music.LengthSent = true
+            net.Start("gmm_MapMusic_Length")
+            net.WriteUInt(Generation, 32)
+            net.WriteUInt(Position, 16)
+            net.WriteFloat(Length)
+            net.SendToServer()
+        end
+    end)
+end
+
+local function UpdateAmbientSounds(CurrentTime)
+    local MaxMusicVolume = 0
+    local AmbientSounds = GMM_C.Environment.AmbientSounds
+    local CameraPosition = GMM_C.CameraPosition
+
+    for i = #AmbientSounds, 1, -1 do
+        local Sound = AmbientSounds[i]
+        local Channel = Sound.channel
+
+        if not IsValid(Channel) then
+            if Sound.channel ~= nil then table.remove(AmbientSounds, i) end
+        else
+            local Length = Channel:GetLength()
+            if Sound.startTime == nil or (CurrentTime - Sound.startTime > ((Length / Sound.speed) + Sound.delay)) then
+                Sound.startTime = CurrentTime
+                Channel:Play()
+            end
+
+            local Position, Valid = ResolveAmbientPosition(Sound.target)
+            if not Valid and Sound.valid then
+                print("[GMM] [ERROR] FAILED SET TARGET TO SOUND [" .. Sound.file .. "]! TARGET [" .. tostring(Sound.target) .. "] IS NOT VECTOR!")
+                Sound.valid = false
+            end
+
+            local Distance = CameraPosition:Distance(Position)
+            local SpatialVolume
+            if Distance <= Sound.minDist then
+                SpatialVolume = 1
+            elseif Distance >= Sound.maxDist or Sound.maxDist <= Sound.minDist then
+                SpatialVolume = 0
+            else
+                SpatialVolume = 1 - ((Distance - Sound.minDist) / (Sound.maxDist - Sound.minDist))
+            end
+
+            local RawVolume = SpatialVolume * Sound.volume
+            if not Sound.valid or not Valid then RawVolume = 0 end
+            Sound.rawVolume = RawVolume
+
+            if Sound.music then
+                local Level = math.Clamp(RawVolume, 0, 1)
+                if Level > MaxMusicVolume then MaxMusicVolume = Level end
+            end
+        end
+    end
+
+    return MaxMusicVolume
+end
+
+local function UpdateAmbientMix(CurrentTime, Delta, MusicAudible)
+    if MusicAudible then
+        Ambient.ReturnAt = CurrentTime + AMBIENT_RETURN_DELAY
+        Ambient.Mute = Approach(Ambient.Mute, 0, AMBIENT_FADE_OUT_SPEED, Delta)
+    elseif CurrentTime >= Ambient.ReturnAt then
+        Ambient.Mute = Approach(Ambient.Mute, 1, AMBIENT_FADE_IN_SPEED, Delta)
+    end
+
+    for _, Sound in ipairs(GMM_C.Environment.AmbientSounds) do
+        local Channel = Sound.channel
+        if IsValid(Channel) then
+            local Volume = Sound.rawVolume or 0
+            if not Sound.music then Volume = Volume * Ambient.Mute end
+            Channel:SetVolume(Volume)
+        end
+    end
+end
+
+local function UpdateMusic(CurrentTime, Delta, MaxMusicVolume)
+    Music.VoidMute = Approach(Music.VoidMute, IsVoidActive() and 0 or 1, 3, Delta)
+    Music.Duck = Approach(Music.Duck, math.Clamp(1 - MaxMusicVolume * 1.5, 0, 1), 4, Delta)
+
+    local TargetVolume = GetMusicVolume() * Music.VoidMute * Music.Duck
+
+    if IsValid(Music.Channel) then
+        if not Music.LengthSent and Music.State ~= nil and not Music.State.Empty then
+            local Length = Music.Channel:GetLength()
+            if Length > 1 then
+                Music.LengthSent = true
+                net.Start("gmm_MapMusic_Length")
+                net.WriteUInt(Music.State.Generation, 32)
+                net.WriteUInt(Music.State.Position, 16)
+                net.WriteFloat(Length)
+                net.SendToServer()
+            end
+        end
+
+        local CurrentVolume = Music.Channel:GetVolume()
+        local NextVolume = Approach(CurrentVolume, TargetVolume, 2.5, Delta)
+        Music.Channel:SetVolume(math.Clamp(NextVolume, 0, 2))
+    elseif Music.State ~= nil and not Music.State.Empty and not Music.Pending and CurrentTime >= Music.RetryAt then
+        StartMusicTrack(Music.State, true)
+    end
+
+    if IsValid(Music.OldChannel) and IsValid(Music.Channel) then
+        local NextVolume = Music.OldChannel:GetVolume() - Delta * 1.2
+        if NextVolume <= 0.001 then
+            Music.OldChannel:Stop()
+            Music.OldChannel = nil
+        else
+            Music.OldChannel:SetVolume(NextVolume)
+        end
+    end
+end
+
+local function UpdateParticles(CurrentTime)
+    for i = #GMM_C.Environment.Particles, 1, -1 do
+        local Particle = GMM_C.Environment.Particles[i]
+        if Particle.startTime == nil or (CurrentTime - Particle.startTime > Particle.delay) then
+            Particle.startTime = CurrentTime
+            Particle.run()
+        end
+    end
+end
+
+local function UpdateZones()
+    local CameraPosition = GMM_C.CameraPosition
+
+    for _, Zone in ipairs(GMM_C.Environment.Zones) do
+        local P1 = Zone.from
+        local P2 = Zone.to
+
+        local MinX, MaxX = math.min(P1.x, P2.x), math.max(P1.x, P2.x)
+        local MinY, MaxY = math.min(P1.y, P2.y), math.max(P1.y, P2.y)
+        local MinZ, MaxZ = math.min(P1.z, P2.z), math.max(P1.z, P2.z)
+
+        local Center = (P1 + P2) / 2
+
+        local IsNear = CameraPosition:DistToSqr(Center) < (2500 * 2500)
+        local IsInside = (CameraPosition.x >= MinX and CameraPosition.x <= MaxX) and
+            (CameraPosition.y >= MinY and CameraPosition.y <= MaxY) and
+            (CameraPosition.z >= MinZ and CameraPosition.z <= MaxZ)
+
+        if Zone.type == "Rain" and (IsNear or IsInside) then
+            for _ = 1, Zone.density do
+                GMM_C.Func.SpawnRainDrop(
+                    Vector(
+                        math.random(MinX, MaxX),
+                        math.random(MinY, MaxY),
+                        math.max(math.min(CameraPosition.z + 1000, MaxZ), MinZ)
+                    ),
+                    Zone.color
+                )
+            end
+        end
+    end
+end
+
 GMM_C.Environment.Create = function()
     for i = #GMM_C.Environment.AmbientSounds, 1, -1 do
-        local SoundData = GMM_C.Environment.AmbientSounds[i]
-        local Channel = SoundData[1]
-        if IsValid(Channel) then
-            Channel:Stop()
-        end
+        local Sound = GMM_C.Environment.AmbientSounds[i]
+        if IsValid(Sound.channel) then Sound.channel:Stop() end
         table.remove(GMM_C.Environment.AmbientSounds, i)
     end
 
@@ -20,224 +313,185 @@ GMM_C.Environment.Create = function()
     GMM_C.Environment.Zones         = {}
     GMM_C.Environment.Nav           = {}
 
-    local CreateAmbient = function(SoundFile, Position, IDistance, ADistance, Volume, Delay, Speed)
-        SoundFile = "sound/" .. SoundFile
+    Ambient.CreateGeneration = Ambient.CreateGeneration + 1
+    local Generation = Ambient.CreateGeneration
 
-        Volume    = Volume    or 1
-        IDistance = IDistance or 100
-        ADistance = ADistance or 1500
-        Delay     = Delay     or 0
-        Speed     = Speed     or 1
+    local function ShouldSpawn(Maps)
+        if type(Maps) == "string" then Maps = { Maps } end
+        if type(Maps) ~= "table" then return false end
 
-        sound.PlayFile(SoundFile, "noplay", function(Channel, eID, e)
-            if e then error("[GMM] [ERROR]: FAILED PlayFile AMBIENT SOUND [" .. SoundFile .. "]:", eID, e) return end
-            if not IsValid(Channel) then error("[GMM] [ERROR]: FAILED PlayFile AMBIENT SOUND [" .. SoundFile .. "]: Channel is not valid!") return end
-
-            Channel:SetPlaybackRate(Speed)
-
-            table.insert(GMM_C.Environment.AmbientSounds, {Channel, Position, Volume, IDistance, ADistance, Delay, Speed, SoundFile})
-        end)
-    end
-
-    local CreatePartical = function(Partical, Position, Delay, Angle__, Power)
-        Delay = Delay or 0
-        Angle__ = Angle__ or Angle(0, 0, 0)
-        Power = Power or 0
-
-        local RunFunc = nil
-
-        if Partical == "Bubbles" then
-            RunFunc = function()
-                effects.Bubbles(Position, Position, 1, 200)
-            end
-        end
-        if Partical == "Fly" then
-            RunFunc = function()
-                PrecacheParticleSystem("fly_child")
-                ParticleEffect("fly_child", Position, Angle(0, 0, 0))
-            end
-        end
-        if Partical == "Cockroach" then
-            RunFunc = function()
-                PrecacheParticleSystem("roach_fx_4")
-                ParticleEffect("roach_fx_4", Position, Angle(0, 0, 0))
-            end
-        end
-        if Partical == "Droplet" then
-            RunFunc = function()
-                local FinalAngle = Angle__
-                if type(Angle__) == "function" then
-                    FinalAngle = Angle__()
-                end
-
-                GMM_C.Func.SpawnRainDrop(Position, nil, FinalAngle, Power)
-            end
-        end
-
-        table.insert(GMM_C.Environment.Particles, {Partical, Position, Delay, RunFunc, Angle__, Power})
-    end
-
-    local CreateZone = function(Type, Point1, Point2, Color, Density)
-        Point1.z = Point1.z - 2
-        Point2.z = Point2.z - 2
-
-        Density = Density or 5
-
-        table.insert(GMM_C.Environment.Zones, {Type, Point1, Point2, Density, Color})
-    end
-
-    local CreateNav = function(Position)
-        table.insert(GMM_C.Environment.Nav, {Position});
-    end
-
-    -- ----------------------------------------------------------------------
-
-    local function ShouldSpawn(MapList)
-        for _, MapSuffix in ipairs(MapList) do
+        for _, MapSuffix in ipairs(Maps) do
             if GMM.Maps.Goofy and MapSuffix ~= "Backrooms" then return true end
             if GMM.Maps[MapSuffix] then return true end
         end
         return false
     end
 
-    for _, Info in ipairs(GMM.Data.MapAssets.Sounds) do
-        if ShouldSpawn(Info[1]) then
-            local Ambient = Info[2]
-            CreateAmbient(Ambient[1], Ambient[2], Ambient[3], Ambient[4], Ambient[5], Ambient[6], Ambient[7])
+    local function CreateAmbient(Settings)
+        if type(Settings) ~= "table" or type(Settings.sound) ~= "string" or Settings.sound == "" then
+            print("[GMM] [ERROR] INVALID AMBIENT SOUND CONFIG")
+            return
+        end
+
+        local SoundFile = "sound/" .. Settings.sound
+        local Playback = {
+            channel = nil,
+            target = Settings.pos or GMM.Constant.ErrorPosition,
+            volume = Settings.volume or 1,
+            minDist = Settings.minDist or 100,
+            maxDist = Settings.maxDist or 1500,
+            delay = Settings.delay or 0,
+            speed = Settings.speed or 1,
+            music = Settings.music == true,
+            file = SoundFile,
+            startTime = nil,
+            valid = true,
+            rawVolume = 0
+        }
+
+        sound.PlayFile(SoundFile, "noplay", function(Channel, ErrID, ErrName)
+            if Generation ~= Ambient.CreateGeneration then
+                if IsValid(Channel) then Channel:Stop() end
+                return
+            end
+
+            if ErrName then error("[GMM] [ERROR]: FAILED PlayFile AMBIENT SOUND [" .. SoundFile .. "]:", ErrID, ErrName) return end
+            if not IsValid(Channel) then error("[GMM] [ERROR]: FAILED PlayFile AMBIENT SOUND [" .. SoundFile .. "]: Channel is not valid!") return end
+
+            Channel:SetPlaybackRate(Playback.speed)
+            Playback.channel = Channel
+            table.insert(GMM_C.Environment.AmbientSounds, Playback)
+        end)
+    end
+
+    local function CreateParticle(Settings)
+        local Spawn = ParticleSpawners[Settings.type]
+        if Spawn == nil then
+            print("[GMM] [ERROR] UNKNOWN PARTICLE TYPE [" .. tostring(Settings.type) .. "]")
+            return
+        end
+
+        local AngleValue = Settings.angle or Angle(0, 0, 0)
+        local Power = Settings.power or 0
+        local Count = math.max(1, math.floor(tonumber(Settings.count) or 1))
+
+        for _ = 1, Count do
+            table.insert(GMM_C.Environment.Particles, {
+                type = Settings.type,
+                pos = Settings.pos,
+                delay = Settings.delay or 0,
+                run = function()
+                    Spawn(Settings.pos, AngleValue, Power)
+                end,
+                angle = AngleValue,
+                power = Power,
+                startTime = nil
+            })
         end
     end
 
-    for _, Info in ipairs(GMM.Data.MapAssets.Zones) do
-        if ShouldSpawn(Info[1]) then
-            local Zone = Info[2]
-            CreateZone(Zone[1], Zone[2], Zone[3], Zone[4], Zone[5])
+    local function CreateZone(Settings)
+        local From = Settings.from
+        local To = Settings.to
+        if From == nil or To == nil then
+            print("[GMM] [ERROR] INVALID RAIN ZONE CONFIG")
+            return
         end
+
+        table.insert(GMM_C.Environment.Zones, {
+            type = Settings.type,
+            from = Vector(From.x, From.y, From.z - 2),
+            to = Vector(To.x, To.y, To.z - 2),
+            density = Settings.density or 5,
+            color = Settings.color
+        })
     end
 
-    for _, Info in ipairs(GMM.Data.MapAssets.Particles) do
-        if ShouldSpawn(Info[1]) then
-            local Particle = Info[2]
-            CreatePartical(Particle[1], Particle[2], Particle[3], Particle[4], Particle[5])
-        end
+    local function CreateNav(Settings)
+        if Settings.pos == nil then return end
+        table.insert(GMM_C.Environment.Nav, { pos = Settings.pos })
     end
 
-    for _, Info in ipairs(GMM.Data.MapAssets.Navmesh) do
-        if ShouldSpawn(Info[1]) then
-            local Nav = Info[2]
-            CreateNav(Nav[1])
-        end
+    local Assets = GMM.Data and GMM.Data.MapAssets
+    if type(Assets) ~= "table" then
+        print("[GMM] [ENVIRONMENT] MAP ASSETS NOT LOADED")
+        return
+    end
+
+    for _, Settings in ipairs(Assets.Sounds or {}) do
+        if ShouldSpawn(Settings.maps) then CreateAmbient(Settings) end
+    end
+
+    for _, Settings in ipairs(Assets.Zones or {}) do
+        if ShouldSpawn(Settings.maps) then CreateZone(Settings) end
+    end
+
+    for _, Settings in ipairs(Assets.Particles or {}) do
+        if ShouldSpawn(Settings.maps) then CreateParticle(Settings) end
+    end
+
+    for _, Settings in ipairs(Assets.Navmesh or {}) do
+        if ShouldSpawn(Settings.maps) then CreateNav(Settings) end
     end
 end
 
 GMM_C.Environment.Update = function()
-    if GMM.Valid then
+    if GMM.Valid and IsValid(GMM_C.Player) then
         GMM_C.Player:SetDSP(3, true)
     end
-    
+
     local CurrentTime = RealTime()
+    local Delta = 0
+    if Ambient.LastUpdate > 0 then
+        Delta = math.Clamp(CurrentTime - Ambient.LastUpdate, 0, 0.25)
+    end
+    Ambient.LastUpdate = CurrentTime
 
-    for i = #GMM_C.Environment.AmbientSounds, 1, -1 do
-        local SoundData = GMM_C.Environment.AmbientSounds[i]
-
-        local Channel   = SoundData[1 ]
-        local Position  = SoundData[2 ]
-        local Volume    = SoundData[3 ]
-        local IDistance = SoundData[4 ]
-        local ADistance = SoundData[5 ]
-        local Delay     = SoundData[6 ]
-        local Speed     = SoundData[7 ]
-        local SoundFile = SoundData[8 ]
-        local StartTime = SoundData[9 ]
-        local Working   = SoundData[10]
-        local Length    = Channel:GetLength()
-
-        if Working == nil then Working = true end
-
-        if StartTime == nil or (CurrentTime - StartTime > ((Length / Speed) + Delay)) then
-            StartTime = CurrentTime
-            Channel:Play()
-            GMM_C.Environment.AmbientSounds[i][9] = StartTime
-        end
-
-        if type(Position) == "number" then
-            local Target = Position
-            if GMM_C.Data.Positions then
-                Position = GMM_C.Data.Positions[Target]
-
-                if Position ~= nil then
-                    if TypeID(Position) ~= TYPE_VECTOR then
-                        if Working then print("[GMM] [ERROR] FAILED SET TARGET TO SOUND [" .. SoundFile .. "]! TARGET [" .. Target .. "] IS NOT VECTOR!") end
-                        Working = false
-                        Position = GMM.Constant.ErrorPosition
-                    end
-                else
-                    Position = GMM.Constant.ErrorPosition
-                end
-            else
-                Position = GMM.Constant.ErrorPosition
-            end
-        end
-
-        local Distance = GMM_C.CameraPosition:Distance(Position)
-
-        local __Volume = 0
-        if Distance <= IDistance then
-            __Volume = 1
-        elseif Distance >= ADistance then
-            __Volume = 0
-        else
-            __Volume = 1 - ((Distance - IDistance) / (ADistance - IDistance))
-        end
-
-        __Volume = __Volume * Volume
-
-        if not Working then __Volume = 0 end
-        GMM_C.Environment.AmbientSounds[i][10] = Working
-        Channel:SetVolume(__Volume)
+    if Music.State == nil and CurrentTime >= Music.RequestAt then
+        Music.RequestAt = CurrentTime + MUSIC_REQUEST_INTERVAL
+        net.Start("gmm_MapMusic_Request")
+        net.SendToServer()
     end
 
-    for i = #GMM_C.Environment.Particles, 1, -1 do
-        local ParticalData = GMM_C.Environment.Particles[i]
-
-        local Partical  = ParticalData[1]
-        local Position  = ParticalData[2]
-        local Delay     = ParticalData[3]
-        local RunFunc   = ParticalData[4]
-        local Angle__   = ParticalData[5]
-        local Power     = ParticalData[6]
-        local StartTime = ParticalData[7]
-
-        if StartTime == nil or (CurrentTime - StartTime > Delay) then
-            StartTime = CurrentTime
-            RunFunc()
-            GMM_C.Environment.Particles[i][7] = StartTime
-        end
-    end
-
-    for _, Zone in ipairs(GMM_C.Environment.Zones) do
-        local Type    = Zone[1]
-        local P1      = Zone[2]
-        local P2      = Zone[3]
-        local Density = Zone[4]
-        local Color   = Zone[5]
-
-        local MinX, MaxX = math.min(P1.x, P2.x), math.max(P1.x, P2.x)
-        local MinY, MaxY = math.min(P1.y, P2.y), math.max(P1.y, P2.y)
-        local MinZ, MaxZ = math.min(P1.z, P2.z), math.max(P1.z, P2.z)
-
-        local Center = (P1 + P2) / 2
-
-        local IsNear = GMM_C.CameraPosition:DistToSqr(Center) < (2500*2500)
-        local IsInside = (GMM_C.CameraPosition.x >= MinX and GMM_C.CameraPosition.x <= MaxX) and
-                (GMM_C.CameraPosition.y >= MinY and GMM_C.CameraPosition.y <= MaxY) and
-                (GMM_C.CameraPosition.z >= MinZ and GMM_C.CameraPosition.z <= MaxZ)
-
-        if IsNear or IsInside then
-            if Type == "Rain" then
-                for i = 1, Density do
-                    GMM_C.Func.SpawnRainDrop(Vector(math.random(MinX, MaxX), math.random(MinY, MaxY), math.max(math.min(GMM_C.CameraPosition.z + 1000, MaxZ), MinZ)), Color)
-                end
-            end
-        end
-    end
+    local MaxMusicVolume = UpdateAmbientSounds(CurrentTime)
+    UpdateAmbientMix(CurrentTime, Delta, MaxMusicVolume > 0.01)
+    UpdateMusic(CurrentTime, Delta, MaxMusicVolume)
+    UpdateParticles(CurrentTime)
+    UpdateZones()
 end
+
+net.Receive("gmm_MapMusic_Sync", function()
+    local Generation = net.ReadUInt(32)
+    local Position   = net.ReadUInt(16)
+    local Total      = net.ReadUInt(16)
+    local Url        = net.ReadString()
+    local Elapsed    = net.ReadFloat()
+
+    if Total == 0 or Url == "" then
+        Music.RequestId = Music.RequestId + 1
+        Music.Pending = false
+        if IsValid(Music.Channel) then Music.Channel:Stop() end
+        if IsValid(Music.OldChannel) then Music.OldChannel:Stop() end
+        Music.Channel = nil
+        Music.OldChannel = nil
+        Music.State = { Empty = true }
+        return
+    end
+
+    local State = {
+        Generation = Generation,
+        Position = Position,
+        Url = Url,
+        Elapsed = Elapsed or 0,
+        Empty = false
+    }
+
+    local SameTrack = Music.State ~= nil and not Music.State.Empty
+        and Music.State.Generation == State.Generation
+        and Music.State.Position == State.Position
+
+    if SameTrack and (IsValid(Music.Channel) or Music.Pending) then return end
+
+    Music.State = State
+    StartMusicTrack(State, SameTrack)
+end)

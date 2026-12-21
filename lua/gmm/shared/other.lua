@@ -16,6 +16,19 @@
 
     -- ----------------------------------------------------------------------
 
+    hook.Add("SetupMove", "gmm_BunnyHop", function(Ply, Mv)
+        if GMM.ConVars == nil or GMM.ConVars.GetBool == nil then return end
+        if not GMM.ConVars.GetBool("bunnyhop") then return end
+        if not IsValid(Ply) or not Ply:Alive() then return end
+        if Ply:GetMoveType() ~= MOVETYPE_WALK or Ply:WaterLevel() >= 2 then return end
+
+        if not Ply:IsOnGround() and bit.band(Mv:GetButtons(), IN_JUMP) ~= 0 then
+            Mv:SetButtons(bit.band(Mv:GetButtons(), bit.bnot(IN_JUMP)))
+        end
+    end)
+
+    -- ----------------------------------------------------------------------
+
     if SERVER then
         timer.Remove("gmm_Freeze_Pending")
         timer.Remove("gmm_Freeze_Fire")
@@ -257,7 +270,7 @@
                     TraceData.filter = Ent
 
                     local Tr = util.TraceLine(TraceData)
-                    if Tr.Hit and IsContactTarget(Tr.Entity) then return Tr.Entity end
+                    if Tr ~= nil and Tr.Hit and IsContactTarget(Tr.Entity) then return Tr.Entity end
                 end
             end
 
@@ -277,7 +290,7 @@
                     mask   = MASK_SOLID
                 }, Ent)
 
-                if Tr.Hit and IsContactTarget(Tr.Entity) then return Tr.Entity end
+                if Tr ~= nil and Tr.Hit and IsContactTarget(Tr.Entity) then return Tr.Entity end
             end
 
             return nil
@@ -580,9 +593,9 @@
                         local Pos   = Phys:GetPos()
                         local Trace = util.TraceLine({start = Pos, endpos = Pos + RagdollDown, filter = Ent, mask = MASK_SOLID})
 
-                        if Trace.Hit and Trace.HitWorld then
+                        if Trace ~= nil and Trace.Hit and Trace.HitWorld then
                             Grounded = true
-                        elseif Trace.Hit and IsContactTarget(Trace.Entity) then
+                        elseif Trace ~= nil and Trace.Hit and IsContactTarget(Trace.Entity) then
                             Grounded = true
                             Contact  = Trace.Entity
                         end

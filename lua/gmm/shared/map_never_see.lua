@@ -6162,7 +6162,7 @@ if CLIENT then
             if GMM_C and GMM_C.Environment and GMM_C.Environment.AmbientSounds then
                 local Amb = GMM_C.Environment.AmbientSounds
                 for i = 1, #Amb do
-                    local Ch = Amb[i][1]
+                    local Ch = Amb[i].channel
                     if IsValid(Ch) then Ch:SetVolume(0) end
                 end
             end

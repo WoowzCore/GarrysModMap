@@ -570,8 +570,8 @@ end
 function GMM_C.ConVarsTab.Build(Panel, Server)
     Panel:ClearControls()
     local List  = GMM.ConVars[Server and "Server" or "Client"]
-    local Title = ".client settings"
-    if Server then Title = ".server settings" end
+    local Title = ".config client"
+    if Server then Title = ".config server" end
     local CanEdit = true
     local Note    = "Изменения применяются сразу. Если менять ConVar в консоли, значение здесь обновится само."
     local Warn    = false

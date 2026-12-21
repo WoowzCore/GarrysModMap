@@ -1,159 +1,208 @@
 ﻿GMM.Data = GMM.Data or {}
 GMM.Data.MapAssets = {
-    -- (Звук), (Позиция || Объект), (Минимальная дистанция), (Максимальная дистанция), (Громкость), (Задержка), (Скорость)
+    -- Фоновая музыка карты (по ключу GMM.Maps или по имени карты):
+    Music = {
+        Default = {
+            GMM.Data.Musics.Visonia_The_Amethyst_City,
+            GMM.Data.Musics.TGTB_Derelict,
+            GMM.Data.Musics.saraunh0ly_thinkingabtu,
+            GMM.Data.Musics.Pilotredsun_Greetings,
+            GMM.Data.Musics.LF_Loveme2
+        }
+    },
+
+    -- Звуки: maps, sound, pos, minDist = 100, maxDist = 1500, volume = 1, delay = 0, speed = 1, music = false
+    -- pos может быть числом (ID позиции из GMM_S.Data.Positions) или Vector.
     Sounds = {
-        {{"Default", "Nastol", "Flood", "Old", "Pavel"}, {"woowz11/music/greetings.wav", Vector(392, 488, 1328), 10, 500, 50, nil, 0.9}},
-        {{"Dark"}, {"woowz11/music/greetings.wav", Vector(392, 488, 1328), 10, 500, 50, nil, 0.7}},
-        {{"Default", "Nastol", "Flood", "Old", "Pavel"}, {"woowz11/music/concrete_halls.wav", 1, 10, 300, 20}},
-        {{"Default", "Nastol", "Flood", "Old", "Pavel"}, {"friends/friend_online.wav", Vector(-355, 175, 302), 10, 200, 10, nil, 0.1}},
-        {{"Default", "Nastol", "Flood", "Old"}, {"ambient/wind/wind_rooftop1.wav", Vector(1405, 473, 2489), 100, 1000}},
-        {{"Default", "Nastol", "Flood", "Old"}, {"ambient/atmosphere/inside_lighthouse_amb.wav", Vector(-488, -667, 2546), 100, 2000}},
-        {{"Default", "Nastol", "Floor"}, {"ambient/machines/combine_shield_touch_loop1.wav", Vector(-565, -643, 512), 100, 500}},
-        {{"Default"}, {"ambient/alarms/razortrain_horn1.wav", Vector(0, 0, 0), 100, 500, nil, nil, 2}},
-        {{"Default", "Nastol", "Floor", "Dark"}, {"ambient/machines/engine4.wav", Vector(-1527, 508, 1401), 250, 750, 2}},
-        {{"Default", "Nastol", "Old"}, {"ambient/forest_night.wav", Vector(1400, 491, 637), 100, 750}},
-        {{"Default", "Nastol", "Old"}, {"ambient/gas/steam_loop1.wav", Vector(1364, 747, -1984), 100, 500}},
-        {{"Default", "Nastol", "Old"}, {"ambient/wind/wind_bass.wav", Vector(1084, 1786, 640), 500, 2500, 0.75}},
-        {{"Default", "Nastol", "Old"}, {"ambient/guit1.wav", Vector(456, -589, 519), 100, 500}},
-        {{"Default"}, {"ambient/water/corridor_water.wav", Vector(1415, 723, -3854), 100, 2000}},
-        {{"Default"}, {"ambient/machines/train_wheels_overhead_loop1.wav", Vector(2444, 647, 96), 10, 200, 0.5}},
-        {{"Default"}, {"vo/npc/male01/yeah02.wav", 2, 10, 50, 200, nil, 2}},
-        {{"Default", "Nastol", "Dark"}, {"ambient/creatures/town_moan1.wav", Vector(-1264, -389, 579), 10, 100, 1}},
-        {{"Default"}, {"ambient/forest_day.wav", Vector(-2354, -624, 656), 200, 1000}},
-        {{"Real"}, {"ambient/weather/rumble_rain_nowind.wav", Vector(-969, -306, 424 + 2), 50, 400}},
-        {{"Real"}, {"ambient/weather/rumble_rain_nowind.wav", Vector(-969, -954, 424 + 2), 50, 400}},
-        {{"Real"}, {"ambient/weather/rumble_rain_nowind.wav", Vector(-73 , -954, 424 + 2), 50, 400}},
-        {{"Real"}, {"ambient/weather/rumble_rain_nowind.wav", Vector(-73 , -306, 424 + 2), 50, 400}},
-        {{"Real"}, {"ambient/wind/lightwind.wav", Vector(-465, -626, 1515), 200, 500}},
-        {{"Old"}, {"ambient/gas/steam_loop1.wav", Vector(1415, 723, -3854), 100, 2000}},
-        {{"Old"}, {"vo/npc/male01/yeah02.wav", 2, 10, 50, 200, nil, 4}},
-        {{"Flood"}, {"vo/npc/male01/yeah02.wav", 2, 50, 200, 200, nil, 0.75}},
-        {{"Flood"}, {"ambient/weather/rumble_rain_nowind.wav", Vector(-231, 1546, 9331), 100, 1500}},
-        {{"Flood"}, {"ambient/weather/rumble_rain_nowind.wav", Vector(-245, 1553, 1181), 100, 500}},
-        {{"Flood"}, {"ambient/water/lake_water.wav", Vector(1377, 544, 1095), 1000, 1500}},
-        {{"Flood"}, {"ambient/water/water_flow_loop1.wav", Vector(-518, -658, 1011), 50, 350}},
-        {{"Flood"}, {"ambient/water/drip_loop1.wav", Vector(-488, -667, 2546), 100, 2500}},
-        {{"Flood"}, {"ambient/weather/rumble_rain_nowind.wav", Vector(-357, 1182, 2679), 100, 500}},
-        {{"Flood"}, {"ambient/weather/rumble_rain_nowind.wav", Vector(-44, 620, 1020), 100, 200}},
-        {{"Flood"}, {"ambient/outro/messagepacketsmultiple02.wav", Vector(-1511, 437, 445), 100, 500}},
-        {{"Dark"}, {"woowz11/other/siren.wav", Vector(573, 1643, 872), 300, 700}},
-        {{"Default"}, {"ambient/weather/lake_water.wav", Vector(2554, -1637, 1328), 500, 1200}},
-        {{"Default"}, {"ambient/wind/lightwind.wav", Vector(3744, -4194, 1370), 1000, 2000}},
-        {{"Default"}, {"ambient/water/wave1.wav", Vector(4264, -2859, 1269), 50, 400, 0.25, 5}},
-        {{"Default"}, {"ambient/water/wave3.wav", Vector(5388, -2757, 1274), 50, 400, 0.25, 7}},
-        {{"Pavel"}, {"ambient/atmosphere/station_ambience_loop2.wav", Vector(-1960, 3039, 195), 50, 300}},
-        
-        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-236,  542, 537), 50, 400}},
-        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-142,  876, 660), 50, 400}},
-        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-513,  879, 576), 50, 300}},
-        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-954,  878, 576), 50, 300}},
-        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-958,  498, 576), 50, 300}},
-        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-959,  3  , 576), 50, 300}},
-        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-463, -653, 773), 100, 700}},
-        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector(-511,  192, 512), 100, 400}},
-        {{"Backrooms"}, {"woowz11/ambient/fluorescent_lamp.wav", Vector( 181, -59 , 496), 100, 400}},
+        { maps = {"Default", "Nastol", "Flood", "Old", "Pavel"}, sound = "woowz11/music/greetings.wav", pos = Vector(392, 488, 1328), minDist = 10, maxDist = 500, volume = 50, speed = 0.9, music = true },
+        { maps = {"Dark"}, sound = "woowz11/music/greetings.wav", pos = Vector(392, 488, 1328), minDist = 10, maxDist = 500, volume = 50, speed = 0.7, music = true },
+        { maps = {"Default", "Nastol", "Flood", "Old", "Pavel"}, sound = "woowz11/music/concrete_halls.wav", pos = 1, minDist = 10, maxDist = 300, volume = 20, speed = 1, music = true },
+        { maps = {"Default", "Nastol", "Flood", "Old", "Pavel"}, sound = "friends/friend_online.wav", pos = Vector(-355, 175, 302), minDist = 10, maxDist = 200, volume = 10, speed = 0.1 },
+        { maps = {"Default", "Nastol", "Flood", "Old"}, sound = "ambient/wind/wind_rooftop1.wav", pos = Vector(1405, 473, 2489), minDist = 100, maxDist = 1000 },
+        { maps = {"Default", "Nastol", "Flood", "Old"}, sound = "ambient/atmosphere/inside_lighthouse_amb.wav", pos = Vector(-488, -667, 2546), minDist = 100, maxDist = 2000 },
+        { maps = {"Default", "Nastol", "Flood"}, sound = "ambient/machines/combine_shield_touch_loop1.wav", pos = Vector(-565, -643, 512), minDist = 100, maxDist = 500 },
+        { maps = {"Default"}, sound = "ambient/alarms/razortrain_horn1.wav", pos = Vector(0, 0, 0), minDist = 100, maxDist = 500, speed = 2 },
+        { maps = {"Default", "Nastol", "Flood", "Dark"}, sound = "ambient/machines/engine4.wav", pos = Vector(-1527, 508, 1401), minDist = 250, maxDist = 750, volume = 2 },
+        { maps = {"Default", "Nastol", "Old"}, sound = "ambient/forest_night.wav", pos = Vector(1400, 491, 637), minDist = 100, maxDist = 750 },
+        { maps = {"Default", "Nastol", "Old"}, sound = "ambient/gas/steam_loop1.wav", pos = Vector(1364, 747, -1984), minDist = 100, maxDist = 500 },
+        { maps = {"Default", "Nastol", "Old"}, sound = "ambient/wind/wind_bass.wav", pos = Vector(1084, 1786, 640), minDist = 500, maxDist = 2500, volume = 0.75 },
+        { maps = {"Default", "Nastol", "Old"}, sound = "ambient/guit1.wav", pos = Vector(456, -589, 519), minDist = 100, maxDist = 500, music = true },
+        { maps = {"Default"}, sound = "ambient/water/corridor_water.wav", pos = Vector(1415, 723, -3854), minDist = 100, maxDist = 2000 },
+        { maps = {"Default"}, sound = "ambient/machines/train_wheels_overhead_loop1.wav", pos = Vector(2444, 647, 96), minDist = 10, maxDist = 200, volume = 0.5 },
+        { maps = {"Default"}, sound = "vo/npc/male01/yeah02.wav", pos = 2, minDist = 10, maxDist = 50, volume = 200, speed = 2 },
+        { maps = {"Default", "Nastol", "Dark"}, sound = "ambient/creatures/town_moan1.wav", pos = Vector(-1264, -389, 579), minDist = 10, maxDist = 100, volume = 1 },
+        { maps = {"Default"}, sound = "ambient/forest_day.wav", pos = Vector(-2354, -624, 656), minDist = 200, maxDist = 1000 },
+        { maps = {"Real"}, sound = "ambient/weather/rumble_rain_nowind.wav", pos = Vector(-969, -306, 424 + 2), minDist = 50, maxDist = 400 },
+        { maps = {"Real"}, sound = "ambient/weather/rumble_rain_nowind.wav", pos = Vector(-969, -954, 424 + 2), minDist = 50, maxDist = 400 },
+        { maps = {"Real"}, sound = "ambient/weather/rumble_rain_nowind.wav", pos = Vector(-73 , -954, 424 + 2), minDist = 50, maxDist = 400 },
+        { maps = {"Real"}, sound = "ambient/weather/rumble_rain_nowind.wav", pos = Vector(-73 , -306, 424 + 2), minDist = 50, maxDist = 400 },
+        { maps = {"Real"}, sound = "ambient/wind/lightwind.wav", pos = Vector(-465, -626, 1515), minDist = 200, maxDist = 500 },
+        { maps = {"Old"}, sound = "ambient/gas/steam_loop1.wav", pos = Vector(1415, 723, -3854), minDist = 100, maxDist = 2000 },
+        { maps = {"Old"}, sound = "vo/npc/male01/yeah02.wav", pos = 2, minDist = 10, maxDist = 50, volume = 200, speed = 4 },
+        { maps = {"Flood"}, sound = "vo/npc/male01/yeah02.wav", pos = 2, minDist = 50, maxDist = 200, volume = 200, speed = 0.75 },
+        { maps = {"Flood"}, sound = "ambient/weather/rumble_rain_nowind.wav", pos = Vector(-231, 1546, 9331), minDist = 100, maxDist = 1500 },
+        { maps = {"Flood"}, sound = "ambient/weather/rumble_rain_nowind.wav", pos = Vector(-245, 1553, 1181), minDist = 100, maxDist = 500 },
+        { maps = {"Flood"}, sound = "ambient/water/lake_water.wav", pos = Vector(1377, 544, 1095), minDist = 1000, maxDist = 1500 },
+        { maps = {"Flood"}, sound = "ambient/water/water_flow_loop1.wav", pos = Vector(-518, -658, 1011), minDist = 50, maxDist = 350 },
+        { maps = {"Flood"}, sound = "ambient/water/drip_loop1.wav", pos = Vector(-488, -667, 2546), minDist = 100, maxDist = 2500 },
+        { maps = {"Flood"}, sound = "ambient/weather/rumble_rain_nowind.wav", pos = Vector(-357, 1182, 2679), minDist = 100, maxDist = 500 },
+        { maps = {"Flood"}, sound = "ambient/weather/rumble_rain_nowind.wav", pos = Vector(-44, 620, 1020), minDist = 100, maxDist = 200 },
+        { maps = {"Flood"}, sound = "ambient/outro/messagepacketsmultiple02.wav", pos = Vector(-1511, 437, 445), minDist = 100, maxDist = 500 },
+        { maps = {"Dark"}, sound = "woowz11/other/siren.wav", pos = Vector(573, 1643, 872), minDist = 300, maxDist = 700 },
+        { maps = {"Default"}, sound = "ambient/weather/lake_water.wav", pos = Vector(2554, -1637, 1328), minDist = 500, maxDist = 1200 },
+        { maps = {"Default"}, sound = "ambient/wind/lightwind.wav", pos = Vector(3744, -4194, 1370), minDist = 1000, maxDist = 2000 },
+        { maps = {"Default"}, sound = "ambient/water/wave1.wav", pos = Vector(4264, -2859, 1269), minDist = 50, maxDist = 400, volume = 0.25, delay = 5 },
+        { maps = {"Default"}, sound = "ambient/water/wave3.wav", pos = Vector(5388, -2757, 1274), minDist = 50, maxDist = 400, volume = 0.25, delay = 7 },
+        { maps = {"Pavel"}, sound = "ambient/atmosphere/station_ambience_loop2.wav", pos = Vector(-1960, 3039, 195), minDist = 50, maxDist = 300 },
+
+        { maps = {"Backrooms"}, sound = "woowz11/ambient/fluorescent_lamp.wav", pos = Vector(-236,  542, 537), minDist = 50, maxDist = 400 },
+        { maps = {"Backrooms"}, sound = "woowz11/ambient/fluorescent_lamp.wav", pos = Vector(-142,  876, 660), minDist = 50, maxDist = 400 },
+        { maps = {"Backrooms"}, sound = "woowz11/ambient/fluorescent_lamp.wav", pos = Vector(-513,  879, 576), minDist = 50, maxDist = 300 },
+        { maps = {"Backrooms"}, sound = "woowz11/ambient/fluorescent_lamp.wav", pos = Vector(-954,  878, 576), minDist = 50, maxDist = 300 },
+        { maps = {"Backrooms"}, sound = "woowz11/ambient/fluorescent_lamp.wav", pos = Vector(-958,  498, 576), minDist = 50, maxDist = 300 },
+        { maps = {"Backrooms"}, sound = "woowz11/ambient/fluorescent_lamp.wav", pos = Vector(-959,  3  , 576), minDist = 50, maxDist = 300 },
+        { maps = {"Backrooms"}, sound = "woowz11/ambient/fluorescent_lamp.wav", pos = Vector(-463, -653, 773), minDist = 100, maxDist = 700 },
+        { maps = {"Backrooms"}, sound = "woowz11/ambient/fluorescent_lamp.wav", pos = Vector(-511,  192, 512), minDist = 100, maxDist = 400 },
+        { maps = {"Backrooms"}, sound = "woowz11/ambient/fluorescent_lamp.wav", pos = Vector( 181, -59 , 496), minDist = 100, maxDist = 400 },
     },
 
+    -- Зоны дождя: maps, type = "Rain", from, to, color, density = 5
     Zones = {
-        {{"Default", "Nastol", "Floor"}, {"Rain", Vector(-44, -983, 4049), Vector(-629, -275, 2061), Vector(0.5, 0.5, 0.5), 1}},
-        {{"Flood"}, {"Rain", Vector(-579, -558, 1200), Vector(-548, -593, 1189), Vector(0.5, 0.5, 0.5), 5}},
-        {{"Flood"}, {"Rain", Vector(-451, -738, 1168), Vector(-422, -768, 1149), Vector(0.5, 0.5, 0.5), 5}},
-        {{"Flood"}, {"Rain", Vector(-495, 1616, 992), Vector(-16, 1488, 9231), Vector(0.25, 0.25, 0.25)}},
-        {{"Flood"}, {"Rain", Vector(1007, 1040, 9232), Vector(-972, 2031, 10203), nil, 15}},
-        {{"Flood"}, {"Rain", Vector(-8, 888, 3064), Vector(-352, 1463, 2615), Vector(0.5, 0.5, 0.5)}},
-        {{"Flood"}, {"Rain", Vector(-503, 1024, 3064), Vector(-384, 1376, 2579), Vector(0.25, 0.25, 0.25)}},
-        {{"Flood"}, {"Rain", Vector(-1, 702, 2048), Vector(-96, 515, 1995), Vector(0.25, 0.25, 0.25)}},
+        { maps = {"Default", "Nastol", "Flood"}, type = "Rain", from = Vector(-44, -983, 4049), to = Vector(-629, -275, 2061), color = Vector(0.5, 0.5, 0.5), density = 1 },
+        { maps = {"Flood"}, type = "Rain", from = Vector(-579, -558, 1200), to = Vector(-548, -593, 1189), color = Vector(0.5, 0.5, 0.5), density = 5 },
+        { maps = {"Flood"}, type = "Rain", from = Vector(-451, -738, 1168), to = Vector(-422, -768, 1149), color = Vector(0.5, 0.5, 0.5), density = 5 },
+        { maps = {"Flood"}, type = "Rain", from = Vector(-495, 1616, 992), to = Vector(-16, 1488, 9231), color = Vector(0.25, 0.25, 0.25) },
+        { maps = {"Flood"}, type = "Rain", from = Vector(1007, 1040, 9232), to = Vector(-972, 2031, 10203), density = 15 },
+        { maps = {"Flood"}, type = "Rain", from = Vector(-8, 888, 3064), to = Vector(-352, 1463, 2615), color = Vector(0.5, 0.5, 0.5) },
+        { maps = {"Flood"}, type = "Rain", from = Vector(-503, 1024, 3064), to = Vector(-384, 1376, 2579), color = Vector(0.25, 0.25, 0.25) },
+        { maps = {"Flood"}, type = "Rain", from = Vector(-1, 702, 2048), to = Vector(-96, 515, 1995), color = Vector(0.25, 0.25, 0.25) },
     },
 
+    -- Частицы: maps, type, pos, delay = 0, angle = Angle(0, 0, 0), power = 0, count = 1
+    -- Для Droplet angle может быть функцией, возвращающей Angle.
     Particles = {
-        {{"Real"}, {"Cockroach", Vector(322, 212, 432), 240}},
-        {{"Flood"}, {"Bubbles", Vector(1352, 176, 240), 1}},
-        {{"Flood"}, {"Bubbles", Vector(2434, 641, 32), 1.2}},
-        {{"Flood"}, {"Bubbles", Vector(2443, 646, 32), 2.1}},
-        {{"Flood"}, {"Bubbles", Vector(2450, 636, 32), 2.3}},
-        {{"Flood"}, {"Bubbles", Vector(103, -468, 428), 0.9}},
-        {{"Flood"}, {"Bubbles", Vector(-451, 262, 624), 3}},
+        { maps = {"Real"}, type = "Cockroach", pos = Vector(322, 212, 432), delay = 240 },
+        { maps = {"Flood"}, type = "Bubbles", pos = Vector(1352, 176, 240), delay = 1 },
+        { maps = {"Flood"}, type = "Bubbles", pos = Vector(2434, 641, 32), delay = 1.2 },
+        { maps = {"Flood"}, type = "Bubbles", pos = Vector(2443, 646, 32), delay = 2.1 },
+        { maps = {"Flood"}, type = "Bubbles", pos = Vector(2450, 636, 32), delay = 2.3 },
+        { maps = {"Flood"}, type = "Bubbles", pos = Vector(103, -468, 428), delay = 0.9 },
+        { maps = {"Flood"}, type = "Bubbles", pos = Vector(-451, 262, 624), delay = 3 },
+        { maps = {"Real"}, type = "Droplet", pos = Vector(-969, -306, 424 + 2), delay = 0, angle = function() return Angle(-90 + math.random(-30, 30), math.random(0, 360), 0) end, power = 300, count = 3 },
+        { maps = {"Real"}, type = "Droplet", pos = Vector(-969, -954, 424 + 2), delay = 0, angle = function() return Angle(-90 + math.random(-30, 30), math.random(0, 360), 0) end, power = 300, count = 3 },
+        { maps = {"Real"}, type = "Droplet", pos = Vector(-73 , -954, 424 + 2), delay = 0, angle = function() return Angle(-90 + math.random(-30, 30), math.random(0, 360), 0) end, power = 300, count = 3 },
+        { maps = {"Real"}, type = "Droplet", pos = Vector(-73 , -306, 424 + 2), delay = 0, angle = function() return Angle(-90 + math.random(-30, 30), math.random(0, 360), 0) end, power = 300, count = 3 },
     },
 
+    -- Точки навмеша: maps, pos
     Navmesh = {
-        {{"Default", "Nastol", "Old"}, {Vector(-517, 490, 448)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-1301, 1978, 608)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-1047, 1121, 784)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-702, 709, 624)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-561, -123, 848)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-361, 256, 848)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-861, 539, 848)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-194, 614, 768)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-990, 1847, 32)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-1397, 1831, 32)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-969, 2526, -1016)}},
-        {{"Default", "Nastol", "Old"}, {Vector(106, 1400, -224)}},
-        {{"Default", "Nastol", "Old"}, {Vector(526, 366, -792)}},
-        {{"Default", "Nastol", "Old"}, {Vector(703, -343, -800)}},
-        {{"Default", "Nastol", "Old"}, {Vector(817, 301, -496)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-128, 21, -224)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-453, 175, 232)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-547, 384, -224)}},
-        {{"Default"}, {Vector(-2086, -527, 384)}},
-        {{"Default"}, {Vector(-1717, -683, 432)}},
-        {{"Default"}, {Vector(-1733, -629, 576)}},
-        {{"Default"}, {Vector(-1621, -945, 528)}},
-        {{"Default"}, {Vector(-1167, -961, 528)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-461, -949, 1216)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-593, -320, 1216)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-126, -163, 1024)}},
-        {{"Default", "Nastol", "Old"}, {Vector(71, -491, 1024)}},
-        {{"Default", "Nastol", "Old"}, {Vector(334, -437, 1024)}},
-        {{"Default", "Nastol", "Old"}, {Vector(752, -353, 1040)}},
-        {{"Default", "Nastol", "Old"}, {Vector(1192, -334, 1040)}},
-        {{"Default", "Nastol", "Old"}, {Vector(629, 247, 624)}},
-        {{"Default"}, {Vector(1270, 1527, -1016)}},
-        {{"Default", "Nastol", "Old"}, {Vector(1190, 1813, 984)}},
-        {{"Default", "Nastol", "Old"}, {Vector(1132, 1859, 1424)}},
-        {{"Default"}, {Vector(1320, 674, 2016)}},
-        {{"Default", "Nastol", "Old"}, {Vector(1318, 577, 2464)}},
-        {{"Default", "Nastol", "Old"}, {Vector(1526, 545, 2464)}},
-        {{"Default", "Nastol", "Old"}, {Vector(1581, 564, 2656)}},
-        {{"Default", "Nastol", "Old"}, {Vector(557, 94, -496)}},
-        {{"Default", "Nastol", "Old"}, {Vector(574, 98, -360)}},
-        {{"Default", "Nastol", "Old"}, {Vector(1965, 787, 816)}},
-        {{"Default", "Nastol", "Old"}, {Vector(479, 1002, 816)}},
-        {{"Default", "Nastol", "Old"}, {Vector(2719, 464, 16)}},
-        {{"Default", "Nastol", "Old"}, {Vector(1184, 1101, 16)}},
-        {{"Default", "Nastol", "Old"}, {Vector(378, 1123, 240)}},
-        {{"Default", "Nastol", "Old"}, {Vector(1247, 840, -3929)}},
-        {{"Default", "Nastol", "Old"}, {Vector(204, 929, 1264)}},
-        {{"Default", "Nastol", "Old"}, {Vector(175, 941, 1032)}},
-        {{"Default", "Nastol", "Old"}, {Vector(342, 102, 1032)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-1200, 143, 1040)}},
-        {{"Default"}, {Vector(-1138, 125, 1544)}},
-        {{"Default"}, {Vector(-3358, -2288, 440)}},
-        {{"Default", "Nastol", "Old"}, {Vector(6651, 916, 544)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-426, 1318, 9232)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-590, -905, 2598)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-526, -860, 2143)}},
-        {{"Default", "Nastol", "Old"}, {Vector(-223, -421, 1886)}},
-        {{"Default", "Nastol", "Old"}, {Vector(481, 1740, 808)}},
-        {{"Default"}, {Vector(486, 2234, 1656)}},
-        {{"Default", "Nastol", "Old"}, {Vector(393, -583, 432)}},
-        {{"Default", "Nastol", "Old"}, {Vector(1307, 1077, 624)}},
-        {{"Default", "Nastol", "Old"}, {Vector(379, -589, 624)}},
-        {{"Default", "Nastol", "Old"}, {Vector(849, -431, -2040)}},
-        {{"Default", "Nastol", "Old"}, {Vector(537, 604, 8)}},
-        {{"Default", "Nastol", "Old"}, {Vector(891, 579, 240)}},
-
-        {{"Old"}, {Vector(2363, 956, 816)}},
-        {{"Old"}, {Vector(-131, 1548, 432)}},
-        {{"Old"}, {Vector(768, 1376, 592)}},
-        {{"Old"}, {Vector(-879, 145, 688)}},
-    }
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-517, 490, 448) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-1301, 1978, 608) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-1047, 1121, 784) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-702, 709, 624) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-561, -123, 848) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-361, 256, 848) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-861, 539, 848) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-194, 614, 768) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-990, 1847, 32) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-1397, 1831, 32) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-969, 2526, -1016) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(106, 1400, -224) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(526, 366, -792) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(703, -343, -800) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(817, 301, -496) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-128, 21, -224) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-453, 175, 232) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-547, 384, -224) },
+        { maps = {"Default"}, pos = Vector(-2086, -527, 384) },
+        { maps = {"Default"}, pos = Vector(-1717, -683, 432) },
+        { maps = {"Default"}, pos = Vector(-1733, -629, 576) },
+        { maps = {"Default"}, pos = Vector(-1621, -945, 528) },
+        { maps = {"Default"}, pos = Vector(-1167, -961, 528) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-461, -949, 1216) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-593, -320, 1216) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-126, -163, 1024) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(71, -491, 1024) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(334, -437, 1024) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(752, -353, 1040) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(1192, -334, 1040) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(629, 247, 624) },
+        { maps = {"Default"}, pos = Vector(1270, 1527, -1016) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(1190, 1813, 984) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(1132, 1859, 1424) },
+        { maps = {"Default"}, pos = Vector(1320, 674, 2016) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(1318, 577, 2464) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(1526, 545, 2464) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(1581, 564, 2656) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(557, 94, -496) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(574, 98, -360) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(1965, 787, 816) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(479, 1002, 816) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(2719, 464, 16) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(1184, 1101, 16) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(378, 1123, 240) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(1247, 840, -3929) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(204, 929, 1264) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(175, 941, 1032) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(342, 102, 1032) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-1200, 143, 1040) },
+        { maps = {"Default"}, pos = Vector(-1138, 125, 1544) },
+        { maps = {"Default"}, pos = Vector(-3358, -2288, 440) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(6651, 916, 544) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-426, 1318, 9232) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-590, -905, 2598) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-526, -860, 2143) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(-223, -421, 1886) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(481, 1740, 808) },
+        { maps = {"Default"}, pos = Vector(486, 2234, 1656) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(393, -583, 432) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(1307, 1077, 624) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(379, -589, 624) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(849, -431, -2040) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(537, 604, 8) },
+        { maps = {"Default", "Nastol", "Old"}, pos = Vector(891, 579, 240) },
+        { maps = {"Old"}, pos = Vector(2363, 956, 816) },
+        { maps = {"Old"}, pos = Vector(-131, 1548, 432) },
+        { maps = {"Old"}, pos = Vector(768, 1376, 592) },
+        { maps = {"Old"}, pos = Vector(-879, 145, 688) },
+    },
 }
 
-if (GMM.Maps.Real) then
-    for i = 1, 3 do
-        table.insert(GMM.Data.MapAssets.Particles, {{"Real"}, {"Droplet", Vector(-969, -306, 424 + 2), 0, function() return Angle(-90 + math.random(-30, 30), math.random(0, 360), 0) end, 300}})
-        table.insert(GMM.Data.MapAssets.Particles, {{"Real"}, {"Droplet", Vector(-969, -954, 424 + 2), 0, function() return Angle(-90 + math.random(-30, 30), math.random(0, 360), 0) end, 300}})
-        table.insert(GMM.Data.MapAssets.Particles, {{"Real"}, {"Droplet", Vector(-73 , -954, 424 + 2), 0, function() return Angle(-90 + math.random(-30, 30), math.random(0, 360), 0) end, 300}})
-        table.insert(GMM.Data.MapAssets.Particles, {{"Real"}, {"Droplet", Vector(-73 , -306, 424 + 2), 0, function() return Angle(-90 + math.random(-30, 30), math.random(0, 360), 0) end, 300}})
+local function ResolveMusicUrl(Value)
+    if type(Value) == "table" then Value = Value.url or Value.Url or Value.src or Value[1] end
+    if type(Value) ~= "string" or Value == "" then return nil end
+    if string.find(Value, "^https?://") then return Value end
+
+    local Alias = GMM.Data and GMM.Data.Musics and GMM.Data.Musics[Value]
+    if type(Alias) == "table" then Alias = Alias.url or Alias.Url or Alias.src or Alias[1] end
+    if type(Alias) == "string" and Alias ~= "" then return Alias end
+    return nil
+end
+
+GMM.Data.MapAssets.GetMusicList = function(MapKey)
+    local Music = GMM.Data.MapAssets.Music
+    if type(Music) ~= "table" then return {} end
+
+    local ExplicitKey = MapKey ~= nil
+    if not ExplicitKey then
+        if GMM.Func and GMM.Func.GetMapKeyOrNil then MapKey = GMM.Func.GetMapKeyOrNil() end
+        if MapKey == nil then MapKey = GMM.CurrentMap end
     end
+
+    local Entry = nil
+    if MapKey ~= nil then Entry = Music[MapKey] end
+    if Entry == nil and not ExplicitKey and GMM.CurrentMap then Entry = Music[GMM.CurrentMap] end
+    if type(Entry) == "string" then Entry = { Entry } end
+    if type(Entry) ~= "table" then return {} end
+
+    local List = {}
+    for i = 1, #Entry do
+        local Url = ResolveMusicUrl(Entry[i])
+        if Url ~= nil then
+            List[#List + 1] = Url
+            if #List >= 255 then break end
+        end
+    end
+
+    return List
 end

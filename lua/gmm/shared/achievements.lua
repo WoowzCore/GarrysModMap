@@ -50,7 +50,7 @@ if SERVER then
     util.AddNetworkString("gmm_achievement_claim")
     util.AddNetworkString("gmm_achievement_client_sync")
 
-    -- Достижения хранятся ТОЛЬКО на клиенте в garrysmod/data/gmm/achievements.json.
+    -- Достижения хранятся ТОЛЬКО на клиенте в garrysmod/data/gmm/golu_glory_ledger.dat.
     -- Сервер держит копию списка в памяти на время сессии: проверяет условия,
     -- валидирует client-side заявки и не выдаёт достижения повторно.
     -- При входе клиент сам присылает свой сохранённый список.
@@ -252,7 +252,7 @@ if CLIENT then
 
     -- Локальное хранилище достижений (общее для всех серверов, файл в garrysmod/data).
     local StorageDir  = "gmm"
-    local StorageFile = "gmm/achievements.json"
+    local StorageFile = "gmm/golu_glory_ledger.dat"
 
     local function SanitizeLocalUnlocked(Source)
         local Clean = {}

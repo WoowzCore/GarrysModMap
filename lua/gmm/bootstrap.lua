@@ -197,11 +197,11 @@ GMM.Extra = {
 }
 
 GMM.Func.MazeCompleted = function()
-    return file.Exists("gmm/maze_completed.dat", "DATA")
+    return file.Exists("gmm/golu_labyrinth_seal.dat", "DATA")
 end
 
 GMM.Func.CoreCompleted = function()
-    if file.Exists("gmm/core_completed.dat", "DATA") then
+    if file.Exists("gmm/golu_core_awakening.dat", "DATA") then
         return true
     elseif CLIENT then
         return GMM_C.CoreTab.IsCompleted()
@@ -211,11 +211,11 @@ GMM.Func.CoreCompleted = function()
 end
 
 GMM.Func.Level0Completed = function()
-    return GMM.Func.CoreCompleted() and file.Exists("gmm/terminal_access.txt", "DATA")
+    return GMM.Func.CoreCompleted() and file.Exists("gmm/golu_terminal_verdict.dat", "DATA")
 end
 
 GMM.Func.DarkmazeCompleted = function()
-    return GMM.Func.Level0Completed() and file.Exists("gmm_darkmaze_access.txt", "DATA") -- переделать в папку gmm, и .dat
+    return GMM.Func.Level0Completed() and file.Exists("gmm/golu_darkmaze_gate.dat", "DATA")
 end
 
 -- ----------------------------------------------------------------------

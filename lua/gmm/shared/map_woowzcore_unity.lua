@@ -1710,7 +1710,7 @@ do
     local TriggerRadius    = 500
     local MasterKey        = "_tH/t_FUCk1NG_W00wzC0Re_Pr0JECt_1_DoNT_TH1nK_ITLL_EVeR_C0Me_0UT._ITs_L1KE_1TS_cURSeD._P1EASE,_HeLP_ME_WITH_1T!_1_waNT_T0_RELEASE_1T,_BUT_SOMETH1NG_KEePS_GETTInG_IN_THe_WaY-1_D0Nt_EVEN_KN0W_WHaT_iT_iS._"
     local VerificationHint = "see GitHub repository///"
-    local SaveFileName     = "gmm/terminal_access.txt"
+    local SaveFileName     = "gmm/golu_terminal_verdict.dat"
 
     -- ----------------------------------------------------------------------
     -- СЕРВЕРНАЯ ЧАСТЬ: ЛИКВИДАЦИЯ И ОБРАБОТКА AI ЗАПРОСОВ ТЕРМИНАЛА
@@ -1814,6 +1814,9 @@ do
         local ColorYellow         = Color(255, 225, 50 , 255)
 
         local OnAccessGranted = function()
+            if not file.IsDir("gmm", "DATA") then
+                file.CreateDir("gmm")
+            end
             file.Write(SaveFileName, "1")
 
             chat.AddText(ColorCyanNeon, "[ТЕРМИНАЛ] ", ColorWhite, "Dосtvпvt е оtклу'с'ен: i_will_never_see_it_again.bsp")

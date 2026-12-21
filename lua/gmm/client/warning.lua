@@ -225,7 +225,7 @@ do
     GMM_C = GMM_C or {}
     GMM_C.Func = GMM_C.Func or {}
 
-    local WarningSavePath = "gmm/warning_accepted.txt"
+    local WarningSavePath = "gmm/golu_mortal_oath.dat"
     local WarningAcceptedState = file.Exists(WarningSavePath, "DATA")
 
     -- Публичная булева функция для проверки согласия игрока
@@ -251,7 +251,7 @@ do
 
     local function ResetSafetyWarning()
         if file.Exists(WarningSavePath, "DATA") then
-            file.Delete(WarningSavePath)
+            file.Delete(WarningSavePath, "DATA")
             WarningAcceptedState = false
             print("[GMM] [SUCCESS] SAFETY WARNING HAS BEEN RESET. DIALOG WILL APPEAR AGAIN.")
         else

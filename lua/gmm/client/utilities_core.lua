@@ -312,9 +312,66 @@ local RainGlyphs = {
     "⬡", "⬢", "◈", "◆"
 }
 
-local CookieArg     = "gmm_core_arg"
-local CookieExplore = "gmm_core_explore_"
-local CookieShowMap = "gmm_core_showmap"
+local CoreStore = {
+    File  = "gmm/golu_core_scripture.dat",
+    Cache = nil
+}
+
+function CoreStore:Load()
+    if self.Cache ~= nil then return self.Cache end
+    self.Cache = {}
+    if not file.Exists(self.File, "DATA") then return self.Cache end
+
+    local Raw__ = file.Read(self.File, "DATA")
+    if not isstring(Raw__) or Raw__ == "" then return self.Cache end
+
+    local Decoded__ = util.JSONToTable(Raw__)
+    if not istable(Decoded__) then return self.Cache end
+
+    for Key__, Value__ in pairs(Decoded__) do
+        if isstring(Key__) and (isstring(Value__) or type(Value__) == "number" or isbool(Value__)) then
+            self.Cache[Key__] = Value__
+        end
+    end
+    return self.Cache
+end
+
+function CoreStore:Save()
+    local Cache__ = self.Cache or self:Load()
+    local Encoded__ = util.TableToJSON(Cache__, true)
+    if Encoded__ == nil then return end
+    if not file.IsDir("gmm", "DATA") then
+        file.CreateDir("gmm")
+    end
+    file.Write(self.File, Encoded__)
+end
+
+function CoreStore:GetNumber(Key__, Default__)
+    local Value__ = self:Load()[Key__]
+    if type(Value__) == "number" then return Value__ end
+    if isstring(Value__) then return tonumber(Value__) or Default__ end
+    return Default__
+end
+
+function CoreStore:GetString(Key__, Default__)
+    local Value__ = self:Load()[Key__]
+    if isstring(Value__) then return Value__ end
+    return Default__
+end
+
+function CoreStore:Set(Key__, Value__, DeferSave__)
+    self:Load()[Key__] = Value__
+    if not DeferSave__ then
+        self:Save()
+    end
+end
+
+function CoreStore:Clear()
+    self.Cache = {}
+    if file.Exists(self.File, "DATA") then
+        file.Delete(self.File, "DATA")
+    end
+end
 local HolePos       = Vector(-1489, 2524, -438)
 local HoleDistSqr   = 400 * 400
 local StareSeconds  = 2
@@ -1643,10 +1700,10 @@ end
 -- АРГ: прогресс
 -- ----------------------------------------------------------------------
 local ArgState = {Unlocked = 1, Page = 1, Stare = 0}
-local ShowExplored = cookie.GetNumber(CookieShowMap, 0) == 1
+local ShowExplored = CoreStore:GetNumber("show_explored", 0) == 1
 
 local function LoadArg()
-    ArgState.Unlocked = math.Clamp(cookie.GetNumber(CookieArg, 1), 1, #Pages)
+    ArgState.Unlocked = math.Clamp(CoreStore:GetNumber("arg_page", 1), 1, #Pages)
     ArgState.Page     = math.Clamp(ArgState.Page, 1, ArgState.Unlocked)
 end
 LoadArg()
@@ -1656,14 +1713,14 @@ local function UnlockPage(Index)
     local WasCompleted = ArgState.Unlocked >= #Pages
     ArgState.Unlocked = Index
     ArgState.Stare    = 0
-    cookie.Set(CookieArg, Index)
+    CoreStore:Set("arg_page", Index)
     Flash(Pages[Index].Title, 1.8)
     Say("Что-то изменилось.", true)
     surface.PlaySound("ambient/energy/zap9.wav")
 
     if ArgState.Unlocked >= #Pages then
         if not file.IsDir("gmm", "DATA") then file.CreateDir("gmm") end
-        file.Write("gmm/core_completed.dat", "1")
+        file.Write("gmm/golu_core_awakening.dat", "1")
     end
 
     if not WasCompleted and ArgState.Unlocked >= #Pages then
@@ -1719,7 +1776,7 @@ local function GetExplore(Key)
     local Data = Explore[Key]
     if Data ~= nil then return Data end
     Data = {Visited = {}, Playable = nil, Total = 0, Count = 0, Dirty = false, Strict = false}
-    local Saved = util.JSONToTable(cookie.GetString(CookieExplore .. Key, ""))
+    local Saved = util.JSONToTable(CoreStore:GetString("explore_" .. Key, ""))
     if Saved ~= nil and Saved.Cells ~= nil then
         for i = 1, #Saved.Cells do
             Data.Visited[Saved.Cells[i]] = true
@@ -1738,15 +1795,20 @@ local function GetProgress(Key)
 end
 
 local function SaveExplore()
+    local Changed = false
     for Key, Data in pairs(Explore) do
         if Data.Dirty then
             local Cells = {}
             for Id in pairs(Data.Visited) do
                 Cells[#Cells + 1] = Id
             end
-            cookie.Set(CookieExplore .. Key, util.TableToJSON({Cells = Cells, Total = Data.Total, Count = Data.Count}))
+            CoreStore:Set("explore_" .. Key, util.TableToJSON({Cells = Cells, Total = Data.Total, Count = Data.Count}), true)
             Data.Dirty = false
+            Changed = true
         end
+    end
+    if Changed then
+        CoreStore:Save()
     end
 end
 
@@ -2292,7 +2354,7 @@ local function CreateArg(Panel)
         ShowExplored = not ShowExplored
         local Value = 0
         if ShowExplored then Value = 1 end
-        cookie.Set(CookieShowMap, Value)
+        CoreStore:Set("show_explored", Value)
         surface.PlaySound("buttons/blip1.wav")
         Arg:InvalidateLayout()
     end
@@ -2428,7 +2490,7 @@ concommand.Add("gmm_lazy_learn_maps", function()
     local JsonData = util.TableToJSON({Cells = Cells, Total = TotalCells, Count = TotalCells})
     for i = 1, #MapList do
         local Key = MapList[i].Key
-        cookie.Set(CookieExplore .. Key, JsonData)
+        CoreStore:Set("explore_" .. Key, JsonData, true)
         Explore[Key] = {
             Visited  = Visited,
             Playable = Visited,
@@ -2438,6 +2500,7 @@ concommand.Add("gmm_lazy_learn_maps", function()
             Strict   = true
         }
     end
+    CoreStore:Save()
     ViewCache.Key = nil
     print("[GMM] [LAZY] ALL MAPS LEARNED AT 100%!")
     Say("Все карты изучены на 100%. Проверка 3/5 выполнена.", true)
@@ -3299,11 +3362,7 @@ end
 
 GMM_C.CoreTab.Reset = function()
     local WasCompleted = ArgState.Unlocked >= #Pages
-    cookie.Delete(CookieArg)
-    cookie.Delete(CookieShowMap)
-    for i = 1, #MapList do
-        cookie.Delete(CookieExplore .. MapList[i].Key)
-    end
+    CoreStore:Clear()
     for Key in pairs(Explore) do
         Explore[Key] = nil
     end

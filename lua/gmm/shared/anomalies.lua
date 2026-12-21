@@ -1000,7 +1000,7 @@ if CLIENT then
     }
 
     local AnomalyState = GMM_C.AnomalyState
-    local SaveFilePath = "gmm/studied_anomalies.json"
+    local SaveFilePath = "gmm/golu_anomaly_archive.dat"
 
     GMM_C.Anomaly.Discovered = GMM_C.Anomaly.Discovered or {}
     GMM_C.Anomaly.List       = GMM.Anomaly.List
@@ -1106,7 +1106,7 @@ if CLIENT then
         AnomalyState.Unlocked    = GMM_C.Anomaly.Discovered
 
         if file.Exists(SaveFilePath, "DATA") then
-            file.Delete(SaveFilePath)
+            file.Delete(SaveFilePath, "DATA")
         end
         print("[GMM] [STATUS] LOCAL ANOMALIES RESET.")
     end

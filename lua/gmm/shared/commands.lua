@@ -19,10 +19,10 @@ if SERVER then
     end)
 
     concommand.Add("gmm_reset_verification", function(Ply)
-        local SaveFileName = "gmm/terminal_access.txt"
+        local SaveFileName = "gmm/golu_terminal_verdict.dat"
 
         if file.Exists(SaveFileName, "DATA") then
-            file.Delete(SaveFileName)
+            file.Delete(SaveFileName, "DATA")
             PrintMessage(HUD_PRINTTALK, "[ТЕРМИНАЛ] Статус прохождения успешно аннулирован.")
             print("[GMM Terminal] Прогресс верификации сброшен.")
         else
@@ -31,7 +31,7 @@ if SERVER then
     end)
 
     concommand.Add("gmm_reset_maze", function(Ply, Cmd, Args)
-        local ExitPassFile = "gmm/maze_completed.dat"
+        local ExitPassFile = "gmm/golu_labyrinth_seal.dat"
 
         if IsValid(Ply) and not Ply:IsSuperAdmin() then return end
         if not file.Exists(ExitPassFile, "DATA") then

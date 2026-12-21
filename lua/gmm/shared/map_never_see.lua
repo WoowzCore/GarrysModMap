@@ -59,7 +59,7 @@ GMM.Maze = GMM.Maze or {}
 -- ######################################################################
 -- LEVEL0 LIMBO (система допуска): объединено с лабиринтом в одном файле.
 -- (AddCSLuaFile вызывается в бутстрапе аддона, здесь не нужен)
--- Неавторизованный игрок (нет gmm_terminal_access.txt / Level0Completed)
+-- Неавторизованный игрок (нет gmm/golu_terminal_verdict.dat / Level0Completed)
 -- получает экран "ДОСТУП ЗАПРЕЩЁН" и кик; лабиринт в это время не мешает.
 -- ######################################################################
 
@@ -284,22 +284,22 @@ if CLIENT then
     --
     --   GMM_C.Func.Level0Completed = function()
     --       return GMM_C.Func.CoreCompleted()
-    --          and file.Exists("gmm_terminal_access.txt", "DATA")
+    --          and file.Exists("gmm/golu_terminal_verdict.dat", "DATA")
     --   end
     --   GMM_C.Func.CoreCompleted = function()
     --       return GMM_C.Func.MazeCompleted() and GMM_C.CoreTab.IsCompleted()
     --   end
     --   GMM_C.Func.MazeCompleted = function()
-    --       return file.Exists("gmm_exit_pass.txt", "DATA")
+    --       return file.Exists("gmm/golu_labyrinth_seal.dat", "DATA")
     --   end
     --   GMM_C.CoreTab.IsCompleted = function()          -- utilities_core.lua
     --       return ArgState.Unlocked >= #Pages
     --   end
     --
     -- ИТОГОВОЕ УСЛОВИЕ ДОПУСКА (все три файла/состояния обязательны):
-    --   gmm_exit_pass.txt (лабиринт CORE пройден)
+    --   gmm/golu_labyrinth_seal.dat (лабиринт CORE пройден)
     --   AND ArgState.Unlocked >= #Pages (все страницы CORE-терминала открыты)
-    --   AND gmm_terminal_access.txt (терминал Level0 пройден)
+    --   AND gmm/golu_terminal_verdict.dat (терминал Level0 пройден)
     --
     -- ПОРЯДОК ЗАГРУЗКИ (lua/gmm/bootstrap.lua):
     --   GMM = {} -> shared/convars, playermodels, graphic_zones
@@ -308,7 +308,7 @@ if CLIENT then
     --   -> shared/other.lua
     -- То есть в момент include нашего файла GMM_C ещё НЕ существует.
     -- Старый код проверял GMM.Func.Level0Completed (такой функции в shared-таблице
-    -- нет вообще), всегда проваливался в file.Exists("gmm_terminal_access.txt")
+    -- нет вообще), всегда проваливался в file.Exists("gmm/golu_terminal_verdict.dat")
     -- и решал судьбу игрока по ОДНОМУ файлу из трёх. Теперь вердикт выносится
     -- только самой функцией, а до её готовности идёт опрос (игрок не кикается).
     -- ==================================================================
@@ -400,9 +400,9 @@ if CLIENT then
             end
         end)
         print("[GMM][LIMBO] GMM_C.Func.Level0Completed() = " .. tostring(Res)
-                .. " (exit_pass=" .. tostring(file.Exists("gmm_exit_pass.txt", "DATA"))
+                .. " (exit_pass=" .. tostring(file.Exists("gmm/golu_labyrinth_seal.dat", "DATA"))
                 .. ", core_pages_completed=" .. CorePages
-                .. ", terminal=" .. tostring(file.Exists("gmm_terminal_access.txt", "DATA")) .. ")")
+                .. ", terminal=" .. tostring(file.Exists("gmm/golu_terminal_verdict.dat", "DATA")) .. ")")
 
         ApplyAuthorization(Res)
         return true
@@ -681,7 +681,7 @@ end
          GOLU (ивент-гигант). Объекты: ТВ со статикой, стул, лампа, bombbox.
      10. ИСПЫТАНИЕ "DARKMAZE": найти 5 деталей (шестерня, лампа, плата, ядро,
          катушка), принести к Воротам -> доступ к WOOWZCORE (сервер пишет файл
-         gmm_darkmaze_access.txt в DATA). У игрока здоровье; урон оставляет
+         gmm/golu_darkmaze_gate.dat в DATA). У игрока здоровье; урон оставляет
          кровавые следы; смерть = телепорт в случайную точку.
      11. Чем дольше в лабиринте, тем сильнее распад: после ~6 минут стены
          переливаются глитчами, искажаются, пространство и небо плывут.
@@ -689,7 +689,7 @@ end
      13. Объекты и часть монстров - настоящие 3D-модели (cam.Start3D), глючные
          сущности (GOLU, шипы, таблетки) - спрайты-материалы (PNG/VMT, пути в SpritePaths).
      14. Level0-лимбо ("ДОСТУП ЗАПРЕЩЁН") объединён в начале этого файла:
-         без gmm_terminal_access.txt игрок получает экран и кик, лабиринт
+         без gmm/golu_terminal_verdict.dat игрок получает экран и кик, лабиринт
          ему не показывается; с доступом - лабиринт глушит чужую музыку
          (WC2/амбиенты) и ставит плейлист WOOWZCORE (sound.PlayURL).
      15. Энтити ФАЗА (бирюзовый призрак): подбор даёт 5-10 секунд прохождения
@@ -2435,7 +2435,7 @@ if SERVER then
     -- ------------------------------------------------------------------
     -- ОТЛАДОЧНАЯ КОМНАТА: gmm_darkmaze_showroom
     -- Доступ ТОЛЬКО если DARKMAZE пройден хоть один раз: при первом
-    -- прохождении сервер пишет gmm_darkmaze_access.txt в свою DATA
+    -- прохождении сервер пишет gmm/golu_darkmaze_gate.dat в свою DATA
     -- (см. блок испытания, file.Write при входе в открытые Ворота).
     -- Команда серверная - клиент её просто вызывает, проверку делает сервер,
     -- поэтому обойти её подделкой файла на клиенте нельзя.
@@ -2445,7 +2445,7 @@ if SERVER then
             print("[GMM] [SHOWROOM] GMM_DARKMAZE_SHOWROOM REQUIRES A PLAYER RECIPIENT.")
             return
         end
-        if not file.Exists("gmm_darkmaze_access.txt", "DATA") then
+        if not file.Exists("gmm/golu_darkmaze_gate.dat", "DATA") then
             Ply:ChatPrint("[GMM] Отладочная комната откроется после первого прохождения DARKMAZE.")
             return
         end
@@ -3894,7 +3894,10 @@ if SERVER then
                     end
                 end
 
-                file.Write("gmm_darkmaze_access.txt", os.date("%Y-%m-%d %H:%M:%S") .. " | " .. Ply:Nick() .. " | " .. (Ply:SteamID64() or "?"))
+                if not file.IsDir("gmm", "DATA") then
+                    file.CreateDir("gmm")
+                end
+                file.Write("gmm/golu_darkmaze_gate.dat", os.date("%Y-%m-%d %H:%M:%S") .. " | " .. Ply:Nick() .. " | " .. (Ply:SteamID64() or "?"))
                 print("[GMM] Player [" .. Ply:Nick() .. "] completed DARKMAZE ("
                         .. tostring(M.W) .. "x" .. tostring(M.H) .. ")! Access granted to ALL, achievement ["
                         .. tostring(AchId) .. "] granted to ALL players.")
@@ -4584,9 +4587,9 @@ if CLIENT then
         -- ----------------------------------------------------------------------
         local AudioAllowed = false
         -- СТРОГО та же проверка, что у лимбо (секция LIMBO этого файла):
-        -- GMM_C.Func.Level0Completed() = gmm_exit_pass.txt
+        -- GMM_C.Func.Level0Completed() = gmm/golu_labyrinth_seal.dat
         --   AND GMM_C.CoreTab.IsCompleted() (все страницы CORE)
-        --   AND gmm_terminal_access.txt
+        --   AND gmm/golu_terminal_verdict.dat
         -- nil («функция ещё не загрузилась») трактуем как false: до вердикта
         -- музыку не перехватываем и чужие треки не глушим.
         local HasLevel0Access = function()
@@ -10776,7 +10779,7 @@ if CLIENT then
         -- ======================================================================
         -- ОТЛАДОЧНАЯ КОМНАТА: gmm_darkmaze_showroom
         -- ======================================================================
-        -- Команда СЕРВЕРНАЯ: сервер проверяет gmm_darkmaze_access.txt (пишется
+        -- Команда СЕРВЕРНАЯ: сервер проверяет gmm/golu_darkmaze_gate.dat (пишется
         -- при ПЕРВОМ прохождении DARKMAZE) и шлёт net запрашивающему игроку.
         --
         -- Комната чисто клиентская: экспонаты - ClientsideModel и биллборды

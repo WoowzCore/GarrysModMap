@@ -21,7 +21,8 @@ ENT.Information = "Копия, снятая с жертвы в момент, к�
         "Иногда она сама решает, что оригинал больше не нужен, и тогда лучше не поворачиваться к ней спиной.\n\n" ..
         "Не пытайтесь разговаривать с ней о важном: всё сказанное попадёт в её эхо и вернётся обратно,\n" ..
         "иногда чужими губами. Говорят, это эхо остаётся с тобой дольше одной карты.\n" ..
-        "А если копию ранить, она перестаёт быть тенью и отвечает на боль так, будто помнит её дольше, чем должна."
+        "А если копию ранить, она перестаёт быть тенью и отвечает на боль так, будто помнит её дольше, чем должна.\n" ..
+        "Говорят, редкая копия привязывается к оригиналу настолько, что не отходит от него и набрасывается на каждого, кто его ранит."
 
 local NetChat           = "gmm_stilllife_chat"
 local NetHistoryAppend  = "gmm_sl_hist_add"
@@ -49,6 +50,9 @@ local GunFireRangeSqr   = 240 * 240
 local AttackDamage      = 34
 local FollowRangeMinSqr = 70 * 70
 local FollowRangeMaxSqr = 180 * 180
+local VariantNormal     = 0
+local VariantProtector  = 1
+local ProtectorChance   = 10
 
 local MaxSavedPhrases   = 40
 local ChatHistoryFile   = "gmm/golu_echo_chamber.dat"
@@ -1289,6 +1293,12 @@ function ENT:SetupDataTables()
     self:NetworkVar("String", 1, "MimicHoldType")
     self:NetworkVar("String", 2, "MimicVictimNick")
     self:NetworkVar("Int",    0, "MimicSeed")
+    self:NetworkVar("Int",    1, "Variant")
+    self:NetworkVar("Bool",   3, "Init")
+end
+
+function ENT:IsProtectorVariant()
+    return self:GetVariant() == VariantProtector
 end
 
 function ENT:GetPlayerColor()
@@ -1331,6 +1341,15 @@ if SERVER then
         self:SetSolid(SOLID_BBOX)
         self:SetCollisionBounds(Vector(-16, -16, 0), Vector(16, 16, 72))
 
+        if not self:GetInit() then
+            local RolledVariant__ = VariantNormal
+            if math.random(1, 100) <= ProtectorChance then
+                RolledVariant__ = VariantProtector
+            end
+            self:SetVariant(RolledVariant__)
+            self:SetInit(true)
+        end
+
         local Loco = self.loco
         if Loco ~= nil then
             Loco:SetStepHeight(24)
@@ -1352,6 +1371,9 @@ if SERVER then
         self.NextHistoryRequest     = 0
         self.NextHistoryRefresh     = CurTime() + 5.0
         self.IsDead                 = false
+        self.ProtectorEngaged       = false
+        self.ProtectorThreat        = nil
+        self.ProtectorAlertAt       = 0
 
         self.NextAttack             = 0
         self.NextWeaponPoll         = 0
@@ -1374,7 +1396,7 @@ if SERVER then
         self.NextPainSpeech         = 0
         self.NextSpeechAt           = 0
 
-        local StartHostile          = (math.random(1, 100) <= CalmStartChance)
+        local StartHostile          = (not self:IsProtectorVariant()) and (math.random(1, 100) <= CalmStartChance)
         self.HostilePhase           = StartHostile and "ATTACKING" or "CALM"
         self.NextPhaseSwitch        = CurTime() + math.Rand(CalmPhaseMin, CalmPhaseMax)
         self.NextZombieGrunt        = 0
@@ -1688,9 +1710,24 @@ if SERVER then
         end
     end
 
+    function ENT:IsProtectedEntity(Ent)
+        if not IsValid(Ent) then return false end
+
+        local Target__ = self.TargetEntity
+        if IsValid(Target__) and Ent == Target__ then return true end
+        if self:GetMimicTarget() == Ent then return true end
+
+        if Ent:IsPlayer() and self.IsTargetPlayer and self.MimicTargetSteamID ~= nil and self.MimicTargetSteamID ~= "" then
+            return GetPlayerHistoryId(Ent) == self.MimicTargetSteamID
+        end
+
+        return false
+    end
+
     local function CanBeAggroTarget(Ent, SelfEnt)
         if not IsValid(Ent) or Ent == SelfEnt then return false end
         if Ent:GetClass() == "gmm_stilllife" then return false end
+        if SelfEnt:IsProtectorVariant() and SelfEnt:IsProtectedEntity(Ent) then return false end
         if Ent.IsMarkedForDeletion ~= nil and Ent:IsMarkedForDeletion() then return false end
 
         if Ent:IsPlayer() then
@@ -1768,6 +1805,21 @@ if SERVER then
     end
 
     function ENT:ResolveAggroTarget(Victim, Now)
+        if self:IsProtectorVariant() then
+            local Threat__ = self.ProtectorThreat
+            if IsValid(Threat__) and CanBeAggroTarget(Threat__, self) then
+                self.AggroTarget   = Threat__
+                self.NextAggroScan = Now + AggroRefresh
+                self.ProtectorEngaged = true
+                return Threat__
+            end
+
+            self.ProtectorThreat  = nil
+            self.AggroTarget      = nil
+            self.ProtectorEngaged = false
+            return nil
+        end
+
         if Now < (self.NextAggroScan or 0) and IsValid(self.AggroTarget) and CanBeAggroTarget(self.AggroTarget, self) then
             return self.AggroTarget
         end
@@ -1796,6 +1848,69 @@ if SERVER then
 
         self.AggroTarget = Best__
         return Best__
+    end
+
+    function ENT:OnProtectedEntityDamaged(Target, Attacker, DamageInfo)
+        if self.IsDead or self:Health() <= 0 then return end
+        if IsAiDisabled() then return end
+        if not IsValid(Attacker) or Attacker == self or Attacker == Target then return end
+
+        local ResolvedAttacker__ = Attacker
+        if not CanBeAggroTarget(ResolvedAttacker__, self) and Attacker.GetOwner ~= nil then
+            local Owner__ = Attacker:GetOwner()
+            if IsValid(Owner__) and Owner__ ~= Target then
+                ResolvedAttacker__ = Owner__
+            end
+        end
+
+        if not CanBeAggroTarget(ResolvedAttacker__, self) then return end
+
+        local Now__ = CurTime()
+        local IsNewThreat__ = (self.ProtectorThreat ~= ResolvedAttacker__) or (not self.ProtectorEngaged)
+        self.ProtectorThreat  = ResolvedAttacker__
+        self.ProtectorEngaged = true
+        self.AggroTarget      = ResolvedAttacker__
+        self.NextAggroScan    = Now__ + AggroRefresh
+
+        if IsNewThreat__ then
+            self.NextAttack      = 0
+            self.NextZombieGrunt = 0
+        end
+
+        self:SetHostile(true)
+        self.HostilePhase     = "ATTACKING"
+        self.NextPhaseSwitch  = Now__ + math.Rand(AttackPhaseMin, AttackPhaseMax)
+
+        if Now__ >= (self.ProtectorAlertAt or 0) then
+            self.ProtectorAlertAt = Now__ + 2.0
+            self:EmitSound("npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav", 82, math.random(100, 125))
+        end
+    end
+
+    function ENT:UpdateProtectorState()
+        if not self:IsProtectorVariant() then return end
+
+        local Threat__ = self.ProtectorThreat
+        if Threat__ ~= nil and CanBeAggroTarget(Threat__, self) then
+            self.ProtectorEngaged = true
+        else
+            self.ProtectorThreat  = nil
+            self.AggroTarget      = nil
+            self.ProtectorEngaged = false
+        end
+
+        if self.ProtectorEngaged then
+            if not self:GetHostile() then
+                self:SetHostile(true)
+            end
+            self.HostilePhase = "ATTACKING"
+        else
+            if self:GetHostile() then
+                self:SetHostile(false)
+            end
+            self.HostilePhase = "CALM"
+            self.AggroTarget  = nil
+        end
     end
 
     function ENT:BindMimic(Target)
@@ -2045,8 +2160,17 @@ if SERVER then
 
         local Attacker__ = DamageInfo and DamageInfo:GetAttacker() or nil
         if CanBeAggroTarget(Attacker__, self) then
-            self.AggroTarget = Attacker__
-            self.NextAggroScan = Now + AggroRefresh
+            if self:IsProtectorVariant() then
+                if not self.ProtectorEngaged or not CanBeAggroTarget(self.ProtectorThreat, self) then
+                    self.ProtectorThreat  = Attacker__
+                    self.ProtectorEngaged = true
+                    self.AggroTarget      = Attacker__
+                    self.NextAggroScan    = Now + AggroRefresh
+                end
+            else
+                self.AggroTarget = Attacker__
+                self.NextAggroScan = Now + AggroRefresh
+            end
         end
 
         if self.IsTargetPlayer and Now >= self.NextPainSpeech and math.random(1, 100) <= 15 then
@@ -2216,6 +2340,8 @@ if SERVER then
         self.IsDead = true
         self.ChatAIPending = false
         self.NextScheduledSpeech = 0
+        self.ProtectorThreat = nil
+        self.ProtectorEngaged = false
     end
 
     function ENT:BuildVisualPerceptionContext()
@@ -3281,6 +3407,7 @@ if SERVER then
                 self:FreezeBehavior()
                 coroutine.wait(0.2)
             else
+                self:UpdateProtectorState()
 
                 self:InteractNearby(Now)
 
@@ -3335,7 +3462,7 @@ if SERVER then
                     end
                 end
 
-                if Now >= self.NextPhaseSwitch then
+                if (not self:IsProtectorVariant()) and Now >= self.NextPhaseSwitch then
                     if self.HostilePhase == "ATTACKING" then
                         self.HostilePhase = "CALM"
                         self:SetHostile(false)
@@ -3414,8 +3541,19 @@ if SERVER then
                     self:SetCopyingCrouch(IsCrouched)
 
                     local WaitTime = 0.05
+                    local ShouldFight__ = (self:IsProtectorVariant() and self.ProtectorEngaged)
+                            or (Now >= self.FreezeUntil and Now >= self.FleeUntil
+                                and self:GetHostile() and self.HostilePhase == "ATTACKING")
 
-                    if Now < self.FreezeUntil then
+                    if ShouldFight__ then
+                        local Aggro__ = self:ResolveAggroTarget(Target, Now)
+                        if IsValid(Aggro__) then
+                            local AggroPos__ = Aggro__:GetPos()
+                            self:RunAggressive(Aggro__, AggroPos__, self:GetPos():DistToSqr(AggroPos__), IsCrouched, Now)
+                        else
+                            self:RunCalm(Target, TargetPos, DistSqr, IsCrouched, Now)
+                        end
+                    elseif Now < self.FreezeUntil then
                         self.loco:SetDesiredSpeed(0)
                         self.loco:FaceTowards(TargetPos)
                         self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
@@ -3424,14 +3562,6 @@ if SERVER then
                         local Away = (self:GetPos() - TargetPos):GetNormalized()
                         self:NavigateTo(self:GetPos() + Away * 250, 220)
                         self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
-                    elseif self:GetHostile() and self.HostilePhase == "ATTACKING" then
-                        local Aggro__ = self:ResolveAggroTarget(Target, Now)
-                        if IsValid(Aggro__) then
-                            local AggroPos__ = Aggro__:GetPos()
-                            self:RunAggressive(Aggro__, AggroPos__, self:GetPos():DistToSqr(AggroPos__), IsCrouched, Now)
-                        else
-                            self:RunCalm(Target, TargetPos, DistSqr, IsCrouched, Now)
-                        end
                     else
                         self:RunCalm(Target, TargetPos, DistSqr, IsCrouched, Now)
                     end
@@ -3452,6 +3582,26 @@ if SERVER then
         end
         self.NextPathCompute = 0
     end
+
+    hook.Add("EntityTakeDamage", "gmm_stilllife_protector_guard", function(Target, DamageInfo)
+        if not IsValid(Target) or DamageInfo == nil then return end
+
+        local Attacker__ = DamageInfo:GetAttacker()
+        if not IsValid(Attacker__) or Attacker__ == Target then return end
+
+        local Damage__ = DamageInfo:GetDamage()
+        if Damage__ ~= nil and Damage__ <= 0 then return end
+
+        local Entities__ = ents.FindByClass("gmm_stilllife")
+        for Index__ = 1, #Entities__ do
+            local Ent__ = Entities__[Index__]
+            if IsValid(Ent__) and not Ent__.IsDead
+                    and Ent__.IsProtectorVariant ~= nil and Ent__:IsProtectorVariant()
+                    and Ent__.IsProtectedEntity ~= nil and Ent__:IsProtectedEntity(Target) then
+                Ent__:OnProtectedEntityDamaged(Target, Attacker__, DamageInfo)
+            end
+        end
+    end)
 
     hook.Add("PlayerSay", "gmm_stilllife_record_chat", function(Ply, Text, TeamChat)
         if not IsValid(Ply) or not Ply:IsPlayer() or Text == nil or Text == "" then return end
@@ -3826,12 +3976,302 @@ if CLIENT then
         end
     end
 
-    function ENT:ApplyGhostFlexes(Ghost, Flexes)
-        if not IsValid(Ghost) or Flexes == nil then return end
+    local EyeTwitchPeriod = 3.4
+
+    local function TwitchHash(Index, Seed)
+        local Value__ = math.floor(Index * 7919 + Seed * 104729)
+        Value__ = math.abs(Value__) % 2147483647
+        Value__ = (Value__ * 48271) % 2147483647
+        Value__ = (Value__ * 48271) % 2147483647
+        return Value__ / 2147483647
+    end
+
+    local function ComputeEyeTwitch(Seed, Now)
+        if Seed == nil or Seed == 0 then Seed = 1 end
+
+        local Offset__ = TwitchHash(1, Seed) * EyeTwitchPeriod
+        local Timeline__ = Now + Offset__
+        local Epoch__ = math.floor(Timeline__ / EyeTwitchPeriod)
+        local LocalTime__ = Timeline__ - Epoch__ * EyeTwitchPeriod
+
+        local StartTime__ = 0.25 + TwitchHash(Epoch__ * 13 + 3, Seed) * (EyeTwitchPeriod - 1.35)
+        local Duration__ = 0.14 + TwitchHash(Epoch__ * 13 + 5, Seed) * 0.20
+        local ActiveStart__ = StartTime__
+        local ActiveDuration__ = Duration__
+
+        if LocalTime__ < ActiveStart__ or LocalTime__ >= ActiveStart__ + ActiveDuration__ then
+            if TwitchHash(Epoch__ * 13 + 7, Seed) < 0.45 then
+                local Start2__ = StartTime__ + Duration__ + 0.12 + TwitchHash(Epoch__ * 13 + 9, Seed) * 0.22
+                local Duration2__ = 0.08 + TwitchHash(Epoch__ * 13 + 11, Seed) * 0.12
+                if LocalTime__ >= Start2__ and LocalTime__ < Start2__ + Duration2__ then
+                    ActiveStart__ = Start2__
+                    ActiveDuration__ = Duration2__
+                else
+                    return nil
+                end
+            else
+                return nil
+            end
+        end
+
+        local U__ = (LocalTime__ - ActiveStart__) / ActiveDuration__
+        local Step__ = math.floor((LocalTime__ - ActiveStart__) * 30)
+        local JerkX__ = TwitchHash(Epoch__ * 97 + Step__, Seed + 11) * 2 - 1
+        local JerkY__ = TwitchHash(Epoch__ * 131 + Step__, Seed + 29) * 2 - 1
+        local BlinkRoll__ = TwitchHash(Epoch__ * 173 + Step__, Seed + 47)
+        local Decay__ = 1 - U__
+        local Pulse__ = 0.55 + 0.45 * Decay__
+        local Blink__ = 0
+
+        if BlinkRoll__ > 0.38 then
+            Blink__ = math.Clamp((0.35 + (BlinkRoll__ - 0.38) * 1.1) * Pulse__, 0, 1)
+        end
+
+        return {
+            Amount  = JerkX__ * Pulse__,
+            Amount2 = JerkY__ * Pulse__,
+            Blink   = Blink__,
+            Decay   = Decay__
+        }
+    end
+
+    local function BuildEyeTwitchFlexMap(Ent)
+        local Map__ = {
+            Blink = {},
+            BlinkLeft = {},
+            BlinkRight = {},
+            Yaw = {},
+            Pitch = {},
+            Brow = {}
+        }
+
+        local FlexNum__ = Ent:GetFlexNum() or 0
+        local FlexId__ = 0
+
+        while FlexId__ < FlexNum__ do
+            local Name__ = string.lower(Ent:GetFlexName(FlexId__) or "")
+
+            if Name__ ~= "" then
+                local IsEyeName__ = string.find(Name__, "eye", 1, true) ~= nil
+                        or string.find(Name__, "lid", 1, true) ~= nil
+                        or string.find(Name__, "blink", 1, true) ~= nil
+                        or string.find(Name__, "squint", 1, true) ~= nil
+
+                if IsEyeName__ then
+                    if string.find(Name__, "rightleft", 1, true) ~= nil then
+                        Map__.Yaw[#Map__.Yaw + 1] = FlexId__
+                    elseif string.find(Name__, "updown", 1, true) ~= nil then
+                        Map__.Pitch[#Map__.Pitch + 1] = FlexId__
+                    elseif string.find(Name__, "blink", 1, true) ~= nil
+                            or string.find(Name__, "lid_closer", 1, true) ~= nil
+                            or string.find(Name__, "half_closed", 1, true) ~= nil
+                            or string.find(Name__, "squint", 1, true) ~= nil then
+                        local HasRight__ = string.find(Name__, "right", 1, true) ~= nil
+                        local HasLeft__ = string.find(Name__, "left", 1, true) ~= nil
+
+                        if HasRight__ and not HasLeft__ then
+                            Map__.BlinkRight[#Map__.BlinkRight + 1] = FlexId__
+                        elseif HasLeft__ and not HasRight__ then
+                            Map__.BlinkLeft[#Map__.BlinkLeft + 1] = FlexId__
+                        else
+                            Map__.Blink[#Map__.Blink + 1] = FlexId__
+                        end
+                    elseif string.find(Name__, "eye", 1, true) ~= nil
+                            and string.find(Name__, "lid", 1, true) == nil then
+                        Map__.Yaw[#Map__.Yaw + 1] = FlexId__
+                    end
+                elseif string.find(Name__, "brow", 1, true) ~= nil then
+                    Map__.Brow[#Map__.Brow + 1] = FlexId__
+                end
+            end
+
+            FlexId__ = FlexId__ + 1
+        end
+
+        return Map__
+    end
+
+    local function EyeFlexMapHasEyeMotion(Map)
+        if Map == nil then return false end
+        return #Map.Blink > 0 or #Map.BlinkLeft > 0 or #Map.BlinkRight > 0
+                or #Map.Yaw > 0 or #Map.Pitch > 0
+    end
+
+    local function FindHeadBone(Ent)
+        if Ent.LookupBone ~= nil then
+            local Named__ = Ent:LookupBone("ValveBiped.Bip01_Head1")
+            if Named__ ~= nil and Named__ >= 0 then
+                return Named__
+            end
+        end
+
+        local Count__ = Ent:GetBoneCount() or 0
+        local Bone__ = 0
+
+        while Bone__ < Count__ do
+            local Name__ = string.lower(Ent:GetBoneName(Bone__) or "")
+            if string.find(Name__, "head", 1, true) ~= nil then
+                return Bone__
+            end
+            Bone__ = Bone__ + 1
+        end
+
+        return -1
+    end
+
+    local function SetupGhostTwitchData(Ghost, Plan)
+        if not IsValid(Ghost) then return end
+
+        Ghost.GMMEyeFlexMap = BuildEyeTwitchFlexMap(Ghost)
+        Ghost.GMMHasEyeFlexes = EyeFlexMapHasEyeMotion(Ghost.GMMEyeFlexMap)
+        Ghost.GMMTwitchedFlexes = {}
+        Ghost.GMMHeadBone = -1
+        Ghost.GMMHeadBaseAng = Angle(0, 0, 0)
+        Ghost.GMMHeadBaseScale = Vector(1, 1, 1)
+        Ghost.GMMHeadBasePos = Vector(0, 0, 0)
+        Ghost.GMMHeadTwitchApplied = false
+
+        if not Ghost.GMMHasEyeFlexes then
+            local HeadBone__ = FindHeadBone(Ghost)
+            if HeadBone__ ~= nil and HeadBone__ >= 0 then
+                Ghost.GMMHeadBone = HeadBone__
+
+                if Plan ~= nil then
+                    for Index__ = 1, #Plan do
+                        local Entry__ = Plan[Index__]
+                        if Entry__.Bone == HeadBone__ then
+                            Ghost.GMMHeadBaseAng = Entry__.Ang
+                            Ghost.GMMHeadBaseScale = Entry__.Scale
+                            Ghost.GMMHeadBasePos = Entry__.Pos
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    local function GetGhostFlexBase(Ghost, FlexId)
+        local Flexes__ = Ghost.GMMFlexes
+        if Flexes__ ~= nil and Flexes__[FlexId] ~= nil then
+            return Flexes__[FlexId]
+        end
+
+        local BaseFlexes__ = Ghost.GMMBaseFlexes
+        if BaseFlexes__ ~= nil and BaseFlexes__[FlexId] ~= nil then
+            return BaseFlexes__[FlexId]
+        end
+
+        return 0
+    end
+
+    local function SetGhostFlexTwitchValue(Ghost, FlexId, Delta)
+        local Base__ = GetGhostFlexBase(Ghost, FlexId)
+        Ghost:SetFlexWeight(FlexId, math.Clamp(Base__ + Delta, -1, 1))
+
+        local Twitched__ = Ghost.GMMTwitchedFlexes
+        if Twitched__ ~= nil then
+            Twitched__[FlexId] = true
+        end
+    end
+
+    function ENT:ApplyGhostFlexes(Ghost, Flexes, Twitch)
+        if not IsValid(Ghost) or Flexes == nil then return false end
+
+        local Changed__ = false
+        local Twitched__ = Ghost.GMMTwitchedFlexes
+
+        if Twitched__ ~= nil then
+            for FlexId in pairs(Twitched__) do
+                Ghost:SetFlexWeight(FlexId, GetGhostFlexBase(Ghost, FlexId))
+                Changed__ = true
+            end
+            Ghost.GMMTwitchedFlexes = {}
+        end
 
         for FlexId, Weight in pairs(Flexes) do
             Ghost:SetFlexWeight(FlexId, Weight)
         end
+
+        if Twitch == nil then return Changed__ end
+
+        local Map__ = Ghost.GMMEyeFlexMap
+        if Map__ == nil then return Changed__ end
+
+        local HasTwitchFlex__ = #Map__.Blink > 0 or #Map__.BlinkLeft > 0 or #Map__.BlinkRight > 0
+                or #Map__.Yaw > 0 or #Map__.Pitch > 0 or #Map__.Brow > 0
+
+        if not HasTwitchFlex__ then return Changed__ end
+
+        local BlinkAmount__ = Twitch.Blink or 0
+        if BlinkAmount__ > 0 then
+            for Index__ = 1, #Map__.Blink do
+                SetGhostFlexTwitchValue(Ghost, Map__.Blink[Index__], BlinkAmount__)
+            end
+            for Index__ = 1, #Map__.BlinkLeft do
+                SetGhostFlexTwitchValue(Ghost, Map__.BlinkLeft[Index__], BlinkAmount__ * 0.85)
+            end
+            for Index__ = 1, #Map__.BlinkRight do
+                SetGhostFlexTwitchValue(Ghost, Map__.BlinkRight[Index__], BlinkAmount__)
+            end
+        end
+
+        local YawAmount__ = (Twitch.Amount or 0) * 0.55
+        local PitchAmount__ = (Twitch.Amount2 or 0) * 0.30
+
+        for Index__ = 1, #Map__.Yaw do
+            SetGhostFlexTwitchValue(Ghost, Map__.Yaw[Index__], YawAmount__)
+        end
+        for Index__ = 1, #Map__.Pitch do
+            SetGhostFlexTwitchValue(Ghost, Map__.Pitch[Index__], PitchAmount__)
+        end
+        for Index__ = 1, #Map__.Brow do
+            SetGhostFlexTwitchValue(Ghost, Map__.Brow[Index__], PitchAmount__ * 0.25)
+        end
+
+        return true
+    end
+
+    function ENT:ApplyGhostHeadTwitch(Ghost, Twitch)
+        if not IsValid(Ghost) then return false end
+
+        local HeadBone__ = Ghost.GMMHeadBone
+        if HeadBone__ == nil or HeadBone__ < 0 then return false end
+
+        local BaseAng__ = Ghost.GMMHeadBaseAng
+        local BaseScale__ = Ghost.GMMHeadBaseScale
+        local BasePos__ = Ghost.GMMHeadBasePos
+
+        if Twitch == nil then
+            if not Ghost.GMMHeadTwitchApplied then return false end
+            Ghost.GMMHeadTwitchApplied = false
+            Ghost:ManipulateBoneAngles(HeadBone__, BaseAng__)
+            Ghost:ManipulateBoneScale(HeadBone__, BaseScale__)
+            Ghost:ManipulateBonePosition(HeadBone__, BasePos__)
+            if Ghost.InvalidateBoneCache ~= nil then
+                Ghost:InvalidateBoneCache()
+            end
+            return true
+        end
+
+        local JerkX__ = Twitch.Amount or 0
+        local JerkY__ = Twitch.Amount2 or 0
+        local Strength__ = 0.35 + 0.65 * math.abs(Twitch.Blink or 0) + 0.25 * (Twitch.Decay or 0)
+
+        Ghost:ManipulateBoneAngles(HeadBone__, Angle(
+                BaseAng__.p + JerkY__ * 7.5 * Strength__,
+                BaseAng__.y + JerkX__ * 6.0 * Strength__,
+                BaseAng__.r + JerkX__ * 4.5 * Strength__))
+        Ghost:ManipulateBoneScale(HeadBone__, BaseScale__)
+        Ghost:ManipulateBonePosition(HeadBone__, BasePos__ + Vector(
+                JerkX__ * 0.35 * Strength__,
+                JerkY__ * 0.30 * Strength__,
+                JerkY__ * 0.25 * Strength__))
+        if Ghost.InvalidateBoneCache ~= nil then
+            Ghost:InvalidateBoneCache()
+        end
+        Ghost.GMMHeadTwitchApplied = true
+        return true
     end
 
     function ENT:CopyAppearanceToGhost(Ghost, ScaleJitter)
@@ -3874,12 +4314,16 @@ if CLIENT then
             Bg = Bg + 1
         end
 
-        local FlexNum = self:GetFlexNum() or 0
-        local F = 0
-        while F < FlexNum do
-            Ghost:SetFlexWeight(F, self:GetFlexWeight(F))
-            F = F + 1
+        local BaseFlexes__ = {}
+        local FlexNum__ = self:GetFlexNum() or 0
+        local FlexId__ = 0
+        while FlexId__ < FlexNum__ do
+            local Weight__ = self:GetFlexWeight(FlexId__)
+            Ghost:SetFlexWeight(FlexId__, Weight__)
+            BaseFlexes__[FlexId__] = Weight__
+            FlexId__ = FlexId__ + 1
         end
+        Ghost.GMMBaseFlexes = BaseFlexes__
 
         local OkScale, Scale = pcall(self.GetModelScale, self)
 
@@ -3922,6 +4366,7 @@ if CLIENT then
 
         self:ApplyGhostPlan(Base, BasePlan)
         self:ApplyGhostFlexes(Base, BasePlan.Flexes)
+        SetupGhostTwitchData(Base, BasePlan)
 
         Base.GMMFlexes = BasePlan.Flexes
         Base:SetNoDraw(false)
@@ -3948,6 +4393,7 @@ if CLIENT then
 
                         self:ApplyGhostPlan(Ghost, Plans[I])
                         self:ApplyGhostFlexes(Ghost, Plans[I].Flexes)
+                        SetupGhostTwitchData(Ghost, Plans[I])
 
                         Ghost:SetNoDraw(false)
 
@@ -3985,6 +4431,8 @@ if CLIENT then
         if self.LastGhostSyncFrame == Frame then return end
         self.LastGhostSyncFrame = Frame
 
+        local Twitch__ = ComputeEyeTwitch(self:GetMimicSeed(), CurTime())
+
         for I = 1, #Ghosts do
             local Ghost = Ghosts[I]
 
@@ -4016,7 +4464,12 @@ if CLIENT then
                     Ghost:SetupBones()
                 end
 
-                self:ApplyGhostFlexes(Ghost, Ghost.GMMFlexes)
+                local FlexChanged__ = self:ApplyGhostFlexes(Ghost, Ghost.GMMFlexes, Twitch__)
+                local HeadChanged__ = self:ApplyGhostHeadTwitch(Ghost, Twitch__)
+
+                if (FlexChanged__ or HeadChanged__) and Ghost.SetupBones ~= nil then
+                    Ghost:SetupBones()
+                end
             end
         end
     end

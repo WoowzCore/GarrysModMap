@@ -46,7 +46,7 @@ GMM.Anomaly.List = {
 
 GMM.Anomaly.DisabledMask = GMM.Anomaly.DisabledMask or 0
 GMM.Anomaly.SilenceTitle = "SILENCE"
-GMM.Anomaly.WaveDuration = 3600
+GMM.Anomaly.WaveDuration = 1800
 
 function GMM.Anomaly.GetEntryWeight(Entry)
     if type(Entry) ~= "table" then return 0 end
@@ -1149,16 +1149,31 @@ if CLIENT then
     end)
 
     net.Receive("gmm_AnomalyGhost", function()
-        local Count = math.Clamp(net.ReadUInt(8), 1, 8)
-        if GMM == nil or GMM.Horror == nil or not isfunction(GMM.Horror.ForceSpawn) then
-            return
-        end
+        local Count = math.Clamp(net.ReadUInt(8), 0, 16)
+        local Specs = {}
 
         for i = 1, Count do
+            Specs[#Specs + 1] = {
+                Type        = net.ReadUInt(8),
+                Pos         = net.ReadVector(),
+                Normal      = net.ReadVector(),
+                Seed        = net.ReadFloat(),
+                Life        = net.ReadFloat(),
+                MatIndex    = net.ReadUInt(8),
+                DrawOffsetZ = net.ReadFloat()
+            }
+        end
+
+        if GMM == nil or GMM.Horror == nil then return end
+
+        for i = 1, #Specs do
+            local Spec = Specs[i]
             timer.Simple((i - 1) * 0.35, function()
                 if GMM == nil or GMM.Horror == nil then return end
-                if isfunction(GMM.Horror.ForceSpawn) then
-                    GMM.Horror.ForceSpawn(nil, true, true)
+                if isfunction(GMM.Horror.AddSyncedGhost) then
+                    GMM.Horror.AddSyncedGhost(Spec)
+                elseif isfunction(GMM.Horror.ForceSpawn) then
+                    GMM.Horror.ForceSpawn(Spec.Type, true, true)
                 end
             end)
         end

@@ -112,12 +112,138 @@ end
 
 if SERVER then
     util.PrecacheModel(H.Config.ShadowModel)
+
+    local function SyncedFloorZ(Pos, IgnorePly)
+        local Tr = util.TraceLine({
+            start  = Pos + Vector(0, 0, 40),
+            endpos = Pos - Vector(0, 0, 360),
+            filter = IgnorePly,
+            mask   = MASK_SOLID_BRUSHONLY
+        })
+        if Tr ~= nil and Tr.Hit and Tr.HitNormal.z > 0.7 then return Tr.HitPos.z end
+        return nil
+    end
+
+    local function SyncedWallSpot(P, Ang, Dist)
+        local Eye = P:EyePos()
+        local Dir = Angle(0, Ang, 0):Forward()
+        local Tr = util.TraceLine({ start = Eye, endpos = Eye + Dir * Dist, filter = P, mask = MASK_SOLID_BRUSHONLY })
+        if Tr == nil or not Tr.Hit then return nil end
+        local Normal = Tr.HitNormal
+        if Normal.z > 0.7 then return nil end
+        local Probe = Tr.HitPos + Normal * 6
+        local Tangent = Normal:Cross(Vector(0, 0, 1))
+        if Tangent:LengthSqr() < 0.01 then
+            Tangent = Normal:Cross(Vector(0, 1, 0))
+        end
+        Tangent:Normalize()
+        local TrA = util.TraceLine({ start = Probe, endpos = Probe + Tangent * 70, filter = P, mask = MASK_SOLID_BRUSHONLY })
+        local TrB = util.TraceLine({ start = Probe, endpos = Probe - Tangent * 70, filter = P, mask = MASK_SOLID_BRUSHONLY })
+        local HitA = TrA ~= nil and TrA.Hit
+        local HitB = TrB ~= nil and TrB.Hit
+        local Shift = 0
+        if HitA and not HitB then
+            Shift = -22
+        elseif HitB and not HitA then
+            Shift = 22
+        end
+        return Probe + Tangent * Shift, Normal
+    end
+
+    local function SyncedFloorSpot(P, Ang, Dist)
+        local Eye = P:EyePos()
+        local Dir = Angle(0, Ang, 0):Forward()
+        local Tr = util.TraceLine({ start = Eye, endpos = Eye + Dir * Dist, filter = P, mask = MASK_SOLID_BRUSHONLY })
+        if Tr == nil or not Tr.Hit then return nil end
+        if Tr.HitNormal.z < 0.5 then return nil end
+        return Tr.HitPos + Vector(0, 0, 6), Tr.HitNormal
+    end
+
+    local function SyncedOpenSpot(P, Ang, Dist)
+        local Eye = P:EyePos()
+        local Dir = Angle(0, Ang, 0):Forward()
+        local EndPos = Eye + Dir * Dist
+        local Tr = util.TraceLine({ start = Eye, endpos = EndPos, filter = P, mask = MASK_SOLID_BRUSHONLY })
+        if Tr ~= nil and Tr.Hit then
+            return Tr.HitPos - Tr.HitNormal * 28, Tr.HitNormal
+        end
+        return EndPos, Vector(0, 0, 1)
+    end
+
+    H.GenerateSyncedGhostSpecs = function(Count)
+        Count = math.floor(tonumber(Count) or 0)
+        if Count < 1 then return {} end
+
+        local Players = {}
+        for _, Ply in ipairs(player.GetAll()) do
+            if IsValid(Ply) and Ply:Alive() then
+                Players[#Players + 1] = Ply
+            end
+        end
+        if #Players == 0 then return {} end
+
+        local Specs = {}
+        local Types = { H.Type.PEEKER, H.Type.DARKFACE, H.Type.SHADOW, H.Type.CRAWLER }
+        local Attempts = 0
+        local MaxAttempts = Count * 24
+
+        while #Specs < Count and Attempts < MaxAttempts do
+            Attempts = Attempts + 1
+
+            local P = Players[math.random(#Players)]
+            local Type = Types[math.random(#Types)]
+            local FOV = P:GetFOV()
+            local BaseAng = P:EyeAngles().y
+            local Side = 1
+            if math.random() < 0.5 then Side = -1 end
+            local Offset = FOV * 0.5 + math.Rand(15, 85)
+            local Ang = BaseAng + Side * Offset
+            local Dist = math.Rand(H.Config.MinDistance, H.Config.MaxDistance)
+
+            local Pos, Normal
+            if Type == H.Type.SHADOW or Type == H.Type.CRAWLER then
+                Pos, Normal = SyncedFloorSpot(P, Ang, Dist)
+            elseif Type == H.Type.DARKFACE then
+                Pos, Normal = SyncedOpenSpot(P, Ang, Dist)
+            else
+                Pos, Normal = SyncedWallSpot(P, Ang, Dist)
+                if Pos == nil then
+                    Pos, Normal = SyncedOpenSpot(P, Ang, Dist)
+                end
+            end
+
+            if Pos ~= nil and Pos:DistToSqr(P:GetPos()) >= H.Config.MinPlayerDistance * H.Config.MinPlayerDistance then
+                local DrawOffsetZ = 0
+                local BottomAnchored = (Type == H.Type.PEEKER or Type == H.Type.DARKFACE or Type == H.Type.CRAWLER)
+
+                if BottomAnchored then
+                    local FloorZ = SyncedFloorZ(Pos, P)
+                    if FloorZ ~= nil then
+                        Pos = Vector(Pos.x, Pos.y, FloorZ)
+                        DrawOffsetZ = 40
+                    end
+                end
+
+                local MatCount = #H.FacePaths
+                if MatCount < 1 then MatCount = 1 end
+
+                Specs[#Specs + 1] = {
+                    Type        = Type,
+                    Pos         = Pos,
+                    Normal      = Normal or Vector(0, 0, 1),
+                    Seed        = math.Rand(0, 1000),
+                    Life        = math.Rand(H.Config.LifeMin, H.Config.LifeMax),
+                    MatIndex    = math.random(1, MatCount),
+                    DrawOffsetZ = DrawOffsetZ
+                }
+            end
+        end
+
+        return Specs
+    end
 end
 
 if CLIENT then
-
-    CreateClientConVar("gmm_horror_enable", "1", true, false)
-    CreateClientConVar("gmm_horror_debug", "0", true, false)
 
     local Ply          = nil
     local Ghosts       = {}
@@ -138,10 +264,7 @@ if CLIENT then
     -- PUBLIC
 
     function H.IsActive()
-        if not H.Config.Enabled then return false end
-        local CV = GetConVar("gmm_horror_enable")
-        if CV ~= nil and not CV:GetBool() then return false end
-        return true
+        return H.Config.Enabled == true
     end
 
     function H.GetFear()
@@ -362,7 +485,9 @@ if CLIENT then
     -- ----------------------------------------------------------------------
     -- GHOSTS
 
-    local function AddGhost(Type, Pos, Normal)
+    local function AddGhost(Type, Pos, Normal, Options)
+        Options = Options or {}
+
         local G = {
             Type     = Type,
             Pos      = Pos,
@@ -370,22 +495,32 @@ if CLIENT then
             Alpha    = 0,
             Target   = 0,
             State    = 0,
-            Seed     = math.Rand(0, 1000),
-            Life     = math.Rand(H.Config.LifeMin, H.Config.LifeMax),
+            Seed     = tonumber(Options.Seed) or math.Rand(0, 1000),
+            Life     = tonumber(Options.Life) or math.Rand(H.Config.LifeMin, H.Config.LifeMax),
             Age      = 0,
             MoveSpeed = 0,
             Dead     = false,
             Mat      = nil,
             Aspect   = 0.5,
-            DrawOffsetZ = 0,
+            DrawOffsetZ = tonumber(Options.DrawOffsetZ) or 0,
             BottomAnchored = false,
-            IgnoreLight = false
+            IgnoreLight = Options.IgnoreLight == true,
+            Synced   = Options.Synced == true
         }
         if Type == H.Type.PEEKER or Type == H.Type.DARKFACE or Type == H.Type.CRAWLER then
             if FaceMats ~= nil and #FaceMats > 0 then
-                local Info = FaceMats[math.random(#FaceMats)]
-                G.Mat = Info.Mat
-                G.Aspect = Info.Aspect or 0.5
+                local Info = nil
+                local MatIndex = tonumber(Options.MatIndex)
+                if MatIndex ~= nil then
+                    local Index = ((math.floor(MatIndex) - 1) % #FaceMats) + 1
+                    Info = FaceMats[Index]
+                else
+                    Info = FaceMats[math.random(#FaceMats)]
+                end
+                if Info ~= nil then
+                    G.Mat = Info.Mat
+                    G.Aspect = Info.Aspect or 0.5
+                end
             end
             if G.Mat == nil then return nil end
             G.BottomAnchored = true
@@ -411,6 +546,9 @@ if CLIENT then
             G.W, G.H = 44, 82
             G.AlphaTarget = 0.95
             G.MoveSpeed = 40
+        end
+        if Options.MoveSpeed ~= nil then
+            G.MoveSpeed = tonumber(Options.MoveSpeed) or 0
         end
         Ghosts[#Ghosts + 1] = G
         return G
@@ -474,6 +612,33 @@ if CLIENT then
         return NewGhost
     end
 
+    function H.AddSyncedGhost(Spec)
+        if type(Spec) ~= "table" then return nil end
+        local Type = tonumber(Spec.Type)
+        if Type == nil then return nil end
+        local Pos = Spec.Pos
+        if Pos == nil then return nil end
+
+        InitMaterials()
+
+        local G = AddGhost(Type, Pos, Spec.Normal, {
+            Seed        = Spec.Seed,
+            Life        = Spec.Life,
+            MatIndex    = Spec.MatIndex,
+            DrawOffsetZ = Spec.DrawOffsetZ,
+            IgnoreLight = true,
+            MoveSpeed   = 0,
+            Synced      = true
+        })
+        if G == nil then return nil end
+
+        if G.BottomAnchored then
+            G.DrawOffsetZ = tonumber(Spec.DrawOffsetZ) or (G.H * 0.5)
+        end
+
+        return G
+    end
+
     local function UpdateGhost(G, Dt, Safe, IgnoreLight)
         local Visible, Dot = Observe(G)
         local CenterPos = G.Pos + Vector(0, 0, G.DrawOffsetZ or 0)
@@ -497,7 +662,7 @@ if CLIENT then
         if G.Age > G.Life then G.Target = 0 end
         if Safe and not G.IgnoreLight then G.Target = 0 end
 
-        if G.State == 1 and (G.Type == H.Type.SHADOW or G.Type == H.Type.CRAWLER) then
+        if G.State == 1 and not G.Synced and (G.Type == H.Type.SHADOW or G.Type == H.Type.CRAWLER) then
             local P = LocalPlayer()
             if IsValid(P) then
                 local To = P:GetPos() - G.Pos
@@ -593,37 +758,6 @@ if CLIENT then
         if bDepth or bSkybox then return end
         if not H.IsActive() then return end
         DrawGhosts()
-    end
-
-    local function DrawDebug()
-        if not H.IsActive() then return end
-        local CV = GetConVar("gmm_horror_debug")
-        if CV == nil or not CV:GetBool() then return end
-        local P = LocalPlayer()
-        if not IsValid(P) then return end
-
-        local Eye = P:EyePos()
-        local Lines = {
-            "HORROR FEAR " .. string.format("%.2f", Fear),
-            "DARKNESS " .. string.format("%.2f", H.GetDarkness(Eye)),
-            "SAFE " .. tostring(H.IsSafe()),
-            "GHOSTS " .. #Ghosts
-        }
-        local Y = 80
-        for i = 1, #Lines do
-            draw.SimpleText(Lines[i], "DermaDefault", 40, Y, Color(255, 80, 80, 255))
-            Y = Y + 16
-        end
-
-        for i = 1, #Ghosts do
-            local G = Ghosts[i]
-            local X, SY, Vis = G.Pos:ToScreen()
-            if Vis then
-                surface.SetDrawColor(255, 0, 0, 255)
-                surface.DrawRect(X - 2, SY - 2, 4, 4)
-                draw.SimpleText("G" .. i .. " T" .. G.Type .. " S" .. G.State .. " A" .. string.format("%.2f", G.Alpha), "DermaDefault", X + 6, SY, Color(255, 200, 200, 255))
-            end
-        end
     end
 
     -- ----------------------------------------------------------------------
@@ -782,27 +916,12 @@ if CLIENT then
         ShadowEnt = nil
         hook.Remove("Think", "gmm_horror_think")
         hook.Remove("PostDrawTranslucentRenderables", "gmm_horror_draw")
-        hook.Remove("HUDPaint", "gmm_horror_debug")
         hook.Remove("PostCleanupMap", "gmm_horror_cleanup")
         hook.Remove("ShutDown", "gmm_horror_shutdown")
     end
 
-    concommand.Add("gmm_horror_force", function()
-        H.ForceSpawn()
-        print("[GMM] [HORROR] FORCED OBSERVER SPAWN")
-    end)
-    concommand.Add("gmm_horror_clear", function()
-        H.Clear()
-        print("[GMM] [HORROR] OBSERVERS CLEARED")
-    end)
-    concommand.Add("gmm_horror_reset", function()
-        H.Reset()
-        print("[GMM] [HORROR] SUBSYSTEM RESET")
-    end)
-
     hook.Add("Think", "gmm_horror_think", Think)
     hook.Add("PostDrawTranslucentRenderables", "gmm_horror_draw", DrawPass)
-    hook.Add("HUDPaint", "gmm_horror_debug", DrawDebug)
     hook.Add("PostCleanupMap", "gmm_horror_cleanup", CleanupMap)
     hook.Add("ShutDown", "gmm_horror_shutdown", Shutdown)
 

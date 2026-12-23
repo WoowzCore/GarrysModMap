@@ -180,7 +180,15 @@ local function GetAnomalyLayoutKey()
     local Show = "N"
     if AnomalyListStatuses[AnomalyState.Status] then Show = "L" end
     local Count = AnomalyState.List and #AnomalyState.List or 0
-    return Show .. Count .. ":" .. tostring(AnomalyState.DisabledMask or 0)
+    local UnlockedCount = 0
+    if AnomalyState.List ~= nil then
+        for i = 1, #AnomalyState.List do
+            if IsAnomalyUnlocked(AnomalyState.List[i].Key) then
+                UnlockedCount = UnlockedCount + 1
+            end
+        end
+    end
+    return Show .. Count .. ":" .. tostring(AnomalyState.DisabledMask or 0) .. ":" .. UnlockedCount
 end
 
 -- ----------------------------------------------------------------------
@@ -557,6 +565,166 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
 end
 
 -- ----------------------------------------------------------------------
+-- НАСТРОЙКА ИНТЕРВАЛА АНОМАЛИЙ (ДОСТУПНА ПОСЛЕ ИЗУЧЕНИЯ ВСЕХ)
+-- ----------------------------------------------------------------------
+local function GetTimerConVarDef(ShortName)
+    if GMM == nil or GMM.ConVars == nil or GMM.ConVars.ByName == nil then return nil end
+    local Prefix = GMM.ConVars.Prefix or "gmm_convar_"
+    return GMM.ConVars.ByName[Prefix .. ShortName]
+end
+
+local function GetTimerConVarValue(ShortName)
+    local Def  = GetTimerConVarDef(ShortName)
+    local Name = Def and Def.Name or ("gmm_convar_" .. ShortName)
+    local Cv   = GetConVar(Name)
+    if Cv ~= nil then return Cv:GetFloat() end
+    if Def ~= nil then return tonumber(Def.Default) or 0 end
+    return 0
+end
+
+local function SendTimerConVar(ShortName, Value)
+    local Def  = GetTimerConVarDef(ShortName)
+    local Name = Def and Def.Name or ("gmm_convar_" .. ShortName)
+    net.Start("gmm_SetServerConVar")
+    net.WriteString(Name)
+    net.WriteString(tostring(Value))
+    net.SendToServer()
+end
+
+local function CreateTimerControls(Panel)
+    local UI      = GetUI()
+    local MinDef  = GetTimerConVarDef("anomalies_timer")
+    local MaxDef  = GetTimerConVarDef("anomalies_timer_max")
+    if MinDef == nil or MaxDef == nil then return nil end
+    local CanEdit = CanManageAnomalies()
+
+    local Holder = vgui.Create("DPanel")
+    Holder:SetPaintBackground(false)
+    Holder:SetTall(88)
+
+    local MinEntry = vgui.Create("DTextEntry", Holder)
+    local MaxEntry = vgui.Create("DTextEntry", Holder)
+
+    local StyleTimerEntry = function(Entry)
+        Entry:SetFont("gmm_UI_Value")
+        Entry:SetUpdateOnType(false)
+        Entry.Paint = function(self, w, h)
+            local Border = UI.ColorEntryBorder or Color(171, 173, 179, 255)
+            if self:HasFocus() then
+                Border = UI.ColorEntryFocus or Color(51, 153, 255, 255)
+            elseif self:IsHovered() then
+                Border = UI.ColorEntryHot or Color(87, 148, 191, 255)
+            end
+            draw.RoundedBox(2, 0, 0, w, h, Border)
+            draw.RoundedBox(1, 1, 1, w - 2, h - 2, UI.ColorEntryFill or Color(255, 255, 255, 255))
+            self:DrawTextEntryText(
+                UI.ColorText or Color(34, 38, 46, 255),
+                UI.ColorEntryFocus or Color(51, 153, 255, 255),
+                UI.ColorText or Color(34, 38, 46, 255)
+            )
+        end
+    end
+    StyleTimerEntry(MinEntry)
+    StyleTimerEntry(MaxEntry)
+
+    local CommitTimer = function(ShortName, OtherShortName, Entry, OtherEntry, IsMax)
+        if not CanEdit then return end
+        local Def = GetTimerConVarDef(ShortName)
+        if Def == nil then return end
+
+        local Number = tonumber(Entry:GetValue())
+        if Number == nil then
+            Entry:SetValue(tostring(math.Round(GetTimerConVarValue(ShortName), 2)))
+            return
+        end
+
+        Number = math.Round(math.Clamp(Number, Def.Min, Def.Max), 2)
+        Entry:SetValue(tostring(Number))
+        SendTimerConVar(ShortName, Number)
+
+        local OtherValue = GetTimerConVarValue(OtherShortName)
+        if IsMax then
+            if Number < OtherValue then
+                SendTimerConVar(OtherShortName, Number)
+                if OtherEntry ~= nil then OtherEntry:SetValue(tostring(Number)) end
+            end
+        else
+            if Number > OtherValue then
+                SendTimerConVar(OtherShortName, Number)
+                if OtherEntry ~= nil then OtherEntry:SetValue(tostring(Number)) end
+            end
+        end
+    end
+
+    MinEntry.__Commit = function(self)
+        CommitTimer("anomalies_timer", "anomalies_timer_max", self, MaxEntry, false)
+    end
+    MaxEntry.__Commit = function(self)
+        CommitTimer("anomalies_timer_max", "anomalies_timer", self, MinEntry, true)
+    end
+
+    local HookTimerEntry = function(Entry)
+        local BaseLoseFocus = Entry.OnLoseFocus
+        Entry.OnLoseFocus = function(self)
+            if BaseLoseFocus ~= nil then BaseLoseFocus(self) end
+            if CanEdit and self.__Commit ~= nil then self:__Commit() end
+        end
+        Entry.OnEnter = function(self)
+            if CanEdit and self.__Commit ~= nil then self:__Commit() end
+        end
+    end
+    HookTimerEntry(MinEntry)
+    HookTimerEntry(MaxEntry)
+
+    local LastSync = 0
+    Holder.Think = function(self)
+        local Now = RealTime()
+        if Now - LastSync < 0.75 then return end
+        LastSync = Now
+        if not MinEntry:HasFocus() then
+            MinEntry:SetValue(tostring(math.Round(GetTimerConVarValue("anomalies_timer"), 2)))
+        end
+        if not MaxEntry:HasFocus() then
+            MaxEntry:SetValue(tostring(math.Round(GetTimerConVarValue("anomalies_timer_max"), 2)))
+        end
+    end
+
+    Holder.Paint = function(self, w, h)
+        if UI.DrawCardBack then UI.DrawCardBack(w, h, false) end
+        local Title = "ИНТЕРВАЛ АНОМАЛИЙ"
+        if UI.DrawTitleText then
+            UI.DrawTitleText(Title, "gmm_UI_Title", UI.Pad or 8, 16)
+        else
+            draw.SimpleText(Title, "gmm_UI_Title", UI.Pad or 8, 16, UI.ColorTitle or Color(255, 255, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        end
+        draw.SimpleText("МИН, СЕК", "gmm_UI_Small", UI.Pad or 8, 46, UI.ColorDim or Color(160, 160, 160), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText("МАКС, СЕК", "gmm_UI_Small", UI.Pad or 8, 72, UI.ColorDim or Color(160, 160, 160), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        local Hint = CanEdit and "Открыты все аномалии" or "ТОЛЬКО ПРОСМОТР"
+        draw.SimpleText(Hint, "gmm_UI_Small", w - (UI.Pad or 8), 16, UI.ColorDim or Color(160, 160, 160), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+    end
+
+    Holder.PerformLayout = function(self, w, h)
+        local EntryW = 96
+        local EntryH = 24
+        local X      = w - (UI.Pad or 8) - EntryW
+        MinEntry:SetPos(X, 34)
+        MinEntry:SetSize(EntryW, EntryH)
+        MaxEntry:SetPos(X, 60)
+        MaxEntry:SetSize(EntryW, EntryH)
+    end
+
+    MinEntry:SetValue(tostring(math.Round(GetTimerConVarValue("anomalies_timer"), 2)))
+    MaxEntry:SetValue(tostring(math.Round(GetTimerConVarValue("anomalies_timer_max"), 2)))
+    MinEntry:SetEnabled(CanEdit)
+    MaxEntry:SetEnabled(CanEdit)
+    MinEntry:SetMouseInputEnabled(CanEdit)
+    MaxEntry:SetMouseInputEnabled(CanEdit)
+
+    Panel:AddItem(Holder)
+    return Holder
+end
+
+-- ----------------------------------------------------------------------
 -- ГЛАВНАЯ ФУНКЦИЯ ПОСТРОЕНИЯ (ВЫЗЫВАЕТСЯ ИЗ UTILITIES.LUA)
 -- ----------------------------------------------------------------------
 function GMM_C.AnomaliesTab.Build(Panel)
@@ -721,6 +889,15 @@ function GMM_C.AnomaliesTab.Build(Panel)
     end
 
     Panel:AddItem(RandomBar)
+
+    -- ------------------------------------------------------------------
+    -- НАСТРОЙКА МИН/МАКС ИНТЕРВАЛА (УСЛОВИЕ AllAnomalies В CONVARS)
+    -- ------------------------------------------------------------------
+    local MinTimerDef = GetTimerConVarDef("anomalies_timer")
+    local MaxTimerDef = GetTimerConVarDef("anomalies_timer_max")
+    if GMM.ConVars ~= nil and isfunction(GMM.ConVars.CanUse) and GMM.ConVars.CanUse(MinTimerDef) and GMM.ConVars.CanUse(MaxTimerDef) then
+        CreateTimerControls(Panel)
+    end
 
     -- ------------------------------------------------------------------
     -- СТРОКИ АНОМАЛИЙ

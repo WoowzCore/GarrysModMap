@@ -85,6 +85,23 @@ GMM.ConVars.AddCondition("Darkmaze", function()
     return GMM.Func.DarkmazeCompleted() == true
 end, Color(50, 50, 50, 255))
 
+GMM.ConVars.AddCondition("AllAnomalies", function()
+    if GMM == nil or GMM.Func == nil or not isfunction(GMM.Func.CoreCompleted) then return false end
+    if GMM.Func.CoreCompleted() ~= true then return false end
+    if GMM.Anomaly == nil or type(GMM.Anomaly.List) ~= "table" then return false end
+    if GMM_C == nil or GMM_C.Anomaly == nil or not isfunction(GMM_C.Anomaly.IsDiscovered) then return false end
+
+    local List = GMM.Anomaly.List
+    if #List < 1 then return false end
+
+    for i = 1, #List do
+        local Key = List[i][2]
+        if not GMM_C.Anomaly.IsDiscovered(Key) then return false end
+    end
+
+    return true
+end, Color(255, 190, 0, 255))
+
 -- ----------------------------------------------------------------------
 
 GMM.ConVars.CanUse = function(Def)
@@ -461,10 +478,17 @@ if SERVER then
 
     net.Receive("gmm_SetServerConVar", function(L, Player)
         if not IsValid(Player) then return end
-        if not Player:IsSuperAdmin() then return end
 
         local Name = net.ReadString()
         local Text = net.ReadString()
+
+        local Allowed = Player:IsSuperAdmin()
+        if not Allowed and (Name == "gmm_convar_anomalies_timer" or Name == "gmm_convar_anomalies_timer_max") then
+            if GMM.Func ~= nil and isfunction(GMM.Func.IsAnomalyAdmin) then
+                Allowed = (GMM.Func.IsAnomalyAdmin(Player) == true)
+            end
+        end
+        if not Allowed then return end
 
         local Def = GMM.ConVars.ByName[Name]
         if Def == nil or Def.Server ~= true then
@@ -493,8 +517,8 @@ GMM.ConVars.AddEnum(true, "anomalies", 1, "Отвечает за работу а
     {"Только на GMM", 1},
     {"Всегда"       , 2}
 }, {Condition = "Core"})
-GMM.ConVars.Add(true, "Float", "anomalies_timer", 20, "Минимальное время ожидания вызова аномалии (сек)", 0.1, 3600, {Condition = "Core"})
-GMM.ConVars.Add(true, "Float", "anomalies_timer_max", 120, "Максимальное время ожидания вызова аномалии (сек)", 0.1, 3600, {Condition = "Core"})
+GMM.ConVars.Add(true, "Float", "anomalies_timer", 20, "Минимальное время ожидания вызова аномалии (сек)", 0.1, 3600, {Condition = "AllAnomalies"})
+GMM.ConVars.Add(true, "Float", "anomalies_timer_max", 120, "Максимальное время ожидания вызова аномалии (сек)", 0.1, 3600, {Condition = "AllAnomalies"})
 GMM.ConVars.Add(true, "Bool" , "anomalies_rare" , 1, "Редкие аномалии, даже если отключены аномалии", {Condition = "Core"})
 GMM.ConVars.Add(true, "Bool" , "entities_unlock", 0, "GMM энтити можно спавнить на любой карте (нужен перезапуск что-бы появилась вкладка GMM)", {Condition = "Core"})
 GMM.ConVars.Add(true, "Bool" , "settings_unlock", 0, "GMM настройки на любой карте (нужен перезапуск что-бы появились настройки)", {Condition = "Core"})

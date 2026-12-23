@@ -4,6 +4,23 @@ GMM_C.Environment.AmbientSounds = {}
 GMM_C.Environment.Particles     = {}
 GMM_C.Environment.Zones         = {}
 GMM_C.Environment.Nav           = {}
+GMM_C.Environment.RadioAudibleUntil = 0
+GMM_C.Environment.ActiveRadios  = {} -- { [radio_entity] = { pos, range, expire } }
+
+GMM_C.Environment.NotifyRadioAudible = function(Duration, RadioPos, RadioRange)
+    local Until__ = RealTime() + (tonumber(Duration) or 0.4)
+    if Until__ > GMM_C.Environment.RadioAudibleUntil then
+        GMM_C.Environment.RadioAudibleUntil = Until__
+    end
+    -- Track this specific radio's audible area
+    if RadioPos and RadioRange then
+        GMM_C.Environment.ActiveRadios[RadioPos] = {
+            pos = RadioPos,
+            range = RadioRange,
+            expire = Until__
+        }
+    end
+end
 
 local MUSIC_RETRY_DELAY      = 5
 local MUSIC_REQUEST_INTERVAL = 2
@@ -16,7 +33,9 @@ local Ambient = {
     CreateGeneration = 0,
     LastUpdate       = 0,
     Mute             = 1,
-    ReturnAt         = 0
+    ReturnAt         = 0,
+    RadioMute        = 1,
+    RadioReturnAt    = 0
 }
 
 local Music = {
@@ -203,7 +222,7 @@ local function UpdateAmbientSounds(CurrentTime)
     return MaxMusicVolume
 end
 
-local function UpdateAmbientMix(CurrentTime, Delta, MusicAudible)
+local function UpdateAmbientMix(CurrentTime, Delta, MusicAudible, CameraPosition)
     if MusicAudible then
         Ambient.ReturnAt = CurrentTime + AMBIENT_RETURN_DELAY
         Ambient.Mute = Approach(Ambient.Mute, 0, AMBIENT_FADE_OUT_SPEED, Delta)
@@ -211,19 +230,55 @@ local function UpdateAmbientMix(CurrentTime, Delta, MusicAudible)
         Ambient.Mute = Approach(Ambient.Mute, 1, AMBIENT_FADE_IN_SPEED, Delta)
     end
 
+    -- Calculate radio mute based on distance to active radios
+    local BestRadioMute = 1
+    local HasActiveRadio = false
+    local ActiveRadios = GMM_C.Environment.ActiveRadios or {}
+    for _, Radio in pairs(ActiveRadios) do
+        if CurrentTime < (Radio.expire or 0) and Radio.pos and Radio.range then
+            HasActiveRadio = true
+            local Dist = CameraPosition:Distance(Radio.pos)
+            if Dist < Radio.range then
+                -- Fade from 1 to 0 as we get closer to the radio
+                local Factor = 1 - math.Clamp(Dist / Radio.range, 0, 1)
+                local RadioMute = 1 - Factor -- 1 at edge, 0 at center
+                -- Smooth the transition
+                RadioMute = math.Clamp(RadioMute, 0, 1)
+                if RadioMute < BestRadioMute then BestRadioMute = RadioMute end
+            end
+        end
+    end
+
+    -- Clean up expired radios
+    for Key, Radio in pairs(ActiveRadios) do
+        if CurrentTime >= (Radio.expire or 0) then
+            ActiveRadios[Key] = nil
+        end
+    end
+
+    if HasActiveRadio then
+        Ambient.RadioReturnAt = CurrentTime + AMBIENT_RETURN_DELAY
+        Ambient.RadioMute = Approach(Ambient.RadioMute, BestRadioMute, 4, Delta)
+        if Ambient.RadioMute < 0.005 then Ambient.RadioMute = 0 end
+    elseif CurrentTime >= Ambient.RadioReturnAt then
+        Ambient.RadioMute = Approach(Ambient.RadioMute, 1, AMBIENT_FADE_IN_SPEED, Delta)
+    end
+
     for _, Sound in ipairs(GMM_C.Environment.AmbientSounds) do
         local Channel = Sound.channel
         if IsValid(Channel) then
             local Volume = Sound.rawVolume or 0
             if not Sound.music then Volume = Volume * Ambient.Mute end
+            Volume = Volume * Ambient.RadioMute
             Channel:SetVolume(Volume)
         end
     end
 end
 
-local function UpdateMusic(CurrentTime, Delta, MaxMusicVolume)
+local function UpdateMusic(CurrentTime, Delta, MaxMusicVolume, RadioAudible)
     Music.VoidMute = Approach(Music.VoidMute, IsVoidActive() and 0 or 1, 3, Delta)
-    Music.Duck = Approach(Music.Duck, math.Clamp(1 - MaxMusicVolume * 1.5, 0, 1), 4, Delta)
+    local DuckLevel = math.max(MaxMusicVolume * 1.5, RadioAudible and 1 or 0)
+    Music.Duck = Approach(Music.Duck, math.Clamp(1 - DuckLevel, 0, 1), 4, Delta)
 
     local TargetVolume = GetMusicVolume() * Music.VoidMute * Music.Duck
 
@@ -454,8 +509,10 @@ GMM_C.Environment.Update = function()
     end
 
     local MaxMusicVolume = UpdateAmbientSounds(CurrentTime)
-    UpdateAmbientMix(CurrentTime, Delta, MaxMusicVolume > 0.01)
-    UpdateMusic(CurrentTime, Delta, MaxMusicVolume)
+    local CameraPosition = GMM_C.CameraPosition or Vector(0, 0, 0)
+    local RadioAudible = CurrentTime < (GMM_C.Environment.RadioAudibleUntil or 0)
+    UpdateAmbientMix(CurrentTime, Delta, MaxMusicVolume > 0.01, CameraPosition)
+    UpdateMusic(CurrentTime, Delta, MaxMusicVolume, RadioAudible)
     UpdateParticles(CurrentTime)
     UpdateZones()
 end

@@ -1,5 +1,9 @@
 # AITRASH INDEX
 
+## MANUAL TEST CHECKLIST
+
+`TESTING.md` is the user's manual in-game test list. After every new unverified fix/feature, append one short line describing what to test and the expected result. The user deletes tested lines.
+
 ## TARGET
 
 `lua/gmm/shared/map_woowzcore_java.lua`

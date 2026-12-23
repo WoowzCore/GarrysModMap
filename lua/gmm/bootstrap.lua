@@ -218,6 +218,16 @@ GMM.Func.DarkmazeCompleted = function()
     return GMM.Func.Level0Completed() and file.Exists("gmm/golu_darkmaze_gate.dat", "DATA")
 end
 
+GMM.Func.IsAiDisabled = function()
+    local ConVar__ = GetConVar("ai_disabled")
+    return ConVar__ ~= nil and ConVar__:GetBool()
+end
+
+GMM.Func.IsIgnorePlayers = function()
+    local ConVar__ = GetConVar("ai_ignoreplayers")
+    return ConVar__ ~= nil and ConVar__:GetBool()
+end
+
 -- ----------------------------------------------------------------------
 
 GMM.Constant = {}

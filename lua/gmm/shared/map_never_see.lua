@@ -5688,7 +5688,6 @@ if CLIENT then
                 { "HUDPaint", "gmm_interface_draw_coordinates" },
                 { "HUDPaint", "gmm_anomaly_silence_hud" },
                 { "HUDPaint", "gmm_Pisech_Dark" },
-                { "HUDPaint", "gmm_horror_debug" },
                 { "HUDPaint", "gmm_dev_hud" },
                 { "HUDShouldDraw", "gmm_HUD_ShouldDraw" },
                 { "RenderScreenspaceEffects", "gmm_WaterOverlay" },

@@ -49,6 +49,8 @@ if SERVER then
     util.AddNetworkString("gmm_achievement_sync_data")
     util.AddNetworkString("gmm_achievement_claim")
     util.AddNetworkString("gmm_achievement_client_sync")
+    util.AddNetworkString("gmm_achievement_console_unlock")
+    util.AddNetworkString("gmm_achievement_reset_request")
 
     -- Достижения хранятся ТОЛЬКО на клиенте в garrysmod/data/gmm/golu_glory_ledger.dat.
     -- Сервер держит копию списка в памяти на время сессии: проверяет условия,
@@ -168,6 +170,12 @@ if SERVER then
         end
     end)
 
+    net.Receive("gmm_achievement_console_unlock", function(Length, Player)
+        if not IsValid(Player) or not Player:IsPlayer() then return end
+
+        GMM.Achievements.Unlock(Player, "console_master")
+    end)
+
     -- Сброс: всех достижений либо одного конкретного ID.
     -- Клиент получает обновлённый список и перезаписывает свой локальный файл.
     GMM.Achievements.Reset = function(Player, TargetID)
@@ -185,13 +193,11 @@ if SERVER then
         print("[GMM] [ACHIEVEMENT] ALL ACHIEVEMENTS FULLY RESET FOR: [" .. string.upper(Player:Nick()) .. "]")
     end
 
-    concommand.Add("gmm_reset_achievements", function(Player, Command, Arguments)
-        if not IsValid(Player) then
-            print("[GMM] [WARN] THIS COMMAND CAN ONLY BE EXECUTED BY A VALID PLAYER!")
+    local function HandleResetAchievements(Player, TargetID)
+        if not IsValid(Player) or not Player:IsPlayer() then
+            print("[GMM] [ACHIEVEMENT] THIS COMMAND CAN ONLY BE EXECUTED BY A VALID PLAYER!")
             return
         end
-
-        local TargetID = Arguments and Arguments[1]
 
         -- Если аргумент не указан или указано "all" - сбрасываем всё
         if not isstring(TargetID) or TargetID == "" or TargetID == "all" then
@@ -210,6 +216,17 @@ if SERVER then
 
         GMM.Achievements.Reset(Player, TargetID)
         Player:ChatPrint("[GMM] ACHIEVEMENT [" .. TargetID .. "] HAS BEEN RESET.")
+    end
+
+    concommand.Add("gmm_reset_achievements", function(Player, Command, Arguments)
+        HandleResetAchievements(Player, Arguments and Arguments[1])
+    end)
+
+    net.Receive("gmm_achievement_reset_request", function(Length, Player)
+        if not IsValid(Player) or not Player:IsPlayer() then return end
+
+        local TargetID = net.ReadString()
+        HandleResetAchievements(Player, TargetID)
     end)
 
     local LastConditionCheck = 0

@@ -1,0 +1,2559 @@
+diff --git a/lua/entities/gmm_radio.lua b/lua/entities/gmm_radio.lua
+index 8cbba13..ea79f96 100644
+--- a/lua/entities/gmm_radio.lua
++++ b/lua/entities/gmm_radio.lua
+@@ -994,6 +994,7 @@ if CLIENT then
+         self.RadioActiveSince    = CurTime()
+ 
+         local VariantDef = GetVariantDef(self:GetVariant())
++        self.RadioVolume = VariantDef.Volume
+         local Token = (self.RadioToken or 0) + 1
+         self.RadioToken = Token
+ 
+@@ -1866,12 +1867,60 @@ if CLIENT then
+         end
+     end
+ 
++    local function NotifyAmbientRadioAudible(Radio)
++        if GMM_C == nil or GMM_C.Environment == nil then return end
++        if not isfunction(GMM_C.Environment.NotifyRadioAudible) then return end
++        if not IsValid(Radio) or not Radio:GetPlaying() then return end
++
++        local Audible = false
++        local Channel = Radio.RadioChannel
++        if IsValid(Channel) and Channel:GetState() == GMOD_CHANNEL_PLAYING then
++            Audible = true
++        end
++        if not Audible then
++            local SamplerChannel = Radio.SamplerChannel
++            if IsValid(SamplerChannel) and SamplerChannel:GetState() == GMOD_CHANNEL_PLAYING then
++                Audible = true
++            end
++        end
++        if not Audible and Radio.SamplerPatch ~= nil then
++            Audible = true
++        end
++        if not Audible then
++            local Layers = Radio.ChaosLayers
++            if Layers ~= nil then
++                for i = 1, #Layers do
++                    local Layer = Layers[i]
++                    local LayerChannel = Layer.Channel
++                    if IsValid(LayerChannel) and LayerChannel:GetState() == GMOD_CHANNEL_PLAYING then
++                        Audible = true
++                        break
++                    end
++                end
++            end
++        end
++        if not Audible then return end
++
++        local Ply = LocalPlayer()
++        if IsValid(Ply) then
++            local Volume = tonumber(Radio.RadioVolume) or 5
++            local MaxRange = math.max(2400, math.min(Volume, 3000) * 2 + 1200)
++            if Ply:EyePos():DistToSqr(Radio:GetPos()) > MaxRange * MaxRange then return end
++        end
++
++        -- Tell the environment system this specific radio is audible with its position and range
++        local Volume = tonumber(Radio.RadioVolume) or 5
++        local MaxRange = math.max(2400, math.min(Volume, 3000) * 2 + 1200)
++        GMM_C.Environment.NotifyRadioAudible(0.5, Radio:GetPos(), MaxRange)
++    end
++
+     function ENT:Think()
+         if IsSampler(self) then
+             self:SetColor(GetRandomShiftingColor())
+         end
+ 
+         self:RadioSync()
++        NotifyAmbientRadioAudible(self)
+         self:RadioEffects()
+         self:RadioUpdateBars()
+     end
+diff --git a/lua/entities/gmm_stilllife.lua b/lua/entities/gmm_stilllife.lua
+index af57733..f3fc86f 100644
+--- a/lua/entities/gmm_stilllife.lua
++++ b/lua/entities/gmm_stilllife.lua
+@@ -30,6 +30,10 @@ local NetHistoryRequest = "gmm_sl_hist_req"
+ local NetHistoryResponse = "gmm_sl_hist_res"
+ 
+ if SERVER then
++    if duplicator ~= nil and duplicator.Allow ~= nil then
++        duplicator.Allow("gmm_stilllife")
++    end
++
+     util.AddNetworkString(NetChat)
+     util.AddNetworkString(NetHistoryAppend)
+     util.AddNetworkString(NetHistoryRequest)
+@@ -83,6 +87,13 @@ local StuckCheckDelay      = 1.2
+ local StuckMinMove         = 18
+ local StuckEpisodeLimit    = 3
+ local SteerOffsets         = {0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3}
++local MoveAcceleration     = 850
++local MoveDeceleration     = 1000
++local MoveSpeedSmoothing   = 4.5
++local FlightSpeed          = 230
++local FlightAccel          = 4.0
++local FlightHoverDistance  = 135
++local FlightHoverHeight    = 35
+ 
+ local NpcClassSoundTable = {
+     npc_zombie = {
+@@ -1276,6 +1287,30 @@ local function BuildSparseDistortionPlan(Ent, Seed, Level)
+         F = F + 1
+     end
+ 
++    F = 0
++    while F < FlexNum do
++        local FlexName = string.lower(Ent:GetFlexName(F) or "")
++
++        if FlexName ~= "" then
++            local Weight = nil
++            if string.find(FlexName, "jaw", 1, true) ~= nil then
++                Weight, CurSeed = PseudoRandom(CurSeed, 0.10, 0.35)
++            elseif string.find(FlexName, "mouth", 1, true) ~= nil or string.find(FlexName, "lip", 1, true) ~= nil then
++                Weight, CurSeed = PseudoRandom(CurSeed, 0.05, 0.22)
++            elseif string.find(FlexName, "smile", 1, true) ~= nil or string.find(FlexName, "sneer", 1, true) ~= nil then
++                Weight, CurSeed = PseudoRandom(CurSeed, 0.12, 0.38)
++            elseif string.find(FlexName, "blink", 1, true) ~= nil or string.find(FlexName, "wide", 1, true) ~= nil then
++                Weight, CurSeed = PseudoRandom(CurSeed, 0.10, 0.30)
++            end
++
++            if Weight ~= nil and Flexes[F] == nil then
++                Flexes[F] = Weight
++            end
++        end
++
++        F = F + 1
++    end
++
+     Plan.Level  = Level
+     Plan.Flexes = Flexes
+     Plan.FlexLimit = FlexLimit
+@@ -1318,7 +1353,13 @@ end
+ function ENT:BodyUpdate()
+     if self.loco == nil then return end
+ 
+-    local Velocity = self.loco:GetVelocity()
++    -- During flight, use actual entity velocity since loco doesn't track MOVETYPE_FLY movement
++    local Velocity
++    if self.Flying then
++        Velocity = self:GetVelocity()
++    else
++        Velocity = self.loco:GetVelocity()
++    end
+     local Speed2D  = Velocity:Length2D()
+ 
+     if Speed2D > 10 then
+@@ -1355,8 +1396,8 @@ if SERVER then
+             Loco:SetStepHeight(24)
+             Loco:SetJumpHeight(50)
+             Loco:SetDeathDropHeight(200)
+-            Loco:SetAcceleration(1200)
+-            Loco:SetDeceleration(1200)
++            Loco:SetAcceleration(MoveAcceleration)
++            Loco:SetDeceleration(MoveDeceleration)
+             Loco:SetDesiredSpeed(160)
+         end
+ 
+@@ -1404,6 +1445,17 @@ if SERVER then
+         self.StareStartTime         = 0
+         self.NextRestlessMove       = 0
+         self.RestlessSpot           = nil
++        self.StareSpot              = nil
++        self.StareUntil             = 0
++        self.NextStareAt            = CurTime() + math.Rand(2.5, 6.0)
++        self.StareFacePos           = nil
++        self.MoveSpeedCurrent       = 0
++        self.LastSpeedUpdate        = 0
++        self.SmoothSteerDir         = nil
++        self.FaceWhileMoving        = nil
++        self.Flying                 = false
++        self.FlightVel              = Vector(0, 0, 0)
++        self.FrozenByAI             = false
+ 
+         self.Path                   = nil
+         self.NextPathCompute        = 0
+@@ -1488,19 +1540,20 @@ if SERVER then
+         return false
+     end
+ 
+-    local AiDisabledVar = GetConVar("ai_disabled")
+-
+-    local function IsAiDisabled()
+-        return AiDisabledVar ~= nil and AiDisabledVar:GetBool()
+-    end
+-
+     function ENT:FreezeBehavior()
++        self.FrozenByAI = true
++        self:StopFlight(true)
++
+         if self.loco ~= nil then
+             self.loco:SetDesiredSpeed(0)
+             self.loco:ClearStuck()
+         end
+-
+-        self.WantsMoveAt       = 0
++        self.MoveSpeedCurrent = 0
++        self.SmoothSteerDir   = nil
++        self.FaceWhileMoving  = nil
++        self.StareSpot        = nil
++        self.StareUntil       = 0
++        self.WantsMoveAt      = 0
+         self.NextScheduledSpeech = 0
+         self.NextAutonomousSpeech = CurTime() + 60.0
+         self.ChatAIPending     = false
+@@ -1509,11 +1562,247 @@ if SERVER then
+         self.NextNpcMimic      = CurTime() + 30.0
+         self.NextPhaseSwitch   = CurTime() + 30.0
+ 
++        if self.SetPlaybackRate ~= nil then
++            self:SetPlaybackRate(0)
++        end
++
+         if self.Path ~= nil and self.Path:IsValid() then
+             self.Path:Invalidate()
+         end
+     end
+ 
++    function ENT:ApplyDesiredSpeed(TargetSpeed)
++        local Now__ = CurTime()
++        local Dt__  = math.Clamp(Now__ - (self.LastSpeedUpdate or Now__), 0, 0.2)
++        self.LastSpeedUpdate = Now__
++        self.MoveSpeedCurrent = self.MoveSpeedCurrent or 0
++
++        local Target__ = tonumber(TargetSpeed) or 0
++        if Target__ < 0 then Target__ = 0 end
++        local Alpha__ = 1 - math.exp(-MoveSpeedSmoothing * Dt__)
++        self.MoveSpeedCurrent = self.MoveSpeedCurrent + (Target__ - self.MoveSpeedCurrent) * Alpha__
++        if math.abs(Target__ - self.MoveSpeedCurrent) < 2 then
++            self.MoveSpeedCurrent = Target__
++        end
++
++        if self.loco ~= nil then
++            self.loco:SetDesiredSpeed(self.MoveSpeedCurrent)
++        end
++    end
++
++    function ENT:StopMoving(FacePos, Instant)
++        if Instant then
++            self.MoveSpeedCurrent = 0
++            if self.loco ~= nil then
++                self.loco:SetDesiredSpeed(0)
++            end
++        else
++            self:ApplyDesiredSpeed(0)
++        end
++
++        if self.loco ~= nil and FacePos ~= nil then
++            self.loco:FaceTowards(FacePos)
++        end
++
++        self.SmoothSteerDir  = nil
++        self.FaceWhileMoving = nil
++        self.WantsMoveAt     = 0
++    end
++
++    local function CanPlayerFly(Ply)
++        if not IsValid(Ply) or not Ply:IsPlayer() or not Ply:Alive() then return false end
++
++        local MoveType__ = Ply:GetMoveType()
++        if MoveType__ ~= MOVETYPE_NOCLIP and MoveType__ ~= MOVETYPE_FLY and not Ply:IsFlagSet(FL_FLY) then
++            return false
++        end
++
++        return true
++    end
++
++    function ENT:StopFlight(Instant)
++        if not self.Flying and self:GetMoveType() == MOVETYPE_STEP then return end
++
++        self.Flying      = false
++        self.FlightVel   = Vector(0, 0, 0)
++        self.FaceWhileMoving = nil
++
++        if self:GetMoveType() ~= MOVETYPE_STEP then
++            self:SetMoveType(MOVETYPE_STEP)
++        end
++        self:SetGravity(1)
++
++        if Instant then
++            self:SetVelocity(Vector(0, 0, 0))
++        end
++
++        if self.loco ~= nil then
++            self.loco:SetDesiredSpeed(0)
++            self.loco:ClearStuck()
++        end
++
++        self.CurrentPathGoal = nil
++        if self.Path ~= nil and self.Path:IsValid() then
++            self.Path:Invalidate()
++        end
++    end
++
++    function ENT:RunFlight(Target, TargetPos, DistSqr, IsCrouched, Now)
++        if not self.Flying then
++            self.Flying = true
++            self.FlightVel = self:GetVelocity() or Vector(0, 0, 0)
++            self.FaceWhileMoving = nil
++            self.SmoothSteerDir = nil
++            self.RestlessSpot = nil
++            self.StareSpot = nil
++            self:SetMoveType(MOVETYPE_FLY)
++            self:SetGravity(0)
++            if self.loco ~= nil then
++                self.loco:SetDesiredSpeed(0)
++            end
++            if self.Path ~= nil and self.Path:IsValid() then
++                self.Path:Invalidate()
++            end
++        end
++
++        local Pos__    = self:GetPos()
++        local Anchor__ = TargetPos
++        if IsValid(Target) then
++            if Target.EyePos ~= nil then
++                Anchor__ = Target:EyePos()
++            else
++                Anchor__ = Target:WorldSpaceCenter()
++            end
++        end
++
++        local Forward__ = Vector(0, 0, 0)
++        if IsValid(Target) then
++            if Target:IsPlayer() then
++                Forward__ = Target:EyeAngles():Forward()
++            else
++                Forward__ = Target:GetForward()
++            end
++        end
++        Forward__ = Vector(Forward__.x, Forward__.y, 0)
++        if Forward__:LengthSqr() < 0.0001 then
++            Forward__ = Vector(1, 0, 0)
++        else
++            Forward__:Normalize()
++        end
++
++        local Right__ = Vector(-Forward__.y, Forward__.x, 0)
++        local Hover__ = Anchor__ + Forward__ * FlightHoverDistance + Right__ * 35 + Vector(0, 0, FlightHoverHeight)
++
++        local Tr__ = util.TraceHull({
++            start  = Pos__ + Vector(0, 0, 20),
++            endpos = Hover__,
++            mins   = Vector(-16, -16, -20),
++            maxs   = Vector(16, 16, 24),
++            filter = self,
++            mask   = MASK_SOLID_BRUSHONLY
++        })
++        if Tr__.Hit then
++            Hover__ = Tr__.HitPos - Tr__.HitNormal * 36
++        end
++
++        local ToGoal__ = Hover__ - Pos__
++        local Dist__   = ToGoal__:Length()
++        local WantVel__ = Vector(0, 0, 0)
++        if Dist__ > 35 then
++            WantVel__ = ToGoal__ * (FlightSpeed / Dist__)
++        elseif Dist__ > 1 then
++            WantVel__ = ToGoal__ * 1.5
++        end
++
++        local Dt__    = math.Clamp(Now - (self.LastFlightUpdate or Now), 0, 0.15)
++        self.LastFlightUpdate = Now
++        local Alpha__ = 1 - math.exp(-FlightAccel * Dt__)
++        self.FlightVel = self.FlightVel + (WantVel__ - self.FlightVel) * Alpha__
++
++        self:SetMoveType(MOVETYPE_FLY)
++        self:SetGravity(0)
++        self:SetVelocity(self.FlightVel)
++
++        local FacePos__ = TargetPos + Vector(0, 0, 55)
++        if IsValid(Target) then
++            FacePos__ = TargetPos + Vector(0, 0, 55)
++            if Target.EyePos ~= nil then
++                FacePos__ = Target:EyePos()
++            end
++        end
++
++        local CurAng__  = self:GetAngles()
++        local ToFace__  = FacePos__ - Pos__
++        local TargetYaw__ = math.deg(math.atan2(ToFace__.y, ToFace__.x))
++        local DeltaYaw__ = ((TargetYaw__ - CurAng__.y + 180) % 360) - 180
++        local NewYaw__   = CurAng__.y + DeltaYaw__ * math.Clamp(Dt__ * 5.5, 0, 1)
++        self:SetAngles(Angle(0, NewYaw__, 0))
++
++        self.WantsMoveAt = Now
++        self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, true))
++
++        if IsValid(Target) and self:GetHostile() and self.HostilePhase == "ATTACKING" and Now >= self.NextAttack then
++            local DistTargetSqr__ = Pos__:DistToSqr(TargetPos)
++            if DistTargetSqr__ <= AttackRangeSqr then
++                self:PerformAttack(Target)
++            elseif self:HasFirearm() and DistTargetSqr__ <= GunFireRangeSqr and self:HasClearShot(Target) then
++                self:PerformAttack(Target)
++            end
++        end
++    end
++
++    function ENT:OnEntityCopyTableFinish(Data)
++        -- Clear runtime-only references, but preserve network vars (DT) for duplicator
++        Data.TargetEntity = nil
++        Data.AggroTarget = nil
++        Data.ProtectorThreat = nil
++        Data.LastAttacker = nil
++        Data.Path = nil
++        Data.StuckRef = nil
++        Data.ActiveReplayMotion = nil
++        Data.loco = nil
++        -- Don't clear Data.MimicBound or Data.DT.MimicTarget - let duplicator save them
++    end
++
++    function ENT:OnDuplicated(Data)
++        self.TargetEntity = nil
++        self.AggroTarget = nil
++        self.ProtectorThreat = nil
++        self.Path = nil
++        self.StuckRef = nil
++        self.ActiveReplayMotion = nil
++        -- MimicBound is restored via DT; we'll re-evaluate below
++
++        local Seed = self:GetMimicSeed()
++        if Seed == nil or Seed == 0 then
++            Seed = math.random(1, 999999)
++            self:SetMimicSeed(Seed)
++        end
++
++        self:ApplyPermanentDistortions()
++        self:ResetAnimationCache()
++
++        -- After RestoreNetworkVars, MimicTarget network var is restored.
++        -- Try to rebind to the same target if it still exists and is valid.
++        local RestoredTarget = self:GetMimicTarget()
++        if IsValid(RestoredTarget) then
++            if RestoredTarget:IsPlayer() and not RestoredTarget:Alive() then
++                RestoredTarget = nil
++            elseif RestoredTarget:Health() <= 0 then
++                RestoredTarget = nil
++            end
++        end
++
++        if IsValid(RestoredTarget) then
++            self:BindMimic(RestoredTarget)
++        else
++            -- Target lost (disconnected, died, or removed) - select a new one
++            self.MimicBound = false
++            self:SetMimicTarget(NULL)
++            self:SelectMimicTargetOnce()
++        end
++    end
++
+     function ENT:ApplyPermanentDistortions()
+         local Seed = self:GetMimicSeed()
+         if Seed == nil or Seed == 0 then
+@@ -1544,6 +1833,13 @@ if SERVER then
+         end
+ 
+         if Plan.Flexes ~= nil then
++            local FlexNum = self:GetFlexNum() or 0
++            local F = 0
++            while F < FlexNum do
++                self:SetFlexWeight(F, 0)
++                F = F + 1
++            end
++
+             for FlexId, Weight in pairs(Plan.Flexes) do
+                 self:SetFlexWeight(FlexId, Weight)
+             end
+@@ -1552,12 +1848,6 @@ if SERVER then
+ 
+     local NpcClassSounds = {}
+ 
+-    local IgnorePlayersVar = GetConVar("ai_ignoreplayers")
+-
+-    local function IsIgnorePlayers()
+-        return IgnorePlayersVar ~= nil and IgnorePlayersVar:GetBool()
+-    end
+-
+     local function ValidSoundPath(Name)
+         if not isstring(Name) or Name == "" then return false end
+         if file.Exists("sound/" .. Name, "GAME") then return true end
+@@ -1731,7 +2021,7 @@ if SERVER then
+         if Ent.IsMarkedForDeletion ~= nil and Ent:IsMarkedForDeletion() then return false end
+ 
+         if Ent:IsPlayer() then
+-            if IsIgnorePlayers() then return false end
++            if GMM.Func.IsIgnorePlayers() then return false end
+             return Ent:Alive()
+         end
+ 
+@@ -1852,7 +2142,7 @@ if SERVER then
+ 
+     function ENT:OnProtectedEntityDamaged(Target, Attacker, DamageInfo)
+         if self.IsDead or self:Health() <= 0 then return end
+-        if IsAiDisabled() then return end
++        if GMM.Func.IsAiDisabled() then return end
+         if not IsValid(Attacker) or Attacker == self or Attacker == Target then return end
+ 
+         local ResolvedAttacker__ = Attacker
+@@ -1883,7 +2173,9 @@ if SERVER then
+ 
+         if Now__ >= (self.ProtectorAlertAt or 0) then
+             self.ProtectorAlertAt = Now__ + 2.0
+-            self:EmitSound("npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav", 82, math.random(100, 125))
++            if not self.IsTargetPlayer then
++                self:EmitSound("npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav", 82, math.random(100, 125))
++            end
+         end
+     end
+ 
+@@ -2065,12 +2357,14 @@ if SERVER then
+         local Item = self.RememberedInventory[self.InventoryIndex]
+         self:ApplyRememberedWeapon(Item)
+ 
+-        local DrawSounds = {
+-            "weapons/smg1/smg1_deploy.wav",
+-            "weapons/pistol/pistol_empty.wav",
+-            "weapons/draw_default.wav"
+-        }
+-        self:EmitSound(DrawSounds[math.random(1, #DrawSounds)], 68, math.random(85, 110))
++        if not self.IsTargetPlayer then
++            local DrawSounds = {
++                "weapons/smg1/smg1_deploy.wav",
++                "weapons/pistol/pistol_empty.wav",
++                "weapons/draw_default.wav"
++            }
++            self:EmitSound(DrawSounds[math.random(1, #DrawSounds)], 68, math.random(85, 110))
++        end
+     end
+ 
+     function ENT:SampleVictimMotion(Target)
+@@ -2146,12 +2440,14 @@ if SERVER then
+             "npc/zombie/zombie_pain5.wav",
+             "npc/zombie/zombie_pain6.wav"
+         }
+-        self:EmitSound(PainSounds[math.random(1, #PainSounds)], 78, math.random(88, 115))
++        if not self.IsTargetPlayer then
++            self:EmitSound(PainSounds[math.random(1, #PainSounds)], 78, math.random(88, 115))
++        end
+ 
+         self:RestartGesture(ACT_HL2MP_GESTURE_RANGE_ATTACK_MELEE)
+         self.FreezeUntil = Now + math.Rand(0.2, 0.45)
+ 
+-        if IsAiDisabled() then return end
++        if GMM.Func.IsAiDisabled() then return end
+ 
+         self:SetHostile(true)
+         self.HostilePhase = "ATTACKING"
+@@ -2201,8 +2497,10 @@ if SERVER then
+             "npc/barnacle/barnacle_crunch3.wav",
+             "ambient/levels/canals/toxic_slime_sizzle2.wav"
+         }
+-        sound.Play(SquelchSounds[math.random(1, #SquelchSounds)], Center, 85, math.random(85, 110))
+-        sound.Play("npc/zombie/zombie_die" .. math.random(1, 3) .. ".wav", Center, 82, math.random(75, 95))
++        if not self.IsTargetPlayer then
++            sound.Play(SquelchSounds[math.random(1, #SquelchSounds)], Center, 85, math.random(85, 110))
++            sound.Play("npc/zombie/zombie_die" .. math.random(1, 3) .. ".wav", Center, 82, math.random(75, 95))
++        end
+ 
+         local BloodFx = EffectData()
+         BloodFx:SetOrigin(Center)
+@@ -2560,10 +2858,14 @@ if SERVER then
+             end
+             self:RestartGesture(ACT_GMOD_GESTURE_POINT)
+         elseif CmdName == "SCREAM" then
+-            self:EmitSound("ambient/creatures/town_zombie_call1.wav", 88, math.random(110, 130))
++            if not self.IsTargetPlayer then
++                self:EmitSound("ambient/creatures/town_zombie_call1.wav", 88, math.random(110, 130))
++            end
+             util.ScreenShake(self:GetPos(), 6, 60, 1.5, 450)
+         elseif CmdName == "LAUGH" then
+-            self:EmitSound("ambient/creatures/town_zombie_call2.wav", 75, math.random(135, 155))
++            if not self.IsTargetPlayer then
++                self:EmitSound("ambient/creatures/town_zombie_call2.wav", 75, math.random(135, 155))
++            end
+         elseif CmdName == "TWITCH" then
+             self:RestartGesture(ACT_HL2MP_GESTURE_RANGE_ATTACK_MELEE)
+             self.FreezeUntil = CurTime() + 1.2
+@@ -2699,10 +3001,12 @@ if SERVER then
+         net.WriteString(CleanText)
+         net.Broadcast()
+ 
+-        if self:GetHostile() and self.HostilePhase == "ATTACKING" then
+-            self:EmitSound("npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav", 80, math.random(90, 115))
+-        else
+-            self:EmitSound("ambient/levels/citadel/citadel_hit1.wav", 68, math.random(130, 160))
++        if not self.IsTargetPlayer then
++            if self:GetHostile() and self.HostilePhase == "ATTACKING" then
++                self:EmitSound("npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav", 80, math.random(90, 115))
++            else
++                self:EmitSound("ambient/levels/citadel/citadel_hit1.wav", 68, math.random(130, 160))
++            end
+         end
+     end
+ 
+@@ -2713,12 +3017,13 @@ if SERVER then
+         return TargetAim:Dot(ToMe) > 0.40
+     end
+ 
+-    function ENT:NavigateTo(GoalPos, DesiredSpeed)
++    function ENT:NavigateTo(GoalPos, DesiredSpeed, FacePos)
+         local Loco = self.loco
+         if Loco == nil or GoalPos == nil then return end
+ 
+-        self.WantsMoveAt = CurTime()
+-        Loco:SetDesiredSpeed(DesiredSpeed)
++        self.WantsMoveAt      = CurTime()
++        self.FaceWhileMoving  = FacePos
++        self:ApplyDesiredSpeed(DesiredSpeed or 0)
+ 
+         if self:TryPathNavigation(GoalPos) then return end
+ 
+@@ -2763,6 +3068,9 @@ if SERVER then
+ 
+         if self.Path:IsValid() then
+             self.Path:Update(self)
++            if self.FaceWhileMoving ~= nil and self.loco ~= nil then
++                self.loco:FaceTowards(self.FaceWhileMoving)
++            end
+             return true
+         end
+ 
+@@ -2776,7 +3084,12 @@ if SERVER then
+         local Dist__ = ToGoal__:Length()
+ 
+         if Dist__ < 10 then
+-            Loco:FaceTowards(GoalPos)
++            self.SmoothSteerDir = nil
++            if self.FaceWhileMoving ~= nil then
++                Loco:FaceTowards(self.FaceWhileMoving)
++            else
++                Loco:FaceTowards(GoalPos)
++            end
+             return
+         end
+ 
+@@ -2807,8 +3120,30 @@ if SERVER then
+             end
+         end
+ 
+-        local Look__ = Pos__ + BestDir__ * SteerStep
+-        Loco:FaceTowards(Look__)
++        if self.SmoothSteerDir == nil then
++            self.SmoothSteerDir = BestDir__
++        else
++            local Old__ = self.SmoothSteerDir
++            local Blend__ = 0.32
++            local New__ = Vector(
++                Old__.x + (BestDir__.x - Old__.x) * Blend__,
++                Old__.y + (BestDir__.y - Old__.y) * Blend__,
++                0
++            )
++            if New__:LengthSqr() < 0.0001 then
++                New__ = BestDir__
++            else
++                New__:Normalize()
++            end
++            self.SmoothSteerDir = New__
++        end
++
++        local Look__ = Pos__ + self.SmoothSteerDir * SteerStep
++        if self.FaceWhileMoving ~= nil then
++            Loco:FaceTowards(self.FaceWhileMoving)
++        else
++            Loco:FaceTowards(Look__)
++        end
+         Loco:Approach(Look__, 1)
+     end
+ 
+@@ -2875,8 +3210,6 @@ if SERVER then
+ 
+         if not self.IsTargetPlayer then
+             self:MimicClassSound()
+-        else
+-            self:EmitSound("npc/zombie/zombie_voice_idle" .. math.random(1, 14) .. ".wav", 78, math.random(80, 125), 0.9)
+         end
+ 
+         if Other.MimicClassSound ~= nil and not Other.IsTargetPlayer then
+@@ -2911,7 +3244,9 @@ if SERVER then
+                 pcall(Ent.Use, Ent, self, self, USE_TOGGLE, 0)
+             end
+ 
+-            self:EmitSound("ambient/materials/door_hit1.wav", 62, math.random(90, 110), 0.45)
++            if not self.IsTargetPlayer then
++                self:EmitSound("ambient/materials/door_hit1.wav", 62, math.random(90, 110), 0.45)
++            end
+ 
+             return true
+         end
+@@ -2939,7 +3274,7 @@ if SERVER then
+     end
+ 
+     function ENT:InteractNearby(Now)
+-        if IsAiDisabled() then return end
++        if GMM.Func.IsAiDisabled() then return end
+         if Now < (self.NextWorldInteract or 0) then return end
+ 
+         self.NextWorldInteract = Now + math.Rand(1.2, 2.8)
+@@ -3053,7 +3388,9 @@ if SERVER then
+             self:RestartGesture(ACT_HL2MP_GESTURE_RANGE_ATTACK_PISTOL)
+         end
+ 
+-        self:EmitSound(MimicShotSounds[HoldType__] or "weapons/smg1/smg1_fire1.wav", 82, math.random(88, 108))
++        if not self.IsTargetPlayer then
++            self:EmitSound(MimicShotSounds[HoldType__] or "weapons/smg1/smg1_fire1.wav", 82, math.random(88, 108))
++        end
+ 
+         local EyeP__ = self:EyePos()
+         local TrueDir__ = (Target:WorldSpaceCenter() - EyeP__):GetNormalized()
+@@ -3091,13 +3428,15 @@ if SERVER then
+         self.NextAttack = Now + 1.25
+         self:RestartGesture(ACT_HL2MP_GESTURE_RANGE_ATTACK_MELEE)
+ 
+-        local ZombieSounds__ = {
+-            "npc/zombie/zo_attack1.wav",
+-            "npc/zombie/zo_attack2.wav",
+-            "npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav"
+-        }
+-        self:EmitSound(ZombieSounds__[math.random(1, #ZombieSounds__)], 80, math.random(85, 110))
+-        self:EmitSound("npc/zombie/claw_strike" .. math.random(1, 3) .. ".wav", 78, math.random(85, 105))
++        if not self.IsTargetPlayer then
++            local ZombieSounds__ = {
++                "npc/zombie/zo_attack1.wav",
++                "npc/zombie/zo_attack2.wav",
++                "npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav"
++            }
++            self:EmitSound(ZombieSounds__[math.random(1, #ZombieSounds__)], 80, math.random(85, 110))
++            self:EmitSound("npc/zombie/claw_strike" .. math.random(1, 3) .. ".wav", 78, math.random(85, 105))
++        end
+ 
+         local Dmg = DamageInfo()
+         Dmg:SetAttacker(self)
+@@ -3109,8 +3448,8 @@ if SERVER then
+ 
+     function ENT:PerformAttack(Target)
+         if not IsValid(Target) then return end
+-        if IsAiDisabled() then return end
+-        if IsIgnorePlayers() and Target:IsPlayer() then return end
++        if GMM.Func.IsAiDisabled() then return end
++        if GMM.Func.IsIgnorePlayers() and Target:IsPlayer() then return end
+ 
+         local Now = CurTime()
+         if Now < self.NextAttack then return end
+@@ -3328,14 +3667,24 @@ if SERVER then
+         local SeqId = self:LookupSequence(SeqName)
+ 
+         if SeqId == nil or SeqId < 0 then return end
+-        if self.CurrentAnimSeqId == SeqId and self:GetSequence() == SeqId then return end
++
++        local Rate__ = math.Clamp(self.AnimPlaybackGlitch or 1, 0.85, 1.15)
++
++        if self.CurrentAnimSeqId == SeqId and self:GetSequence() == SeqId then
++            if self.FrozenByAI or math.abs(self:GetPlaybackRate() - Rate__) > 0.01 then
++                self.FrozenByAI = false
++                self:SetPlaybackRate(Rate__)
++            end
++            return
++        end
+ 
+         self.CurrentAnimState = SeqName
+         self.CurrentAnimSeqId = SeqId
++        self.FrozenByAI      = false
+ 
+         self:ResetSequence(SeqId)
+         self:SetCycle(0)
+-        self:SetPlaybackRate(math.Clamp(self.AnimPlaybackGlitch or 1, 0.85, 1.15))
++        self:SetPlaybackRate(Rate__)
+     end
+ 
+     function ENT:RoamNear(Center, MinDist, MaxDist, Speed, Interval, Now, IsCrouched, FacePos)
+@@ -3345,52 +3694,114 @@ if SERVER then
+         end
+ 
+         if self.RestlessSpot ~= nil and self:GetPos():DistToSqr(self.RestlessSpot) > (35 * 35) then
+-            self:NavigateTo(self.RestlessSpot, Speed)
++            self:NavigateTo(self.RestlessSpot, Speed, FacePos)
+             self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
+             return
+         end
+ 
+         self.RestlessSpot = nil
+         self.NextRestlessMove = Now + math.Rand(0.6, 1.4)
+-        self.loco:SetDesiredSpeed(0)
+-        self.loco:FaceTowards(FacePos)
++        self:StopMoving(FacePos)
+         self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
+     end
+ 
+     function ENT:RunAggressive(Target, TargetPos, DistSqr, IsCrouched, Now)
+         if self:HasFirearm() and DistSqr <= GunFireRangeSqr and self:HasClearShot(Target) then
+-            self.loco:SetDesiredSpeed(0)
+-            self.loco:FaceTowards(TargetPos)
++            self:StopMoving(TargetPos)
+             self:PerformAttack(Target)
+             self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
+             return
+         end
+ 
+         if DistSqr <= AttackRangeSqr then
++            self:StopMoving(TargetPos, true)
+             self:PerformAttack(Target)
+             self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
+             return
+         end
+ 
+-        self:NavigateTo(TargetPos, 260)
++        self:NavigateTo(TargetPos, 260, TargetPos + Vector(0, 0, 55))
+         self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
+     end
+ 
++    function ENT:GetTargetForward(Target, TargetPos)
++        local Forward__ = Vector(0, 0, 0)
++        if IsValid(Target) then
++            if Target:IsPlayer() then
++                Forward__ = Target:EyeAngles():Forward()
++            else
++                Forward__ = Target:GetForward()
++            end
++        end
++
++        Forward__ = Vector(Forward__.x, Forward__.y, 0)
++        if Forward__:LengthSqr() < 0.0001 then
++            Forward__ = self:GetPos() - TargetPos
++            Forward__ = Vector(Forward__.x, Forward__.y, 0)
++        end
++        if Forward__:LengthSqr() < 0.0001 then
++            Forward__ = Vector(1, 0, 0)
++        else
++            Forward__:Normalize()
++        end
++
++        return Forward__
++    end
++
+     function ENT:RunCalm(Target, TargetPos, DistSqr, IsCrouched, Now)
++        local EyeP__ = Target.EyePos and Target:EyePos() or (TargetPos + Vector(0, 0, 60))
++
+         if DistSqr > FollowRangeMaxSqr then
+-            self:NavigateTo(TargetPos, 175)
++            self.StareSpot = nil
++            self.StareUntil = 0
++            self:NavigateTo(TargetPos, 175, EyeP__)
+             self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
+             return
+         end
+ 
++        if Now < self.StareUntil then
++            self:StopMoving(EyeP__, false)
++            self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
++            return
++        end
++
++        if self.StareSpot ~= nil then
++            if self:GetPos():DistToSqr(self.StareSpot) > (45 * 45) then
++                self:NavigateTo(self.StareSpot, 125, EyeP__)
++                self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
++                return
++            end
++
++            self.StareSpot = nil
++            self.StareUntil = Now + math.Rand(2.8, 5.8)
++            self.NextStareAt = Now + math.Rand(7.0, 14.0)
++            self:StopMoving(EyeP__, true)
++            self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
++            return
++        end
++
++        if Now >= self.NextStareAt then
++            self.NextStareAt = Now + math.Rand(6.0, 12.0)
++            local Forward__ = self:GetTargetForward(Target, TargetPos)
++            local FrontOrigin__ = TargetPos + Forward__ * 130
++            self.StareSpot = FindSafeRoamPosition(FrontOrigin__, 10, 45)
++            self.RestlessSpot = nil
++            return
++        end
++
+         if DistSqr < FollowRangeMinSqr then
+-            local PushAway__ = (self:GetPos() - TargetPos):GetNormalized()
+-            self:NavigateTo(self:GetPos() + PushAway__ * 80, 110)
++            local PushAway__ = self:GetPos() - TargetPos
++            PushAway__ = Vector(PushAway__.x, PushAway__.y, 0)
++            if PushAway__:LengthSqr() < 0.0001 then
++                PushAway__ = -self:GetTargetForward(Target, TargetPos)
++            else
++                PushAway__:Normalize()
++            end
++            self:NavigateTo(self:GetPos() + PushAway__ * 80, 110, EyeP__)
+             self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
+             return
+         end
+ 
+-        local EyeP__ = Target.EyePos and Target:EyePos() or (TargetPos + Vector(0, 0, 60))
+         self:RoamNear(TargetPos, 80, 160, 125, math.Rand(1.8, 3.2), Now, IsCrouched, EyeP__)
+     end
+ 
+@@ -3403,7 +3814,7 @@ if SERVER then
+                     self.loco:SetDesiredSpeed(0)
+                 end
+                 coroutine.wait(0.2)
+-            elseif IsAiDisabled() then
++            elseif GMM.Func.IsAiDisabled() then
+                 self:FreezeBehavior()
+                 coroutine.wait(0.2)
+             else
+@@ -3495,6 +3906,7 @@ if SERVER then
+                 end
+ 
+                 if TargetLost then
++                    self:StopFlight()
+                     if self.TargetDeadTime == 0 then
+                         self.TargetDeadTime = Now
+                         if IsValid(Target) then
+@@ -3545,25 +3957,36 @@ if SERVER then
+                             or (Now >= self.FreezeUntil and Now >= self.FleeUntil
+                                 and self:GetHostile() and self.HostilePhase == "ATTACKING")
+ 
+-                    if ShouldFight__ then
+-                        local Aggro__ = self:ResolveAggroTarget(Target, Now)
+-                        if IsValid(Aggro__) then
+-                            local AggroPos__ = Aggro__:GetPos()
+-                            self:RunAggressive(Aggro__, AggroPos__, self:GetPos():DistToSqr(AggroPos__), IsCrouched, Now)
++                    if CanPlayerFly(Target) then
++                        self:RunFlight(Target, TargetPos, DistSqr, IsCrouched, Now)
++                    else
++                        self:StopFlight()
++
++                        if ShouldFight__ then
++                            local Aggro__ = self:ResolveAggroTarget(Target, Now)
++                            if IsValid(Aggro__) then
++                                local AggroPos__ = Aggro__:GetPos()
++                                self:RunAggressive(Aggro__, AggroPos__, self:GetPos():DistToSqr(AggroPos__), IsCrouched, Now)
++                            else
++                                self:RunCalm(Target, TargetPos, DistSqr, IsCrouched, Now)
++                            end
++                        elseif Now < self.FreezeUntil then
++                            self:StopMoving(TargetPos)
++                            self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
++                            WaitTime = 0.08
++                        elseif Now < self.FleeUntil then
++                            local Away = self:GetPos() - TargetPos
++                            Away = Vector(Away.x, Away.y, 0)
++                            if Away:LengthSqr() < 0.0001 then
++                                Away = -self:GetTargetForward(Target, TargetPos)
++                            else
++                                Away:Normalize()
++                            end
++                            self:NavigateTo(self:GetPos() + Away * 250, 220, nil)
++                            self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
+                         else
+                             self:RunCalm(Target, TargetPos, DistSqr, IsCrouched, Now)
+                         end
+-                    elseif Now < self.FreezeUntil then
+-                        self.loco:SetDesiredSpeed(0)
+-                        self.loco:FaceTowards(TargetPos)
+-                        self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
+-                        WaitTime = 0.08
+-                    elseif Now < self.FleeUntil then
+-                        local Away = (self:GetPos() - TargetPos):GetNormalized()
+-                        self:NavigateTo(self:GetPos() + Away * 250, 220)
+-                        self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
+-                    else
+-                        self:RunCalm(Target, TargetPos, DistSqr, IsCrouched, Now)
+                     end
+ 
+                     coroutine.wait(WaitTime)
+@@ -3682,7 +4105,7 @@ if SERVER then
+         if math.random(1, 100) <= NpcSoundEchoChance then
+             local EchoPitch__ = math.Clamp(math.floor(BasePitch__ * math.Rand(0.6, 0.8)), 40, 140)
+             timer.Simple(math.Rand(0.8, 2.2), function()
+-                if IsValid(self) then
++                if IsValid(self) and not self.IsTargetPlayer then
+                     self:EmitSound(Name__, 82, EchoPitch__, 1.0)
+                 end
+             end)
+@@ -3892,6 +4315,7 @@ if CLIENT then
+         self.WeaponClientside  = nil
+         self.CachedWeaponModel = ""
+         self.CachedModelName   = ""
++        self.CachedSeed        = -1
+         self.DistortionsSetup  = false
+ 
+         self.GluedLayers       = {}
+@@ -3946,6 +4370,7 @@ if CLIENT then
+     end
+ 
+     function ENT:BuildGhostPlan(Seed)
++        if Seed == nil or Seed == 0 then Seed = 1 end
+         local Level, NextSeed = RollDistortionLevel(Seed)
+         return BuildSparseDistortionPlan(self, NextSeed, Level)
+     end
+@@ -3976,7 +4401,7 @@ if CLIENT then
+         end
+     end
+ 
+-    local EyeTwitchPeriod = 3.4
++    local EyeTwitchPeriod = 1.8
+ 
+     local function TwitchHash(Index, Seed)
+         local Value__ = math.floor(Index * 7919 + Seed * 104729)
+@@ -3994,15 +4419,15 @@ if CLIENT then
+         local Epoch__ = math.floor(Timeline__ / EyeTwitchPeriod)
+         local LocalTime__ = Timeline__ - Epoch__ * EyeTwitchPeriod
+ 
+-        local StartTime__ = 0.25 + TwitchHash(Epoch__ * 13 + 3, Seed) * (EyeTwitchPeriod - 1.35)
+-        local Duration__ = 0.14 + TwitchHash(Epoch__ * 13 + 5, Seed) * 0.20
++        local StartTime__ = 0.10 + TwitchHash(Epoch__ * 13 + 3, Seed) * 0.55
++        local Duration__ = 0.22 + TwitchHash(Epoch__ * 13 + 5, Seed) * 0.38
+         local ActiveStart__ = StartTime__
+         local ActiveDuration__ = Duration__
+ 
+         if LocalTime__ < ActiveStart__ or LocalTime__ >= ActiveStart__ + ActiveDuration__ then
+-            if TwitchHash(Epoch__ * 13 + 7, Seed) < 0.45 then
+-                local Start2__ = StartTime__ + Duration__ + 0.12 + TwitchHash(Epoch__ * 13 + 9, Seed) * 0.22
+-                local Duration2__ = 0.08 + TwitchHash(Epoch__ * 13 + 11, Seed) * 0.12
++            if TwitchHash(Epoch__ * 13 + 7, Seed) < 0.78 then
++                local Start2__ = StartTime__ + Duration__ + 0.05 + TwitchHash(Epoch__ * 13 + 9, Seed) * 0.16
++                local Duration2__ = 0.14 + TwitchHash(Epoch__ * 13 + 11, Seed) * 0.24
+                 if LocalTime__ >= Start2__ and LocalTime__ < Start2__ + Duration2__ then
+                     ActiveStart__ = Start2__
+                     ActiveDuration__ = Duration2__
+@@ -4020,11 +4445,11 @@ if CLIENT then
+         local JerkY__ = TwitchHash(Epoch__ * 131 + Step__, Seed + 29) * 2 - 1
+         local BlinkRoll__ = TwitchHash(Epoch__ * 173 + Step__, Seed + 47)
+         local Decay__ = 1 - U__
+-        local Pulse__ = 0.55 + 0.45 * Decay__
++        local Pulse__ = 0.75 + 0.25 * Decay__
+         local Blink__ = 0
+ 
+-        if BlinkRoll__ > 0.38 then
+-            Blink__ = math.Clamp((0.35 + (BlinkRoll__ - 0.38) * 1.1) * Pulse__, 0, 1)
++        if BlinkRoll__ > 0.18 then
++            Blink__ = math.Clamp((0.55 + (BlinkRoll__ - 0.18) * 0.9) * Pulse__, 0, 1)
+         end
+ 
+         return {
+@@ -4131,20 +4556,18 @@ if CLIENT then
+         Ghost.GMMHeadBasePos = Vector(0, 0, 0)
+         Ghost.GMMHeadTwitchApplied = false
+ 
+-        if not Ghost.GMMHasEyeFlexes then
+-            local HeadBone__ = FindHeadBone(Ghost)
+-            if HeadBone__ ~= nil and HeadBone__ >= 0 then
+-                Ghost.GMMHeadBone = HeadBone__
+-
+-                if Plan ~= nil then
+-                    for Index__ = 1, #Plan do
+-                        local Entry__ = Plan[Index__]
+-                        if Entry__.Bone == HeadBone__ then
+-                            Ghost.GMMHeadBaseAng = Entry__.Ang
+-                            Ghost.GMMHeadBaseScale = Entry__.Scale
+-                            Ghost.GMMHeadBasePos = Entry__.Pos
+-                            break
+-                        end
++        local HeadBone__ = FindHeadBone(Ghost)
++        if HeadBone__ ~= nil and HeadBone__ >= 0 then
++            Ghost.GMMHeadBone = HeadBone__
++
++            if Plan ~= nil then
++                for Index__ = 1, #Plan do
++                    local Entry__ = Plan[Index__]
++                    if Entry__.Bone == HeadBone__ then
++                        Ghost.GMMHeadBaseAng = Entry__.Ang
++                        Ghost.GMMHeadBaseScale = Entry__.Scale
++                        Ghost.GMMHeadBasePos = Entry__.Pos
++                        break
+                     end
+                 end
+             end
+@@ -4216,8 +4639,8 @@ if CLIENT then
+             end
+         end
+ 
+-        local YawAmount__ = (Twitch.Amount or 0) * 0.55
+-        local PitchAmount__ = (Twitch.Amount2 or 0) * 0.30
++        local YawAmount__ = (Twitch.Amount or 0) * 0.85
++        local PitchAmount__ = (Twitch.Amount2 or 0) * 0.50
+ 
+         for Index__ = 1, #Map__.Yaw do
+             SetGhostFlexTwitchValue(Ghost, Map__.Yaw[Index__], YawAmount__)
+@@ -4256,17 +4679,17 @@ if CLIENT then
+ 
+         local JerkX__ = Twitch.Amount or 0
+         local JerkY__ = Twitch.Amount2 or 0
+-        local Strength__ = 0.35 + 0.65 * math.abs(Twitch.Blink or 0) + 0.25 * (Twitch.Decay or 0)
++        local Strength__ = 0.55 + 0.65 * math.abs(Twitch.Blink or 0) + 0.25 * (Twitch.Decay or 0)
+ 
+         Ghost:ManipulateBoneAngles(HeadBone__, Angle(
+-                BaseAng__.p + JerkY__ * 7.5 * Strength__,
+-                BaseAng__.y + JerkX__ * 6.0 * Strength__,
+-                BaseAng__.r + JerkX__ * 4.5 * Strength__))
++                BaseAng__.p + JerkY__ * 12.0 * Strength__,
++                BaseAng__.y + JerkX__ * 10.0 * Strength__,
++                BaseAng__.r + JerkX__ * 7.0 * Strength__))
+         Ghost:ManipulateBoneScale(HeadBone__, BaseScale__)
+         Ghost:ManipulateBonePosition(HeadBone__, BasePos__ + Vector(
+-                JerkX__ * 0.35 * Strength__,
+-                JerkY__ * 0.30 * Strength__,
+-                JerkY__ * 0.25 * Strength__))
++                JerkX__ * 0.50 * Strength__,
++                JerkY__ * 0.42 * Strength__,
++                JerkY__ * 0.32 * Strength__))
+         if Ghost.InvalidateBoneCache ~= nil then
+             Ghost:InvalidateBoneCache()
+         end
+@@ -4408,6 +4831,44 @@ if CLIENT then
+         self.CachedGhostModel  = Model
+     end
+ 
++    local function IsPlayerLookingAtStillLife(Ply, Ent)
++        if not IsValid(Ply) or not Ply:IsPlayer() then return false end
++        if Ply.Alive ~= nil and not Ply:Alive() then return false end
++
++        local EyePos = Ply:EyePos()
++        local Center = Ent:WorldSpaceCenter()
++        local ToCenter = Center - EyePos
++        local DistSqr = ToCenter:LengthSqr()
++
++        if DistSqr < 1 or DistSqr > (3000 * 3000) then return false end
++
++        local Dir = ToCenter:GetNormalized()
++        local Aim = Ply:GetAimVector()
++
++        if Aim:Dot(Dir) < 0.55 then return false end
++
++        local Tr = util.TraceLine({
++            start  = EyePos,
++            endpos = Center,
++            filter = {Ply, Ent},
++            mask   = MASK_SOLID_BRANCH
++        })
++
++        return Tr ~= nil and not Tr.Hit
++    end
++
++    function ENT:IsBeingWatched()
++        local Players = player.GetAll()
++
++        for I = 1, #Players do
++            if IsPlayerLookingAtStillLife(Players[I], self) then
++                return true
++            end
++        end
++
++        return false
++    end
++
+     function ENT:SyncGhostTransforms()
+         local Ghosts = self.GhostModels
+ 
+@@ -4431,7 +4892,15 @@ if CLIENT then
+         if self.LastGhostSyncFrame == Frame then return end
+         self.LastGhostSyncFrame = Frame
+ 
+-        local Twitch__ = ComputeEyeTwitch(self:GetMimicSeed(), CurTime())
++        local Watched__ = self:IsBeingWatched()
++        local Twitch__ = nil
++        if not Watched__ then
++            Twitch__ = ComputeEyeTwitch(self:GetMimicSeed(), CurTime())
++        end
++        local GhostRate__ = Rate
++        if Watched__ then
++            GhostRate__ = 1
++        end
+ 
+         for I = 1, #Ghosts do
+             local Ghost = Ghosts[I]
+@@ -4445,7 +4914,7 @@ if CLIENT then
+                 end
+ 
+                 Ghost:SetCycle(Cycle)
+-                Ghost:SetPlaybackRate(Rate)
++                Ghost:SetPlaybackRate(GhostRate__)
+ 
+                 for P = 1, #PoseNames do
+                     local PoseName = PoseNames[P]
+@@ -4477,7 +4946,7 @@ if CLIENT then
+     function ENT:SetupLayersAndDistortions()
+         local Seed = self:GetMimicSeed()
+         if Seed == nil or Seed == 0 then
+-            Seed = math.random(1, 999999)
++            Seed = 1
+         end
+ 
+         local BoneCount = self:GetBoneCount() or 0
+@@ -4518,29 +4987,48 @@ if CLIENT then
+             L = L + 1
+         end
+ 
++        local BasePlan = self:BuildGhostPlan(Seed)
+         local FlexNum = self:GetFlexNum() or 0
+         local F = 0
+         while F < FlexNum do
+-            local FName = string.lower(self:GetFlexName(F) or "")
+-            if string.find(FName, "jaw") ~= nil then
+-                self:SetFlexWeight(F, math.Rand(0.10, 0.35))
+-            elseif string.find(FName, "mouth") ~= nil or string.find(FName, "lip") ~= nil then
+-                self:SetFlexWeight(F, math.Rand(0.05, 0.22))
+-            elseif string.find(FName, "smile") ~= nil or string.find(FName, "sneer") ~= nil then
+-                self:SetFlexWeight(F, math.Rand(0.12, 0.38))
+-            elseif string.find(FName, "blink") ~= nil or string.find(FName, "wide") ~= nil then
+-                self:SetFlexWeight(F, math.Rand(0.10, 0.30))
+-            end
++            self:SetFlexWeight(F, 0)
+             F = F + 1
+         end
++        for FlexId, Weight in pairs(BasePlan.Flexes or {}) do
++            self:SetFlexWeight(FlexId, Weight)
++        end
+ 
+         self.DistortionsSetup = true
+     end
+ 
+     function ENT:FindHandBoneMatrix()
++        if self.SetupBones ~= nil then
++            self:SetupBones()
++        end
++
++        -- Prefer the attachment bone matrix directly, as it's more reliable for weapon positioning
++        local AttBoneIdx = self:LookupBone("ValveBiped.Anim_Attachment_RH")
++        if AttBoneIdx ~= nil and AttBoneIdx >= 0 then
++            local Mat = self:GetBoneMatrix(AttBoneIdx)
++            if Mat ~= nil then
++                return Mat, true
++            end
++        end
++
++        -- Fallback to attachment lookup (world space)
++        local AttId = self:LookupAttachment("anim_attachment_RH")
++        if AttId ~= nil and AttId > 0 then
++            local AttData = self:GetAttachment(AttId)
++            if AttData ~= nil then
++                local Mat = Matrix()
++                Mat:SetTranslation(AttData.Pos)
++                Mat:SetAngles(AttData.Ang)
++                return Mat, true
++            end
++        end
++
+         local Candidates = {
+             "ValveBiped.Bip01_R_Hand",
+-            "ValveBiped.Anim_Attachment_RH",
+             "RightHand",
+             "ValveBiped.Bip01_R_Finger2",
+             "ValveBiped.forward"
+@@ -4551,28 +5039,24 @@ if CLIENT then
+             if BoneIndex ~= nil and BoneIndex >= 0 then
+                 local Mat = self:GetBoneMatrix(BoneIndex)
+                 if Mat ~= nil then
+-                    return Mat
++                    return Mat, false
+                 end
+             end
+         end
+ 
+-        local AttId = self:LookupAttachment("anim_attachment_RH")
+-        if AttId ~= nil and AttId > 0 then
+-            local AttData = self:GetAttachment(AttId)
+-            if AttData ~= nil then
+-                local Mat = Matrix()
+-                Mat:SetTranslation(AttData.Pos)
+-                Mat:SetAngles(AttData.Ang)
+-                return Mat
+-            end
+-        end
+-
+-        return nil
++        return nil, false
+     end
+ 
+-    function ENT:RenderHeldWeaponPass(HandMatrix)
++    function ENT:RenderHeldWeaponPass(HandMatrix, IsAttachment)
+         local WepModel = self:GetMimicWeaponModel()
+-        if WepModel == nil or WepModel == "" or not util.IsValidModel(WepModel) then return end
++        if WepModel == nil or WepModel == "" or not util.IsValidModel(WepModel) then
++            if IsValid(self.WeaponClientside) then
++                self.WeaponClientside:Remove()
++                self.WeaponClientside = nil
++            end
++            self.CachedWeaponModel = ""
++            return
++        end
+ 
+         if self.CachedWeaponModel ~= WepModel then
+             if IsValid(self.WeaponClientside) then
+@@ -4590,8 +5074,14 @@ if CLIENT then
+         local WepPos = HandMatrix:GetTranslation()
+         local WepAng = HandMatrix:GetAngles()
+ 
+-        WepAng:RotateAroundAxis(WepAng:Forward(), 180)
+-        WepAng:RotateAroundAxis(WepAng:Up(), 90)
++        if IsAttachment then
++            -- Weapon world models typically have origin at model center, not grip.
++            -- Offset forward along the gun's barrel (local forward) to align grip with hand.
++            WepPos = WepPos + WepAng:Forward() * 4
++        else
++            WepAng:RotateAroundAxis(WepAng:Forward(), 180)
++            WepAng:RotateAroundAxis(WepAng:Up(), 90)
++        end
+ 
+         self.WeaponClientside:SetPos(WepPos)
+         self.WeaponClientside:SetAngles(WepAng)
+@@ -4603,6 +5093,14 @@ if CLIENT then
+         self.GhostPlans   = self.GhostPlans or {}
+ 
+         local CurrentModel = self:GetModel()
++        local CurrentSeed  = self:GetMimicSeed() or 0
++
++        if self.CachedSeed ~= CurrentSeed then
++            self.CachedSeed = CurrentSeed
++            self.DistortionsSetup = false
++            self.NextGhostRebuild = 0
++            self:ClearGhostModels()
++        end
+ 
+         if self.CachedModelName ~= CurrentModel or not self.DistortionsSetup then
+             self.CachedModelName = CurrentModel
+@@ -4620,9 +5118,9 @@ if CLIENT then
+ 
+         self:SyncGhostTransforms()
+ 
+-        local HandMatrix = self:FindHandBoneMatrix()
++        local HandMatrix, IsAttachment = self:FindHandBoneMatrix()
+         if HandMatrix ~= nil then
+-            self:RenderHeldWeaponPass(HandMatrix)
++            self:RenderHeldWeaponPass(HandMatrix, IsAttachment)
+         end
+     end
+ 
+diff --git a/lua/gmm/bootstrap.lua b/lua/gmm/bootstrap.lua
+index 82c9921..b347a62 100644
+--- a/lua/gmm/bootstrap.lua
++++ b/lua/gmm/bootstrap.lua
+@@ -218,6 +218,16 @@ GMM.Func.DarkmazeCompleted = function()
+     return GMM.Func.Level0Completed() and file.Exists("gmm/golu_darkmaze_gate.dat", "DATA")
+ end
+ 
++GMM.Func.IsAiDisabled = function()
++    local ConVar__ = GetConVar("ai_disabled")
++    return ConVar__ ~= nil and ConVar__:GetBool()
++end
++
++GMM.Func.IsIgnorePlayers = function()
++    local ConVar__ = GetConVar("ai_ignoreplayers")
++    return ConVar__ ~= nil and ConVar__:GetBool()
++end
++
+ -- ----------------------------------------------------------------------
+ 
+ GMM.Constant = {}
+diff --git a/lua/gmm/client/environment.lua b/lua/gmm/client/environment.lua
+index f7c1482..8d7569e 100644
+--- a/lua/gmm/client/environment.lua
++++ b/lua/gmm/client/environment.lua
+@@ -4,6 +4,23 @@ GMM_C.Environment.AmbientSounds = {}
+ GMM_C.Environment.Particles     = {}
+ GMM_C.Environment.Zones         = {}
+ GMM_C.Environment.Nav           = {}
++GMM_C.Environment.RadioAudibleUntil = 0
++GMM_C.Environment.ActiveRadios  = {} -- { [radio_entity] = { pos, range, expire } }
++
++GMM_C.Environment.NotifyRadioAudible = function(Duration, RadioPos, RadioRange)
++    local Until__ = RealTime() + (tonumber(Duration) or 0.4)
++    if Until__ > GMM_C.Environment.RadioAudibleUntil then
++        GMM_C.Environment.RadioAudibleUntil = Until__
++    end
++    -- Track this specific radio's audible area
++    if RadioPos and RadioRange then
++        GMM_C.Environment.ActiveRadios[RadioPos] = {
++            pos = RadioPos,
++            range = RadioRange,
++            expire = Until__
++        }
++    end
++end
+ 
+ local MUSIC_RETRY_DELAY      = 5
+ local MUSIC_REQUEST_INTERVAL = 2
+@@ -16,7 +33,9 @@ local Ambient = {
+     CreateGeneration = 0,
+     LastUpdate       = 0,
+     Mute             = 1,
+-    ReturnAt         = 0
++    ReturnAt         = 0,
++    RadioMute        = 1,
++    RadioReturnAt    = 0
+ }
+ 
+ local Music = {
+@@ -203,7 +222,7 @@ local function UpdateAmbientSounds(CurrentTime)
+     return MaxMusicVolume
+ end
+ 
+-local function UpdateAmbientMix(CurrentTime, Delta, MusicAudible)
++local function UpdateAmbientMix(CurrentTime, Delta, MusicAudible, CameraPosition)
+     if MusicAudible then
+         Ambient.ReturnAt = CurrentTime + AMBIENT_RETURN_DELAY
+         Ambient.Mute = Approach(Ambient.Mute, 0, AMBIENT_FADE_OUT_SPEED, Delta)
+@@ -211,19 +230,55 @@ local function UpdateAmbientMix(CurrentTime, Delta, MusicAudible)
+         Ambient.Mute = Approach(Ambient.Mute, 1, AMBIENT_FADE_IN_SPEED, Delta)
+     end
+ 
++    -- Calculate radio mute based on distance to active radios
++    local BestRadioMute = 1
++    local HasActiveRadio = false
++    local ActiveRadios = GMM_C.Environment.ActiveRadios or {}
++    for _, Radio in pairs(ActiveRadios) do
++        if CurrentTime < (Radio.expire or 0) and Radio.pos and Radio.range then
++            HasActiveRadio = true
++            local Dist = CameraPosition:Distance(Radio.pos)
++            if Dist < Radio.range then
++                -- Fade from 1 to 0 as we get closer to the radio
++                local Factor = 1 - math.Clamp(Dist / Radio.range, 0, 1)
++                local RadioMute = 1 - Factor -- 1 at edge, 0 at center
++                -- Smooth the transition
++                RadioMute = math.Clamp(RadioMute, 0, 1)
++                if RadioMute < BestRadioMute then BestRadioMute = RadioMute end
++            end
++        end
++    end
++
++    -- Clean up expired radios
++    for Key, Radio in pairs(ActiveRadios) do
++        if CurrentTime >= (Radio.expire or 0) then
++            ActiveRadios[Key] = nil
++        end
++    end
++
++    if HasActiveRadio then
++        Ambient.RadioReturnAt = CurrentTime + AMBIENT_RETURN_DELAY
++        Ambient.RadioMute = Approach(Ambient.RadioMute, BestRadioMute, 4, Delta)
++        if Ambient.RadioMute < 0.005 then Ambient.RadioMute = 0 end
++    elseif CurrentTime >= Ambient.RadioReturnAt then
++        Ambient.RadioMute = Approach(Ambient.RadioMute, 1, AMBIENT_FADE_IN_SPEED, Delta)
++    end
++
+     for _, Sound in ipairs(GMM_C.Environment.AmbientSounds) do
+         local Channel = Sound.channel
+         if IsValid(Channel) then
+             local Volume = Sound.rawVolume or 0
+             if not Sound.music then Volume = Volume * Ambient.Mute end
++            Volume = Volume * Ambient.RadioMute
+             Channel:SetVolume(Volume)
+         end
+     end
+ end
+ 
+-local function UpdateMusic(CurrentTime, Delta, MaxMusicVolume)
++local function UpdateMusic(CurrentTime, Delta, MaxMusicVolume, RadioAudible)
+     Music.VoidMute = Approach(Music.VoidMute, IsVoidActive() and 0 or 1, 3, Delta)
+-    Music.Duck = Approach(Music.Duck, math.Clamp(1 - MaxMusicVolume * 1.5, 0, 1), 4, Delta)
++    local DuckLevel = math.max(MaxMusicVolume * 1.5, RadioAudible and 1 or 0)
++    Music.Duck = Approach(Music.Duck, math.Clamp(1 - DuckLevel, 0, 1), 4, Delta)
+ 
+     local TargetVolume = GetMusicVolume() * Music.VoidMute * Music.Duck
+ 
+@@ -454,8 +509,10 @@ GMM_C.Environment.Update = function()
+     end
+ 
+     local MaxMusicVolume = UpdateAmbientSounds(CurrentTime)
+-    UpdateAmbientMix(CurrentTime, Delta, MaxMusicVolume > 0.01)
+-    UpdateMusic(CurrentTime, Delta, MaxMusicVolume)
++    local CameraPosition = GMM_C.CameraPosition or Vector(0, 0, 0)
++    local RadioAudible = CurrentTime < (GMM_C.Environment.RadioAudibleUntil or 0)
++    UpdateAmbientMix(CurrentTime, Delta, MaxMusicVolume > 0.01, CameraPosition)
++    UpdateMusic(CurrentTime, Delta, MaxMusicVolume, RadioAudible)
+     UpdateParticles(CurrentTime)
+     UpdateZones()
+ end
+diff --git a/lua/gmm/client/utilities_anomalies.lua b/lua/gmm/client/utilities_anomalies.lua
+index ee3516a..889b937 100644
+--- a/lua/gmm/client/utilities_anomalies.lua
++++ b/lua/gmm/client/utilities_anomalies.lua
+@@ -180,7 +180,15 @@ local function GetAnomalyLayoutKey()
+     local Show = "N"
+     if AnomalyListStatuses[AnomalyState.Status] then Show = "L" end
+     local Count = AnomalyState.List and #AnomalyState.List or 0
+-    return Show .. Count .. ":" .. tostring(AnomalyState.DisabledMask or 0)
++    local UnlockedCount = 0
++    if AnomalyState.List ~= nil then
++        for i = 1, #AnomalyState.List do
++            if IsAnomalyUnlocked(AnomalyState.List[i].Key) then
++                UnlockedCount = UnlockedCount + 1
++            end
++        end
++    end
++    return Show .. Count .. ":" .. tostring(AnomalyState.DisabledMask or 0) .. ":" .. UnlockedCount
+ end
+ 
+ -- ----------------------------------------------------------------------
+@@ -556,6 +564,166 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
+     return Row
+ end
+ 
++-- ----------------------------------------------------------------------
++-- НАСТРОЙКА ИНТЕРВАЛА АНОМАЛИЙ (ДОСТУПНА ПОСЛЕ ИЗУЧЕНИЯ ВСЕХ)
++-- ----------------------------------------------------------------------
++local function GetTimerConVarDef(ShortName)
++    if GMM == nil or GMM.ConVars == nil or GMM.ConVars.ByName == nil then return nil end
++    local Prefix = GMM.ConVars.Prefix or "gmm_convar_"
++    return GMM.ConVars.ByName[Prefix .. ShortName]
++end
++
++local function GetTimerConVarValue(ShortName)
++    local Def  = GetTimerConVarDef(ShortName)
++    local Name = Def and Def.Name or ("gmm_convar_" .. ShortName)
++    local Cv   = GetConVar(Name)
++    if Cv ~= nil then return Cv:GetFloat() end
++    if Def ~= nil then return tonumber(Def.Default) or 0 end
++    return 0
++end
++
++local function SendTimerConVar(ShortName, Value)
++    local Def  = GetTimerConVarDef(ShortName)
++    local Name = Def and Def.Name or ("gmm_convar_" .. ShortName)
++    net.Start("gmm_SetServerConVar")
++    net.WriteString(Name)
++    net.WriteString(tostring(Value))
++    net.SendToServer()
++end
++
++local function CreateTimerControls(Panel)
++    local UI      = GetUI()
++    local MinDef  = GetTimerConVarDef("anomalies_timer")
++    local MaxDef  = GetTimerConVarDef("anomalies_timer_max")
++    if MinDef == nil or MaxDef == nil then return nil end
++    local CanEdit = CanManageAnomalies()
++
++    local Holder = vgui.Create("DPanel")
++    Holder:SetPaintBackground(false)
++    Holder:SetTall(88)
++
++    local MinEntry = vgui.Create("DTextEntry", Holder)
++    local MaxEntry = vgui.Create("DTextEntry", Holder)
++
++    local StyleTimerEntry = function(Entry)
++        Entry:SetFont("gmm_UI_Value")
++        Entry:SetUpdateOnType(false)
++        Entry.Paint = function(self, w, h)
++            local Border = UI.ColorEntryBorder or Color(171, 173, 179, 255)
++            if self:HasFocus() then
++                Border = UI.ColorEntryFocus or Color(51, 153, 255, 255)
++            elseif self:IsHovered() then
++                Border = UI.ColorEntryHot or Color(87, 148, 191, 255)
++            end
++            draw.RoundedBox(2, 0, 0, w, h, Border)
++            draw.RoundedBox(1, 1, 1, w - 2, h - 2, UI.ColorEntryFill or Color(255, 255, 255, 255))
++            self:DrawTextEntryText(
++                UI.ColorText or Color(34, 38, 46, 255),
++                UI.ColorEntryFocus or Color(51, 153, 255, 255),
++                UI.ColorText or Color(34, 38, 46, 255)
++            )
++        end
++    end
++    StyleTimerEntry(MinEntry)
++    StyleTimerEntry(MaxEntry)
++
++    local CommitTimer = function(ShortName, OtherShortName, Entry, OtherEntry, IsMax)
++        if not CanEdit then return end
++        local Def = GetTimerConVarDef(ShortName)
++        if Def == nil then return end
++
++        local Number = tonumber(Entry:GetValue())
++        if Number == nil then
++            Entry:SetValue(tostring(math.Round(GetTimerConVarValue(ShortName), 2)))
++            return
++        end
++
++        Number = math.Round(math.Clamp(Number, Def.Min, Def.Max), 2)
++        Entry:SetValue(tostring(Number))
++        SendTimerConVar(ShortName, Number)
++
++        local OtherValue = GetTimerConVarValue(OtherShortName)
++        if IsMax then
++            if Number < OtherValue then
++                SendTimerConVar(OtherShortName, Number)
++                if OtherEntry ~= nil then OtherEntry:SetValue(tostring(Number)) end
++            end
++        else
++            if Number > OtherValue then
++                SendTimerConVar(OtherShortName, Number)
++                if OtherEntry ~= nil then OtherEntry:SetValue(tostring(Number)) end
++            end
++        end
++    end
++
++    MinEntry.__Commit = function(self)
++        CommitTimer("anomalies_timer", "anomalies_timer_max", self, MaxEntry, false)
++    end
++    MaxEntry.__Commit = function(self)
++        CommitTimer("anomalies_timer_max", "anomalies_timer", self, MinEntry, true)
++    end
++
++    local HookTimerEntry = function(Entry)
++        local BaseLoseFocus = Entry.OnLoseFocus
++        Entry.OnLoseFocus = function(self)
++            if BaseLoseFocus ~= nil then BaseLoseFocus(self) end
++            if CanEdit and self.__Commit ~= nil then self:__Commit() end
++        end
++        Entry.OnEnter = function(self)
++            if CanEdit and self.__Commit ~= nil then self:__Commit() end
++        end
++    end
++    HookTimerEntry(MinEntry)
++    HookTimerEntry(MaxEntry)
++
++    local LastSync = 0
++    Holder.Think = function(self)
++        local Now = RealTime()
++        if Now - LastSync < 0.75 then return end
++        LastSync = Now
++        if not MinEntry:HasFocus() then
++            MinEntry:SetValue(tostring(math.Round(GetTimerConVarValue("anomalies_timer"), 2)))
++        end
++        if not MaxEntry:HasFocus() then
++            MaxEntry:SetValue(tostring(math.Round(GetTimerConVarValue("anomalies_timer_max"), 2)))
++        end
++    end
++
++    Holder.Paint = function(self, w, h)
++        if UI.DrawCardBack then UI.DrawCardBack(w, h, false) end
++        local Title = "ИНТЕРВАЛ АНОМАЛИЙ"
++        if UI.DrawTitleText then
++            UI.DrawTitleText(Title, "gmm_UI_Title", UI.Pad or 8, 16)
++        else
++            draw.SimpleText(Title, "gmm_UI_Title", UI.Pad or 8, 16, UI.ColorTitle or Color(255, 255, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
++        end
++        draw.SimpleText("МИН, СЕК", "gmm_UI_Small", UI.Pad or 8, 46, UI.ColorDim or Color(160, 160, 160), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
++        draw.SimpleText("МАКС, СЕК", "gmm_UI_Small", UI.Pad or 8, 72, UI.ColorDim or Color(160, 160, 160), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
++        local Hint = CanEdit and "Открыты все аномалии" or "ТОЛЬКО ПРОСМОТР"
++        draw.SimpleText(Hint, "gmm_UI_Small", w - (UI.Pad or 8), 16, UI.ColorDim or Color(160, 160, 160), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
++    end
++
++    Holder.PerformLayout = function(self, w, h)
++        local EntryW = 96
++        local EntryH = 24
++        local X      = w - (UI.Pad or 8) - EntryW
++        MinEntry:SetPos(X, 34)
++        MinEntry:SetSize(EntryW, EntryH)
++        MaxEntry:SetPos(X, 60)
++        MaxEntry:SetSize(EntryW, EntryH)
++    end
++
++    MinEntry:SetValue(tostring(math.Round(GetTimerConVarValue("anomalies_timer"), 2)))
++    MaxEntry:SetValue(tostring(math.Round(GetTimerConVarValue("anomalies_timer_max"), 2)))
++    MinEntry:SetEnabled(CanEdit)
++    MaxEntry:SetEnabled(CanEdit)
++    MinEntry:SetMouseInputEnabled(CanEdit)
++    MaxEntry:SetMouseInputEnabled(CanEdit)
++
++    Panel:AddItem(Holder)
++    return Holder
++end
++
+ -- ----------------------------------------------------------------------
+ -- ГЛАВНАЯ ФУНКЦИЯ ПОСТРОЕНИЯ (ВЫЗЫВАЕТСЯ ИЗ UTILITIES.LUA)
+ -- ----------------------------------------------------------------------
+@@ -722,6 +890,15 @@ function GMM_C.AnomaliesTab.Build(Panel)
+ 
+     Panel:AddItem(RandomBar)
+ 
++    -- ------------------------------------------------------------------
++    -- НАСТРОЙКА МИН/МАКС ИНТЕРВАЛА (УСЛОВИЕ AllAnomalies В CONVARS)
++    -- ------------------------------------------------------------------
++    local MinTimerDef = GetTimerConVarDef("anomalies_timer")
++    local MaxTimerDef = GetTimerConVarDef("anomalies_timer_max")
++    if GMM.ConVars ~= nil and isfunction(GMM.ConVars.CanUse) and GMM.ConVars.CanUse(MinTimerDef) and GMM.ConVars.CanUse(MaxTimerDef) then
++        CreateTimerControls(Panel)
++    end
++
+     -- ------------------------------------------------------------------
+     -- СТРОКИ АНОМАЛИЙ
+     -- ------------------------------------------------------------------
+diff --git a/lua/gmm/server/anomalies/ghost.lua b/lua/gmm/server/anomalies/ghost.lua
+index 8480a32..1b146a7 100644
+--- a/lua/gmm/server/anomalies/ghost.lua
++++ b/lua/gmm/server/anomalies/ghost.lua
+@@ -8,14 +8,31 @@ local GhostNet = "gmm_AnomalyGhost"
+ 
+ GMM_S.Anomaly.Ghost = function()
+     local Count = math.random(2, 3)
++    local Specs = {}
++
++    if GMM.Horror ~= nil and isfunction(GMM.Horror.GenerateSyncedGhostSpecs) then
++        Specs = GMM.Horror.GenerateSyncedGhostSpecs(Count) or {}
++    end
++
++    local SendCount = #Specs
+ 
+     net.Start(GhostNet)
+-    net.WriteUInt(Count, 8)
++    net.WriteUInt(SendCount, 8)
++    for i = 1, SendCount do
++        local Spec = Specs[i]
++        net.WriteUInt(Spec.Type, 8)
++        net.WriteVector(Spec.Pos)
++        net.WriteVector(Spec.Normal)
++        net.WriteFloat(Spec.Seed)
++        net.WriteFloat(Spec.Life)
++        net.WriteUInt(Spec.MatIndex, 8)
++        net.WriteFloat(Spec.DrawOffsetZ)
++    end
+     net.Broadcast()
+ 
+     if GMM_S.Anomaly.CatchAll ~= nil then
+         GMM_S.Anomaly.CatchAll("Ghost")
+     end
+ 
+-    print("[GMM] [ANOMALY] GHOST ANOMALY TRIGGERED. OBSERVERS: " .. tostring(Count))
++    print("[GMM] [ANOMALY] GHOST ANOMALY TRIGGERED. OBSERVERS: " .. tostring(SendCount))
+ end
+diff --git a/lua/gmm/shared/achievements.lua b/lua/gmm/shared/achievements.lua
+index e5f7585..8cf9048 100644
+--- a/lua/gmm/shared/achievements.lua
++++ b/lua/gmm/shared/achievements.lua
+@@ -49,6 +49,8 @@ if SERVER then
+     util.AddNetworkString("gmm_achievement_sync_data")
+     util.AddNetworkString("gmm_achievement_claim")
+     util.AddNetworkString("gmm_achievement_client_sync")
++    util.AddNetworkString("gmm_achievement_console_unlock")
++    util.AddNetworkString("gmm_achievement_reset_request")
+ 
+     -- Достижения хранятся ТОЛЬКО на клиенте в garrysmod/data/gmm/golu_glory_ledger.dat.
+     -- Сервер держит копию списка в памяти на время сессии: проверяет условия,
+@@ -168,6 +170,12 @@ if SERVER then
+         end
+     end)
+ 
++    net.Receive("gmm_achievement_console_unlock", function(Length, Player)
++        if not IsValid(Player) or not Player:IsPlayer() then return end
++
++        GMM.Achievements.Unlock(Player, "console_master")
++    end)
++
+     -- Сброс: всех достижений либо одного конкретного ID.
+     -- Клиент получает обновлённый список и перезаписывает свой локальный файл.
+     GMM.Achievements.Reset = function(Player, TargetID)
+@@ -185,14 +193,12 @@ if SERVER then
+         print("[GMM] [ACHIEVEMENT] ALL ACHIEVEMENTS FULLY RESET FOR: [" .. string.upper(Player:Nick()) .. "]")
+     end
+ 
+-    concommand.Add("gmm_reset_achievements", function(Player, Command, Arguments)
+-        if not IsValid(Player) then
+-            print("[GMM] [WARN] THIS COMMAND CAN ONLY BE EXECUTED BY A VALID PLAYER!")
++    local function HandleResetAchievements(Player, TargetID)
++        if not IsValid(Player) or not Player:IsPlayer() then
++            print("[GMM] [ACHIEVEMENT] THIS COMMAND CAN ONLY BE EXECUTED BY A VALID PLAYER!")
+             return
+         end
+ 
+-        local TargetID = Arguments and Arguments[1]
+-
+         -- Если аргумент не указан или указано "all" - сбрасываем всё
+         if not isstring(TargetID) or TargetID == "" or TargetID == "all" then
+             GMM.Achievements.Reset(Player)
+@@ -210,6 +216,17 @@ if SERVER then
+ 
+         GMM.Achievements.Reset(Player, TargetID)
+         Player:ChatPrint("[GMM] ACHIEVEMENT [" .. TargetID .. "] HAS BEEN RESET.")
++    end
++
++    concommand.Add("gmm_reset_achievements", function(Player, Command, Arguments)
++        HandleResetAchievements(Player, Arguments and Arguments[1])
++    end)
++
++    net.Receive("gmm_achievement_reset_request", function(Length, Player)
++        if not IsValid(Player) or not Player:IsPlayer() then return end
++
++        local TargetID = net.ReadString()
++        HandleResetAchievements(Player, TargetID)
+     end)
+ 
+     local LastConditionCheck = 0
+diff --git a/lua/gmm/shared/anomalies.lua b/lua/gmm/shared/anomalies.lua
+index 4da9a1d..75ac682 100644
+--- a/lua/gmm/shared/anomalies.lua
++++ b/lua/gmm/shared/anomalies.lua
+@@ -1149,16 +1149,31 @@ if CLIENT then
+     end)
+ 
+     net.Receive("gmm_AnomalyGhost", function()
+-        local Count = math.Clamp(net.ReadUInt(8), 1, 8)
+-        if GMM == nil or GMM.Horror == nil or not isfunction(GMM.Horror.ForceSpawn) then
+-            return
+-        end
++        local Count = math.Clamp(net.ReadUInt(8), 0, 16)
++        local Specs = {}
+ 
+         for i = 1, Count do
++            Specs[#Specs + 1] = {
++                Type        = net.ReadUInt(8),
++                Pos         = net.ReadVector(),
++                Normal      = net.ReadVector(),
++                Seed        = net.ReadFloat(),
++                Life        = net.ReadFloat(),
++                MatIndex    = net.ReadUInt(8),
++                DrawOffsetZ = net.ReadFloat()
++            }
++        end
++
++        if GMM == nil or GMM.Horror == nil then return end
++
++        for i = 1, #Specs do
++            local Spec = Specs[i]
+             timer.Simple((i - 1) * 0.35, function()
+                 if GMM == nil or GMM.Horror == nil then return end
+-                if isfunction(GMM.Horror.ForceSpawn) then
+-                    GMM.Horror.ForceSpawn(nil, true, true)
++                if isfunction(GMM.Horror.AddSyncedGhost) then
++                    GMM.Horror.AddSyncedGhost(Spec)
++                elseif isfunction(GMM.Horror.ForceSpawn) then
++                    GMM.Horror.ForceSpawn(Spec.Type, true, true)
+                 end
+             end)
+         end
+diff --git a/lua/gmm/shared/commands.lua b/lua/gmm/shared/commands.lua
+index f788341..f6024d2 100644
+--- a/lua/gmm/shared/commands.lua
++++ b/lua/gmm/shared/commands.lua
+@@ -1,4 +1,7 @@
+ if SERVER then
++    util.AddNetworkString("gmm_NavLoadRequest")
++    util.AddNetworkString("gmm_ResetCoreRequest")
++
+     concommand.Add("gmm_nav_load", function(Player, CMD, Args)
+         if IsValid(Player) and not Player:IsSuperAdmin() then return end
+ 
+@@ -9,6 +12,17 @@ if SERVER then
+         net.Send(Player)
+     end)
+ 
++    net.Receive("gmm_NavLoadRequest", function(Length, Player)
++        if not IsValid(Player) or not Player:IsPlayer() then return end
++        if not Player:IsSuperAdmin() then return end
++
++        local Distance = net.ReadFloat()
++
++        net.Start("gmm_RequestSyncNav")
++        net.WriteFloat(Distance)
++        net.Send(Player)
++    end)
++
+     util.AddNetworkString("gmm_CoreReset")
+     concommand.Add("gmm_reset_core", function(Player, CMD, Args)
+         if not IsValid(Player) then return end
+@@ -18,13 +32,21 @@ if SERVER then
+         net.Send(Player)
+     end)
+ 
++    net.Receive("gmm_ResetCoreRequest", function(Length, Player)
++        if not IsValid(Player) or not Player:IsPlayer() then return end
++        if not Player:IsSuperAdmin() then return end
++
++        net.Start("gmm_CoreReset")
++        net.Send(Player)
++    end)
++
+     concommand.Add("gmm_reset_verification", function(Ply)
+         local SaveFileName = "gmm/golu_terminal_verdict.dat"
+ 
+         if file.Exists(SaveFileName, "DATA") then
+             file.Delete(SaveFileName, "DATA")
+             PrintMessage(HUD_PRINTTALK, "[ТЕРМИНАЛ] Статус прохождения успешно аннулирован.")
+-            print("[GMM Terminal] Прогресс верификации сброшен.")
++            print("[GMM] [TERMINAL] VERIFICATION PROGRESS RESET.")
+         else
+             PrintMessage(HUD_PRINTTALK, "[ТЕРМИНАЛ] Терминал ещё не был пройден ранее.")
+         end
+@@ -35,16 +57,16 @@ if SERVER then
+ 
+         if IsValid(Ply) and not Ply:IsSuperAdmin() then return end
+         if not file.Exists(ExitPassFile, "DATA") then
+-            print("[GMM] MAZE EXIT PASS NOT FOUND!")
++            print("[GMM] [MAZE] EXIT PASS NOT FOUND.")
+             return
+         end
+-        file.Delete(ExitPassFile)
+-        print("[GMM] MAZE EXIT PASS RESET!")
++        file.Delete(ExitPassFile, "DATA")
++        print("[GMM] [MAZE] EXIT PASS RESET.")
+     end)
+ 
+     concommand.Add("gmm_achievement_unlock", function(Player, Command, Arguments)
+         if not IsValid(Player) or not Player:IsPlayer() then
+-            print("[GMM] THIS COMMAND MUST BE EXECUTED BY A PLAYER!")
++            print("[GMM] [ACHIEVEMENT] THIS COMMAND MUST BE EXECUTED BY A PLAYER!")
+             return
+         end
+ 
+@@ -77,4 +99,82 @@ if SERVER then
+ 
+         Player:ChatPrint("[GMM] ВЕСЬ ВАШ ПРОГРЕСС И ДОСТИЖЕНИЯ ПОЛНОСТЬЮ СБРОШЕНЫ.")
+     end)
++end
++
++if CLIENT then
++    local function ExtractCommandArguments(A, B, C)
++        if istable(A) then return A end
++        if istable(B) then return B end
++        if istable(C) then return C end
++        return {}
++    end
++
++    concommand.Add("gmm_nav_load", function(A, B, C)
++        local Arguments = ExtractCommandArguments(A, B, C)
++        local Distance  = tonumber(Arguments[1]) or -1
++
++        net.Start("gmm_NavLoadRequest")
++        net.WriteFloat(Distance)
++        net.SendToServer()
++    end)
++
++    concommand.Add("gmm_reset_core", function()
++        net.Start("gmm_ResetCoreRequest")
++        net.SendToServer()
++    end)
++
++    concommand.Add("gmm_reset_verification", function()
++        local SaveFileName = "gmm/golu_terminal_verdict.dat"
++
++        if file.Exists(SaveFileName, "DATA") then
++            file.Delete(SaveFileName, "DATA")
++            chat.AddText(Color(255, 255, 255), "[ТЕРМИНАЛ] Статус прохождения успешно аннулирован.")
++            print("[GMM] [TERMINAL] VERIFICATION PROGRESS RESET.")
++        else
++            chat.AddText(Color(255, 255, 255), "[ТЕРМИНАЛ] Терминал ещё не был пройден ранее.")
++        end
++    end)
++
++    concommand.Add("gmm_reset_maze", function()
++        local ExitPassFile = "gmm/golu_labyrinth_seal.dat"
++
++        if not file.Exists(ExitPassFile, "DATA") then
++            print("[GMM] [MAZE] EXIT PASS NOT FOUND.")
++            return
++        end
++        file.Delete(ExitPassFile, "DATA")
++        print("[GMM] [MAZE] EXIT PASS RESET.")
++    end)
++
++    concommand.Add("gmm_achievement_unlock", function()
++        net.Start("gmm_achievement_console_unlock")
++        net.SendToServer()
++    end)
++
++    concommand.Add("gmm_reset_achievements", function(A, B, C)
++        local Arguments = ExtractCommandArguments(A, B, C)
++        local TargetID  = tostring(Arguments[1] or "")
++
++        net.Start("gmm_achievement_reset_request")
++        net.WriteString(TargetID)
++        net.SendToServer()
++    end)
++
++    concommand.Add("gmm_reset_all", function(A, B, C)
++        local Arguments    = ExtractCommandArguments(A, B, C)
++        local Confirmation = string.lower(tostring(Arguments[1] or ""))
++        if Confirmation ~= "confirm" then
++            chat.AddText(Color(255, 255, 255), "[GMM] Для подтверждения введите: gmm_reset_all confirm")
++            return
++        end
++
++        RunConsoleCommand("gmm_reset_verification")
++        RunConsoleCommand("gmm_reset_core")
++        RunConsoleCommand("gmm_reset_maze")
++        RunConsoleCommand("gmm_reset_anomalies")
++        RunConsoleCommand("gmm_reset_warning")
++        RunConsoleCommand("gmm_reset_achievements")
++
++        chat.AddText(Color(255, 255, 255), "[GMM] ВЕСЬ ВАШ ПРОГРЕСС И ДОСТИЖЕНИЯ ПОЛНОСТЬЮ СБРОШЕНЫ.")
++    end)
+ end
+\ No newline at end of file
+diff --git a/lua/gmm/shared/convars.lua b/lua/gmm/shared/convars.lua
+index eb423d7..f639d44 100644
+--- a/lua/gmm/shared/convars.lua
++++ b/lua/gmm/shared/convars.lua
+@@ -85,6 +85,23 @@ GMM.ConVars.AddCondition("Darkmaze", function()
+     return GMM.Func.DarkmazeCompleted() == true
+ end, Color(50, 50, 50, 255))
+ 
++GMM.ConVars.AddCondition("AllAnomalies", function()
++    if GMM == nil or GMM.Func == nil or not isfunction(GMM.Func.CoreCompleted) then return false end
++    if GMM.Func.CoreCompleted() ~= true then return false end
++    if GMM.Anomaly == nil or type(GMM.Anomaly.List) ~= "table" then return false end
++    if GMM_C == nil or GMM_C.Anomaly == nil or not isfunction(GMM_C.Anomaly.IsDiscovered) then return false end
++
++    local List = GMM.Anomaly.List
++    if #List < 1 then return false end
++
++    for i = 1, #List do
++        local Key = List[i][2]
++        if not GMM_C.Anomaly.IsDiscovered(Key) then return false end
++    end
++
++    return true
++end, Color(255, 190, 0, 255))
++
+ -- ----------------------------------------------------------------------
+ 
+ GMM.ConVars.CanUse = function(Def)
+@@ -461,11 +478,18 @@ if SERVER then
+ 
+     net.Receive("gmm_SetServerConVar", function(L, Player)
+         if not IsValid(Player) then return end
+-        if not Player:IsSuperAdmin() then return end
+ 
+         local Name = net.ReadString()
+         local Text = net.ReadString()
+ 
++        local Allowed = Player:IsSuperAdmin()
++        if not Allowed and (Name == "gmm_convar_anomalies_timer" or Name == "gmm_convar_anomalies_timer_max") then
++            if GMM.Func ~= nil and isfunction(GMM.Func.IsAnomalyAdmin) then
++                Allowed = (GMM.Func.IsAnomalyAdmin(Player) == true)
++            end
++        end
++        if not Allowed then return end
++
+         local Def = GMM.ConVars.ByName[Name]
+         if Def == nil or Def.Server ~= true then
+             print("[GMM] THAT SERVER CONVAR NOT EXIST! Name: " .. Name .. ", Player: " .. Player:Nick())
+@@ -493,8 +517,8 @@ GMM.ConVars.AddEnum(true, "anomalies", 1, "Отвечает за работу а
+     {"Только на GMM", 1},
+     {"Всегда"       , 2}
+ }, {Condition = "Core"})
+-GMM.ConVars.Add(true, "Float", "anomalies_timer", 20, "Минимальное время ожидания вызова аномалии (сек)", 0.1, 3600, {Condition = "Core"})
+-GMM.ConVars.Add(true, "Float", "anomalies_timer_max", 120, "Максимальное время ожидания вызова аномалии (сек)", 0.1, 3600, {Condition = "Core"})
++GMM.ConVars.Add(true, "Float", "anomalies_timer", 20, "Минимальное время ожидания вызова аномалии (сек)", 0.1, 3600, {Condition = "AllAnomalies"})
++GMM.ConVars.Add(true, "Float", "anomalies_timer_max", 120, "Максимальное время ожидания вызова аномалии (сек)", 0.1, 3600, {Condition = "AllAnomalies"})
+ GMM.ConVars.Add(true, "Bool" , "anomalies_rare" , 1, "Редкие аномалии, даже если отключены аномалии", {Condition = "Core"})
+ GMM.ConVars.Add(true, "Bool" , "entities_unlock", 0, "GMM энтити можно спавнить на любой карте (нужен перезапуск что-бы появилась вкладка GMM)", {Condition = "Core"})
+ GMM.ConVars.Add(true, "Bool" , "settings_unlock", 0, "GMM настройки на любой карте (нужен перезапуск что-бы появились настройки)", {Condition = "Core"})
+diff --git a/lua/gmm/shared/map_f5099cd.lua b/lua/gmm/shared/map_f5099cd.lua
+index 62036f0..6ef3c46 100644
+--- a/lua/gmm/shared/map_f5099cd.lua
++++ b/lua/gmm/shared/map_f5099cd.lua
+@@ -106,6 +106,105 @@ if CLIENT then
+         end
+     end
+ 
++    local function SplitPleaChars(Text)
++        local Chars = {}
++        local Index = 1
++        local Len   = #Text
++
++        while Index <= Len do
++            local Byte = string.byte(Text, Index)
++            local Size = 1
++            if Byte ~= nil then
++                if Byte >= 240 then
++                    Size = 4
++                elseif Byte >= 224 then
++                    Size = 3
++                elseif Byte >= 192 then
++                    Size = 2
++                end
++            end
++            if Index + Size - 1 > Len then Size = 1 end
++
++            Chars[#Chars + 1] = string.sub(Text, Index, Index + Size - 1)
++            Index = Index + Size
++        end
++
++        return Chars
++    end
++
++    local function WrapPleaText(Text, FontName, MaxWidth)
++        if MaxWidth < 40 then MaxWidth = 40 end
++
++        surface.SetFont(FontName)
++        local _, SingleHeight = surface.GetTextSize("Ag")
++        if SingleHeight == nil or SingleHeight <= 0 then SingleHeight = 28 end
++        local LineHeight = SingleHeight + 2
++
++        local Lines = {}
++        local Paragraphs = string.Explode("\n", tostring(Text or ""))
++
++        for P = 1, #Paragraphs do
++            local Paragraph = string.gsub(Paragraphs[P], "\r", "")
++
++            if Paragraph == "" then
++                Lines[#Lines + 1] = ""
++            else
++                local Current = ""
++
++                for Word in string.gmatch(Paragraph, "%S+") do
++                    local Candidate = Current == "" and Word or (Current .. " " .. Word)
++                    local CandidateW = surface.GetTextSize(Candidate)
++
++                    if CandidateW <= MaxWidth then
++                        Current = Candidate
++                    elseif Current ~= "" then
++                        Lines[#Lines + 1] = Current
++                        Current = ""
++
++                        local WordW = surface.GetTextSize(Word)
++                        if WordW <= MaxWidth then
++                            Current = Word
++                        else
++                            local Chars = SplitPleaChars(Word)
++                            local Chunk = ""
++                            for C = 1, #Chars do
++                                local Test = Chunk .. Chars[C]
++                                if Chunk ~= "" and surface.GetTextSize(Test) > MaxWidth then
++                                    Lines[#Lines + 1] = Chunk
++                                    Chunk = Chars[C]
++                                else
++                                    Chunk = Test
++                                end
++                            end
++                            Current = Chunk
++                        end
++                    else
++                        local Chars = SplitPleaChars(Word)
++                        local Chunk = ""
++                        for C = 1, #Chars do
++                            local Test = Chunk .. Chars[C]
++                            if Chunk ~= "" and surface.GetTextSize(Test) > MaxWidth then
++                                Lines[#Lines + 1] = Chunk
++                                Chunk = Chars[C]
++                            else
++                                Chunk = Test
++                            end
++                        end
++                        Current = Chunk
++                    end
++                end
++
++                if Current ~= "" then
++                    Lines[#Lines + 1] = Current
++                end
++            end
++        end
++
++        if #Lines == 0 then Lines[1] = "" end
++
++        return Lines, LineHeight
++    end
++
+     Dev.UI.DrawPleaSubtitle = function(Width, Height)
+         local Plea = Dev.ActivePlea
+         if Plea == nil or RealTime() >= Plea.EndsAt then return end
+@@ -113,12 +212,28 @@ if CLIENT then
+         local TimeLeft = Plea.EndsAt - RealTime()
+         local Alpha    = math.Clamp(TimeLeft * 255, 0, 255)
+ 
++        local MaxBoxW  = math.min(Width - 80, math.max(260, Width * 0.62))
++        local MaxTextW = MaxBoxW - 32
++
++        if Plea.HudText ~= Plea.Text or Plea.HudMaxW ~= MaxTextW then
++            Plea.HudText = Plea.Text
++            Plea.HudMaxW = MaxTextW
++            Plea.HudLines, Plea.HudLineH = WrapPleaText(Plea.Text, "gmm_Dev_SubText", MaxTextW)
++        end
++
++        local Lines  = Plea.HudLines or {Plea.Text}
++        local LineH  = Plea.HudLineH or 22
++        local MaxLineW = 0
+         surface.SetFont("gmm_Dev_SubText")
+-        local Tw, Th = surface.GetTextSize(Plea.Text)
+-        local BoxW   = Tw + 32
+-        local BoxH   = Th + 16
+-        local BoxX   = math.floor((Width - BoxW) * 0.5)
+-        local BoxY   = Height - 120
++        for I = 1, #Lines do
++            local W__ = surface.GetTextSize(Lines[I])
++            if W__ ~= nil and W__ > MaxLineW then MaxLineW = W__ end
++        end
++
++        local BoxW = math.min(MaxBoxW, MaxLineW + 32)
++        local BoxH = #Lines * LineH + 16
++        local BoxX = math.floor((Width - BoxW) * 0.5)
++        local BoxY = math.max(20, math.floor(Height - 80 - BoxH))
+ 
+         surface.SetDrawColor(20, 10, 10, math.floor(Alpha * 0.8))
+         surface.DrawRect(BoxX, BoxY, BoxW, BoxH)
+@@ -128,8 +243,13 @@ if CLIENT then
+ 
+         local JitterX = math.random(-1, 1)
+         local JitterY = math.random(-1, 1)
++        local CenterX = math.floor(Width * 0.5) + JitterX
++        local TextCol = Color(255, 140, 110, Alpha)
+ 
+-        draw.SimpleText(Plea.Text, "gmm_Dev_SubText", math.floor(Width * 0.5) + JitterX, BoxY + math.floor(BoxH * 0.5) + JitterY, Color(255, 140, 110, Alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
++        for I = 1, #Lines do
++            local LineY = BoxY + 8 + (I - 1) * LineH + JitterY
++            draw.SimpleText(Lines[I], "gmm_Dev_SubText", CenterX, LineY, TextCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
++        end
+     end
+ 
+     Dev.UI.Render = function(Width, Height, Margin)
+@@ -1518,10 +1638,26 @@ if CLIENT then
+                 local Dir = Ply:EyePos() - HeadPos
+                 local Ang = Angle(0, Dir:Angle().y - 90, 90)
+ 
++                local WorldMaxW = 520
++                if Plea.WorldText ~= Plea.Text or Plea.WorldMaxW ~= WorldMaxW then
++                    Plea.WorldText = Plea.Text
++                    Plea.WorldMaxW = WorldMaxW
++                    Plea.WorldLines, Plea.WorldLineH = WrapPleaText(Plea.Text, "gmm_Dev_GhostHead", WorldMaxW)
++                end
++
++                local WorldLines = Plea.WorldLines or {Plea.Text}
++                local WorldLineH = Plea.WorldLineH or 32
++
+                 cam.Start3D2D(HeadPos, Ang, 0.12)
+                 local ShkX = math.random(-1, 1)
+                 local ShkY = math.random(-1, 1)
+-                draw.SimpleText(Plea.Text, "gmm_Dev_GhostHead", ShkX, ShkY, Color(255, 90, 70, 240), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
++                local StartY = -((#WorldLines - 1) * WorldLineH) * 0.5
++                local PleaCol = Color(255, 90, 70, 240)
++
++                for I = 1, #WorldLines do
++                    local LineY = StartY + (I - 1) * WorldLineH + ShkY
++                    draw.SimpleText(WorldLines[I], "gmm_Dev_GhostHead", ShkX, LineY, PleaCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
++                end
+                 cam.End3D2D()
+             end
+         end
+diff --git a/lua/gmm/shared/map_horror.lua b/lua/gmm/shared/map_horror.lua
+index b4f86f8..ea762fa 100644
+--- a/lua/gmm/shared/map_horror.lua
++++ b/lua/gmm/shared/map_horror.lua
+@@ -112,13 +112,139 @@ end
+ 
+ if SERVER then
+     util.PrecacheModel(H.Config.ShadowModel)
++
++    local function SyncedFloorZ(Pos, IgnorePly)
++        local Tr = util.TraceLine({
++            start  = Pos + Vector(0, 0, 40),
++            endpos = Pos - Vector(0, 0, 360),
++            filter = IgnorePly,
++            mask   = MASK_SOLID_BRUSHONLY
++        })
++        if Tr ~= nil and Tr.Hit and Tr.HitNormal.z > 0.7 then return Tr.HitPos.z end
++        return nil
++    end
++
++    local function SyncedWallSpot(P, Ang, Dist)
++        local Eye = P:EyePos()
++        local Dir = Angle(0, Ang, 0):Forward()
++        local Tr = util.TraceLine({ start = Eye, endpos = Eye + Dir * Dist, filter = P, mask = MASK_SOLID_BRUSHONLY })
++        if Tr == nil or not Tr.Hit then return nil end
++        local Normal = Tr.HitNormal
++        if Normal.z > 0.7 then return nil end
++        local Probe = Tr.HitPos + Normal * 6
++        local Tangent = Normal:Cross(Vector(0, 0, 1))
++        if Tangent:LengthSqr() < 0.01 then
++            Tangent = Normal:Cross(Vector(0, 1, 0))
++        end
++        Tangent:Normalize()
++        local TrA = util.TraceLine({ start = Probe, endpos = Probe + Tangent * 70, filter = P, mask = MASK_SOLID_BRUSHONLY })
++        local TrB = util.TraceLine({ start = Probe, endpos = Probe - Tangent * 70, filter = P, mask = MASK_SOLID_BRUSHONLY })
++        local HitA = TrA ~= nil and TrA.Hit
++        local HitB = TrB ~= nil and TrB.Hit
++        local Shift = 0
++        if HitA and not HitB then
++            Shift = -22
++        elseif HitB and not HitA then
++            Shift = 22
++        end
++        return Probe + Tangent * Shift, Normal
++    end
++
++    local function SyncedFloorSpot(P, Ang, Dist)
++        local Eye = P:EyePos()
++        local Dir = Angle(0, Ang, 0):Forward()
++        local Tr = util.TraceLine({ start = Eye, endpos = Eye + Dir * Dist, filter = P, mask = MASK_SOLID_BRUSHONLY })
++        if Tr == nil or not Tr.Hit then return nil end
++        if Tr.HitNormal.z < 0.5 then return nil end
++        return Tr.HitPos + Vector(0, 0, 6), Tr.HitNormal
++    end
++
++    local function SyncedOpenSpot(P, Ang, Dist)
++        local Eye = P:EyePos()
++        local Dir = Angle(0, Ang, 0):Forward()
++        local EndPos = Eye + Dir * Dist
++        local Tr = util.TraceLine({ start = Eye, endpos = EndPos, filter = P, mask = MASK_SOLID_BRUSHONLY })
++        if Tr ~= nil and Tr.Hit then
++            return Tr.HitPos - Tr.HitNormal * 28, Tr.HitNormal
++        end
++        return EndPos, Vector(0, 0, 1)
++    end
++
++    H.GenerateSyncedGhostSpecs = function(Count)
++        Count = math.floor(tonumber(Count) or 0)
++        if Count < 1 then return {} end
++
++        local Players = {}
++        for _, Ply in ipairs(player.GetAll()) do
++            if IsValid(Ply) and Ply:Alive() then
++                Players[#Players + 1] = Ply
++            end
++        end
++        if #Players == 0 then return {} end
++
++        local Specs = {}
++        local Types = { H.Type.PEEKER, H.Type.DARKFACE, H.Type.SHADOW, H.Type.CRAWLER }
++        local Attempts = 0
++        local MaxAttempts = Count * 24
++
++        while #Specs < Count and Attempts < MaxAttempts do
++            Attempts = Attempts + 1
++
++            local P = Players[math.random(#Players)]
++            local Type = Types[math.random(#Types)]
++            local FOV = P:GetFOV()
++            local BaseAng = P:EyeAngles().y
++            local Side = 1
++            if math.random() < 0.5 then Side = -1 end
++            local Offset = FOV * 0.5 + math.Rand(15, 85)
++            local Ang = BaseAng + Side * Offset
++            local Dist = math.Rand(H.Config.MinDistance, H.Config.MaxDistance)
++
++            local Pos, Normal
++            if Type == H.Type.SHADOW or Type == H.Type.CRAWLER then
++                Pos, Normal = SyncedFloorSpot(P, Ang, Dist)
++            elseif Type == H.Type.DARKFACE then
++                Pos, Normal = SyncedOpenSpot(P, Ang, Dist)
++            else
++                Pos, Normal = SyncedWallSpot(P, Ang, Dist)
++                if Pos == nil then
++                    Pos, Normal = SyncedOpenSpot(P, Ang, Dist)
++                end
++            end
++
++            if Pos ~= nil and Pos:DistToSqr(P:GetPos()) >= H.Config.MinPlayerDistance * H.Config.MinPlayerDistance then
++                local DrawOffsetZ = 0
++                local BottomAnchored = (Type == H.Type.PEEKER or Type == H.Type.DARKFACE or Type == H.Type.CRAWLER)
++
++                if BottomAnchored then
++                    local FloorZ = SyncedFloorZ(Pos, P)
++                    if FloorZ ~= nil then
++                        Pos = Vector(Pos.x, Pos.y, FloorZ)
++                        DrawOffsetZ = 40
++                    end
++                end
++
++                local MatCount = #H.FacePaths
++                if MatCount < 1 then MatCount = 1 end
++
++                Specs[#Specs + 1] = {
++                    Type        = Type,
++                    Pos         = Pos,
++                    Normal      = Normal or Vector(0, 0, 1),
++                    Seed        = math.Rand(0, 1000),
++                    Life        = math.Rand(H.Config.LifeMin, H.Config.LifeMax),
++                    MatIndex    = math.random(1, MatCount),
++                    DrawOffsetZ = DrawOffsetZ
++                }
++            end
++        end
++
++        return Specs
++    end
+ end
+ 
+ if CLIENT then
+ 
+-    CreateClientConVar("gmm_horror_enable", "1", true, false)
+-    CreateClientConVar("gmm_horror_debug", "0", true, false)
+-
+     local Ply          = nil
+     local Ghosts       = {}
+     local FaceMats     = nil
+@@ -138,10 +264,7 @@ if CLIENT then
+     -- PUBLIC
+ 
+     function H.IsActive()
+-        if not H.Config.Enabled then return false end
+-        local CV = GetConVar("gmm_horror_enable")
+-        if CV ~= nil and not CV:GetBool() then return false end
+-        return true
++        return H.Config.Enabled == true
+     end
+ 
+     function H.GetFear()
+@@ -362,7 +485,9 @@ if CLIENT then
+     -- ----------------------------------------------------------------------
+     -- GHOSTS
+ 
+-    local function AddGhost(Type, Pos, Normal)
++    local function AddGhost(Type, Pos, Normal, Options)
++        Options = Options or {}
++
+         local G = {
+             Type     = Type,
+             Pos      = Pos,
+@@ -370,22 +495,32 @@ if CLIENT then
+             Alpha    = 0,
+             Target   = 0,
+             State    = 0,
+-            Seed     = math.Rand(0, 1000),
+-            Life     = math.Rand(H.Config.LifeMin, H.Config.LifeMax),
++            Seed     = tonumber(Options.Seed) or math.Rand(0, 1000),
++            Life     = tonumber(Options.Life) or math.Rand(H.Config.LifeMin, H.Config.LifeMax),
+             Age      = 0,
+             MoveSpeed = 0,
+             Dead     = false,
+             Mat      = nil,
+             Aspect   = 0.5,
+-            DrawOffsetZ = 0,
++            DrawOffsetZ = tonumber(Options.DrawOffsetZ) or 0,
+             BottomAnchored = false,
+-            IgnoreLight = false
++            IgnoreLight = Options.IgnoreLight == true,
++            Synced   = Options.Synced == true
+         }
+         if Type == H.Type.PEEKER or Type == H.Type.DARKFACE or Type == H.Type.CRAWLER then
+             if FaceMats ~= nil and #FaceMats > 0 then
+-                local Info = FaceMats[math.random(#FaceMats)]
+-                G.Mat = Info.Mat
+-                G.Aspect = Info.Aspect or 0.5
++                local Info = nil
++                local MatIndex = tonumber(Options.MatIndex)
++                if MatIndex ~= nil then
++                    local Index = ((math.floor(MatIndex) - 1) % #FaceMats) + 1
++                    Info = FaceMats[Index]
++                else
++                    Info = FaceMats[math.random(#FaceMats)]
++                end
++                if Info ~= nil then
++                    G.Mat = Info.Mat
++                    G.Aspect = Info.Aspect or 0.5
++                end
+             end
+             if G.Mat == nil then return nil end
+             G.BottomAnchored = true
+@@ -412,6 +547,9 @@ if CLIENT then
+             G.AlphaTarget = 0.95
+             G.MoveSpeed = 40
+         end
++        if Options.MoveSpeed ~= nil then
++            G.MoveSpeed = tonumber(Options.MoveSpeed) or 0
++        end
+         Ghosts[#Ghosts + 1] = G
+         return G
+     end
+@@ -474,6 +612,33 @@ if CLIENT then
+         return NewGhost
+     end
+ 
++    function H.AddSyncedGhost(Spec)
++        if type(Spec) ~= "table" then return nil end
++        local Type = tonumber(Spec.Type)
++        if Type == nil then return nil end
++        local Pos = Spec.Pos
++        if Pos == nil then return nil end
++
++        InitMaterials()
++
++        local G = AddGhost(Type, Pos, Spec.Normal, {
++            Seed        = Spec.Seed,
++            Life        = Spec.Life,
++            MatIndex    = Spec.MatIndex,
++            DrawOffsetZ = Spec.DrawOffsetZ,
++            IgnoreLight = true,
++            MoveSpeed   = 0,
++            Synced      = true
++        })
++        if G == nil then return nil end
++
++        if G.BottomAnchored then
++            G.DrawOffsetZ = tonumber(Spec.DrawOffsetZ) or (G.H * 0.5)
++        end
++
++        return G
++    end
++
+     local function UpdateGhost(G, Dt, Safe, IgnoreLight)
+         local Visible, Dot = Observe(G)
+         local CenterPos = G.Pos + Vector(0, 0, G.DrawOffsetZ or 0)
+@@ -497,7 +662,7 @@ if CLIENT then
+         if G.Age > G.Life then G.Target = 0 end
+         if Safe and not G.IgnoreLight then G.Target = 0 end
+ 
+-        if G.State == 1 and (G.Type == H.Type.SHADOW or G.Type == H.Type.CRAWLER) then
++        if G.State == 1 and not G.Synced and (G.Type == H.Type.SHADOW or G.Type == H.Type.CRAWLER) then
+             local P = LocalPlayer()
+             if IsValid(P) then
+                 local To = P:GetPos() - G.Pos
+@@ -595,37 +760,6 @@ if CLIENT then
+         DrawGhosts()
+     end
+ 
+-    local function DrawDebug()
+-        if not H.IsActive() then return end
+-        local CV = GetConVar("gmm_horror_debug")
+-        if CV == nil or not CV:GetBool() then return end
+-        local P = LocalPlayer()
+-        if not IsValid(P) then return end
+-
+-        local Eye = P:EyePos()
+-        local Lines = {
+-            "HORROR FEAR " .. string.format("%.2f", Fear),
+-            "DARKNESS " .. string.format("%.2f", H.GetDarkness(Eye)),
+-            "SAFE " .. tostring(H.IsSafe()),
+-            "GHOSTS " .. #Ghosts
+-        }
+-        local Y = 80
+-        for i = 1, #Lines do
+-            draw.SimpleText(Lines[i], "DermaDefault", 40, Y, Color(255, 80, 80, 255))
+-            Y = Y + 16
+-        end
+-
+-        for i = 1, #Ghosts do
+-            local G = Ghosts[i]
+-            local X, SY, Vis = G.Pos:ToScreen()
+-            if Vis then
+-                surface.SetDrawColor(255, 0, 0, 255)
+-                surface.DrawRect(X - 2, SY - 2, 4, 4)
+-                draw.SimpleText("G" .. i .. " T" .. G.Type .. " S" .. G.State .. " A" .. string.format("%.2f", G.Alpha), "DermaDefault", X + 6, SY, Color(255, 200, 200, 255))
+-            end
+-        end
+-    end
+-
+     -- ----------------------------------------------------------------------
+     -- TICK
+ 
+@@ -782,27 +916,12 @@ if CLIENT then
+         ShadowEnt = nil
+         hook.Remove("Think", "gmm_horror_think")
+         hook.Remove("PostDrawTranslucentRenderables", "gmm_horror_draw")
+-        hook.Remove("HUDPaint", "gmm_horror_debug")
+         hook.Remove("PostCleanupMap", "gmm_horror_cleanup")
+         hook.Remove("ShutDown", "gmm_horror_shutdown")
+     end
+ 
+-    concommand.Add("gmm_horror_force", function()
+-        H.ForceSpawn()
+-        print("[GMM] [HORROR] FORCED OBSERVER SPAWN")
+-    end)
+-    concommand.Add("gmm_horror_clear", function()
+-        H.Clear()
+-        print("[GMM] [HORROR] OBSERVERS CLEARED")
+-    end)
+-    concommand.Add("gmm_horror_reset", function()
+-        H.Reset()
+-        print("[GMM] [HORROR] SUBSYSTEM RESET")
+-    end)
+-
+     hook.Add("Think", "gmm_horror_think", Think)
+     hook.Add("PostDrawTranslucentRenderables", "gmm_horror_draw", DrawPass)
+-    hook.Add("HUDPaint", "gmm_horror_debug", DrawDebug)
+     hook.Add("PostCleanupMap", "gmm_horror_cleanup", CleanupMap)
+     hook.Add("ShutDown", "gmm_horror_shutdown", Shutdown)
+ 
+diff --git a/lua/gmm/shared/map_never_see.lua b/lua/gmm/shared/map_never_see.lua
+index bce37c4..14cfca8 100644
+--- a/lua/gmm/shared/map_never_see.lua
++++ b/lua/gmm/shared/map_never_see.lua
+@@ -5688,7 +5688,6 @@ if CLIENT then
+                 { "HUDPaint", "gmm_interface_draw_coordinates" },
+                 { "HUDPaint", "gmm_anomaly_silence_hud" },
+                 { "HUDPaint", "gmm_Pisech_Dark" },
+-                { "HUDPaint", "gmm_horror_debug" },
+                 { "HUDPaint", "gmm_dev_hud" },
+                 { "HUDShouldDraw", "gmm_HUD_ShouldDraw" },
+                 { "RenderScreenspaceEffects", "gmm_WaterOverlay" },

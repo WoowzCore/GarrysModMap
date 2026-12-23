@@ -994,6 +994,7 @@ if CLIENT then
         self.RadioActiveSince    = CurTime()
 
         local VariantDef = GetVariantDef(self:GetVariant())
+        self.RadioVolume = VariantDef.Volume
         local Token = (self.RadioToken or 0) + 1
         self.RadioToken = Token
 
@@ -1866,12 +1867,60 @@ if CLIENT then
         end
     end
 
+    local function NotifyAmbientRadioAudible(Radio)
+        if GMM_C == nil or GMM_C.Environment == nil then return end
+        if not isfunction(GMM_C.Environment.NotifyRadioAudible) then return end
+        if not IsValid(Radio) or not Radio:GetPlaying() then return end
+
+        local Audible = false
+        local Channel = Radio.RadioChannel
+        if IsValid(Channel) and Channel:GetState() == GMOD_CHANNEL_PLAYING then
+            Audible = true
+        end
+        if not Audible then
+            local SamplerChannel = Radio.SamplerChannel
+            if IsValid(SamplerChannel) and SamplerChannel:GetState() == GMOD_CHANNEL_PLAYING then
+                Audible = true
+            end
+        end
+        if not Audible and Radio.SamplerPatch ~= nil then
+            Audible = true
+        end
+        if not Audible then
+            local Layers = Radio.ChaosLayers
+            if Layers ~= nil then
+                for i = 1, #Layers do
+                    local Layer = Layers[i]
+                    local LayerChannel = Layer.Channel
+                    if IsValid(LayerChannel) and LayerChannel:GetState() == GMOD_CHANNEL_PLAYING then
+                        Audible = true
+                        break
+                    end
+                end
+            end
+        end
+        if not Audible then return end
+
+        local Ply = LocalPlayer()
+        if IsValid(Ply) then
+            local Volume = tonumber(Radio.RadioVolume) or 5
+            local MaxRange = math.max(2400, math.min(Volume, 3000) * 2 + 1200)
+            if Ply:EyePos():DistToSqr(Radio:GetPos()) > MaxRange * MaxRange then return end
+        end
+
+        -- Tell the environment system this specific radio is audible with its position and range
+        local Volume = tonumber(Radio.RadioVolume) or 5
+        local MaxRange = math.max(2400, math.min(Volume, 3000) * 2 + 1200)
+        GMM_C.Environment.NotifyRadioAudible(0.5, Radio:GetPos(), MaxRange)
+    end
+
     function ENT:Think()
         if IsSampler(self) then
             self:SetColor(GetRandomShiftingColor())
         end
 
         self:RadioSync()
+        NotifyAmbientRadioAudible(self)
         self:RadioEffects()
         self:RadioUpdateBars()
     end

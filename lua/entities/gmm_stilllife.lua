@@ -30,6 +30,10 @@ local NetHistoryRequest = "gmm_sl_hist_req"
 local NetHistoryResponse = "gmm_sl_hist_res"
 
 if SERVER then
+    if duplicator ~= nil and duplicator.Allow ~= nil then
+        duplicator.Allow("gmm_stilllife")
+    end
+
     util.AddNetworkString(NetChat)
     util.AddNetworkString(NetHistoryAppend)
     util.AddNetworkString(NetHistoryRequest)
@@ -83,6 +87,13 @@ local StuckCheckDelay      = 1.2
 local StuckMinMove         = 18
 local StuckEpisodeLimit    = 3
 local SteerOffsets         = {0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3}
+local MoveAcceleration     = 850
+local MoveDeceleration     = 1000
+local MoveSpeedSmoothing   = 4.5
+local FlightSpeed          = 230
+local FlightAccel          = 4.0
+local FlightHoverDistance  = 135
+local FlightHoverHeight    = 35
 
 local NpcClassSoundTable = {
     npc_zombie = {
@@ -1276,6 +1287,30 @@ local function BuildSparseDistortionPlan(Ent, Seed, Level)
         F = F + 1
     end
 
+    F = 0
+    while F < FlexNum do
+        local FlexName = string.lower(Ent:GetFlexName(F) or "")
+
+        if FlexName ~= "" then
+            local Weight = nil
+            if string.find(FlexName, "jaw", 1, true) ~= nil then
+                Weight, CurSeed = PseudoRandom(CurSeed, 0.10, 0.35)
+            elseif string.find(FlexName, "mouth", 1, true) ~= nil or string.find(FlexName, "lip", 1, true) ~= nil then
+                Weight, CurSeed = PseudoRandom(CurSeed, 0.05, 0.22)
+            elseif string.find(FlexName, "smile", 1, true) ~= nil or string.find(FlexName, "sneer", 1, true) ~= nil then
+                Weight, CurSeed = PseudoRandom(CurSeed, 0.12, 0.38)
+            elseif string.find(FlexName, "blink", 1, true) ~= nil or string.find(FlexName, "wide", 1, true) ~= nil then
+                Weight, CurSeed = PseudoRandom(CurSeed, 0.10, 0.30)
+            end
+
+            if Weight ~= nil and Flexes[F] == nil then
+                Flexes[F] = Weight
+            end
+        end
+
+        F = F + 1
+    end
+
     Plan.Level  = Level
     Plan.Flexes = Flexes
     Plan.FlexLimit = FlexLimit
@@ -1318,7 +1353,13 @@ end
 function ENT:BodyUpdate()
     if self.loco == nil then return end
 
-    local Velocity = self.loco:GetVelocity()
+    -- During flight, use actual entity velocity since loco doesn't track MOVETYPE_FLY movement
+    local Velocity
+    if self.Flying then
+        Velocity = self:GetVelocity()
+    else
+        Velocity = self.loco:GetVelocity()
+    end
     local Speed2D  = Velocity:Length2D()
 
     if Speed2D > 10 then
@@ -1355,8 +1396,8 @@ if SERVER then
             Loco:SetStepHeight(24)
             Loco:SetJumpHeight(50)
             Loco:SetDeathDropHeight(200)
-            Loco:SetAcceleration(1200)
-            Loco:SetDeceleration(1200)
+            Loco:SetAcceleration(MoveAcceleration)
+            Loco:SetDeceleration(MoveDeceleration)
             Loco:SetDesiredSpeed(160)
         end
 
@@ -1404,6 +1445,17 @@ if SERVER then
         self.StareStartTime         = 0
         self.NextRestlessMove       = 0
         self.RestlessSpot           = nil
+        self.StareSpot              = nil
+        self.StareUntil             = 0
+        self.NextStareAt            = CurTime() + math.Rand(2.5, 6.0)
+        self.StareFacePos           = nil
+        self.MoveSpeedCurrent       = 0
+        self.LastSpeedUpdate        = 0
+        self.SmoothSteerDir         = nil
+        self.FaceWhileMoving        = nil
+        self.Flying                 = false
+        self.FlightVel              = Vector(0, 0, 0)
+        self.FrozenByAI             = false
 
         self.Path                   = nil
         self.NextPathCompute        = 0
@@ -1488,19 +1540,20 @@ if SERVER then
         return false
     end
 
-    local AiDisabledVar = GetConVar("ai_disabled")
-
-    local function IsAiDisabled()
-        return AiDisabledVar ~= nil and AiDisabledVar:GetBool()
-    end
-
     function ENT:FreezeBehavior()
+        self.FrozenByAI = true
+        self:StopFlight(true)
+
         if self.loco ~= nil then
             self.loco:SetDesiredSpeed(0)
             self.loco:ClearStuck()
         end
-
-        self.WantsMoveAt       = 0
+        self.MoveSpeedCurrent = 0
+        self.SmoothSteerDir   = nil
+        self.FaceWhileMoving  = nil
+        self.StareSpot        = nil
+        self.StareUntil       = 0
+        self.WantsMoveAt      = 0
         self.NextScheduledSpeech = 0
         self.NextAutonomousSpeech = CurTime() + 60.0
         self.ChatAIPending     = false
@@ -1509,8 +1562,244 @@ if SERVER then
         self.NextNpcMimic      = CurTime() + 30.0
         self.NextPhaseSwitch   = CurTime() + 30.0
 
+        if self.SetPlaybackRate ~= nil then
+            self:SetPlaybackRate(0)
+        end
+
         if self.Path ~= nil and self.Path:IsValid() then
             self.Path:Invalidate()
+        end
+    end
+
+    function ENT:ApplyDesiredSpeed(TargetSpeed)
+        local Now__ = CurTime()
+        local Dt__  = math.Clamp(Now__ - (self.LastSpeedUpdate or Now__), 0, 0.2)
+        self.LastSpeedUpdate = Now__
+        self.MoveSpeedCurrent = self.MoveSpeedCurrent or 0
+
+        local Target__ = tonumber(TargetSpeed) or 0
+        if Target__ < 0 then Target__ = 0 end
+        local Alpha__ = 1 - math.exp(-MoveSpeedSmoothing * Dt__)
+        self.MoveSpeedCurrent = self.MoveSpeedCurrent + (Target__ - self.MoveSpeedCurrent) * Alpha__
+        if math.abs(Target__ - self.MoveSpeedCurrent) < 2 then
+            self.MoveSpeedCurrent = Target__
+        end
+
+        if self.loco ~= nil then
+            self.loco:SetDesiredSpeed(self.MoveSpeedCurrent)
+        end
+    end
+
+    function ENT:StopMoving(FacePos, Instant)
+        if Instant then
+            self.MoveSpeedCurrent = 0
+            if self.loco ~= nil then
+                self.loco:SetDesiredSpeed(0)
+            end
+        else
+            self:ApplyDesiredSpeed(0)
+        end
+
+        if self.loco ~= nil and FacePos ~= nil then
+            self.loco:FaceTowards(FacePos)
+        end
+
+        self.SmoothSteerDir  = nil
+        self.FaceWhileMoving = nil
+        self.WantsMoveAt     = 0
+    end
+
+    local function CanPlayerFly(Ply)
+        if not IsValid(Ply) or not Ply:IsPlayer() or not Ply:Alive() then return false end
+
+        local MoveType__ = Ply:GetMoveType()
+        if MoveType__ ~= MOVETYPE_NOCLIP and MoveType__ ~= MOVETYPE_FLY and not Ply:IsFlagSet(FL_FLY) then
+            return false
+        end
+
+        return true
+    end
+
+    function ENT:StopFlight(Instant)
+        if not self.Flying and self:GetMoveType() == MOVETYPE_STEP then return end
+
+        self.Flying      = false
+        self.FlightVel   = Vector(0, 0, 0)
+        self.FaceWhileMoving = nil
+
+        if self:GetMoveType() ~= MOVETYPE_STEP then
+            self:SetMoveType(MOVETYPE_STEP)
+        end
+        self:SetGravity(1)
+
+        if Instant then
+            self:SetVelocity(Vector(0, 0, 0))
+        end
+
+        if self.loco ~= nil then
+            self.loco:SetDesiredSpeed(0)
+            self.loco:ClearStuck()
+        end
+
+        self.CurrentPathGoal = nil
+        if self.Path ~= nil and self.Path:IsValid() then
+            self.Path:Invalidate()
+        end
+    end
+
+    function ENT:RunFlight(Target, TargetPos, DistSqr, IsCrouched, Now)
+        if not self.Flying then
+            self.Flying = true
+            self.FlightVel = self:GetVelocity() or Vector(0, 0, 0)
+            self.FaceWhileMoving = nil
+            self.SmoothSteerDir = nil
+            self.RestlessSpot = nil
+            self.StareSpot = nil
+            self:SetMoveType(MOVETYPE_FLY)
+            self:SetGravity(0)
+            if self.loco ~= nil then
+                self.loco:SetDesiredSpeed(0)
+            end
+            if self.Path ~= nil and self.Path:IsValid() then
+                self.Path:Invalidate()
+            end
+        end
+
+        local Pos__    = self:GetPos()
+        local Anchor__ = TargetPos
+        if IsValid(Target) then
+            if Target.EyePos ~= nil then
+                Anchor__ = Target:EyePos()
+            else
+                Anchor__ = Target:WorldSpaceCenter()
+            end
+        end
+
+        local Forward__ = Vector(0, 0, 0)
+        if IsValid(Target) then
+            if Target:IsPlayer() then
+                Forward__ = Target:EyeAngles():Forward()
+            else
+                Forward__ = Target:GetForward()
+            end
+        end
+        Forward__ = Vector(Forward__.x, Forward__.y, 0)
+        if Forward__:LengthSqr() < 0.0001 then
+            Forward__ = Vector(1, 0, 0)
+        else
+            Forward__:Normalize()
+        end
+
+        local Right__ = Vector(-Forward__.y, Forward__.x, 0)
+        local Hover__ = Anchor__ + Forward__ * FlightHoverDistance + Right__ * 35 + Vector(0, 0, FlightHoverHeight)
+
+        local Tr__ = util.TraceHull({
+            start  = Pos__ + Vector(0, 0, 20),
+            endpos = Hover__,
+            mins   = Vector(-16, -16, -20),
+            maxs   = Vector(16, 16, 24),
+            filter = self,
+            mask   = MASK_SOLID_BRUSHONLY
+        })
+        if Tr__.Hit then
+            Hover__ = Tr__.HitPos - Tr__.HitNormal * 36
+        end
+
+        local ToGoal__ = Hover__ - Pos__
+        local Dist__   = ToGoal__:Length()
+        local WantVel__ = Vector(0, 0, 0)
+        if Dist__ > 35 then
+            WantVel__ = ToGoal__ * (FlightSpeed / Dist__)
+        elseif Dist__ > 1 then
+            WantVel__ = ToGoal__ * 1.5
+        end
+
+        local Dt__    = math.Clamp(Now - (self.LastFlightUpdate or Now), 0, 0.15)
+        self.LastFlightUpdate = Now
+        local Alpha__ = 1 - math.exp(-FlightAccel * Dt__)
+        self.FlightVel = self.FlightVel + (WantVel__ - self.FlightVel) * Alpha__
+
+        self:SetMoveType(MOVETYPE_FLY)
+        self:SetGravity(0)
+        self:SetVelocity(self.FlightVel)
+
+        local FacePos__ = TargetPos + Vector(0, 0, 55)
+        if IsValid(Target) then
+            FacePos__ = TargetPos + Vector(0, 0, 55)
+            if Target.EyePos ~= nil then
+                FacePos__ = Target:EyePos()
+            end
+        end
+
+        local CurAng__  = self:GetAngles()
+        local ToFace__  = FacePos__ - Pos__
+        local TargetYaw__ = math.deg(math.atan2(ToFace__.y, ToFace__.x))
+        local DeltaYaw__ = ((TargetYaw__ - CurAng__.y + 180) % 360) - 180
+        local NewYaw__   = CurAng__.y + DeltaYaw__ * math.Clamp(Dt__ * 5.5, 0, 1)
+        self:SetAngles(Angle(0, NewYaw__, 0))
+
+        self.WantsMoveAt = Now
+        self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, true))
+
+        if IsValid(Target) and self:GetHostile() and self.HostilePhase == "ATTACKING" and Now >= self.NextAttack then
+            local DistTargetSqr__ = Pos__:DistToSqr(TargetPos)
+            if DistTargetSqr__ <= AttackRangeSqr then
+                self:PerformAttack(Target)
+            elseif self:HasFirearm() and DistTargetSqr__ <= GunFireRangeSqr and self:HasClearShot(Target) then
+                self:PerformAttack(Target)
+            end
+        end
+    end
+
+    function ENT:OnEntityCopyTableFinish(Data)
+        -- Clear runtime-only references, but preserve network vars (DT) for duplicator
+        Data.TargetEntity = nil
+        Data.AggroTarget = nil
+        Data.ProtectorThreat = nil
+        Data.LastAttacker = nil
+        Data.Path = nil
+        Data.StuckRef = nil
+        Data.ActiveReplayMotion = nil
+        Data.loco = nil
+        -- Don't clear Data.MimicBound or Data.DT.MimicTarget - let duplicator save them
+    end
+
+    function ENT:OnDuplicated(Data)
+        self.TargetEntity = nil
+        self.AggroTarget = nil
+        self.ProtectorThreat = nil
+        self.Path = nil
+        self.StuckRef = nil
+        self.ActiveReplayMotion = nil
+        -- MimicBound is restored via DT; we'll re-evaluate below
+
+        local Seed = self:GetMimicSeed()
+        if Seed == nil or Seed == 0 then
+            Seed = math.random(1, 999999)
+            self:SetMimicSeed(Seed)
+        end
+
+        self:ApplyPermanentDistortions()
+        self:ResetAnimationCache()
+
+        -- After RestoreNetworkVars, MimicTarget network var is restored.
+        -- Try to rebind to the same target if it still exists and is valid.
+        local RestoredTarget = self:GetMimicTarget()
+        if IsValid(RestoredTarget) then
+            if RestoredTarget:IsPlayer() and not RestoredTarget:Alive() then
+                RestoredTarget = nil
+            elseif RestoredTarget:Health() <= 0 then
+                RestoredTarget = nil
+            end
+        end
+
+        if IsValid(RestoredTarget) then
+            self:BindMimic(RestoredTarget)
+        else
+            -- Target lost (disconnected, died, or removed) - select a new one
+            self.MimicBound = false
+            self:SetMimicTarget(NULL)
+            self:SelectMimicTargetOnce()
         end
     end
 
@@ -1544,6 +1833,13 @@ if SERVER then
         end
 
         if Plan.Flexes ~= nil then
+            local FlexNum = self:GetFlexNum() or 0
+            local F = 0
+            while F < FlexNum do
+                self:SetFlexWeight(F, 0)
+                F = F + 1
+            end
+
             for FlexId, Weight in pairs(Plan.Flexes) do
                 self:SetFlexWeight(FlexId, Weight)
             end
@@ -1551,12 +1847,6 @@ if SERVER then
     end
 
     local NpcClassSounds = {}
-
-    local IgnorePlayersVar = GetConVar("ai_ignoreplayers")
-
-    local function IsIgnorePlayers()
-        return IgnorePlayersVar ~= nil and IgnorePlayersVar:GetBool()
-    end
 
     local function ValidSoundPath(Name)
         if not isstring(Name) or Name == "" then return false end
@@ -1731,7 +2021,7 @@ if SERVER then
         if Ent.IsMarkedForDeletion ~= nil and Ent:IsMarkedForDeletion() then return false end
 
         if Ent:IsPlayer() then
-            if IsIgnorePlayers() then return false end
+            if GMM.Func.IsIgnorePlayers() then return false end
             return Ent:Alive()
         end
 
@@ -1852,7 +2142,7 @@ if SERVER then
 
     function ENT:OnProtectedEntityDamaged(Target, Attacker, DamageInfo)
         if self.IsDead or self:Health() <= 0 then return end
-        if IsAiDisabled() then return end
+        if GMM.Func.IsAiDisabled() then return end
         if not IsValid(Attacker) or Attacker == self or Attacker == Target then return end
 
         local ResolvedAttacker__ = Attacker
@@ -1883,7 +2173,9 @@ if SERVER then
 
         if Now__ >= (self.ProtectorAlertAt or 0) then
             self.ProtectorAlertAt = Now__ + 2.0
-            self:EmitSound("npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav", 82, math.random(100, 125))
+            if not self.IsTargetPlayer then
+                self:EmitSound("npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav", 82, math.random(100, 125))
+            end
         end
     end
 
@@ -2065,12 +2357,14 @@ if SERVER then
         local Item = self.RememberedInventory[self.InventoryIndex]
         self:ApplyRememberedWeapon(Item)
 
-        local DrawSounds = {
-            "weapons/smg1/smg1_deploy.wav",
-            "weapons/pistol/pistol_empty.wav",
-            "weapons/draw_default.wav"
-        }
-        self:EmitSound(DrawSounds[math.random(1, #DrawSounds)], 68, math.random(85, 110))
+        if not self.IsTargetPlayer then
+            local DrawSounds = {
+                "weapons/smg1/smg1_deploy.wav",
+                "weapons/pistol/pistol_empty.wav",
+                "weapons/draw_default.wav"
+            }
+            self:EmitSound(DrawSounds[math.random(1, #DrawSounds)], 68, math.random(85, 110))
+        end
     end
 
     function ENT:SampleVictimMotion(Target)
@@ -2146,12 +2440,14 @@ if SERVER then
             "npc/zombie/zombie_pain5.wav",
             "npc/zombie/zombie_pain6.wav"
         }
-        self:EmitSound(PainSounds[math.random(1, #PainSounds)], 78, math.random(88, 115))
+        if not self.IsTargetPlayer then
+            self:EmitSound(PainSounds[math.random(1, #PainSounds)], 78, math.random(88, 115))
+        end
 
         self:RestartGesture(ACT_HL2MP_GESTURE_RANGE_ATTACK_MELEE)
         self.FreezeUntil = Now + math.Rand(0.2, 0.45)
 
-        if IsAiDisabled() then return end
+        if GMM.Func.IsAiDisabled() then return end
 
         self:SetHostile(true)
         self.HostilePhase = "ATTACKING"
@@ -2201,8 +2497,10 @@ if SERVER then
             "npc/barnacle/barnacle_crunch3.wav",
             "ambient/levels/canals/toxic_slime_sizzle2.wav"
         }
-        sound.Play(SquelchSounds[math.random(1, #SquelchSounds)], Center, 85, math.random(85, 110))
-        sound.Play("npc/zombie/zombie_die" .. math.random(1, 3) .. ".wav", Center, 82, math.random(75, 95))
+        if not self.IsTargetPlayer then
+            sound.Play(SquelchSounds[math.random(1, #SquelchSounds)], Center, 85, math.random(85, 110))
+            sound.Play("npc/zombie/zombie_die" .. math.random(1, 3) .. ".wav", Center, 82, math.random(75, 95))
+        end
 
         local BloodFx = EffectData()
         BloodFx:SetOrigin(Center)
@@ -2560,10 +2858,14 @@ if SERVER then
             end
             self:RestartGesture(ACT_GMOD_GESTURE_POINT)
         elseif CmdName == "SCREAM" then
-            self:EmitSound("ambient/creatures/town_zombie_call1.wav", 88, math.random(110, 130))
+            if not self.IsTargetPlayer then
+                self:EmitSound("ambient/creatures/town_zombie_call1.wav", 88, math.random(110, 130))
+            end
             util.ScreenShake(self:GetPos(), 6, 60, 1.5, 450)
         elseif CmdName == "LAUGH" then
-            self:EmitSound("ambient/creatures/town_zombie_call2.wav", 75, math.random(135, 155))
+            if not self.IsTargetPlayer then
+                self:EmitSound("ambient/creatures/town_zombie_call2.wav", 75, math.random(135, 155))
+            end
         elseif CmdName == "TWITCH" then
             self:RestartGesture(ACT_HL2MP_GESTURE_RANGE_ATTACK_MELEE)
             self.FreezeUntil = CurTime() + 1.2
@@ -2699,10 +3001,12 @@ if SERVER then
         net.WriteString(CleanText)
         net.Broadcast()
 
-        if self:GetHostile() and self.HostilePhase == "ATTACKING" then
-            self:EmitSound("npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav", 80, math.random(90, 115))
-        else
-            self:EmitSound("ambient/levels/citadel/citadel_hit1.wav", 68, math.random(130, 160))
+        if not self.IsTargetPlayer then
+            if self:GetHostile() and self.HostilePhase == "ATTACKING" then
+                self:EmitSound("npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav", 80, math.random(90, 115))
+            else
+                self:EmitSound("ambient/levels/citadel/citadel_hit1.wav", 68, math.random(130, 160))
+            end
         end
     end
 
@@ -2713,12 +3017,13 @@ if SERVER then
         return TargetAim:Dot(ToMe) > 0.40
     end
 
-    function ENT:NavigateTo(GoalPos, DesiredSpeed)
+    function ENT:NavigateTo(GoalPos, DesiredSpeed, FacePos)
         local Loco = self.loco
         if Loco == nil or GoalPos == nil then return end
 
-        self.WantsMoveAt = CurTime()
-        Loco:SetDesiredSpeed(DesiredSpeed)
+        self.WantsMoveAt      = CurTime()
+        self.FaceWhileMoving  = FacePos
+        self:ApplyDesiredSpeed(DesiredSpeed or 0)
 
         if self:TryPathNavigation(GoalPos) then return end
 
@@ -2763,6 +3068,9 @@ if SERVER then
 
         if self.Path:IsValid() then
             self.Path:Update(self)
+            if self.FaceWhileMoving ~= nil and self.loco ~= nil then
+                self.loco:FaceTowards(self.FaceWhileMoving)
+            end
             return true
         end
 
@@ -2776,7 +3084,12 @@ if SERVER then
         local Dist__ = ToGoal__:Length()
 
         if Dist__ < 10 then
-            Loco:FaceTowards(GoalPos)
+            self.SmoothSteerDir = nil
+            if self.FaceWhileMoving ~= nil then
+                Loco:FaceTowards(self.FaceWhileMoving)
+            else
+                Loco:FaceTowards(GoalPos)
+            end
             return
         end
 
@@ -2807,8 +3120,30 @@ if SERVER then
             end
         end
 
-        local Look__ = Pos__ + BestDir__ * SteerStep
-        Loco:FaceTowards(Look__)
+        if self.SmoothSteerDir == nil then
+            self.SmoothSteerDir = BestDir__
+        else
+            local Old__ = self.SmoothSteerDir
+            local Blend__ = 0.32
+            local New__ = Vector(
+                Old__.x + (BestDir__.x - Old__.x) * Blend__,
+                Old__.y + (BestDir__.y - Old__.y) * Blend__,
+                0
+            )
+            if New__:LengthSqr() < 0.0001 then
+                New__ = BestDir__
+            else
+                New__:Normalize()
+            end
+            self.SmoothSteerDir = New__
+        end
+
+        local Look__ = Pos__ + self.SmoothSteerDir * SteerStep
+        if self.FaceWhileMoving ~= nil then
+            Loco:FaceTowards(self.FaceWhileMoving)
+        else
+            Loco:FaceTowards(Look__)
+        end
         Loco:Approach(Look__, 1)
     end
 
@@ -2875,8 +3210,6 @@ if SERVER then
 
         if not self.IsTargetPlayer then
             self:MimicClassSound()
-        else
-            self:EmitSound("npc/zombie/zombie_voice_idle" .. math.random(1, 14) .. ".wav", 78, math.random(80, 125), 0.9)
         end
 
         if Other.MimicClassSound ~= nil and not Other.IsTargetPlayer then
@@ -2911,7 +3244,9 @@ if SERVER then
                 pcall(Ent.Use, Ent, self, self, USE_TOGGLE, 0)
             end
 
-            self:EmitSound("ambient/materials/door_hit1.wav", 62, math.random(90, 110), 0.45)
+            if not self.IsTargetPlayer then
+                self:EmitSound("ambient/materials/door_hit1.wav", 62, math.random(90, 110), 0.45)
+            end
 
             return true
         end
@@ -2939,7 +3274,7 @@ if SERVER then
     end
 
     function ENT:InteractNearby(Now)
-        if IsAiDisabled() then return end
+        if GMM.Func.IsAiDisabled() then return end
         if Now < (self.NextWorldInteract or 0) then return end
 
         self.NextWorldInteract = Now + math.Rand(1.2, 2.8)
@@ -3053,7 +3388,9 @@ if SERVER then
             self:RestartGesture(ACT_HL2MP_GESTURE_RANGE_ATTACK_PISTOL)
         end
 
-        self:EmitSound(MimicShotSounds[HoldType__] or "weapons/smg1/smg1_fire1.wav", 82, math.random(88, 108))
+        if not self.IsTargetPlayer then
+            self:EmitSound(MimicShotSounds[HoldType__] or "weapons/smg1/smg1_fire1.wav", 82, math.random(88, 108))
+        end
 
         local EyeP__ = self:EyePos()
         local TrueDir__ = (Target:WorldSpaceCenter() - EyeP__):GetNormalized()
@@ -3091,13 +3428,15 @@ if SERVER then
         self.NextAttack = Now + 1.25
         self:RestartGesture(ACT_HL2MP_GESTURE_RANGE_ATTACK_MELEE)
 
-        local ZombieSounds__ = {
-            "npc/zombie/zo_attack1.wav",
-            "npc/zombie/zo_attack2.wav",
-            "npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav"
-        }
-        self:EmitSound(ZombieSounds__[math.random(1, #ZombieSounds__)], 80, math.random(85, 110))
-        self:EmitSound("npc/zombie/claw_strike" .. math.random(1, 3) .. ".wav", 78, math.random(85, 105))
+        if not self.IsTargetPlayer then
+            local ZombieSounds__ = {
+                "npc/zombie/zo_attack1.wav",
+                "npc/zombie/zo_attack2.wav",
+                "npc/zombie/zombie_alert" .. math.random(1, 3) .. ".wav"
+            }
+            self:EmitSound(ZombieSounds__[math.random(1, #ZombieSounds__)], 80, math.random(85, 110))
+            self:EmitSound("npc/zombie/claw_strike" .. math.random(1, 3) .. ".wav", 78, math.random(85, 105))
+        end
 
         local Dmg = DamageInfo()
         Dmg:SetAttacker(self)
@@ -3109,8 +3448,8 @@ if SERVER then
 
     function ENT:PerformAttack(Target)
         if not IsValid(Target) then return end
-        if IsAiDisabled() then return end
-        if IsIgnorePlayers() and Target:IsPlayer() then return end
+        if GMM.Func.IsAiDisabled() then return end
+        if GMM.Func.IsIgnorePlayers() and Target:IsPlayer() then return end
 
         local Now = CurTime()
         if Now < self.NextAttack then return end
@@ -3328,14 +3667,24 @@ if SERVER then
         local SeqId = self:LookupSequence(SeqName)
 
         if SeqId == nil or SeqId < 0 then return end
-        if self.CurrentAnimSeqId == SeqId and self:GetSequence() == SeqId then return end
+
+        local Rate__ = math.Clamp(self.AnimPlaybackGlitch or 1, 0.85, 1.15)
+
+        if self.CurrentAnimSeqId == SeqId and self:GetSequence() == SeqId then
+            if self.FrozenByAI or math.abs(self:GetPlaybackRate() - Rate__) > 0.01 then
+                self.FrozenByAI = false
+                self:SetPlaybackRate(Rate__)
+            end
+            return
+        end
 
         self.CurrentAnimState = SeqName
         self.CurrentAnimSeqId = SeqId
+        self.FrozenByAI      = false
 
         self:ResetSequence(SeqId)
         self:SetCycle(0)
-        self:SetPlaybackRate(math.Clamp(self.AnimPlaybackGlitch or 1, 0.85, 1.15))
+        self:SetPlaybackRate(Rate__)
     end
 
     function ENT:RoamNear(Center, MinDist, MaxDist, Speed, Interval, Now, IsCrouched, FacePos)
@@ -3345,52 +3694,114 @@ if SERVER then
         end
 
         if self.RestlessSpot ~= nil and self:GetPos():DistToSqr(self.RestlessSpot) > (35 * 35) then
-            self:NavigateTo(self.RestlessSpot, Speed)
+            self:NavigateTo(self.RestlessSpot, Speed, FacePos)
             self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
             return
         end
 
         self.RestlessSpot = nil
         self.NextRestlessMove = Now + math.Rand(0.6, 1.4)
-        self.loco:SetDesiredSpeed(0)
-        self.loco:FaceTowards(FacePos)
+        self:StopMoving(FacePos)
         self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
     end
 
     function ENT:RunAggressive(Target, TargetPos, DistSqr, IsCrouched, Now)
         if self:HasFirearm() and DistSqr <= GunFireRangeSqr and self:HasClearShot(Target) then
-            self.loco:SetDesiredSpeed(0)
-            self.loco:FaceTowards(TargetPos)
+            self:StopMoving(TargetPos)
             self:PerformAttack(Target)
             self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
             return
         end
 
         if DistSqr <= AttackRangeSqr then
+            self:StopMoving(TargetPos, true)
             self:PerformAttack(Target)
             self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
             return
         end
 
-        self:NavigateTo(TargetPos, 260)
+        self:NavigateTo(TargetPos, 260, TargetPos + Vector(0, 0, 55))
         self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
     end
 
+    function ENT:GetTargetForward(Target, TargetPos)
+        local Forward__ = Vector(0, 0, 0)
+        if IsValid(Target) then
+            if Target:IsPlayer() then
+                Forward__ = Target:EyeAngles():Forward()
+            else
+                Forward__ = Target:GetForward()
+            end
+        end
+
+        Forward__ = Vector(Forward__.x, Forward__.y, 0)
+        if Forward__:LengthSqr() < 0.0001 then
+            Forward__ = self:GetPos() - TargetPos
+            Forward__ = Vector(Forward__.x, Forward__.y, 0)
+        end
+        if Forward__:LengthSqr() < 0.0001 then
+            Forward__ = Vector(1, 0, 0)
+        else
+            Forward__:Normalize()
+        end
+
+        return Forward__
+    end
+
     function ENT:RunCalm(Target, TargetPos, DistSqr, IsCrouched, Now)
+        local EyeP__ = Target.EyePos and Target:EyePos() or (TargetPos + Vector(0, 0, 60))
+
         if DistSqr > FollowRangeMaxSqr then
-            self:NavigateTo(TargetPos, 175)
+            self.StareSpot = nil
+            self.StareUntil = 0
+            self:NavigateTo(TargetPos, 175, EyeP__)
             self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
+            return
+        end
+
+        if Now < self.StareUntil then
+            self:StopMoving(EyeP__, false)
+            self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
+            return
+        end
+
+        if self.StareSpot ~= nil then
+            if self:GetPos():DistToSqr(self.StareSpot) > (45 * 45) then
+                self:NavigateTo(self.StareSpot, 125, EyeP__)
+                self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
+                return
+            end
+
+            self.StareSpot = nil
+            self.StareUntil = Now + math.Rand(2.8, 5.8)
+            self.NextStareAt = Now + math.Rand(7.0, 14.0)
+            self:StopMoving(EyeP__, true)
+            self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
+            return
+        end
+
+        if Now >= self.NextStareAt then
+            self.NextStareAt = Now + math.Rand(6.0, 12.0)
+            local Forward__ = self:GetTargetForward(Target, TargetPos)
+            local FrontOrigin__ = TargetPos + Forward__ * 130
+            self.StareSpot = FindSafeRoamPosition(FrontOrigin__, 10, 45)
+            self.RestlessSpot = nil
             return
         end
 
         if DistSqr < FollowRangeMinSqr then
-            local PushAway__ = (self:GetPos() - TargetPos):GetNormalized()
-            self:NavigateTo(self:GetPos() + PushAway__ * 80, 110)
+            local PushAway__ = self:GetPos() - TargetPos
+            PushAway__ = Vector(PushAway__.x, PushAway__.y, 0)
+            if PushAway__:LengthSqr() < 0.0001 then
+                PushAway__ = -self:GetTargetForward(Target, TargetPos)
+            else
+                PushAway__:Normalize()
+            end
+            self:NavigateTo(self:GetPos() + PushAway__ * 80, 110, EyeP__)
             self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
             return
         end
 
-        local EyeP__ = Target.EyePos and Target:EyePos() or (TargetPos + Vector(0, 0, 60))
         self:RoamNear(TargetPos, 80, 160, 125, math.Rand(1.8, 3.2), Now, IsCrouched, EyeP__)
     end
 
@@ -3403,7 +3814,7 @@ if SERVER then
                     self.loco:SetDesiredSpeed(0)
                 end
                 coroutine.wait(0.2)
-            elseif IsAiDisabled() then
+            elseif GMM.Func.IsAiDisabled() then
                 self:FreezeBehavior()
                 coroutine.wait(0.2)
             else
@@ -3495,6 +3906,7 @@ if SERVER then
                 end
 
                 if TargetLost then
+                    self:StopFlight()
                     if self.TargetDeadTime == 0 then
                         self.TargetDeadTime = Now
                         if IsValid(Target) then
@@ -3545,25 +3957,36 @@ if SERVER then
                             or (Now >= self.FreezeUntil and Now >= self.FleeUntil
                                 and self:GetHostile() and self.HostilePhase == "ATTACKING")
 
-                    if ShouldFight__ then
-                        local Aggro__ = self:ResolveAggroTarget(Target, Now)
-                        if IsValid(Aggro__) then
-                            local AggroPos__ = Aggro__:GetPos()
-                            self:RunAggressive(Aggro__, AggroPos__, self:GetPos():DistToSqr(AggroPos__), IsCrouched, Now)
+                    if CanPlayerFly(Target) then
+                        self:RunFlight(Target, TargetPos, DistSqr, IsCrouched, Now)
+                    else
+                        self:StopFlight()
+
+                        if ShouldFight__ then
+                            local Aggro__ = self:ResolveAggroTarget(Target, Now)
+                            if IsValid(Aggro__) then
+                                local AggroPos__ = Aggro__:GetPos()
+                                self:RunAggressive(Aggro__, AggroPos__, self:GetPos():DistToSqr(AggroPos__), IsCrouched, Now)
+                            else
+                                self:RunCalm(Target, TargetPos, DistSqr, IsCrouched, Now)
+                            end
+                        elseif Now < self.FreezeUntil then
+                            self:StopMoving(TargetPos)
+                            self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
+                            WaitTime = 0.08
+                        elseif Now < self.FleeUntil then
+                            local Away = self:GetPos() - TargetPos
+                            Away = Vector(Away.x, Away.y, 0)
+                            if Away:LengthSqr() < 0.0001 then
+                                Away = -self:GetTargetForward(Target, TargetPos)
+                            else
+                                Away:Normalize()
+                            end
+                            self:NavigateTo(self:GetPos() + Away * 250, 220, nil)
+                            self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
                         else
                             self:RunCalm(Target, TargetPos, DistSqr, IsCrouched, Now)
                         end
-                    elseif Now < self.FreezeUntil then
-                        self.loco:SetDesiredSpeed(0)
-                        self.loco:FaceTowards(TargetPos)
-                        self:ApplyNativeSequence(self:ResolveSequenceName(false, IsCrouched, false))
-                        WaitTime = 0.08
-                    elseif Now < self.FleeUntil then
-                        local Away = (self:GetPos() - TargetPos):GetNormalized()
-                        self:NavigateTo(self:GetPos() + Away * 250, 220)
-                        self:ApplyNativeSequence(self:ResolveSequenceName(true, IsCrouched, not self.loco:IsOnGround()))
-                    else
-                        self:RunCalm(Target, TargetPos, DistSqr, IsCrouched, Now)
                     end
 
                     coroutine.wait(WaitTime)
@@ -3682,7 +4105,7 @@ if SERVER then
         if math.random(1, 100) <= NpcSoundEchoChance then
             local EchoPitch__ = math.Clamp(math.floor(BasePitch__ * math.Rand(0.6, 0.8)), 40, 140)
             timer.Simple(math.Rand(0.8, 2.2), function()
-                if IsValid(self) then
+                if IsValid(self) and not self.IsTargetPlayer then
                     self:EmitSound(Name__, 82, EchoPitch__, 1.0)
                 end
             end)
@@ -3892,6 +4315,7 @@ if CLIENT then
         self.WeaponClientside  = nil
         self.CachedWeaponModel = ""
         self.CachedModelName   = ""
+        self.CachedSeed        = -1
         self.DistortionsSetup  = false
 
         self.GluedLayers       = {}
@@ -3946,6 +4370,7 @@ if CLIENT then
     end
 
     function ENT:BuildGhostPlan(Seed)
+        if Seed == nil or Seed == 0 then Seed = 1 end
         local Level, NextSeed = RollDistortionLevel(Seed)
         return BuildSparseDistortionPlan(self, NextSeed, Level)
     end
@@ -3976,7 +4401,7 @@ if CLIENT then
         end
     end
 
-    local EyeTwitchPeriod = 3.4
+    local EyeTwitchPeriod = 1.8
 
     local function TwitchHash(Index, Seed)
         local Value__ = math.floor(Index * 7919 + Seed * 104729)
@@ -3994,15 +4419,15 @@ if CLIENT then
         local Epoch__ = math.floor(Timeline__ / EyeTwitchPeriod)
         local LocalTime__ = Timeline__ - Epoch__ * EyeTwitchPeriod
 
-        local StartTime__ = 0.25 + TwitchHash(Epoch__ * 13 + 3, Seed) * (EyeTwitchPeriod - 1.35)
-        local Duration__ = 0.14 + TwitchHash(Epoch__ * 13 + 5, Seed) * 0.20
+        local StartTime__ = 0.10 + TwitchHash(Epoch__ * 13 + 3, Seed) * 0.55
+        local Duration__ = 0.22 + TwitchHash(Epoch__ * 13 + 5, Seed) * 0.38
         local ActiveStart__ = StartTime__
         local ActiveDuration__ = Duration__
 
         if LocalTime__ < ActiveStart__ or LocalTime__ >= ActiveStart__ + ActiveDuration__ then
-            if TwitchHash(Epoch__ * 13 + 7, Seed) < 0.45 then
-                local Start2__ = StartTime__ + Duration__ + 0.12 + TwitchHash(Epoch__ * 13 + 9, Seed) * 0.22
-                local Duration2__ = 0.08 + TwitchHash(Epoch__ * 13 + 11, Seed) * 0.12
+            if TwitchHash(Epoch__ * 13 + 7, Seed) < 0.78 then
+                local Start2__ = StartTime__ + Duration__ + 0.05 + TwitchHash(Epoch__ * 13 + 9, Seed) * 0.16
+                local Duration2__ = 0.14 + TwitchHash(Epoch__ * 13 + 11, Seed) * 0.24
                 if LocalTime__ >= Start2__ and LocalTime__ < Start2__ + Duration2__ then
                     ActiveStart__ = Start2__
                     ActiveDuration__ = Duration2__
@@ -4020,11 +4445,11 @@ if CLIENT then
         local JerkY__ = TwitchHash(Epoch__ * 131 + Step__, Seed + 29) * 2 - 1
         local BlinkRoll__ = TwitchHash(Epoch__ * 173 + Step__, Seed + 47)
         local Decay__ = 1 - U__
-        local Pulse__ = 0.55 + 0.45 * Decay__
+        local Pulse__ = 0.75 + 0.25 * Decay__
         local Blink__ = 0
 
-        if BlinkRoll__ > 0.38 then
-            Blink__ = math.Clamp((0.35 + (BlinkRoll__ - 0.38) * 1.1) * Pulse__, 0, 1)
+        if BlinkRoll__ > 0.18 then
+            Blink__ = math.Clamp((0.55 + (BlinkRoll__ - 0.18) * 0.9) * Pulse__, 0, 1)
         end
 
         return {
@@ -4131,20 +4556,18 @@ if CLIENT then
         Ghost.GMMHeadBasePos = Vector(0, 0, 0)
         Ghost.GMMHeadTwitchApplied = false
 
-        if not Ghost.GMMHasEyeFlexes then
-            local HeadBone__ = FindHeadBone(Ghost)
-            if HeadBone__ ~= nil and HeadBone__ >= 0 then
-                Ghost.GMMHeadBone = HeadBone__
+        local HeadBone__ = FindHeadBone(Ghost)
+        if HeadBone__ ~= nil and HeadBone__ >= 0 then
+            Ghost.GMMHeadBone = HeadBone__
 
-                if Plan ~= nil then
-                    for Index__ = 1, #Plan do
-                        local Entry__ = Plan[Index__]
-                        if Entry__.Bone == HeadBone__ then
-                            Ghost.GMMHeadBaseAng = Entry__.Ang
-                            Ghost.GMMHeadBaseScale = Entry__.Scale
-                            Ghost.GMMHeadBasePos = Entry__.Pos
-                            break
-                        end
+            if Plan ~= nil then
+                for Index__ = 1, #Plan do
+                    local Entry__ = Plan[Index__]
+                    if Entry__.Bone == HeadBone__ then
+                        Ghost.GMMHeadBaseAng = Entry__.Ang
+                        Ghost.GMMHeadBaseScale = Entry__.Scale
+                        Ghost.GMMHeadBasePos = Entry__.Pos
+                        break
                     end
                 end
             end
@@ -4216,8 +4639,8 @@ if CLIENT then
             end
         end
 
-        local YawAmount__ = (Twitch.Amount or 0) * 0.55
-        local PitchAmount__ = (Twitch.Amount2 or 0) * 0.30
+        local YawAmount__ = (Twitch.Amount or 0) * 0.85
+        local PitchAmount__ = (Twitch.Amount2 or 0) * 0.50
 
         for Index__ = 1, #Map__.Yaw do
             SetGhostFlexTwitchValue(Ghost, Map__.Yaw[Index__], YawAmount__)
@@ -4256,17 +4679,17 @@ if CLIENT then
 
         local JerkX__ = Twitch.Amount or 0
         local JerkY__ = Twitch.Amount2 or 0
-        local Strength__ = 0.35 + 0.65 * math.abs(Twitch.Blink or 0) + 0.25 * (Twitch.Decay or 0)
+        local Strength__ = 0.55 + 0.65 * math.abs(Twitch.Blink or 0) + 0.25 * (Twitch.Decay or 0)
 
         Ghost:ManipulateBoneAngles(HeadBone__, Angle(
-                BaseAng__.p + JerkY__ * 7.5 * Strength__,
-                BaseAng__.y + JerkX__ * 6.0 * Strength__,
-                BaseAng__.r + JerkX__ * 4.5 * Strength__))
+                BaseAng__.p + JerkY__ * 12.0 * Strength__,
+                BaseAng__.y + JerkX__ * 10.0 * Strength__,
+                BaseAng__.r + JerkX__ * 7.0 * Strength__))
         Ghost:ManipulateBoneScale(HeadBone__, BaseScale__)
         Ghost:ManipulateBonePosition(HeadBone__, BasePos__ + Vector(
-                JerkX__ * 0.35 * Strength__,
-                JerkY__ * 0.30 * Strength__,
-                JerkY__ * 0.25 * Strength__))
+                JerkX__ * 0.50 * Strength__,
+                JerkY__ * 0.42 * Strength__,
+                JerkY__ * 0.32 * Strength__))
         if Ghost.InvalidateBoneCache ~= nil then
             Ghost:InvalidateBoneCache()
         end
@@ -4408,6 +4831,44 @@ if CLIENT then
         self.CachedGhostModel  = Model
     end
 
+    local function IsPlayerLookingAtStillLife(Ply, Ent)
+        if not IsValid(Ply) or not Ply:IsPlayer() then return false end
+        if Ply.Alive ~= nil and not Ply:Alive() then return false end
+
+        local EyePos = Ply:EyePos()
+        local Center = Ent:WorldSpaceCenter()
+        local ToCenter = Center - EyePos
+        local DistSqr = ToCenter:LengthSqr()
+
+        if DistSqr < 1 or DistSqr > (3000 * 3000) then return false end
+
+        local Dir = ToCenter:GetNormalized()
+        local Aim = Ply:GetAimVector()
+
+        if Aim:Dot(Dir) < 0.55 then return false end
+
+        local Tr = util.TraceLine({
+            start  = EyePos,
+            endpos = Center,
+            filter = {Ply, Ent},
+            mask   = MASK_SOLID_BRANCH
+        })
+
+        return Tr ~= nil and not Tr.Hit
+    end
+
+    function ENT:IsBeingWatched()
+        local Players = player.GetAll()
+
+        for I = 1, #Players do
+            if IsPlayerLookingAtStillLife(Players[I], self) then
+                return true
+            end
+        end
+
+        return false
+    end
+
     function ENT:SyncGhostTransforms()
         local Ghosts = self.GhostModels
 
@@ -4431,7 +4892,15 @@ if CLIENT then
         if self.LastGhostSyncFrame == Frame then return end
         self.LastGhostSyncFrame = Frame
 
-        local Twitch__ = ComputeEyeTwitch(self:GetMimicSeed(), CurTime())
+        local Watched__ = self:IsBeingWatched()
+        local Twitch__ = nil
+        if not Watched__ then
+            Twitch__ = ComputeEyeTwitch(self:GetMimicSeed(), CurTime())
+        end
+        local GhostRate__ = Rate
+        if Watched__ then
+            GhostRate__ = 1
+        end
 
         for I = 1, #Ghosts do
             local Ghost = Ghosts[I]
@@ -4445,7 +4914,7 @@ if CLIENT then
                 end
 
                 Ghost:SetCycle(Cycle)
-                Ghost:SetPlaybackRate(Rate)
+                Ghost:SetPlaybackRate(GhostRate__)
 
                 for P = 1, #PoseNames do
                     local PoseName = PoseNames[P]
@@ -4477,7 +4946,7 @@ if CLIENT then
     function ENT:SetupLayersAndDistortions()
         local Seed = self:GetMimicSeed()
         if Seed == nil or Seed == 0 then
-            Seed = math.random(1, 999999)
+            Seed = 1
         end
 
         local BoneCount = self:GetBoneCount() or 0
@@ -4518,29 +4987,48 @@ if CLIENT then
             L = L + 1
         end
 
+        local BasePlan = self:BuildGhostPlan(Seed)
         local FlexNum = self:GetFlexNum() or 0
         local F = 0
         while F < FlexNum do
-            local FName = string.lower(self:GetFlexName(F) or "")
-            if string.find(FName, "jaw") ~= nil then
-                self:SetFlexWeight(F, math.Rand(0.10, 0.35))
-            elseif string.find(FName, "mouth") ~= nil or string.find(FName, "lip") ~= nil then
-                self:SetFlexWeight(F, math.Rand(0.05, 0.22))
-            elseif string.find(FName, "smile") ~= nil or string.find(FName, "sneer") ~= nil then
-                self:SetFlexWeight(F, math.Rand(0.12, 0.38))
-            elseif string.find(FName, "blink") ~= nil or string.find(FName, "wide") ~= nil then
-                self:SetFlexWeight(F, math.Rand(0.10, 0.30))
-            end
+            self:SetFlexWeight(F, 0)
             F = F + 1
+        end
+        for FlexId, Weight in pairs(BasePlan.Flexes or {}) do
+            self:SetFlexWeight(FlexId, Weight)
         end
 
         self.DistortionsSetup = true
     end
 
     function ENT:FindHandBoneMatrix()
+        if self.SetupBones ~= nil then
+            self:SetupBones()
+        end
+
+        -- Prefer the attachment bone matrix directly, as it's more reliable for weapon positioning
+        local AttBoneIdx = self:LookupBone("ValveBiped.Anim_Attachment_RH")
+        if AttBoneIdx ~= nil and AttBoneIdx >= 0 then
+            local Mat = self:GetBoneMatrix(AttBoneIdx)
+            if Mat ~= nil then
+                return Mat, true
+            end
+        end
+
+        -- Fallback to attachment lookup (world space)
+        local AttId = self:LookupAttachment("anim_attachment_RH")
+        if AttId ~= nil and AttId > 0 then
+            local AttData = self:GetAttachment(AttId)
+            if AttData ~= nil then
+                local Mat = Matrix()
+                Mat:SetTranslation(AttData.Pos)
+                Mat:SetAngles(AttData.Ang)
+                return Mat, true
+            end
+        end
+
         local Candidates = {
             "ValveBiped.Bip01_R_Hand",
-            "ValveBiped.Anim_Attachment_RH",
             "RightHand",
             "ValveBiped.Bip01_R_Finger2",
             "ValveBiped.forward"
@@ -4551,28 +5039,24 @@ if CLIENT then
             if BoneIndex ~= nil and BoneIndex >= 0 then
                 local Mat = self:GetBoneMatrix(BoneIndex)
                 if Mat ~= nil then
-                    return Mat
+                    return Mat, false
                 end
             end
         end
 
-        local AttId = self:LookupAttachment("anim_attachment_RH")
-        if AttId ~= nil and AttId > 0 then
-            local AttData = self:GetAttachment(AttId)
-            if AttData ~= nil then
-                local Mat = Matrix()
-                Mat:SetTranslation(AttData.Pos)
-                Mat:SetAngles(AttData.Ang)
-                return Mat
-            end
-        end
-
-        return nil
+        return nil, false
     end
 
-    function ENT:RenderHeldWeaponPass(HandMatrix)
+    function ENT:RenderHeldWeaponPass(HandMatrix, IsAttachment)
         local WepModel = self:GetMimicWeaponModel()
-        if WepModel == nil or WepModel == "" or not util.IsValidModel(WepModel) then return end
+        if WepModel == nil or WepModel == "" or not util.IsValidModel(WepModel) then
+            if IsValid(self.WeaponClientside) then
+                self.WeaponClientside:Remove()
+                self.WeaponClientside = nil
+            end
+            self.CachedWeaponModel = ""
+            return
+        end
 
         if self.CachedWeaponModel ~= WepModel then
             if IsValid(self.WeaponClientside) then
@@ -4590,8 +5074,14 @@ if CLIENT then
         local WepPos = HandMatrix:GetTranslation()
         local WepAng = HandMatrix:GetAngles()
 
-        WepAng:RotateAroundAxis(WepAng:Forward(), 180)
-        WepAng:RotateAroundAxis(WepAng:Up(), 90)
+        if IsAttachment then
+            -- Weapon world models typically have origin at model center, not grip.
+            -- Offset forward along the gun's barrel (local forward) to align grip with hand.
+            WepPos = WepPos + WepAng:Forward() * 4
+        else
+            WepAng:RotateAroundAxis(WepAng:Forward(), 180)
+            WepAng:RotateAroundAxis(WepAng:Up(), 90)
+        end
 
         self.WeaponClientside:SetPos(WepPos)
         self.WeaponClientside:SetAngles(WepAng)
@@ -4603,6 +5093,14 @@ if CLIENT then
         self.GhostPlans   = self.GhostPlans or {}
 
         local CurrentModel = self:GetModel()
+        local CurrentSeed  = self:GetMimicSeed() or 0
+
+        if self.CachedSeed ~= CurrentSeed then
+            self.CachedSeed = CurrentSeed
+            self.DistortionsSetup = false
+            self.NextGhostRebuild = 0
+            self:ClearGhostModels()
+        end
 
         if self.CachedModelName ~= CurrentModel or not self.DistortionsSetup then
             self.CachedModelName = CurrentModel
@@ -4620,9 +5118,9 @@ if CLIENT then
 
         self:SyncGhostTransforms()
 
-        local HandMatrix = self:FindHandBoneMatrix()
+        local HandMatrix, IsAttachment = self:FindHandBoneMatrix()
         if HandMatrix ~= nil then
-            self:RenderHeldWeaponPass(HandMatrix)
+            self:RenderHeldWeaponPass(HandMatrix, IsAttachment)
         end
     end
 

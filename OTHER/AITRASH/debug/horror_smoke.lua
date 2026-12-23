@@ -145,7 +145,7 @@ end
 function CreateMaterial(name, kind, keys)
     return { path = keys["$basetexture"], IsError = function() return false end }
 end
-function file.Exists(path) return type(path) == "string" and path:find("pisechnik/face%d+%.vtf$") ~= nil end
+function file.Exists(path) return type(path) == "string" and (path:find("pisechnik/face%d+%.vtf$") ~= nil or path:find("horror/%d+%.png$") ~= nil) end
 
 function render.GetLightColor(pos)
     local v = T.Light
@@ -272,12 +272,12 @@ assert(T.Draws > 0, "shadow drew nothing")
 assert(T.Models[1] ~= nil and T.Models[1].DrawModel ~= nil, "model missing")
 print("SHADOW_OK model_draws=" .. T.Models[1].Draws)
 
--- 7) crouched crawler spawns low
+-- 7) crawler spawns with sprite size
 H.Clear()
 T.Normal = Vector(0, 0, 1)
 local cr = H.ForceSpawn(H.Type.CRAWLER)
 assert(cr ~= nil, "crawler spawn failed")
-assert(cr.H < cr.W, "crawler should be wide and low")
+assert(cr.H > 0 and cr.W > 0 and cr.MoveSpeed == 55, "crawler should use full-body sprite with crawl speed")
 
 -- 8) silence override forces observers even in light and cleans up
 T.Light = 255
@@ -299,11 +299,11 @@ assert(H.GetGhostCount() == 0 and H.GetFear() == 0, "cleanup did not clear silen
 assert(H.SetSilence(false) == false, "silence override did not disable")
 print("SILENCE_OK ghosts=" .. SilenceSeen)
 
--- 9) debug convar and shutdown cleanup
-T.Convars["gmm_horror_debug"] = "1"
-T.Convars["gmm_horror_enable"] = "0"
-assert(H.IsActive() == false, "convar disable ignored")
-T.Convars["gmm_horror_enable"] = "1"
+-- 9) config enable and shutdown cleanup
+H.Config.Enabled = false
+assert(H.IsActive() == false, "config disable ignored")
+H.Config.Enabled = true
+assert(H.IsActive() == true, "config enable ignored")
 local Shutdown = assert(T.Hooks["ShutDown|gmm_horror_shutdown"], "ShutDown hook missing")
 Shutdown()
 assert(T.Hooks["Think|gmm_horror_think"] == nil, "think not removed")
@@ -311,6 +311,7 @@ assert(T.Hooks["PostDrawTranslucentRenderables|gmm_horror_draw"] == nil, "draw n
 assert(not IsValid(T.Models[1]), "shadow model not removed")
 print("SHUTDOWN_OK")
 
--- 10) commands exist
-assert(T.Commands["gmm_horror_force"] and T.Commands["gmm_horror_clear"] and T.Commands["gmm_horror_reset"], "commands missing")
+-- 10) removed commands
+assert(T.Commands["gmm_horror_force"] == nil and T.Commands["gmm_horror_clear"] == nil and T.Commands["gmm_horror_reset"] == nil, "removed commands still registered")
+assert(T.Convars["gmm_horror_enable"] == nil and T.Convars["gmm_horror_debug"] == nil, "removed convars still registered")
 print("HORROR_SMOKE_OK")

@@ -106,6 +106,105 @@ if CLIENT then
         end
     end
 
+    local function SplitPleaChars(Text)
+        local Chars = {}
+        local Index = 1
+        local Len   = #Text
+
+        while Index <= Len do
+            local Byte = string.byte(Text, Index)
+            local Size = 1
+            if Byte ~= nil then
+                if Byte >= 240 then
+                    Size = 4
+                elseif Byte >= 224 then
+                    Size = 3
+                elseif Byte >= 192 then
+                    Size = 2
+                end
+            end
+            if Index + Size - 1 > Len then Size = 1 end
+
+            Chars[#Chars + 1] = string.sub(Text, Index, Index + Size - 1)
+            Index = Index + Size
+        end
+
+        return Chars
+    end
+
+    local function WrapPleaText(Text, FontName, MaxWidth)
+        if MaxWidth < 40 then MaxWidth = 40 end
+
+        surface.SetFont(FontName)
+        local _, SingleHeight = surface.GetTextSize("Ag")
+        if SingleHeight == nil or SingleHeight <= 0 then SingleHeight = 28 end
+        local LineHeight = SingleHeight + 2
+
+        local Lines = {}
+        local Paragraphs = string.Explode("\n", tostring(Text or ""))
+
+        for P = 1, #Paragraphs do
+            local Paragraph = string.gsub(Paragraphs[P], "\r", "")
+
+            if Paragraph == "" then
+                Lines[#Lines + 1] = ""
+            else
+                local Current = ""
+
+                for Word in string.gmatch(Paragraph, "%S+") do
+                    local Candidate = Current == "" and Word or (Current .. " " .. Word)
+                    local CandidateW = surface.GetTextSize(Candidate)
+
+                    if CandidateW <= MaxWidth then
+                        Current = Candidate
+                    elseif Current ~= "" then
+                        Lines[#Lines + 1] = Current
+                        Current = ""
+
+                        local WordW = surface.GetTextSize(Word)
+                        if WordW <= MaxWidth then
+                            Current = Word
+                        else
+                            local Chars = SplitPleaChars(Word)
+                            local Chunk = ""
+                            for C = 1, #Chars do
+                                local Test = Chunk .. Chars[C]
+                                if Chunk ~= "" and surface.GetTextSize(Test) > MaxWidth then
+                                    Lines[#Lines + 1] = Chunk
+                                    Chunk = Chars[C]
+                                else
+                                    Chunk = Test
+                                end
+                            end
+                            Current = Chunk
+                        end
+                    else
+                        local Chars = SplitPleaChars(Word)
+                        local Chunk = ""
+                        for C = 1, #Chars do
+                            local Test = Chunk .. Chars[C]
+                            if Chunk ~= "" and surface.GetTextSize(Test) > MaxWidth then
+                                Lines[#Lines + 1] = Chunk
+                                Chunk = Chars[C]
+                            else
+                                Chunk = Test
+                            end
+                        end
+                        Current = Chunk
+                    end
+                end
+
+                if Current ~= "" then
+                    Lines[#Lines + 1] = Current
+                end
+            end
+        end
+
+        if #Lines == 0 then Lines[1] = "" end
+
+        return Lines, LineHeight
+    end
+
     Dev.UI.DrawPleaSubtitle = function(Width, Height)
         local Plea = Dev.ActivePlea
         if Plea == nil or RealTime() >= Plea.EndsAt then return end
@@ -113,12 +212,28 @@ if CLIENT then
         local TimeLeft = Plea.EndsAt - RealTime()
         local Alpha    = math.Clamp(TimeLeft * 255, 0, 255)
 
+        local MaxBoxW  = math.min(Width - 80, math.max(260, Width * 0.62))
+        local MaxTextW = MaxBoxW - 32
+
+        if Plea.HudText ~= Plea.Text or Plea.HudMaxW ~= MaxTextW then
+            Plea.HudText = Plea.Text
+            Plea.HudMaxW = MaxTextW
+            Plea.HudLines, Plea.HudLineH = WrapPleaText(Plea.Text, "gmm_Dev_SubText", MaxTextW)
+        end
+
+        local Lines  = Plea.HudLines or {Plea.Text}
+        local LineH  = Plea.HudLineH or 22
+        local MaxLineW = 0
         surface.SetFont("gmm_Dev_SubText")
-        local Tw, Th = surface.GetTextSize(Plea.Text)
-        local BoxW   = Tw + 32
-        local BoxH   = Th + 16
-        local BoxX   = math.floor((Width - BoxW) * 0.5)
-        local BoxY   = Height - 120
+        for I = 1, #Lines do
+            local W__ = surface.GetTextSize(Lines[I])
+            if W__ ~= nil and W__ > MaxLineW then MaxLineW = W__ end
+        end
+
+        local BoxW = math.min(MaxBoxW, MaxLineW + 32)
+        local BoxH = #Lines * LineH + 16
+        local BoxX = math.floor((Width - BoxW) * 0.5)
+        local BoxY = math.max(20, math.floor(Height - 80 - BoxH))
 
         surface.SetDrawColor(20, 10, 10, math.floor(Alpha * 0.8))
         surface.DrawRect(BoxX, BoxY, BoxW, BoxH)
@@ -128,8 +243,13 @@ if CLIENT then
 
         local JitterX = math.random(-1, 1)
         local JitterY = math.random(-1, 1)
+        local CenterX = math.floor(Width * 0.5) + JitterX
+        local TextCol = Color(255, 140, 110, Alpha)
 
-        draw.SimpleText(Plea.Text, "gmm_Dev_SubText", math.floor(Width * 0.5) + JitterX, BoxY + math.floor(BoxH * 0.5) + JitterY, Color(255, 140, 110, Alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        for I = 1, #Lines do
+            local LineY = BoxY + 8 + (I - 1) * LineH + JitterY
+            draw.SimpleText(Lines[I], "gmm_Dev_SubText", CenterX, LineY, TextCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+        end
     end
 
     Dev.UI.Render = function(Width, Height, Margin)
@@ -1518,10 +1638,26 @@ if CLIENT then
                 local Dir = Ply:EyePos() - HeadPos
                 local Ang = Angle(0, Dir:Angle().y - 90, 90)
 
+                local WorldMaxW = 520
+                if Plea.WorldText ~= Plea.Text or Plea.WorldMaxW ~= WorldMaxW then
+                    Plea.WorldText = Plea.Text
+                    Plea.WorldMaxW = WorldMaxW
+                    Plea.WorldLines, Plea.WorldLineH = WrapPleaText(Plea.Text, "gmm_Dev_GhostHead", WorldMaxW)
+                end
+
+                local WorldLines = Plea.WorldLines or {Plea.Text}
+                local WorldLineH = Plea.WorldLineH or 32
+
                 cam.Start3D2D(HeadPos, Ang, 0.12)
                 local ShkX = math.random(-1, 1)
                 local ShkY = math.random(-1, 1)
-                draw.SimpleText(Plea.Text, "gmm_Dev_GhostHead", ShkX, ShkY, Color(255, 90, 70, 240), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                local StartY = -((#WorldLines - 1) * WorldLineH) * 0.5
+                local PleaCol = Color(255, 90, 70, 240)
+
+                for I = 1, #WorldLines do
+                    local LineY = StartY + (I - 1) * WorldLineH + ShkY
+                    draw.SimpleText(WorldLines[I], "gmm_Dev_GhostHead", ShkX, LineY, PleaCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                end
                 cam.End3D2D()
             end
         end

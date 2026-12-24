@@ -123,11 +123,13 @@ if SERVER then
     local BuddyMissMin  = 8
     local BuddyMissMax  = 20
     local FarewellRange    = 1000
+    local SayChatRange     = 1000
 
     local BuddyRangeSqr     = BuddyRange * BuddyRange
     local BuddyLookRangeSqr = BuddyLookRange * BuddyLookRange
     local BuddyDropRangeSqr = BuddyDropRange * BuddyDropRange
     local FarewellRangeSqr  = FarewellRange * FarewellRange
+    local SayChatRangeSqr   = SayChatRange * SayChatRange
 
     -- История переписки: 10 записей (5 циклов "игрок + птица")
     local HistoryLimit        = 10
@@ -347,7 +349,12 @@ if SERVER then
             Maxs = Vector(10, 10, 30)
         end
 
-        self:PhysicsInitBox(Mins * ModelScale, Maxs * ModelScale)
+        local SelectPad = Vector(8, 8, 4)
+        local CollisionMins = Mins * ModelScale - SelectPad
+        local CollisionMaxs = Maxs * ModelScale + SelectPad
+
+        self:PhysicsInitBox(CollisionMins, CollisionMaxs)
+        self:SetCollisionBounds(CollisionMins, CollisionMaxs)
         self:SetMoveType(MOVETYPE_VPHYSICS)
         self:SetSolid(SOLID_VPHYSICS)
         self:SetUseType(SIMPLE_USE)
@@ -476,7 +483,13 @@ if SERVER then
         if IsValid(Target) and Target:IsPlayer() then
             local Mem = self:GetMemoryOrNew(Target)
             AddToHistory(Mem, "CRYBIRD", SafeText)
-            SendChat(Target, SafeText, Mood)
+        end
+
+        local Pos = self:GetPos()
+        for _, Ply in ipairs(player.GetAll()) do
+            if IsValid(Ply) and (Ply == Target or Pos:DistToSqr(Ply:GetPos()) <= SayChatRangeSqr) then
+                SendChat(Ply, SafeText, Mood)
+            end
         end
 
         local Pitch = Mood == MoodAngry and math.random(40, 60) or math.random(170, 210)
@@ -2277,6 +2290,10 @@ if CLIENT then
         self.ParticleAcc = 0
         self.SayBuiltId  = 0
 
+        local SelectPad = Vector(8, 8, 4)
+        self:SetCollisionBounds(Mins * ModelScale - SelectPad, Maxs * ModelScale + SelectPad)
+        self:SetSolid(SOLID_BBOX)
+        self:SetMoveType(MOVETYPE_NONE)
         self:SetRenderBounds(Mins * ModelScale - BoundsPadLow, Maxs * ModelScale + BoundsPadHigh)
     end
 

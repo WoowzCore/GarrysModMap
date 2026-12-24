@@ -40,6 +40,44 @@ GMM.Maps = {
 
     SToilet = GMM.Func.ThatMap("toiletmap"),
 }
+GMM.MapInfo = {
+    Default              = {Name = "DEFAULT", Core3Explore = true},
+    Flood                = {Name = "FLOOD", Core3Explore = true},
+    Old                  = {Name = "OLD", Core3Explore = true},
+    Real                 = {Name = "REAL", Core3Explore = true},
+    Dark                 = {Name = "DARK", Core3Explore = true},
+    Goofy                = {Name = "GOOFY", Core3Explore = true},
+    Pavel                = {Name = "PAVEL", Core3Explore = true},
+    Nastol               = {Name = "NASTOLGIC", Core3Explore = true},
+    Backrooms            = {Name = "BACKROOMS", Core3Explore = true},
+    SToilet              = {Name = "TOILET", Core3Explore = true},
+    Anhedonia            = {Name = "ANHEDONIA", Core3Explore = true},
+    Lane                 = {Name = "LANE", Core3Explore = true},
+    Multiplayer          = {Name = "MULTIPLAYER"},
+    f5099cd              = {Name = "F5099CD"},
+    NeverSee             = {Name = "NEVERSEE"},
+    WoowzCoreUnityLevel0 = {Name = "WOOWZCOREL0"},
+    WoowzCoreJava        = {Name = "WOOWZCOREJAVA"},
+}
+
+for Key in pairs(GMM.Maps) do
+    if GMM.MapInfo[Key] == nil then
+        error("[GMM] [BOOTSTRAP] MAP INFO MISSING FOR KEY: " .. tostring(Key), 0)
+    end
+end
+
+GMM.Func.GetMapInfo = function(Key)
+    if Key == nil then Key = GMM.Func.GetMapKeyOrNil() end
+    local Info = nil
+    if Key ~= nil then Info = GMM.MapInfo[Key] end
+    if Info ~= nil then return Info end
+    return {Name = string.upper(GMM.CurrentMap)}
+end
+
+GMM.Func.MapNeedsExplore = function(Key)
+    return GMM.Func.GetMapInfo(Key).Core3Explore == true
+end
+
 GMM.Func.GetMapKeyOrNil = function()
     for Key, IsThisMap in pairs(GMM.Maps) do
         if IsThisMap then return Key end

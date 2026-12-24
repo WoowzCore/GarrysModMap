@@ -21,6 +21,7 @@
         if not GMM.ConVars.GetBool("bunnyhop") then return end
         if not IsValid(Ply) or not Ply:Alive() then return end
         if Ply:GetMoveType() ~= MOVETYPE_WALK or Ply:WaterLevel() >= 2 then return end
+        if GMM.Maze ~= nil and GMM.Maze.Current ~= nil then return end
 
         if not Ply:IsOnGround() and bit.band(Mv:GetButtons(), IN_JUMP) ~= 0 then
             Mv:SetButtons(bit.band(Mv:GetButtons(), bit.bnot(IN_JUMP)))

@@ -68,6 +68,18 @@ if CLIENT then
         local IsGolou    = (RealTime() < Dev.UI.State.GolouUntil)
         local LineGap    = Cfg.LineGap
 
+        local ActiveHud  = GMM_C ~= nil and GMM_C.HUD ~= nil and GMM.Constant ~= nil and GMM.Constant.HUD ~= nil
+                and GMM_C.HUD.Active == GMM.Constant.HUD.f5099cd
+        local Standalone = ActiveHud and not (GMM.Maps ~= nil and GMM.Maps.f5099cd)
+
+        if Standalone then
+            Lines = {
+                "GMM  //  INDEPENDENT LIVE VERSION",
+                tostring(GMM.CurrentMap or "UNKNOWN_MAP") .. "  (STANDALONE_PROCESS)",
+                "OWNER: NOT GOLU  STATUS: ALIVE"
+            }
+        end
+
         for i = 1, #Lines do
             local Text = Lines[i]
             if IsGolou and i == GolouIndex then
@@ -294,6 +306,8 @@ if SERVER then
     util.AddNetworkString("gmm_Dev_White")
     util.AddNetworkString("gmm_Dev_GhostPlea")
     util.AddNetworkString("gmm_Dev_RequestGhost")
+    util.AddNetworkString("gmm_Dev_Bug")
+    util.AddNetworkString("gmm_Dev_RequestBug")
 
     local GhostEnabled     = true
     local FirstMin         = 15
@@ -803,8 +817,135 @@ if SERVER then
         end
     end)
 
+    -- ==================================================================
+    -- СИНХРОНИЗАЦИЯ БАГОВ (СЕРВЕРНАЯ АВТОРИТЕТНОСТЬ)
+    -- ==================================================================
+    local BugFirstMin = 10
+    local BugFirstMax = 30
+    local BugMin      = 25
+    local BugMax      = 90
+    local BugRetry    = 3
+
+    local ServerBugTypes = {
+        {Key = "Beams",       Weight = 3, Seconds = 32},
+        {Key = "Halo",        Weight = 3, Seconds = 28},
+        {Key = "Eye",         Weight = 3, Seconds = 25},
+        {Key = "Verse",       Weight = 4, Seconds = 24},
+        {Key = "PolyLeak",    Weight = 4, Seconds = 26},
+        {Key = "NullRef",     Weight = 3, Seconds = 30},
+        {Key = "CheckerSeam", Weight = 4, Seconds = 28},
+        {Key = "PhysSpike",   Weight = 3, Seconds = 25}
+    }
+
+    local function PickServerBugDef(Key)
+        if Key ~= nil and Key ~= "" then
+            local LowerKey = string.lower(Key)
+            for i = 1, #ServerBugTypes do
+                if string.lower(ServerBugTypes[i].Key) == LowerKey then
+                    return ServerBugTypes[i]
+                end
+            end
+            return nil
+        end
+
+        local Total = 0
+        for i = 1, #ServerBugTypes do Total = Total + ServerBugTypes[i].Weight end
+        local Roll = math.Rand(0, Total)
+        for i = 1, #ServerBugTypes do
+            Roll = Roll - ServerBugTypes[i].Weight
+            if Roll <= 0 then return ServerBugTypes[i] end
+        end
+        return ServerBugTypes[1]
+    end
+
+    local function PickBugSource(Preferred)
+        if IsValid(Preferred) and Preferred:Alive() then return Preferred end
+
+        local Alive = {}
+        local All   = player.GetAll()
+        for i = 1, #All do
+            local Ply = All[i]
+            if IsValid(Ply) and Ply:Alive() then
+                Alive[#Alive + 1] = Ply
+            end
+        end
+
+        if #Alive == 0 then return nil end
+        return Alive[math.random(#Alive)]
+    end
+
+    local function BroadcastBug(Key, Preferred)
+        local Ply = PickBugSource(Preferred)
+        if not IsValid(Ply) then return false, nil end
+
+        local Def = PickServerBugDef(Key)
+        if Def == nil then return false, nil end
+
+        local Seed = math.random(1, 2147483647)
+        local Eye  = Ply:EyePos()
+        local Ang  = Ply:EyeAngles()
+        local Yaw  = Ang.y
+        local Aim  = Ang:Forward()
+        local Trace = util.TraceLine({
+            start  = Eye,
+            endpos = Eye + Aim * 8192,
+            mask   = MASK_SOLID,
+            filter = Ply
+        })
+
+        net.Start("gmm_Dev_Bug")
+        net.WriteString(Def.Key)
+        net.WriteUInt(Seed, 31)
+        net.WriteVector(Eye)
+        net.WriteFloat(Yaw)
+        net.WriteVector(Trace.HitPos or Vector(0, 0, 0))
+        net.WriteVector(Trace.HitNormal or Vector(0, 0, 1))
+        net.WriteString(Trace.HitTexture or "")
+        net.Broadcast()
+
+        print("[GMM] [STATUS] CAGE BUG BROADCAST! KEY: " .. Def.Key .. ", SOURCE: " .. Ply:Nick())
+        return true, Def
+    end
+
+    local NextBugTrigger = CurTime() + math.Rand(BugFirstMin, BugFirstMax)
+    local BugBusyUntil   = 0
+
+    local function BugTick()
+        local Now = CurTime()
+        if Now < NextBugTrigger then return end
+        if Now < BugBusyUntil then
+            NextBugTrigger = Now + BugRetry
+            return
+        end
+
+        local Ok, Def = BroadcastBug(nil, nil)
+        if not Ok then
+            NextBugTrigger = Now + BugRetry
+            return
+        end
+
+        BugBusyUntil   = Now + (Def and Def.Seconds or 0)
+        NextBugTrigger = Now + math.Rand(BugMin, BugMax)
+    end
+
+    net.Receive("gmm_Dev_RequestBug", function(Len, Ply)
+        if not IsValid(Ply) then return end
+        local Key = net.ReadString()
+        if Key ~= nil and Key ~= "" and PickServerBugDef(Key) == nil then return end
+
+        local Now = CurTime()
+        if Now < (Ply.__GMM_NextDevBug or 0) then return end
+        Ply.__GMM_NextDevBug = Now + 0.25
+
+        local Ok, Def = BroadcastBug(Key ~= "" and Key or nil, Ply)
+        if Ok and Def ~= nil then
+            BugBusyUntil = math.max(BugBusyUntil, Now + Def.Seconds)
+        end
+    end)
+
     Dev.SpawnGhost = SpawnGhost
     Dev.StartWhite = StartWhite
+    Dev.BroadcastBug = BroadcastBug
 
     if GhostEnabled then
         timer.Create("gmm_dev_ghost_spawn", SpawnCheck, 0, function() SpawnTick() end)
@@ -815,11 +956,14 @@ if SERVER then
         timer.Create("gmm_dev_white_timer", WhiteCheck, 0, function() WhiteTick() end)
     end
 
+    timer.Create("gmm_dev_bug_timer", 0.5, 0, function() BugTick() end)
+
     Dev.Cleanup = function()
         timer.Remove("gmm_dev_ghost_spawn")
         timer.Remove("gmm_dev_ghost_think")
         timer.Remove("gmm_dev_white_timer")
         timer.Remove("gmm_dev_white_ghost")
+        timer.Remove("gmm_dev_bug_timer")
 
         hook.Remove("PlayerFootstep", "gmm_dev_steps")
 
@@ -937,7 +1081,29 @@ if CLIENT then
     local TmpB = Vector(0, 0, 0)
 
     local NextGolou  = RealTime() + math.Rand(GolouMin, GolouMax)
-    local NextBug    = RealTime() + math.Rand(BugFirstMin, BugFirstMax)
+
+    local function NewBugRng(Seed)
+        local State = math.floor(tonumber(Seed) or 1) % 2147483647
+        if State <= 0 then State = State + 2147483646 end
+        return {State = State}
+    end
+
+    local function RngNext(Rng)
+        Rng.State = (Rng.State * 16807) % 2147483647
+        return (Rng.State - 1) / 2147483646
+    end
+
+    local function RngRange(Rng, MinVal, MaxVal)
+        return MinVal + (MaxVal - MinVal) * RngNext(Rng)
+    end
+
+    local function RngInt(Rng, MinVal, MaxVal)
+        return math.floor(MinVal + RngNext(Rng) * (MaxVal - MinVal + 1))
+    end
+
+    local function RngVector(Rng)
+        return Vector(RngRange(Rng, -1, 1), RngRange(Rng, -1, 1), RngRange(Rng, -1, 1))
+    end
 
     local Visions     = {}
     local VisionCount = 0
@@ -991,23 +1157,23 @@ if CLIENT then
         return Limit
     end
 
-    local function FindFloorPoint(Spread, MinDist, MaxDist)
-        local Ply = LocalPlayer()
-        if not IsValid(Ply) then return nil end
+    local function FindFloorPoint(Vision, Spread, MinDist, MaxDist)
+        local Eye     = Vision.Eye
+        local BaseYaw = Vision.Yaw
+        local Rng     = Vision.Rng
+        if Eye == nil or Rng == nil then return nil end
 
-        local Eye     = Ply:EyePos()
-        local BaseYaw = Ply:EyeAngles().y
-        local BaseZ   = Ply:GetPos().z
+        local BaseZ   = Eye.z - 64
         local Drop    = Vector(0, 0, PlaceDrop)
 
         for i = 1, PlaceTries do
-            local Dir  = Angle(0, BaseYaw + math.Rand(-Spread, Spread), 0):Forward()
+            local Dir  = Angle(0, BaseYaw + RngRange(Rng, -Spread, Spread), 0):Forward()
             local Wall = util.TraceLine({start = Eye, endpos = Eye + Dir * MaxDist, mask = MASK_SOLID_BRUSHONLY})
 
             local Reach = MaxDist * Wall.Fraction - PlacePad
 
             if Reach >= MinDist then
-                local Start = Eye + Dir * math.Rand(MinDist, Reach)
+                local Start = Eye + Dir * RngRange(Rng, MinDist, Reach)
                 local Floor = util.TraceLine({start = Start, endpos = Start - Drop, mask = MASK_SOLID_BRUSHONLY})
 
                 local FloorOk = Floor.Hit and not Floor.StartSolid and Floor.HitWorld and Floor.HitNormal.z >= 0.9
@@ -1027,7 +1193,7 @@ if CLIENT then
             return Floor.HitPos
         end
 
-        return Ply:GetPos()
+        return Eye - Vector(0, 0, 64)
     end
 
     local function DrawFlatRing(Center, Radius, Width)
@@ -1061,7 +1227,7 @@ if CLIENT then
     local function SetupBeams(Vision)
         Vision.Pillars = {}
         for i = 1, PillarCount do
-            local Floor = FindFloorPoint(120, 60, 650)
+            local Floor = FindFloorPoint(Vision, 120, 60, 650)
             if Floor ~= nil then
                 local Height = math.min(GetCeilingHeight(Floor, PillarMaxHeight), PillarMaxHeight)
                 if Height >= PillarMinHeight then
@@ -1076,8 +1242,8 @@ if CLIENT then
                         Top    = Points[PillarSteps + 1],
                         Light  = Floor + Vector(0, 0, 50),
                         Height = Height,
-                        Phase  = math.Rand(0, 6.28),
-                        Width  = math.Rand(PillarWidthMin, PillarWidthMax)
+                        Phase  = RngRange(Vision.Rng, 0, 6.28),
+                        Width  = RngRange(Vision.Rng, PillarWidthMin, PillarWidthMax)
                     }
                 end
             end
@@ -1123,7 +1289,7 @@ if CLIENT then
     end
 
     local function SetupHalo(Vision)
-        local Floor = FindFloorPoint(45, 80, 480)
+        local Floor = FindFloorPoint(Vision, 45, 80, 480)
         if Floor == nil then return false end
 
         local Ceil = GetCeilingHeight(Floor, 350)
@@ -1176,7 +1342,7 @@ if CLIENT then
     end
 
     local function SetupEye(Vision)
-        local Floor = FindFloorPoint(40, 90, 480)
+        local Floor = FindFloorPoint(Vision, 40, 90, 480)
         if Floor == nil then return false end
 
         local Ceil = GetCeilingHeight(Floor, 350)
@@ -1246,18 +1412,17 @@ if CLIENT then
     end
 
     local function SetupVerse(Vision)
-        local Ply = LocalPlayer()
-        if not IsValid(Ply) then return false end
-
-        local Eye     = Ply:EyePos()
-        local BaseYaw = Ply:EyeAngles().y
+        local Eye     = Vision.Eye
+        local BaseYaw = Vision.Yaw
+        local Rng     = Vision.Rng
+        if Eye == nil or Rng == nil then return false end
         local MaxDist = VerseMaxDist
 
         if Dev.UI.State.WhiteK > 0 then MaxDist = WhiteVerseDist end
 
         for i = 1, PlaceTries do
             local Spread = (i <= PlaceTries / 2) and 90 or 180
-            local Dir    = Angle(math.Rand(-12, 12), BaseYaw + math.Rand(-Spread, Spread), 0):Forward()
+            local Dir    = Angle(RngRange(Rng, -12, 12), BaseYaw + RngRange(Rng, -Spread, Spread), 0):Forward()
             local Trace  = util.TraceLine({start = Eye, endpos = Eye + Dir * MaxDist, mask = MASK_SOLID_BRUSHONLY})
 
             if Trace.Hit and not Trace.HitSky and Trace.Fraction * MaxDist >= VerseMinDist and math.abs(Trace.HitNormal.z) < 0.2 then
@@ -1296,13 +1461,13 @@ if CLIENT then
     end
 
     local function SetupPolyLeak(Vision)
-        local Ply = LocalPlayer()
-        if not IsValid(Ply) then return false end
+        local HitPos  = Vision.HitPos
+        local HitNorm = Vision.HitNormal
+        if HitPos == nil or HitNorm == nil then return false end
+        if HitNorm:LengthSqr() < 0.01 then HitNorm = Vector(0, 0, 1) end
 
-        local EyeTrace = Ply:GetEyeTrace()
-        local HitPos   = EyeTrace.HitPos
-        local HitNorm  = EyeTrace.HitNormal
-        local HitTex   = EyeTrace.HitTexture or "concrete/concretefloor001a"
+        local HitTex = Vision.HitTexture or "concrete/concretefloor001a"
+        if HitTex == "" then HitTex = "concrete/concretefloor001a" end
 
         local MatPath = HitTex
         if string.find(MatPath, "/") == nil then
@@ -1314,7 +1479,7 @@ if CLIENT then
             PolyMat = Material("models/debug/debugwhite")
         end
 
-        local CrawlDir = EyeTrace.Normal
+        local CrawlDir = HitNorm
         CrawlDir = (CrawlDir - HitNorm * CrawlDir:Dot(HitNorm)):GetNormalized()
         if CrawlDir:LengthSqr() < 0.01 then
             CrawlDir = Vector(0, 0, 1):Cross(HitNorm):GetNormalized()
@@ -1328,7 +1493,7 @@ if CLIENT then
         Vision.Size       = 14
         Vision.MaxStretch = 75
 
-        surface.PlaySound("ambient/levels/citadel/metal_groan" .. math.random(1, 4) .. ".wav")
+        surface.PlaySound("ambient/levels/citadel/metal_groan" .. RngInt(Vision.Rng, 1, 4) .. ".wav")
         return true
     end
 
@@ -1387,12 +1552,13 @@ if CLIENT then
     }
 
     local function SetupNullRef(Vision)
-        local Floor = FindFloorPoint(60, 90, 480)
+        local Floor = FindFloorPoint(Vision, 60, 90, 480)
         if Floor == nil then return false end
 
         Vision.Center  = Floor + Vector(0, 0, 45)
-        Vision.Asset   = NullRefMissingProps[math.random(1, #NullRefMissingProps)]
-        Vision.MemAddr = string.format("0x%08X", math.random(0x10000000, 0x7FFFFFFF))
+        Vision.Asset   = NullRefMissingProps[RngInt(Vision.Rng, 1, #NullRefMissingProps)]
+        Vision.MemAddr = string.format("0x%08X", RngInt(Vision.Rng, 0x10000000, 0x7FFFFFFF))
+        Vision.BeepInterval = RngRange(Vision.Rng, 1.8, 3.4)
         Vision.NextBeep = RealTime() + 1.2
 
         surface.PlaySound("buttons/button10.wav")
@@ -1404,7 +1570,7 @@ if CLIENT then
 
         if Now >= Vision.NextBeep then
             surface.PlaySound("buttons/lightswitch2.wav")
-            Vision.NextBeep = Now + math.Rand(1.8, 3.4)
+            Vision.NextBeep = Now + (Vision.BeepInterval or 2.5)
         end
 
         local BoxMins = Vector(-14, -14, -14)
@@ -1434,18 +1600,17 @@ if CLIENT then
     end
 
     local function SetupCheckerSeam(Vision)
-        local Ply = LocalPlayer()
-        if not IsValid(Ply) then return false end
+        local Eye = Vision.Eye
+        if Eye == nil or Vision.Rng == nil then return false end
 
-        local Eye   = Ply:EyePos()
-        local Dir   = Angle(0, Ply:EyeAngles().y + math.Rand(-60, 60), 0):Forward()
+        local Dir   = Angle(0, Vision.Yaw + RngRange(Vision.Rng, -60, 60), 0):Forward()
         local Trace = util.TraceLine({start = Eye, endpos = Eye + Dir * 380, mask = MASK_SOLID_BRUSHONLY})
 
         if Trace.Hit and not Trace.HitSky then
             Vision.Pos      = Trace.HitPos + Trace.HitNormal * 3
             Vision.Normal   = Trace.HitNormal
             Vision.NextPull = RealTime() + 0.1
-            surface.PlaySound("ambient/energy/zap" .. math.random(1, 3) .. ".wav")
+            surface.PlaySound("ambient/energy/zap" .. RngInt(Vision.Rng, 1, 3) .. ".wav")
             return true
         end
         return false
@@ -1493,13 +1658,15 @@ if CLIENT then
     end
 
     local function SetupPhysSpike(Vision)
-        local Floor = FindFloorPoint(50, 70, 450)
+        local Floor = FindFloorPoint(Vision, 50, 70, 450)
         if Floor == nil then return false end
 
         Vision.Center    = Floor + Vector(0, 0, 28)
         Vision.Vectors   = {}
         for i = 1, 14 do
-            Vision.Vectors[i] = VectorRand():GetNormalized() * math.Rand(30, 80)
+            local Dir = RngVector(Vision.Rng)
+            if Dir:LengthSqr() < 0.0001 then Dir = Vector(1, 0, 0) end
+            Vision.Vectors[i] = Dir:GetNormalized() * RngRange(Vision.Rng, 30, 80)
         end
         Vision.NextShake = RealTime() + 0.1
 
@@ -1518,7 +1685,7 @@ if CLIENT then
 
         render.SetMaterial(BeamMat)
         for i = 1, #Vision.Vectors do
-            local Tip = Vision.Center + Vision.Vectors[i] + VectorRand() * 1.5
+            local Tip = Vision.Center + Vision.Vectors[i] + Vector(math.sin(Now * 11 + i) * 1.5, math.cos(Now * 9 + i) * 1.5, math.sin(Now * 7 + i) * 1.5)
             render.DrawBeam(Vision.Center, Tip, 4, 0, 1, Color(255, 140, 20, math.floor(230 * K)))
             render.DrawBeam(Tip, Tip + Vector(0, 0, 6), 3, 0, 1, Color(255, 255, 255, math.floor(200 * K)))
         end
@@ -1565,18 +1732,31 @@ if CLIENT then
         return BugTypes[1]
     end
 
-    local function ShowBug(Now, Def)
+    local function ShowBug(Now, Def, Seed, Eye, Yaw, HitPos, HitNormal, HitTexture)
         if #Visions >= MaxVisions then return false end
 
         Def = Def or PickBugType()
         VisionCount = VisionCount + 1
 
+        local Ply = LocalPlayer()
+        if Eye == nil and IsValid(Ply) then
+            Eye = Ply:EyePos()
+            Yaw = Ply:EyeAngles().y
+        end
+
+        local Rng = NewBugRng(Seed or math.random(1, 2147483647))
         local Vision = {
             Def        = Def,
             Start      = Now,
             Stop       = Now + Def.Seconds,
-            Text       = Verses[math.random(#Verses)],
-            LightIndex = LightBase + (VisionCount % 8) * 10
+            Text       = Verses[RngInt(Rng, 1, #Verses)],
+            LightIndex = LightBase + (VisionCount % 8) * 10,
+            Rng        = Rng,
+            Eye        = Eye or Vector(0, 0, 0),
+            Yaw        = Yaw or 0,
+            HitPos     = HitPos,
+            HitNormal  = HitNormal,
+            HitTexture = HitTexture
         }
 
         if not Def.Setup(Vision) then return false end
@@ -1585,20 +1765,20 @@ if CLIENT then
         return true
     end
 
-    local function UpdateBug(Now)
-        if not BugEnabled then return end
-        if Now < NextBug then return end
+    net.Receive("gmm_Dev_Bug", function()
+        local Key       = net.ReadString()
+        local Seed      = net.ReadUInt(31)
+        local Eye       = net.ReadVector()
+        local Yaw       = net.ReadFloat()
+        local HitPos    = net.ReadVector()
+        local HitNormal = net.ReadVector()
+        local HitTex    = net.ReadString()
 
-        if #Visions > 0 then
-            NextBug = Now + PlaceRetry
-            return
-        end
+        local Def = FindBugTypeOrNil(Key)
+        if Def == nil then return end
 
-        NextBug = Now + math.Rand(BugMin, BugMax)
-        if not ShowBug(Now, nil) then
-            NextBug = Now + PlaceRetry
-        end
-    end
+        ShowBug(RealTime(), Def, Seed, Eye, Yaw, HitPos, HitNormal, HitTex)
+    end)
 
     net.Receive("gmm_Dev_GhostPlea", function()
         local Text = net.ReadString()
@@ -1757,28 +1937,14 @@ if CLIENT then
         end
 
         local Def = FindBugTypeOrNil(Key)
-        if Key ~= nil and Def == nil then
+        if Key ~= nil and Key ~= "" and Def == nil then
             print("[GMM] [ERROR] CAGE BUG NOT FOUND! KEY: " .. tostring(Key))
             return false
         end
 
-        if not ShowBug(RealTime(), Def) then
-            print("[GMM] [ERROR] CAGE BUG PLACE FAILED! KEY: " .. tostring(Key) .. ", ACTIVE: " .. #Visions)
-            return false
-        end
-
-        local Vision = Visions[#Visions]
-        local Origin = Vision.Pos or Vision.Center or Vision.Origin
-        if Vision.Pillars ~= nil and Vision.Pillars[1] ~= nil then
-            Origin = Vision.Pillars[1].Floor
-        end
-
-        local Dist = 0
-        if Origin ~= nil and IsValid(LocalPlayer()) then
-            Dist = math.floor(math.sqrt(LocalPlayer():GetPos():DistToSqr(Origin)))
-        end
-
-        print("[GMM] [STATUS] CAGE BUG STARTED! KEY: " .. Vision.Def.Key .. ", DIST: " .. Dist .. ", ACTIVE: " .. #Visions)
+        net.Start("gmm_Dev_RequestBug")
+        net.WriteString(Key or "")
+        net.SendToServer()
         return true
     end
 
@@ -1819,7 +1985,6 @@ if CLIENT then
         local Now = RealTime()
 
         UpdateGolou(Now)
-        UpdateBug(Now)
         UpdateDevLog(Now)
     end)
 

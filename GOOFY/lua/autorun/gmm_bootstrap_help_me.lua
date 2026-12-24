@@ -1129,6 +1129,16 @@ do
         return GMM.ConVars.GetBool("goofy_flashlight")
     end
 
+    local function GetFlashFOV()
+        if GMM ~= nil and GMM.ConVars ~= nil and GMM.ConVars.GetInt ~= nil then
+            local Ok, Value = pcall(GMM.ConVars.GetInt, "goofy_flashlight_fov")
+            if Ok and type(Value) == "number" then
+                return math.Clamp(Value, 1, 500)
+            end
+        end
+        return BaseFlashFOV
+    end
+
     -- ==================================================================
     -- СЕРВЕР (SERVER)
     -- ==================================================================
@@ -1273,7 +1283,7 @@ do
 
                     local ViewFOV = BasePlayerFOV
                     if Ply == LocalPly then ViewFOV = Ply:GetFOV() end
-                    Lamp:SetFOV(math.Clamp(BaseFlashFOV * (ViewFOV / BasePlayerFOV), 1, 500))
+                    Lamp:SetFOV(math.Clamp(GetFlashFOV() * (ViewFOV / BasePlayerFOV), 1, 500))
                     Lamp:SetColor(PulseCol)
                     Lamp:SetBrightness(FlashBrightness)
                     Lamp:Update()

@@ -536,6 +536,7 @@ GMM.ConVars.Add(true, "Bool" , "ai_debug", 0, "Пишет в консоли от
 
 GMM.ConVars.Add(false, "Int", "music_volume", 30, "Громкость фоновой музыки карты", 0, 200)
 GMM.ConVars.Add(false, "Bool", "goofy_flashlight", 1, "Использовать крутой фонарик от Goofy™", {Condition = "HasGoofy"})
+GMM.ConVars.Add(false, "Int", "goofy_flashlight_fov", 60, "FOV луча фонарика Goofy", 1, 179, {Condition = "HasGoofy"})
 GMM.ConVars.AddEnum(false, "void", 1, "Отображать эффект Void", {
     {"Никогда"      , 0, {Condition = "NoGoofy"}},
     {"Только на GMM", 1},

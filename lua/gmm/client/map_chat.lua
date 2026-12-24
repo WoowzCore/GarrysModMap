@@ -36,75 +36,83 @@ local DefaultStyle = {
 
 local Styles = {
     default = {
-        Label  = "КАРТА GMM // DEFAULT",
+        Prefix = "КАРТА GMM // ",
         Accent = Color(176, 198, 220),
         Text   = Color(228, 234, 242)
     },
     flood = {
-        Label  = "КАРТА GMM // ЗАТОПЛЕНИЕ",
+        Prefix = "КАРТА GMM // ",
         Accent = Color(70, 155, 185),
         Text   = Color(184, 224, 234)
     },
     old = {
-        Label  = "КАРТА GMM // OLD ALPHA-BETA",
+        Prefix = "КАРТА GMM // ",
         Accent = Color(188, 154, 92),
         Text   = Color(234, 218, 184)
     },
     dark = {
-        Label  = "КАРТА GMM // ТЬМА",
+        Prefix = "КАРТА GMM // ",
         Accent = Color(188, 44, 44),
         Text   = Color(230, 204, 204),
         Jitter = 1.0
     },
     goofy = {
-        Label  = "КАРТА GMM // GOOFY",
+        Prefix = "КАРТА GMM // ",
         Accent = Color(255, 80, 180),
         Text   = Color(245, 245, 250),
         Glitch = true
     },
     pavel = {
-        Label  = "КАРТА GMM // PAVEL PISECHNIK TV",
+        Prefix = "КАРТА GMM // ",
         Accent = Color(235, 62, 62),
         Text   = Color(252, 238, 238)
     },
     nastol = {
-        Label  = "КАРТА GMM // NASTOL",
+        Prefix = "КАРТА GMM // ",
         Accent = Color(205, 172, 108),
         Text   = Color(238, 224, 194)
     },
     backrooms = {
-        Label  = "КАРТА GMM // BACKROOMS",
+        Prefix = "КАРТА GMM // ",
         Accent = Color(222, 196, 70),
         Text   = Color(244, 230, 164)
     },
     anhedonia = {
-        Label  = "КАРТА GMM // АНГЕДОНИЯ",
+        Prefix = "КАРТА GMM // ",
         Accent = Color(120, 128, 142),
         Text   = Color(194, 198, 206)
     },
     lane = {
-        Label  = "КАРТА GMM // LANE",
+        Prefix = "КАРТА GMM // ",
         Accent = Color(156, 124, 112),
         Text   = Color(224, 214, 204),
         Narrow = true
     },
     multiplayer = {
-        Label  = "MULTIHAMMER // MULTIPLAYER",
+        Prefix = "MULTIHAMMER // ",
         Accent = Color(88, 222, 132),
         Text   = Color(202, 246, 212)
     },
     f5099cd = {
-        Label  = "КАРТА GMM // f5099cd",
+        Prefix = "КАРТА GMM // ",
         Accent = Color(172, 202, 255),
         Text   = Color(232, 238, 255)
     },
     stoilet = {
-        Label  = "TOILETMAP // SKREPKA",
+        Prefix = "TOILETMAP // ",
         Accent = Color(232, 140, 42),
         Text   = Color(248, 228, 194),
         Jitter = 1.0
     }
 }
+
+local function ResolveMapName()
+    if GMM == nil or GMM.Func == nil or not isfunction(GMM.Func.GetMapInfo) then return nil end
+    local Ok, Info = pcall(GMM.Func.GetMapInfo)
+    if not Ok or not istable(Info) then return nil end
+    if not isstring(Info.Name) or Info.Name == "" then return nil end
+    return Info.Name
+end
 
 local CurrentReply = nil
 local WrapCache = {
@@ -115,8 +123,13 @@ local WrapCache = {
 
 local function ResolveStyle(CharacterId)
     local Style = Styles[CharacterId] or Styles.default
+    local MapName = ResolveMapName()
+    local Label = Style.Label or DefaultStyle.Label
+    if MapName ~= nil then
+        Label = (Style.Prefix or "КАРТА GMM // ") .. MapName
+    end
     return {
-        Label  = Style.Label or DefaultStyle.Label,
+        Label  = Label,
         Accent = Style.Accent or DefaultStyle.Accent,
         Text   = Style.Text or DefaultStyle.Text,
         Font   = Style.Font or DefaultStyle.Font,

@@ -7,14 +7,14 @@ GMM_C.Environment.Nav           = {}
 GMM_C.Environment.RadioAudibleUntil = 0
 GMM_C.Environment.ActiveRadios  = {} -- { [radio_entity] = { pos, range, expire } }
 
-GMM_C.Environment.NotifyRadioAudible = function(Duration, RadioPos, RadioRange)
+GMM_C.Environment.NotifyRadioAudible = function(Duration, RadioPos, RadioRange, RadioKey)
     local Until__ = RealTime() + (tonumber(Duration) or 0.4)
     if Until__ > GMM_C.Environment.RadioAudibleUntil then
         GMM_C.Environment.RadioAudibleUntil = Until__
     end
-    -- Track this specific radio's audible area
     if RadioPos and RadioRange then
-        GMM_C.Environment.ActiveRadios[RadioPos] = {
+        local Key = RadioKey or RadioPos
+        GMM_C.Environment.ActiveRadios[Key] = {
             pos = RadioPos,
             range = RadioRange,
             expire = Until__
@@ -28,6 +28,11 @@ local MUSIC_REQUEST_INTERVAL = 2
 local AMBIENT_FADE_OUT_SPEED = 2
 local AMBIENT_RETURN_DELAY   = 3
 local AMBIENT_FADE_IN_SPEED  = 0.5
+local AMBIENT_RADIO_FADE_OUT_SPEED = 1.2
+local AMBIENT_RADIO_FADE_IN_SPEED  = 0.6
+local AMBIENT_SILENCE_FADE_SPEED   = 2
+local MUSIC_DUCK_FADE_OUT_SPEED    = 1.5
+local MUSIC_DUCK_FADE_IN_SPEED     = 0.8
 
 local Ambient = {
     CreateGeneration = 0,
@@ -35,7 +40,9 @@ local Ambient = {
     Mute             = 1,
     ReturnAt         = 0,
     RadioMute        = 1,
-    RadioReturnAt    = 0
+    RadioReturnAt    = 0,
+    SilenceMute      = 1,
+    SilenceWasOn     = false
 }
 
 local Music = {
@@ -99,6 +106,24 @@ local function IsVoidActive()
     if GMM_C.Func == nil or GMM_C.Func.IsVoidActive == nil then return false end
     local Ok, Active = pcall(GMM_C.Func.IsVoidActive)
     return Ok and Active == true
+end
+
+local function GetSilenceTarget()
+    local Silence = GMM_C.Silence
+    if type(Silence) ~= "table" then return 0 end
+    return Silence.Active == true and 1 or 0
+end
+
+local function SmoothStep(Value)
+    Value = math.Clamp(Value, 0, 1)
+    return Value * Value * (3 - 2 * Value)
+end
+
+local function IsChannelStopped(Channel)
+    if not IsValid(Channel) then return false end
+    if Channel.GetState == nil then return false end
+    local Ok, State = pcall(Channel.GetState, Channel)
+    return Ok and State == GMOD_CHANNEL_STOPPED
 end
 
 local function ResolveAmbientPosition(Target)
@@ -178,18 +203,29 @@ local function UpdateAmbientSounds(CurrentTime)
     local MaxMusicVolume = 0
     local AmbientSounds = GMM_C.Environment.AmbientSounds
     local CameraPosition = GMM_C.CameraPosition
+    local SilenceOn = GetSilenceTarget() > 0.5
 
     for i = #AmbientSounds, 1, -1 do
         local Sound = AmbientSounds[i]
         local Channel = Sound.channel
 
         if not IsValid(Channel) then
-            if Sound.channel ~= nil then table.remove(AmbientSounds, i) end
-        else
-            local Length = Channel:GetLength()
-            if Sound.startTime == nil or (CurrentTime - Sound.startTime > ((Length / Sound.speed) + Sound.delay)) then
-                Sound.startTime = CurrentTime
-                Channel:Play()
+            Sound.channel = nil
+            Channel = nil
+        end
+
+        if Channel ~= nil then
+            if IsChannelStopped(Channel) and Sound.startTime ~= nil then
+                Sound.startTime = nil
+            end
+            if SilenceOn then
+                Sound.startTime = nil
+            else
+                local Length = Channel:GetLength()
+                if Sound.startTime == nil or (CurrentTime - Sound.startTime > ((Length / Sound.speed) + Sound.delay)) then
+                    Sound.startTime = CurrentTime
+                    Channel:Play()
+                end
             end
 
             local Position, Valid = ResolveAmbientPosition(Sound.target)
@@ -216,6 +252,10 @@ local function UpdateAmbientSounds(CurrentTime)
                 local Level = math.Clamp(RawVolume, 0, 1)
                 if Level > MaxMusicVolume then MaxMusicVolume = Level end
             end
+        elseif Sound.RequestChannel ~= nil and CurrentTime >= (Sound.retryAt or 0) then
+            Sound.startTime = nil
+            Sound.rawVolume = 0
+            Sound.RequestChannel()
         end
     end
 
@@ -230,26 +270,23 @@ local function UpdateAmbientMix(CurrentTime, Delta, MusicAudible, CameraPosition
         Ambient.Mute = Approach(Ambient.Mute, 1, AMBIENT_FADE_IN_SPEED, Delta)
     end
 
-    -- Calculate radio mute based on distance to active radios
+    Ambient.SilenceMute = Approach(Ambient.SilenceMute, GetSilenceTarget() > 0.5 and 0 or 1, AMBIENT_SILENCE_FADE_SPEED, Delta)
+
     local BestRadioMute = 1
     local HasActiveRadio = false
     local ActiveRadios = GMM_C.Environment.ActiveRadios or {}
     for _, Radio in pairs(ActiveRadios) do
-        if CurrentTime < (Radio.expire or 0) and Radio.pos and Radio.range then
+        if CurrentTime < (Radio.expire or 0) and Radio.pos and Radio.range and Radio.range > 0 then
             HasActiveRadio = true
             local Dist = CameraPosition:Distance(Radio.pos)
             if Dist < Radio.range then
-                -- Fade from 1 to 0 as we get closer to the radio
                 local Factor = 1 - math.Clamp(Dist / Radio.range, 0, 1)
-                local RadioMute = 1 - Factor -- 1 at edge, 0 at center
-                -- Smooth the transition
-                RadioMute = math.Clamp(RadioMute, 0, 1)
+                local RadioMute = 1 - SmoothStep(Factor)
                 if RadioMute < BestRadioMute then BestRadioMute = RadioMute end
             end
         end
     end
 
-    -- Clean up expired radios
     for Key, Radio in pairs(ActiveRadios) do
         if CurrentTime >= (Radio.expire or 0) then
             ActiveRadios[Key] = nil
@@ -258,33 +295,51 @@ local function UpdateAmbientMix(CurrentTime, Delta, MusicAudible, CameraPosition
 
     if HasActiveRadio then
         Ambient.RadioReturnAt = CurrentTime + AMBIENT_RETURN_DELAY
-        Ambient.RadioMute = Approach(Ambient.RadioMute, BestRadioMute, 4, Delta)
-        if Ambient.RadioMute < 0.005 then Ambient.RadioMute = 0 end
+        local Speed = BestRadioMute < Ambient.RadioMute and AMBIENT_RADIO_FADE_OUT_SPEED or AMBIENT_RADIO_FADE_IN_SPEED
+        Ambient.RadioMute = Approach(Ambient.RadioMute, BestRadioMute, Speed, Delta)
     elseif CurrentTime >= Ambient.RadioReturnAt then
-        Ambient.RadioMute = Approach(Ambient.RadioMute, 1, AMBIENT_FADE_IN_SPEED, Delta)
+        Ambient.RadioMute = Approach(Ambient.RadioMute, 1, AMBIENT_RADIO_FADE_IN_SPEED, Delta)
     end
 
+    local SilenceMute = Ambient.SilenceMute
     for _, Sound in ipairs(GMM_C.Environment.AmbientSounds) do
         local Channel = Sound.channel
         if IsValid(Channel) then
             local Volume = Sound.rawVolume or 0
             if not Sound.music then Volume = Volume * Ambient.Mute end
-            Volume = Volume * Ambient.RadioMute
+            Volume = Volume * Ambient.RadioMute * SilenceMute
             Channel:SetVolume(Volume)
         end
     end
+
+    return 1 - Ambient.RadioMute
 end
 
-local function UpdateMusic(CurrentTime, Delta, MaxMusicVolume, RadioAudible)
+local function UpdateMusic(CurrentTime, Delta, MaxMusicVolume, RadioProximity)
+    local SilenceOn = GetSilenceTarget() > 0.5
     Music.VoidMute = Approach(Music.VoidMute, IsVoidActive() and 0 or 1, 3, Delta)
-    local DuckLevel = math.max(MaxMusicVolume * 1.5, RadioAudible and 1 or 0)
-    Music.Duck = Approach(Music.Duck, math.Clamp(1 - DuckLevel, 0, 1), 4, Delta)
+    local Proximity = tonumber(RadioProximity)
+    if Proximity == nil then Proximity = RadioProximity and 1 or 0 end
+    Proximity = math.Clamp(Proximity, 0, 1)
+    local DuckLevel = math.max(MaxMusicVolume * 1.5, Proximity)
+    local DuckTarget = math.Clamp(1 - DuckLevel, 0, 1)
+    local DuckSpeed = DuckTarget < Music.Duck and MUSIC_DUCK_FADE_OUT_SPEED or MUSIC_DUCK_FADE_IN_SPEED
+    Music.Duck = Approach(Music.Duck, DuckTarget, DuckSpeed, Delta)
 
-    local TargetVolume = GetMusicVolume() * Music.VoidMute * Music.Duck
+    local SilenceMute = Ambient.SilenceMute
+    local TargetVolume = GetMusicVolume() * Music.VoidMute * Music.Duck * SilenceMute
 
-    if IsValid(Music.Channel) then
+    local Channel = Music.Channel
+    if IsValid(Channel) and IsChannelStopped(Channel) then
+        pcall(function() Channel:Stop() end)
+        Music.Channel = nil
+        Music.State = nil
+        Channel = nil
+    end
+
+    if IsValid(Channel) then
         if not Music.LengthSent and Music.State ~= nil and not Music.State.Empty then
-            local Length = Music.Channel:GetLength()
+            local Length = Channel:GetLength()
             if Length > 1 then
                 Music.LengthSent = true
                 net.Start("gmm_MapMusic_Length")
@@ -295,20 +350,29 @@ local function UpdateMusic(CurrentTime, Delta, MaxMusicVolume, RadioAudible)
             end
         end
 
-        local CurrentVolume = Music.Channel:GetVolume()
+        local CurrentVolume = Channel:GetVolume()
         local NextVolume = Approach(CurrentVolume, TargetVolume, 2.5, Delta)
-        Music.Channel:SetVolume(math.Clamp(NextVolume, 0, 2))
-    elseif Music.State ~= nil and not Music.State.Empty and not Music.Pending and CurrentTime >= Music.RetryAt then
+        Channel:SetVolume(math.Clamp(NextVolume, 0, 2))
+    elseif not SilenceOn and Music.State ~= nil and not Music.State.Empty and not Music.Pending and CurrentTime >= Music.RetryAt then
         StartMusicTrack(Music.State, true)
     end
 
-    if IsValid(Music.OldChannel) and IsValid(Music.Channel) then
-        local NextVolume = Music.OldChannel:GetVolume() - Delta * 1.2
-        if NextVolume <= 0.001 then
-            Music.OldChannel:Stop()
+    if IsValid(Music.OldChannel) then
+        if IsChannelStopped(Music.OldChannel) then
+            pcall(function() Music.OldChannel:Stop() end)
             Music.OldChannel = nil
-        else
-            Music.OldChannel:SetVolume(NextVolume)
+        elseif IsValid(Music.Channel) then
+            local CurrentOld = Music.OldChannel:GetVolume()
+            local NextVolume = CurrentOld - Delta * 1.2
+            if SilenceMute < 0.999 then
+                NextVolume = math.min(NextVolume, CurrentOld * SilenceMute)
+            end
+            if NextVolume <= 0.001 then
+                Music.OldChannel:Stop()
+                Music.OldChannel = nil
+            else
+                Music.OldChannel:SetVolume(NextVolume)
+            end
         end
     end
 end
@@ -391,6 +455,8 @@ GMM_C.Environment.Create = function()
         local SoundFile = "sound/" .. Settings.sound
         local Playback = {
             channel = nil,
+            pending = false,
+            retryAt = 0,
             target = Settings.pos or GMM.Constant.ErrorPosition,
             volume = Settings.volume or 1,
             minDist = Settings.minDist or 100,
@@ -404,19 +470,38 @@ GMM_C.Environment.Create = function()
             rawVolume = 0
         }
 
-        sound.PlayFile(SoundFile, "noplay", function(Channel, ErrID, ErrName)
-            if Generation ~= Ambient.CreateGeneration then
-                if IsValid(Channel) then Channel:Stop() end
-                return
-            end
+        local function RequestChannel()
+            if Playback.pending then return end
+            Playback.pending = true
 
-            if ErrName then error("[GMM] [ERROR]: FAILED PlayFile AMBIENT SOUND [" .. SoundFile .. "]:", ErrID, ErrName) return end
-            if not IsValid(Channel) then error("[GMM] [ERROR]: FAILED PlayFile AMBIENT SOUND [" .. SoundFile .. "]: Channel is not valid!") return end
+            sound.PlayFile(SoundFile, "noplay", function(Channel, ErrID, ErrName)
+                Playback.pending = false
 
-            Channel:SetPlaybackRate(Playback.speed)
-            Playback.channel = Channel
-            table.insert(GMM_C.Environment.AmbientSounds, Playback)
-        end)
+                if Generation ~= Ambient.CreateGeneration then
+                    if IsValid(Channel) then Channel:Stop() end
+                    return
+                end
+
+                if ErrName or not IsValid(Channel) then
+                    Playback.retryAt = RealTime() + MUSIC_RETRY_DELAY
+                    print("[GMM] [ERROR]: FAILED PlayFile AMBIENT SOUND [" .. SoundFile .. "]: " .. tostring(ErrID) .. " " .. tostring(ErrName))
+                    return
+                end
+
+                if IsValid(Playback.channel) and Playback.channel ~= Channel then
+                    pcall(function() Playback.channel:Stop() end)
+                end
+
+                Channel:SetPlaybackRate(Playback.speed)
+                Playback.channel = Channel
+                Playback.startTime = nil
+                Playback.retryAt = 0
+            end)
+        end
+
+        Playback.RequestChannel = RequestChannel
+        table.insert(GMM_C.Environment.AmbientSounds, Playback)
+        RequestChannel()
     end
 
     local function CreateParticle(Settings)
@@ -502,7 +587,13 @@ GMM_C.Environment.Update = function()
     end
     Ambient.LastUpdate = CurrentTime
 
-    if Music.State == nil and CurrentTime >= Music.RequestAt then
+    local SilenceOn = GetSilenceTarget() > 0.5
+    if Ambient.SilenceWasOn and not SilenceOn then
+        Music.RequestAt = 0
+    end
+    Ambient.SilenceWasOn = SilenceOn
+
+    if not SilenceOn and Music.State == nil and CurrentTime >= Music.RequestAt then
         Music.RequestAt = CurrentTime + MUSIC_REQUEST_INTERVAL
         net.Start("gmm_MapMusic_Request")
         net.SendToServer()
@@ -510,9 +601,8 @@ GMM_C.Environment.Update = function()
 
     local MaxMusicVolume = UpdateAmbientSounds(CurrentTime)
     local CameraPosition = GMM_C.CameraPosition or Vector(0, 0, 0)
-    local RadioAudible = CurrentTime < (GMM_C.Environment.RadioAudibleUntil or 0)
-    UpdateAmbientMix(CurrentTime, Delta, MaxMusicVolume > 0.01, CameraPosition)
-    UpdateMusic(CurrentTime, Delta, MaxMusicVolume, RadioAudible)
+    local RadioProximity = UpdateAmbientMix(CurrentTime, Delta, MaxMusicVolume > 0.01, CameraPosition)
+    UpdateMusic(CurrentTime, Delta, MaxMusicVolume, RadioProximity)
     UpdateParticles(CurrentTime)
     UpdateZones()
 end

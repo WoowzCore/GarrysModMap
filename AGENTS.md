@@ -1,0 +1,1 @@
+Прочитай ``OTHER/AITRASH/AGENTS.md``

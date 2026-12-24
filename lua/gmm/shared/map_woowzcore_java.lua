@@ -891,6 +891,123 @@ if CLIENT then
         end
 
         DrawCompass__(W__ * 0.9, H__ * 0.2, 54 * S__, Yaw__, Pitch__)
+
+        local NormalMode__ = not (GMM.Java ~= nil and GMM.Java.IsPlayerNormal ~= nil
+                and not GMM.Java.IsPlayerNormal())
+
+        if NormalMode__ and Ply__:Alive() then
+            local function FormatAmmoPair__(Clip__, Reserve__)
+                local HasClip__    = isnumber(Clip__) and Clip__ >= 0
+                local HasReserve__ = isnumber(Reserve__) and Reserve__ >= 0
+
+                if HasClip__ then
+                    if HasReserve__ then
+                        return tostring(Clip__) .. " / " .. tostring(Reserve__)
+                    end
+                    return tostring(Clip__)
+                elseif HasReserve__ then
+                    return tostring(Reserve__)
+                end
+
+                return nil
+            end
+
+            local Health__ = math.max(0, math.floor(Ply__:Health() or 0))
+            local Armor__ = math.max(0, math.floor(Ply__:Armor() or 0))
+
+            local HealthText__ = tostring(Health__)
+            local ArmorText__  = tostring(Armor__)
+
+            local HealthT__ = math.Clamp(Health__ / 100, 0, 1)
+            local HealthColor__ = Color(255, math.floor(255 * HealthT__), math.floor(255 * HealthT__), 255)
+
+            local ArmorT__ = math.Clamp(Armor__ / 100, 0, 1)
+            local ArmorColor__ = Color(
+                math.floor(120 * ArmorT__),
+                math.floor(70 + 150 * ArmorT__),
+                255,
+                255
+            )
+
+            local AmmoColor__ = Color(255, 220, 60, 255)
+            local AltAmmoColor__ = Color(190, 110, 255, 255)
+
+            local PrimaryText__ = nil
+            local SecondaryText__ = nil
+            local Wep__ = Ply__:GetActiveWeapon()
+
+            if IsValid(Wep__) then
+                local PriType__ = Wep__:GetPrimaryAmmoType()
+                local PriReserve__ = (PriType__ ~= nil and PriType__ > -1) and Ply__:GetAmmoCount(PriType__) or -1
+                PrimaryText__ = FormatAmmoPair__(Wep__:Clip1(), PriReserve__)
+
+                local SecType__ = Wep__:GetSecondaryAmmoType()
+                local SecReserve__ = (SecType__ ~= nil and SecType__ > -1) and Ply__:GetAmmoCount(SecType__) or -1
+                SecondaryText__ = FormatAmmoPair__(Wep__:Clip2(), SecReserve__)
+            end
+
+            local StatSize__ = 25 * S__
+            local StatY__ = H__ - 34 * S__
+            local StatGap__ = 24 * S__
+            local LeftX__ = 96 * S__
+            local RightX__ = W__ - 96 * S__
+
+            local HealthW__ = DrawBitmapText__(
+                HealthText__,
+                LeftX__,
+                StatY__,
+                StatSize__,
+                HealthColor__,
+                TEXT_ALIGN_LEFT,
+                TEXT_ALIGN_BOTTOM
+            )
+
+            if Armor__ > 0 then
+                DrawBitmapText__(
+                    ArmorText__,
+                    LeftX__ + HealthW__ + StatGap__,
+                    StatY__,
+                    StatSize__,
+                    ArmorColor__,
+                    TEXT_ALIGN_LEFT,
+                    TEXT_ALIGN_BOTTOM
+                )
+            end
+
+            if PrimaryText__ ~= nil then
+                local PrimaryW__ = DrawBitmapText__(
+                    PrimaryText__,
+                    RightX__,
+                    StatY__,
+                    StatSize__,
+                    AmmoColor__,
+                    TEXT_ALIGN_RIGHT,
+                    TEXT_ALIGN_BOTTOM
+                )
+
+                if SecondaryText__ ~= nil then
+                    DrawBitmapText__(
+                        SecondaryText__,
+                        RightX__ - PrimaryW__ - StatGap__,
+                        StatY__,
+                        StatSize__,
+                        AltAmmoColor__,
+                        TEXT_ALIGN_RIGHT,
+                        TEXT_ALIGN_BOTTOM
+                    )
+                end
+            elseif SecondaryText__ ~= nil then
+                DrawBitmapText__(
+                    SecondaryText__,
+                    RightX__,
+                    StatY__,
+                    StatSize__,
+                    AltAmmoColor__,
+                    TEXT_ALIGN_RIGHT,
+                    TEXT_ALIGN_BOTTOM
+                )
+            end
+        end
     end
 else
     GMM.Hud.WoowzCoreJava = function()

@@ -8,10 +8,6 @@ local G = GMM_C.RenderGlitch
 local MaterialKeepMin = 5
 local MaterialKeepMax = 120
 
-local function PickMaterialKeepDuration()
-    return math.Rand(MaterialKeepMin, MaterialKeepMax)
-end
-
 G.Active         = false
 G.StartTime      = 0
 G.EndTime        = 0
@@ -110,6 +106,10 @@ end
 
 local function RngVector(Rng)
     return Vector(RngRange(Rng, -1, 1), RngRange(Rng, -1, 1), RngRange(Rng, -1, 1))
+end
+
+local function PickMaterialKeepDuration(Rng)
+    return RngRange(Rng, MaterialKeepMin, MaterialKeepMax)
 end
 
 -- ----------------------------------------------------------------------
@@ -787,7 +787,7 @@ local function SpawnWorldTexGlitch(Now, Rng)
         RegisterMatMod("tex", Name, {
             Name      = Name,
             Mat       = Mat,
-            UntilTime = Now + PickMaterialKeepDuration()
+            UntilTime = Now + PickMaterialKeepDuration(Rng)
         })
     end
 end
@@ -800,7 +800,7 @@ local function SpawnModelTexGlitch(Now, Rng)
         RegisterMatMod("tex", Name, {
             Name      = Name,
             Mat       = Mat,
-            UntilTime = Now + PickMaterialKeepDuration()
+            UntilTime = Now + PickMaterialKeepDuration(Rng)
         })
     end
 end
@@ -819,7 +819,7 @@ local function SpawnWorldDetailGlitch(Now, Rng)
         RegisterMatMod("detail", Name, {
             Name      = Name,
             Mat       = Mat,
-            UntilTime = Now + PickMaterialKeepDuration()
+            UntilTime = Now + PickMaterialKeepDuration(Rng)
         })
     end
 end
@@ -837,7 +837,7 @@ local function SpawnWorldUvGlitch(Now, Rng)
         Vy        = RngRange(Rng, -1.5, 1.5),
         Sx        = 2 ^ RngRange(Rng, -2, 2),
         Sy        = 2 ^ RngRange(Rng, -2, 2),
-        UntilTime = Now + PickMaterialKeepDuration()
+        UntilTime = Now + PickMaterialKeepDuration(Rng)
     }
     if ApplyUvTransform(Mat, Data, G.Strength, Now) then
         RegisterMatMod("tf", Name, Data)
@@ -852,7 +852,7 @@ local function SpawnWorldColorGlitch(Now, Rng)
         RegisterMatMod("color", Name, {
             Name      = Name,
             Mat       = Mat,
-            UntilTime = Now + PickMaterialKeepDuration()
+            UntilTime = Now + PickMaterialKeepDuration(Rng)
         })
     end
 end
@@ -867,7 +867,7 @@ local function SpawnWorldFlagsGlitch(Now, Rng)
         RegisterMatMod("flags", Name, {
             Name      = Name,
             Mat       = Mat,
-            UntilTime = Now + PickMaterialKeepDuration()
+            UntilTime = Now + PickMaterialKeepDuration(Rng)
         })
     end
 end

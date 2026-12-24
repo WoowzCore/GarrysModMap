@@ -30,20 +30,44 @@ local RecommendedMods = {
     {Name = "Забавная ситуация", Note = "Представьте как забавно выглядит, когда павел зомби кого-то убивает и у тебя всё в крови...", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3824094759"},
     {Name = "Я считаю без этого никуда", Note = "Камера, смешной эффект съёмка", Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3780178294"},
 }
-local MapList = {
-    {Key = "Default",   Name = "DEFAULT"},
-    {Key = "Flood",     Name = "FLOOD"},
-    {Key = "Old",       Name = "OLD"},
-    {Key = "Real",      Name = "REAL"},
-    {Key = "Dark",      Name = "DARK"},
-    {Key = "Goofy",     Name = "GOOFY"},
-    {Key = "Pavel",     Name = "PAVEL"},
-    {Key = "SToilet",   Name = "TOILET"},
-    {Key = "Nastol",    Name = "NASTOLGIC"},
-    {Key = "Backrooms", Name = "BACKROOMS"}
+local MapOrder = {
+    "Default", "Flood", "Old", "Real", "Dark", "Goofy",
+    "Pavel", "SToilet", "Nastol", "Backrooms"
 }
+local MapList = {}
 local MapKnown = {}
-for i = 1, #MapList do MapKnown[MapList[i].Key] = true end
+
+local function RebuildMapList()
+    MapList = {}
+    MapKnown = {}
+    if GMM == nil or type(GMM.MapInfo) ~= "table" then return end
+
+    local Added = {}
+    local function Add(Key)
+        if Added[Key] then return end
+        local Info = GMM.MapInfo[Key]
+        if type(Info) ~= "table" then return end
+        Added[Key] = true
+        MapKnown[Key] = true
+        if Info.Core3Explore ~= true then return end
+        MapList[#MapList + 1] = {
+            Key = Key,
+            Name = Info.Name or string.upper(tostring(Key)),
+            Core3Explore = true
+        }
+    end
+
+    for i = 1, #MapOrder do Add(MapOrder[i]) end
+
+    local Rest = {}
+    for Key in pairs(GMM.MapInfo) do
+        if not Added[Key] then Rest[#Rest + 1] = Key end
+    end
+    table.sort(Rest)
+    for i = 1, #Rest do Add(Rest[i]) end
+end
+
+RebuildMapList()
 
 local Pages = {
     {
@@ -95,7 +119,7 @@ local Pages = {
         Text  = {
             "Проверка 3/5.",
             "",
-            "Условие: покрытие каждой карты ≥ 80%.",
+            "Условие: покрытие каждой карты ≥ 50%.",
             "",
             "Список карт ниже.",
             "Красное - покрыто. Серое - нет.",
@@ -377,7 +401,7 @@ local HoleDistSqr   = 400 * 400
 local StareSeconds  = 2
 local StareDistSqr  = 600 * 600
 local WatchDelay    = 0.25
-local ExploreGoal   = 0.8
+local ExploreGoal   = 0.5
 local CellSize      = 512
 local ViewRadiusSqr = 700 * 700
 local SaveDelay     = 1
@@ -1794,6 +1818,15 @@ local function GetProgress(Key)
     return math.min(Data.Count / Data.Total, 1)
 end
 
+local function MapNeedsExplore(Key)
+    if GMM ~= nil and GMM.Func ~= nil and GMM.Func.MapNeedsExplore ~= nil then
+        return GMM.Func.MapNeedsExplore(Key)
+    end
+    return true
+end
+
+
+
 local function SaveExplore()
     local Changed = false
     for Key, Data in pairs(Explore) do
@@ -2052,8 +2085,15 @@ Conditions[3] = function(Ply)
 end
 
 Conditions[4] = function(Ply)
+    if GMM ~= nil and type(GMM.MapInfo) == "table" then
+        for Key in pairs(GMM.MapInfo) do
+            if MapNeedsExplore(Key) and GetProgress(Key) < ExploreGoal then return false end
+        end
+        return true
+    end
     for i = 1, #MapList do
-        if GetProgress(MapList[i].Key) < ExploreGoal then return false end
+        local Key = MapList[i].Key
+        if MapNeedsExplore(Key) and GetProgress(Key) < ExploreGoal then return false end
     end
     return true
 end
@@ -2130,12 +2170,13 @@ local function DrawMaps(w, Y)
     local Current = GetMapKey()
     local BarX    = Pad + 100
     local BarW    = w - BarX - Pad - 48
-    local GoalX   = BarX + math.floor(BarW * ExploreGoal)
     for i = 1, #MapList do
         local Info      = MapList[i]
         local Data      = GetExplore(Info.Key)
         local Progress  = GetProgress(Info.Key)
-        local Done      = Progress >= ExploreGoal
+        local Required  = MapNeedsExplore(Info.Key)
+        local GoalX     = BarX + math.floor(BarW * ExploreGoal)
+        local Done      = (not Required) or Progress >= ExploreGoal
         local RowY      = Y + (i - 1) * MapRowH
         local Name      = Info.Name
         local Percent   = math.floor(Progress * 100) .. "%"
@@ -2147,13 +2188,20 @@ local function DrawMaps(w, Y)
             FillColor = ColorBone
             TextColor = ColorBone
         end
+        if not Required then
+            FillColor = ColorFaint
+            TextColor = ColorFaint
+            Percent = "НЕ ТРЕБУЕТСЯ"
+        end
         draw.SimpleText(Name, "gmm_Core_Small", Pad, RowY + 3, TextColor)
         surface.SetDrawColor(ColorFaint)
         surface.DrawRect(BarX, RowY + 4, BarW, 10)
         surface.SetDrawColor(FillColor)
         surface.DrawRect(BarX, RowY + 4, math.floor(BarW * Progress), 10)
-        surface.SetDrawColor(ColorBone)
-        surface.DrawRect(GoalX, RowY + 2, 1, 14)
+        if Required then
+            surface.SetDrawColor(ColorBone)
+            surface.DrawRect(GoalX, RowY + 2, 1, 14)
+        end
         draw.SimpleText(Percent, "gmm_Core_Small", w - Pad, RowY + 3, TextColor, TEXT_ALIGN_RIGHT)
     end
 end
@@ -2488,8 +2536,20 @@ concommand.Add("gmm_lazy_learn_maps", function()
         Visited[i] = true
     end
     local JsonData = util.TableToJSON({Cells = Cells, Total = TotalCells, Count = TotalCells})
-    for i = 1, #MapList do
-        local Key = MapList[i].Key
+    local Keys = {}
+    if GMM ~= nil and type(GMM.MapInfo) == "table" then
+        for Key, Info in pairs(GMM.MapInfo) do
+            if type(Info) == "table" and Info.Core3Explore == true then
+                Keys[#Keys + 1] = Key
+            end
+        end
+    else
+        for i = 1, #MapList do
+            if MapNeedsExplore(MapList[i].Key) then Keys[#Keys + 1] = MapList[i].Key end
+        end
+    end
+    for i = 1, #Keys do
+        local Key = Keys[i]
         CoreStore:Set("explore_" .. Key, JsonData, true)
         Explore[Key] = {
             Visited  = Visited,

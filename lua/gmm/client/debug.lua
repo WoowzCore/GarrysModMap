@@ -305,10 +305,26 @@ local function DrawRotatingEntityPreview(TargetEnt)
 end
 
 -- ----------------------------------------------------------------------
--- HUDPaint: Экран F3
+-- DrawOverlay: Экран F3
 -- ----------------------------------------------------------------------
 
-hook.Add("HUDPaint", "gmm_interface_draw_coordinates", function()
+local function IsMenuOverlayOpen__()
+    if IsValid(g_SpawnMenu) and g_SpawnMenu:IsVisible() then return true end
+    if IsValid(g_ContextMenu) and g_ContextMenu:IsVisible() then return true end
+    return false
+end
+
+local LastF3DrawFrame__          = -1
+local LastF3OverlayDrawFrame__  = -1
+
+local function DrawF3Overlay__()
+    local Frame = FrameNumber()
+    if LastF3DrawFrame__ == Frame then return end
+    LastF3DrawFrame__ = Frame
+
+    if gui.IsGameUIVisible() or gui.IsConsoleVisible() then return end
+    if not IsValid(LocalPlayer()) then return end
+
     local ConVar_F3      = GMM.ConVars.GetBool("debug_f3")
     local ConVar_ShowHit = GMM.ConVars.GetBool("debug_showhit")
 
@@ -356,6 +372,7 @@ hook.Add("HUDPaint", "gmm_interface_draw_coordinates", function()
     end
 
     if not ConVar_F3 then return end
+    if IsMenuOverlayOpen__() then return end
 
     local NowReal = RealTime()
     if NowReal >= NextF3AnomalySync then
@@ -730,6 +747,35 @@ hook.Add("HUDPaint", "gmm_interface_draw_coordinates", function()
     -- 15. Вращающаяся 3D-модель объекта
     if bit.band(F3Flags, FlagEntityPreview) ~= 0 then
         DrawRotatingEntityPreview(HitEntity)
+    end
+end
+
+local HasGamemodeDrawOverlay__ = false
+
+if GAMEMODE ~= nil then
+    HasGamemodeDrawOverlay__ = true
+    local BaseDrawOverlay__ = GAMEMODE.DrawOverlay
+    function GAMEMODE:DrawOverlay()
+        if BaseDrawOverlay__ ~= nil then
+            BaseDrawOverlay__(self)
+        end
+        LastF3OverlayDrawFrame__ = FrameNumber()
+        DrawF3Overlay__()
+    end
+end
+
+hook.Add("DrawOverlay", "gmm_F3_DrawOverlay", function()
+    if not HasGamemodeDrawOverlay__ then
+        LastF3OverlayDrawFrame__ = FrameNumber()
+        DrawF3Overlay__()
+    end
+end)
+
+-- Страховка: если DrawOverlay не вызвался на прошлом кадре,
+-- рисуем F3 в HUDPaint, чтобы экран гарантированно был виден.
+hook.Add("HUDPaint", "gmm_interface_draw_coordinates", function()
+    if LastF3OverlayDrawFrame__ < (FrameNumber() - 1) then
+        DrawF3Overlay__()
     end
 end)
 

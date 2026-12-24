@@ -20,7 +20,7 @@ GMM.Data.MapAssets = {
         { maps = {"Default", "Nastol", "Flood", "Old", "Pavel"}, sound = "friends/friend_online.wav", pos = Vector(-355, 175, 302), minDist = 10, maxDist = 200, volume = 10, speed = 0.1 },
         { maps = {"Default", "Nastol", "Flood", "Old"}, sound = "ambient/wind/wind_rooftop1.wav", pos = Vector(1405, 473, 2489), minDist = 100, maxDist = 1000 },
         { maps = {"Default", "Nastol", "Flood", "Old"}, sound = "ambient/atmosphere/inside_lighthouse_amb.wav", pos = Vector(-488, -667, 2546), minDist = 100, maxDist = 2000 },
-        { maps = {"Default", "Nastol", "Flood"}, sound = "ambient/machines/combine_shield_touch_loop1.wav", pos = Vector(-565, -643, 512), minDist = 100, maxDist = 500 },
+        { maps = {"Default", "Nastol", "Flood"}, sound = "ambient/machines/combine_shield_touch_loop1.wav", pos = Vector(-565, -643, 512), minDist = 100, maxDist = 500, volume = 0.3 },
         { maps = {"Default"}, sound = "ambient/alarms/razortrain_horn1.wav", pos = Vector(0, 0, 0), minDist = 100, maxDist = 500, speed = 2 },
         { maps = {"Default", "Nastol", "Flood", "Dark"}, sound = "ambient/machines/engine4.wav", pos = Vector(-1527, 508, 1401), minDist = 250, maxDist = 750, volume = 2 },
         { maps = {"Default", "Nastol", "Old"}, sound = "ambient/forest_night.wav", pos = Vector(1400, 491, 637), minDist = 100, maxDist = 750 },

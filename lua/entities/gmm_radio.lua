@@ -1901,17 +1901,16 @@ if CLIENT then
         end
         if not Audible then return end
 
+        local Volume = math.max(tonumber(Radio.RadioVolume) or 5, 0)
+        local MaxRange = math.min(850, 420 + math.sqrt(Volume) * 80)
+
         local Ply = LocalPlayer()
         if IsValid(Ply) then
-            local Volume = tonumber(Radio.RadioVolume) or 5
-            local MaxRange = math.max(2400, math.min(Volume, 3000) * 2 + 1200)
             if Ply:EyePos():DistToSqr(Radio:GetPos()) > MaxRange * MaxRange then return end
         end
 
         -- Tell the environment system this specific radio is audible with its position and range
-        local Volume = tonumber(Radio.RadioVolume) or 5
-        local MaxRange = math.max(2400, math.min(Volume, 3000) * 2 + 1200)
-        GMM_C.Environment.NotifyRadioAudible(0.5, Radio:GetPos(), MaxRange)
+        GMM_C.Environment.NotifyRadioAudible(0.5, Radio:GetPos(), MaxRange, Radio)
     end
 
     function ENT:Think()

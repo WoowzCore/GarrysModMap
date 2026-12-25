@@ -39,7 +39,6 @@
 
 # баги
 * И ФИКС ЕБАННЫЙ СУКА СИНХРОН ВСЕХ ТЕКСТУР МАТЕРИАЛОВ АНОМАЛИЙ
-* выкл эмбиент при silence
 * открыты аномалии все но fast не работает. (поточнее про баг)
 * сделать везде интерфейсы что-бы зависили от маленького и большого размеров
 * фикс что крайбёрда на c меню нельзя взять
@@ -57,20 +56,7 @@
 * фикс призраков в fd, если длинный текст он выходит за рамки (и сделать больше время показа)
 * расинхрон материалов в глитче (попажа расинхрон?)
 * ? фикс что я не могу прописывать часть команд клиентских на чужом хосте
-* сделать что-бы f3 было выше всех слоёв
-* додел интерфейс, что-бы описания, здоровье показывалось в разных и другая инфа
 * дубликат копирование стилл лайф
-
-[garrysmodmap] Couldn't include file 'gmm\shared\map_never_see.lua' - File not found or is empty (@addons/garrysmodmap/lua/gmm/bootstrap.lua (line 247))
-  1. IncludeBoth - addons/garrysmodmap/lua/gmm/bootstrap.lua:247
-   2. unknown - addons/garrysmodmap/lua/gmm/bootstrap.lua:291
-    3. include - [C]:-1
-     4. unknown - addons/garrysmodmap/lua/autorun/gmm_autorun.lua:3
-
-
-
-* привязать громкость музыки в darkmaze к convar громкости
-* банихоп в darkmaze почему-то сломался, иногда он не применяется
 
 * в вувзкор джава, сделать что-бы в режиме камеры со стороны оружие летало ровно смотрело туда куда я
 [garrysmodmap] addons/garrysmodmap/lua/gmm/shared/map_woowzcore_java.lua:3144: attempt to call method 'WorldSpaceBounds' (a nil value)
@@ -78,6 +64,8 @@
 RemoveOutside__ - addons/garrysmodmap/lua/gmm/shared/map_woowzcore_java.lua:3144
 v - addons/garrysmodmap/lua/gmm/shared/map_woowzcore_java.lua:3164
 unknown - lua/includes/modules/hook.lua:102 (x19)
+
+* ебаная птица не выделяется на c, после того как она откроет свой вонючий рот
 
 # Энтити
 * рагдолл в т позе летает так будто им управляет игрок, плавно быстро, и смотрит поворачивает на игрока

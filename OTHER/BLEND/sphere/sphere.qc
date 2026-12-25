@@ -13,6 +13,7 @@ $autocenter
 $opaque
 
 $cdmaterials "woowz_map\gm_garrymod_map_by_woowz_map_garry_game\woowzcore\"
+$cdmaterials "woowz_map\gm_garrymod_map_by_woowz_map_garry_game\woowzcore\java\"
 
 $texturegroup "skinfamilies" {
 	{ "crystal"  }
@@ -22,6 +23,23 @@ $texturegroup "skinfamilies" {
 	{ "glow" }
 	{ "black" }
 	{ "wireframe" }
+	{ "compass" }
+	{ "default" }
+	{ "error" }
+	{ "test" }
+	{ "test2" }
+	{ "test3" }
+	{ "test4" }
+	{ "test6" }
+	{ "test7" }
+	{ "test8" }
+	{ "test9" }
+	{ "1x1_vertex" }
+	{ "planks_vertex" }
+	{ "crystal4" }
+	{ "textmeshpro_vertex" }
+	{ "gray" }
+	{ "animation" }
 }
 
 $sequence "idle" {
@@ -30,7 +48,7 @@ $sequence "idle" {
 	fps 1
 }
 
-$collisionmodel "sphere.smd" {
+$collisionmodel "sphere_phys.smd" {
 	$mass 500
 	$inertia 1.0
 	$damping 0.01

@@ -762,7 +762,7 @@ local OrigUtilDecal = util.Decal
 
 util.Decal = function(Name, Start, End, Filter)
     local LowerName = string.lower(tostring(Name or ""))
-    if not string.find(LowerName, "blood", 1, true) and not string.find(LowerName, "flesh", 1, true) then
+    if not string.find(LowerName, "blood", 1, true) and not string.find(LowerName, "flesh", 1, true) and not string.find(LowerName, "bugs_decal", 1, true) then
         return
     end
 
@@ -780,7 +780,7 @@ if CLIENT then
             MatName = string.lower(tostring(Mat or ""))
         end
 
-        if not string.find(MatName, "blood", 1, true) and not string.find(MatName, "flesh", 1, true) then
+        if not string.find(MatName, "blood", 1, true) and not string.find(MatName, "flesh", 1, true) and not string.find(MatName, "bugs_decal", 1, true) then
             return
         end
 
@@ -789,7 +789,7 @@ if CLIENT then
 
     local HideDecalMaterial = function(MatPath)
         local LowerPath = string.lower(MatPath)
-        if string.find(LowerPath, "blood", 1, true) or string.find(LowerPath, "flesh", 1, true) then
+        if string.find(LowerPath, "blood", 1, true) or string.find(LowerPath, "flesh", 1, true) or string.find(LowerPath, "bugs_decal", 1, true) then
             return
         end
 

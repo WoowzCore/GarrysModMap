@@ -15,7 +15,7 @@ AddCSLuaFile()
 
 ENT.Type      = "anim"
 ENT.Base      = "base_anim"
-ENT.PrintName = "ЖУКИ"
+ENT.PrintName = "|||YK1"
 ENT.Author    = "Woowz11"
 ENT.Category  = "GMM"
 ENT.Spawnable = GMM.Func.DoEntitiesUnlock()
@@ -29,20 +29,18 @@ ENT.Information = "В стеклянной капсуле спит рой, у к
         "за которым она начинает есть саму себя, — но что тогда выходит наружу, не записано."
 
 if CLIENT then
-    language.Add("gmm_bugs", "ЖУКИ")
+    language.Add("gmm_bugs", "|||YK1 from dreams")
 end
 
 local ClassName        = "gmm_bugs"
-local SphereModel      = "models/woowz11/other/sphere.mdl"
-local CapsuleMaterial  = "woowz11/other/pavel_ebanoe_steklo"
+local SphereModel      = "models/xqm/rails/gumball_1.mdl"
+local CapsuleMaterial  = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/model/bugs_egg"
 local BugMaterial      = "particle/fly/fly"
 local BugClusterMaterial = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/particle/bugs"
 
 local ModeCapsule      = 0
 local ModeSwarm        = 1
 
-local CapsuleScale     = 0.095
-local CapsuleBoneScale = Vector(0.9, 0.9, 1.9)
 local CapsuleHealth    = 35
 local CapsuleMass      = 3.5
 local CapsuleBreakSpeed = 300
@@ -55,10 +53,10 @@ local MaxBiomass       = ((MaxRadius - StartRadius) / RadiusScale) ^ 2
 local CellSize         = 48
 local SurfaceTick      = 0.35
 local SurfaceBite      = 0.55
-local PropBite         = 0.055
+local PropBite         = 0.022
 local PropSearchPad    = 60
 local MaxColonies      = 10
-local MaxCells         = 10000
+local MaxCells         = 500
 
 local FireSensePad     = 260
 local FireKillDist     = 140
@@ -71,8 +69,7 @@ local StarveRate       = 2.0
 local StarveGrace      = 18
 
 local PlayerTick       = 0.5
-local PlayerDamageBase = 3.0
-local PlayerDamageDiv  = 70
+local PlayerDamagePerBug = 0.55
 
 local DecalInterval    = 0.45
 
@@ -82,16 +79,17 @@ local OrganicWords = {
     "bone", "chicken", "fish", "egg", "burger", "hotdog", "banana",
     "apple", "bread", "cheese", "gib", "pavel", "pisechnik", "sponge",
     "wood", "grass", "dirt", "mud", "leaves", "foliage", "hay", "straw",
-    "plastic"
+    "plastic", "carpet", "fabric", "cloth", "paper"
 }
 
 local ForbiddenWords = {
     "metal", "concrete", "tile", "glass", "stone", "brick", "rock",
-    "rubber", "carpet", "fabric", "cloth", "paper",
+    "rubber",
     "cardboard", "drywall", "plaster", "ceramic", "porcelain", "marble",
     "asphalt", "grate", "steel", "iron", "copper", "gold", "silver",
     "vinyl", "foam", "insulation", "styrofoam", "wicker", "bamboo",
-    "sand", "snow", "ice"
+    "sand", "snow", "ice", "clay", "terracotta", "pottery", "earthenware",
+    "stoneware", "flowerpot", "flower_pot", "plantpot", "plant_pot"
 }
 
 local function MatchWords(Text, Words)
@@ -102,10 +100,6 @@ local function MatchWords(Text, Words)
         end
     end
     return false
-end
-
-local function DebugLog(Scope, Message)
-    print("[GMM] [BUGS][" .. Scope .. "] " .. string.format("%.3f", SysTime()) .. " " .. Message)
 end
 
 local function IsOrganicSurface(SurfaceName)
@@ -121,44 +115,26 @@ local function IsOrganicModel(ModelName)
     return MatchWords(Model, OrganicWords)
 end
 
-local function ApplyCapsuleModel(Ent)
-    local Scope = SERVER and "SV" or "CL"
-    local T0 = SysTime()
-    Ent:SetModel(SphereModel)
-    DebugLog(Scope, "ApplyCapsuleModel SetModel dt=" .. string.format("%.3f", SysTime() - T0))
-
-    T0 = SysTime()
-    Ent:SetModelScale(CapsuleScale, 0)
-    DebugLog(Scope, "ApplyCapsuleModel SetModelScale dt=" .. string.format("%.3f", SysTime() - T0))
-
-    if Ent.ManipulateBoneScale ~= nil then
-        T0 = SysTime()
-        local Ok, Err = pcall(Ent.ManipulateBoneScale, Ent, 0, CapsuleBoneScale)
-        DebugLog(Scope, "ApplyCapsuleModel ManipulateBoneScale ok=" .. tostring(Ok) ..
-                " dt=" .. string.format("%.3f", SysTime() - T0) .. " err=" .. tostring(Err))
-    else
-        DebugLog(Scope, "ApplyCapsuleModel ManipulateBoneScale unavailable")
+local function IsAiDisabled()
+    if GMM ~= nil and GMM.Func ~= nil and GMM.Func.IsAiDisabled ~= nil then
+        local Ok, Res = pcall(GMM.Func.IsAiDisabled)
+        if Ok then return Res == true end
     end
+    local ConVar__ = GetConVar("ai_disabled")
+    return ConVar__ ~= nil and ConVar__:GetBool()
 end
 
-local function PickSurfaceDecal(SurfaceName)
-    local Mat = string.lower(SurfaceName or "")
-    if Mat == "" then return "BulletHole" end
-    if string.find(Mat, "flesh", 1, true) or string.find(Mat, "blood", 1, true) or
-            string.find(Mat, "meat", 1, true) or string.find(Mat, "gore", 1, true) then
-        return "Blood"
+local function IsIgnorePlayers()
+    if GMM ~= nil and GMM.Func ~= nil and GMM.Func.IsIgnorePlayers ~= nil then
+        local Ok, Res = pcall(GMM.Func.IsIgnorePlayers)
+        if Ok then return Res == true end
     end
-    if string.find(Mat, "wood", 1, true) then
-        return "BulletHoleWood"
-    end
-    if string.find(Mat, "plastic", 1, true) then
-        return "BulletHole"
-    end
-    if string.find(Mat, "grass", 1, true) or string.find(Mat, "dirt", 1, true) or
-            string.find(Mat, "mud", 1, true) then
-        return "BulletHole"
-    end
-    return "BulletHole"
+    local ConVar__ = GetConVar("ai_ignoreplayers")
+    return ConVar__ ~= nil and ConVar__:GetBool()
+end
+
+local function ApplyCapsuleModel(Ent)
+    Ent:SetModel(SphereModel)
 end
 
 function ENT:SetupDataTables()
@@ -167,10 +143,25 @@ function ENT:SetupDataTables()
     self:NetworkVar("Float", 1, "Starve")
     self:NetworkVar("Float", 2, "Burn")
     self:NetworkVar("Bool",  0, "Init")
+    self:NetworkVar("Bool",  1, "Burning")
 end
 
 if SERVER then
     GMM_S = GMM_S or {}
+
+    if not GMM_S.BugsNetInit then
+        GMM_S.BugsNetInit = true
+        net.Receive("gmm_bugs_touch", function(Len, Ply)
+            local Ent = net.ReadEntity()
+            local Count = net.ReadUInt(8)
+            if not IsValid(Ent) or Ent.DamagePlayerFromTouch == nil then return end
+            Ent:DamagePlayerFromTouch(Ply, Count)
+        end)
+    end
+
+    util.AddNetworkString("gmm_bugs_touch")
+    util.AddNetworkString("gmm_bugs_decalex")
+    util.AddNetworkString("gmm_bugs_prop")
 
     local function IsFoodProp(Ent, Self)
         if not IsValid(Ent) or Ent == Self then return false end
@@ -195,6 +186,48 @@ if SERVER then
         return IsOrganicModel(Ent:GetModel())
     end
 
+    local function GetPropMaterialNames(Ent)
+        local Names = ""
+        local Phys = Ent:GetPhysicsObject()
+        if IsValid(Phys) and Phys.GetMaterial ~= nil then
+            local Ok, Mat = pcall(Phys.GetMaterial, Phys)
+            if Ok and isstring(Mat) then Names = Names .. string.lower(Mat) .. " " end
+        end
+        if Ent.GetMaterial ~= nil then
+            local Mat = Ent:GetMaterial()
+            if isstring(Mat) then Names = Names .. string.lower(Mat) end
+        end
+        return Names
+    end
+
+    local function IsEdibleProp(Ent, Self)
+        if not IsFoodProp(Ent, Self) then return false end
+        if Ent:IsNPC() or Ent:GetClass() == "prop_ragdoll" then return true end
+        local Model = string.lower(Ent:GetModel() or "")
+        local Mats = GetPropMaterialNames(Ent)
+        if MatchWords(Model, ForbiddenWords) or MatchWords(Mats, ForbiddenWords) then
+            return false
+        end
+        return true
+    end
+
+    if not GMM_S.BugsPropHook then
+        GMM_S.BugsPropHook = true
+        net.Receive("gmm_bugs_prop", function(Len, Ply)
+            local Swarm = net.ReadEntity()
+            local Prop = net.ReadEntity()
+            if not IsValid(Swarm) or not IsValid(Prop) then return end
+            if Swarm.GetMode == nil or Swarm:GetMode() ~= ModeSwarm then return end
+            if not IsFoodProp(Prop, Swarm) then return end
+            local Center = Swarm:GetPos()
+            local Radius = Swarm:GetRadius() or StartRadius
+            local MaxDist = Radius + PropSearchPad + 256
+            if Prop:WorldSpaceCenter():DistToSqr(Center) > MaxDist * MaxDist then return end
+            Swarm.TouchedProps = Swarm.TouchedProps or {}
+            Swarm.TouchedProps[Prop] = CurTime()
+        end)
+    end
+
     local function CountSwarms()
         local Count = 0
         local All = ents.FindByClass(ClassName)
@@ -208,28 +241,23 @@ if SERVER then
     end
 
     function ENT:SetupCapsulePhysics()
-        DebugLog("SV", "SetupCapsulePhysics START")
         local Phys = self:GetPhysicsObject()
         if not IsValid(Phys) then
-            DebugLog("SV", "SetupCapsulePhysics PHYSICS NOT FOUND")
             print("[GMM] [ERROR] BUGS CAPSULE PHYSICS NOT FOUND!")
             return
         end
 
-        local T0 = SysTime()
         Phys:SetMass(CapsuleMass)
         Phys:SetMaterial("glass")
         Phys:EnableGravity(true)
         Phys:EnableMotion(true)
         Phys:SetDamping(0.3, 0.5)
         Phys:Wake()
-        DebugLog("SV", "SetupCapsulePhysics done dt=" .. string.format("%.3f", SysTime() - T0))
     end
 
     function ENT:ApplyModeServer()
         local Mode = self:GetMode()
         self.AppliedMode = Mode
-        DebugLog("SV", "ApplyModeServer START mode=" .. tostring(Mode))
 
         if Mode == ModeSwarm then
             self:SetMoveType(MOVETYPE_NONE)
@@ -242,28 +270,18 @@ if SERVER then
             if (self:GetRadius() or 0) < StartRadius then
                 self:SetRadius(StartRadius)
             end
-            DebugLog("SV", "ApplyModeServer swarm done")
             return
         end
 
-        local T0 = SysTime()
         ApplyCapsuleModel(self)
-        DebugLog("SV", "ApplyModeServer ApplyCapsuleModel total dt=" .. string.format("%.3f", SysTime() - T0))
-
-        T0 = SysTime()
         self:PhysicsInit(SOLID_VPHYSICS)
-        DebugLog("SV", "ApplyModeServer PhysicsInit dt=" .. string.format("%.3f", SysTime() - T0))
-
-        T0 = SysTime()
         self:SetMoveType(MOVETYPE_VPHYSICS)
         self:SetSolid(SOLID_VPHYSICS)
         self:SetUseType(SIMPLE_USE)
-        DebugLog("SV", "ApplyModeServer move/solid/use dt=" .. string.format("%.3f", SysTime() - T0))
 
         self:SetupCapsulePhysics()
         self:SetMaxHealth(CapsuleHealth)
         self:SetHealth(CapsuleHealth)
-        DebugLog("SV", "ApplyModeServer capsule done")
     end
 
     function ENT:ResetSwarmState()
@@ -275,9 +293,12 @@ if SERVER then
         self.PropProgress   = 0
         self.NextDecal      = 0
         self.NextSurfaceDecal = 0
-        self.NextPlayerTick = Now
+        self.TouchCooldown  = {}
+        self.TouchedProps   = {}
         self.NextSurfaceTick = Now + SurfaceTick
         self.NextFireCheck  = Now + 0.3
+        self.NextEggCheck   = Now + 0.5
+        self.FoodPoint      = nil
         self.LastMealTime   = Now
         self.LastFoodSeen   = 0
         self.LastSwarmThink = Now
@@ -289,15 +310,14 @@ if SERVER then
         self.LastBurnSent = 0
         self:SetStarve(0)
         self:SetBurn(0)
+        self:SetBurning(false)
         self:SetNWVector("GMMBugFood", Vector(0, 0, 0))
         self:SetNWVector("GMMBugBurnPos", Vector(0, 0, 0))
+        self:SetNWVector("GMMBugOrigin", Vector(0, 0, 0))
+        self:SetNWVector("GMMBugNormal", Vector(0, 0, 1))
     end
 
     function ENT:Initialize()
-        local T0 = SysTime()
-        DebugLog("SV", "Initialize START mode=" .. tostring(self:GetMode()) ..
-                " init=" .. tostring(self:GetInit()))
-
         if not self:GetInit() then
             self:SetMode(ModeCapsule)
             self:SetInit(true)
@@ -308,7 +328,6 @@ if SERVER then
 
         self.SpawnTime = CurTime()
         self:ResetSwarmState()
-        DebugLog("SV", "Initialize ResetSwarmState dt=" .. string.format("%.3f", SysTime() - T0))
 
         self.AppliedMode = self:GetMode()
         self:ApplyModeServer()
@@ -318,7 +337,6 @@ if SERVER then
         else
             self:SetRadius(0)
         end
-        DebugLog("SV", "Initialize END dt=" .. string.format("%.3f", SysTime() - T0))
     end
 
     function ENT:Use(Activator)
@@ -328,25 +346,80 @@ if SERVER then
         Activator:PickupObject(self)
     end
 
-    function ENT:BreakCapsule()
+    function ENT:BreakCapsule(HitPos, HitNormal)
         if self:GetMode() == ModeSwarm then return end
         if CountSwarms() >= MaxColonies then return end
 
         local Pos = self:WorldSpaceCenter()
-        local Tr = util.TraceLine({
-            start  = Pos,
-            endpos = Pos - Vector(0, 0, 320),
-            mask   = MASK_SOLID_BRUSHONLY,
-            filter = self
-        })
-        local Anchor = self:GetPos()
-        if Tr.Hit then Anchor = Tr.HitPos + Tr.HitNormal * 2 end
+        local BreakPos = Pos
+        local Anchor = nil
+        local AnchorNormal = nil
+
+        if HitPos ~= nil and HitNormal ~= nil and HitNormal:LengthSqr() > 0.5 then
+            local Normal = HitNormal:GetNormalized()
+            local Tr = util.TraceLine({
+                start  = HitPos + Normal * 16,
+                endpos = HitPos - Normal * 32,
+                mask   = MASK_SOLID,
+                filter = self
+            })
+            if Tr.Hit and not Tr.StartSolid and Tr.HitNormal:LengthSqr() > 0.5 then
+                Anchor = Tr.HitPos + Tr.HitNormal * 2
+                AnchorNormal = Tr.HitNormal
+            else
+                local BackTr = util.TraceLine({
+                    start  = HitPos - Normal * 16,
+                    endpos = HitPos + Normal * 32,
+                    mask   = MASK_SOLID,
+                    filter = self
+                })
+                if BackTr.Hit and not BackTr.StartSolid and BackTr.HitNormal:LengthSqr() > 0.5 then
+                    Anchor = BackTr.HitPos + BackTr.HitNormal * 2
+                    AnchorNormal = BackTr.HitNormal
+                else
+                    Anchor = HitPos + Normal * 2
+                    AnchorNormal = Normal
+                end
+            end
+        end
+
+        if Anchor == nil and HitPos ~= nil then
+            local Tr = util.TraceLine({
+                start  = HitPos + Vector(0, 0, 16),
+                endpos = HitPos - Vector(0, 0, 320),
+                mask   = MASK_SOLID,
+                filter = self
+            })
+            Anchor = HitPos
+            if Tr.Hit and not Tr.StartSolid and Tr.HitNormal:LengthSqr() > 0.5 then
+                AnchorNormal = Tr.HitNormal
+            else
+                AnchorNormal = Vector(0, 0, 1)
+            end
+        end
+
+        if Anchor == nil then
+            local Tr = util.TraceLine({
+                start  = Pos,
+                endpos = Pos - Vector(0, 0, 320),
+                mask   = MASK_SOLID_BRUSHONLY,
+                filter = self
+            })
+            Anchor = self:GetPos()
+            AnchorNormal = Vector(0, 0, 1)
+            if Tr.Hit and not Tr.StartSolid and Tr.HitNormal:LengthSqr() > 0.5 then
+                Anchor = Tr.HitPos + Tr.HitNormal * 2
+                AnchorNormal = Tr.HitNormal
+            end
+        end
 
         self:SetMode(ModeSwarm)
         self:SetRadius(StartRadius)
         self:ResetSwarmState()
+        self:SetNWVector("GMMBugOrigin", BreakPos)
+        self:SetNWVector("GMMBugNormal", AnchorNormal)
         self:ApplyModeServer()
-        self:SetPos(Anchor)
+        self:SetPos(BreakPos)
 
         sound.Play("physics/glass/glass_sheet_break1.wav", Pos, 85, 100, 1.0)
         local Eff = EffectData()
@@ -363,7 +436,7 @@ if SERVER then
         local NewHP = self:Health() - Dmg
         if NewHP <= 0 then
             self:SetHealth(0)
-            self:BreakCapsule()
+            self:BreakCapsule(DamageInfo:GetDamagePosition())
         else
             self:SetHealth(NewHP)
         end
@@ -373,31 +446,46 @@ if SERVER then
         if self:GetMode() ~= ModeCapsule then return end
         if CurTime() - (self.SpawnTime or 0) < 0.5 then return end
         if Data.Speed >= CapsuleBreakSpeed then
-            self:BreakCapsule()
+            self:BreakCapsule(Data.HitPos, Data.HitNormal)
         end
     end
 
+    local function IsBurningEntity(Ent)
+        if not IsValid(Ent) then return false end
+        local Class = Ent:GetClass()
+        if Class == "env_fire" or Class == "fire" or Class == "trigger_ignite" then
+            return true
+        end
+        if Ent.IsOnFire ~= nil then
+            local Ok, Res = pcall(Ent.IsOnFire, Ent)
+            if Ok and Res then return true end
+        end
+        if Ent:IsFlagSet(FL_ONFIRE) then
+            return true
+        end
+        return false
+    end
+
     function ENT:FindFire()
+        local Now = CurTime()
+        local Touched = self.TouchedProps or {}
+        for Ent, TouchTime in pairs(Touched) do
+            if IsValid(Ent) and Now - TouchTime <= 1.2 and IsBurningEntity(Ent) then
+                return Ent
+            end
+        end
+        if IsValid(self.TargetProp) and IsBurningEntity(self.TargetProp) then
+            return self.TargetProp
+        end
+
         local Pos = self:GetPos()
         local Radius = (self:GetRadius() or StartRadius) + FireSensePad
         local Nearby = ents.FindInSphere(Pos, Radius)
 
         for i = 1, #Nearby do
             local Ent = Nearby[i]
-            if IsValid(Ent) and Ent ~= self then
-                local IsFire = false
-                local Class = Ent:GetClass()
-                if Class == "env_fire" or Class == "fire" or Class == "trigger_ignite" then
-                    IsFire = true
-                end
-                if not IsFire and Ent.IsOnFire ~= nil then
-                    local Ok, Res = pcall(Ent.IsOnFire, Ent)
-                    if Ok and Res then IsFire = true end
-                end
-                if not IsFire and Ent:IsFlagSet(FL_ONFIRE) then
-                    IsFire = true
-                end
-                if IsFire then return Ent end
+            if IsValid(Ent) and Ent ~= self and IsBurningEntity(Ent) then
+                return Ent
             end
         end
         return nil
@@ -415,41 +503,120 @@ if SERVER then
         end
     end
 
-    function ENT:NibbleSurface()
-        local Now = CurTime()
-        local Anchor = self:GetPos()
-        local Radius = self:GetRadius() or StartRadius
-        local X, Y
-
-        self.SurfaceToggle = not self.SurfaceToggle
-        if self.SurfaceToggle then
-            X = Anchor.x
-            Y = Anchor.y
-        else
-            local Ang = math.Rand(0, math.pi * 2)
-            local R = Radius * math.sqrt(math.Rand(0.03, 1))
-            X = Anchor.x + math.cos(Ang) * R
-            Y = Anchor.y + math.sin(Ang) * R
+    local function IsSurfaceEntity(Ent, Self)
+        if not IsValid(Ent) or Ent == Self then return true end
+        local Class = Ent:GetClass()
+        if Class == "worldspawn" or string.sub(Class, 1, 5) == "func_" or Class == "prop_static" then
+            return true
         end
+        if Ent:IsPlayer() or Ent:IsNPC() or Class == ClassName then return false end
+        if Class == "prop_physics" or Class == "prop_physics_multiplayer" or
+                Class == "prop_dynamic" or Class == "prop_ragdoll" then
+            return false
+        end
+        return true
+    end
 
+    local function TraceSurfaceAt(Point, Normal, Self)
         local Tr = util.TraceLine({
-            start  = Vector(X, Y, Anchor.z + 220),
-            endpos = Vector(X, Y, Anchor.z - 320),
+            start  = Point + Normal * 48,
+            endpos = Point - Normal * 256,
             mask   = MASK_SOLID,
-            filter = self
+            filter = Self
         })
-        if not Tr.Hit then return end
-
-        local Ent = Tr.Entity
-        if IsValid(Ent) and Ent ~= self and Ent:GetClass() ~= "worldspawn" then
-            return
+        if not Tr.Hit or Tr.StartSolid or Tr.HitNormal:LengthSqr() < 0.5 then
+            Tr = util.TraceLine({
+                start  = Point + Vector(0, 0, 48),
+                endpos = Point - Vector(0, 0, 512),
+                mask   = MASK_SOLID,
+                filter = Self
+            })
         end
-
+        if not Tr.Hit or Tr.StartSolid or Tr.HitNormal:LengthSqr() < 0.5 then return nil end
+        if not IsSurfaceEntity(Tr.Entity, Self) then return nil end
         local SurfaceName = ""
         if Tr.SurfaceProps and Tr.SurfaceProps ~= 0 then
             SurfaceName = util.GetSurfacePropName(Tr.SurfaceProps) or ""
         end
-        if not IsOrganicSurface(SurfaceName) then return end
+        if not IsOrganicSurface(SurfaceName) then return nil end
+        return Tr
+    end
+
+    function ENT:NibbleSurface()
+        local Now = CurTime()
+        local Anchor = self:GetPos()
+        local Radius = self:GetRadius() or StartRadius
+
+        local Normal = self:GetNWVector("GMMBugNormal", Vector(0, 0, 1))
+        if Normal == nil or Normal:LengthSqr() < 0.5 then
+            Normal = Vector(0, 0, 1)
+        else
+            Normal:Normalize()
+        end
+
+        local T1 = Normal:Cross(Vector(0, 0, 1))
+        if T1:LengthSqr() < 0.001 then
+            T1 = Normal:Cross(Vector(1, 0, 0))
+        end
+        T1:Normalize()
+        local T2 = Normal:Cross(T1)
+        if T2:LengthSqr() < 0.001 then
+            T2 = Normal:Cross(Vector(0, 1, 0))
+        end
+        T2:Normalize()
+
+        local Tr = nil
+        local FoodPoint = self.FoodPoint
+        if FoodPoint ~= nil then
+            local Ang = math.Rand(0, math.pi * 2)
+            local R = math.Rand(0, 80)
+            local Point = FoodPoint + (T1 * math.cos(Ang) + T2 * math.sin(Ang)) * R
+            Tr = TraceSurfaceAt(Point, Normal, self)
+            if Tr == nil then
+                self.FoodPoint = nil
+            end
+        end
+
+        if Tr == nil then
+            self.SurfaceToggle = not self.SurfaceToggle
+            local Point = Anchor
+            if not self.SurfaceToggle then
+                local Ang = math.Rand(0, math.pi * 2)
+                local R = Radius * math.sqrt(math.Rand(0.03, 1))
+                Point = Anchor + (T1 * math.cos(Ang) + T2 * math.sin(Ang)) * R
+            end
+            Tr = TraceSurfaceAt(Point, Normal, self)
+        end
+
+        if Tr == nil then
+            for i = 1, 10 do
+                local Ang = math.Rand(0, math.pi * 2)
+                local R = Radius * math.sqrt(math.Rand(0.03, 1))
+                local Point = Anchor + (T1 * math.cos(Ang) + T2 * math.sin(Ang)) * R
+                Tr = TraceSurfaceAt(Point, Normal, self)
+                if Tr ~= nil then break end
+            end
+        end
+
+        if Tr == nil then
+            local SearchR = Radius + 120
+            for ring = 1, 3 do
+                for i = 1, 8 do
+                    local Ang = (i / 8) * math.pi * 2 + ring * 0.4
+                    local Point = Anchor + (T1 * math.cos(Ang) + T2 * math.sin(Ang)) * SearchR
+                    Tr = TraceSurfaceAt(Point, Normal, self)
+                    if Tr ~= nil then break end
+                end
+                if Tr ~= nil then break end
+                SearchR = SearchR + 120
+            end
+        end
+
+        if Tr == nil then return end
+
+        self.FoodPoint = Tr.HitPos
+        self.LastFoodSeen = Now
+        self:SetNWVector("GMMBugFood", Tr.HitPos)
 
         local Key = math.floor(Tr.HitPos.x / CellSize) .. ":" ..
                 math.floor(Tr.HitPos.y / CellSize) .. ":" ..
@@ -461,23 +628,15 @@ if SERVER then
             self.Cells[Key] = Remaining
             self.CellCount = (self.CellCount or 0) + 1
         end
-        if Remaining <= 0 then return end
+        if Remaining <= 0 then
+            self.FoodPoint = nil
+            return
+        end
 
         local Bite = math.min(SurfaceBite, Remaining)
         self.Cells[Key] = Remaining - Bite
         self.Biomass = self.Biomass + Bite * 2.0
         self.LastMealTime = Now
-        self.LastFoodSeen = Now
-        self:SetNWVector("GMMBugFood", Tr.HitPos)
-
-        if Now >= (self.NextSurfaceDecal or 0) then
-            self.NextSurfaceDecal = Now + 0.18
-            local DecalName = PickSurfaceDecal(SurfaceName)
-            local Offset = Vector(math.Rand(-10, 10), math.Rand(-10, 10), math.Rand(-10, 10))
-            Offset = Offset - Tr.HitNormal * Offset:Dot(Tr.HitNormal)
-            local DecalPos = Tr.HitPos + Offset
-            util.Decal(DecalName, DecalPos + Tr.HitNormal * 8, DecalPos - Tr.HitNormal * 8, self)
-        end
     end
 
     function ENT:PlacePropDecal(Target)
@@ -501,8 +660,11 @@ if SERVER then
         })
         if not Tr.Hit or Tr.Entity ~= Target then return end
 
-        local DecalName = IsOrganicEntity(Target) and "Blood" or "Scorch"
-        util.Decal(DecalName, Start, EndPos, self)
+        net.Start("gmm_bugs_decalex")
+        net.WriteEntity(Target)
+        net.WriteVector(Tr.HitPos)
+        net.WriteVector(Tr.HitNormal)
+        net.Broadcast()
     end
 
     function ENT:PropDamageEffect(Target)
@@ -541,10 +703,19 @@ if SERVER then
         local Now = CurTime()
         local Anchor = self:GetPos()
         local Radius = self:GetRadius() or StartRadius
+        local Touched = self.TouchedProps or {}
+        self.TouchedProps = Touched
 
         if self.TargetProp ~= nil and not IsValid(self.TargetProp) then
             self.TargetProp = nil
             self.PropProgress = 0
+        end
+        if IsValid(self.TargetProp) then
+            local TouchTime = Touched[self.TargetProp]
+            if TouchTime == nil or Now - TouchTime > 0.8 then
+                self.TargetProp = nil
+                self.PropProgress = 0
+            end
         end
         if IsValid(self.TargetProp) then
             local TargetPos = self.TargetProp:WorldSpaceCenter()
@@ -561,7 +732,8 @@ if SERVER then
             local BestD = math.huge
             for i = 1, #Nearby do
                 local Ent = Nearby[i]
-                if IsFoodProp(Ent, self) then
+                local TouchTime = Touched[Ent]
+                if TouchTime ~= nil and Now - TouchTime <= 0.8 and IsEdibleProp(Ent, self) then
                     local D = Anchor:DistToSqr(Ent:WorldSpaceCenter())
                     if D < BestD then
                         BestD = D
@@ -605,39 +777,37 @@ if SERVER then
         end
     end
 
-    function ENT:AttackPlayers(Now)
+    function ENT:DamagePlayerFromTouch(Ply, Count)
+        if self:GetMode() ~= ModeSwarm then return end
+        if not IsValid(Ply) or not Ply:Alive() then return end
+        if IsAiDisabled() or IsIgnorePlayers() then return end
+
+        local Now = CurTime()
+        local Cooldowns = self.TouchCooldown or {}
+        self.TouchCooldown = Cooldowns
+        if Now - (Cooldowns[Ply] or 0) < PlayerTick then return end
+
         local Pos = self:GetPos()
         local Radius = self:GetRadius() or StartRadius
-        local Damage = PlayerDamageBase + Radius / PlayerDamageDiv
-        local Players = player.GetAll()
-        local HitAny = false
-        local FoodPos = Pos
+        local MaxReach = Radius + 128
+        if Ply:WorldSpaceCenter():DistToSqr(Pos) > MaxReach * MaxReach then return end
 
-        for i = 1, #Players do
-            local Ply = Players[i]
-            if IsValid(Ply) and Ply:Alive() then
-                local Diff = Ply:WorldSpaceCenter() - Pos
-                if Diff:LengthSqr() <= Radius * Radius and math.abs(Diff.z) <= 220 then
-                    Ply:TakeDamage(Damage, self, self)
-                    HitAny = true
-                    FoodPos = Ply:WorldSpaceCenter()
-                    if math.random() < 0.6 then
-                        local Eff = EffectData()
-                        Eff:SetOrigin(Ply:WorldSpaceCenter() + VectorRand() * 10)
-                        Eff:SetNormal(VectorRand())
-                        Eff:SetScale(0.7)
-                        Eff:SetColor(BLOOD_COLOR_RED)
-                        util.Effect("BloodImpact", Eff, true, true)
-                    end
-                end
-            end
-        end
+        Cooldowns[Ply] = Now
 
-        if HitAny then
-            self.LastMealTime = Now
-            self.LastFoodSeen = Now
-            self:SetNWVector("GMMBugFood", FoodPos)
-        end
+        local Attached = math.Clamp(math.floor(Count or 1), 1, 32)
+        local Damage = PlayerDamagePerBug * Attached
+        Ply:TakeDamage(Damage, self, self)
+
+        self.LastMealTime = Now
+        self.LastFoodSeen = Now
+        self:SetNWVector("GMMBugFood", Ply:WorldSpaceCenter())
+
+        local Eff = EffectData()
+        Eff:SetOrigin(Ply:WorldSpaceCenter() + VectorRand() * 10)
+        Eff:SetNormal(VectorRand())
+        Eff:SetScale(0.7)
+        Eff:SetColor(BLOOD_COLOR_RED)
+        util.Effect("BloodImpact", Eff, true, true)
     end
 
     function ENT:StartBurning(Now, OriginPos)
@@ -648,11 +818,11 @@ if SERVER then
         local Radius = self:GetRadius() or StartRadius
         self.BurnDuration = BurnDurationBase + Radius * BurnDurationPerRadius
         self.LastBurnSent = 0
-        self:SetBurn(0)
+        self:SetBurn(0.01)
+        self:SetBurning(true)
         if OriginPos ~= nil then
             self:SetNWVector("GMMBugBurnPos", OriginPos)
         end
-        DebugLog("SV", "StartBurning duration=" .. string.format("%.2f", self.BurnDuration))
     end
 
     function ENT:Think()
@@ -666,10 +836,11 @@ if SERVER then
         end
 
         if self:GetMode() ~= ModeSwarm then
-            if not self.CapsuleThinkLogged then
-                self.CapsuleThinkLogged = true
-                DebugLog("SV", "First capsule Think")
-            end
+            self:NextThink(Now + 0.25)
+            return true
+        end
+
+        if IsAiDisabled() then
             self:NextThink(Now + 0.25)
             return true
         end
@@ -693,13 +864,28 @@ if SERVER then
             local Fire = self:FindFire()
             if Fire ~= nil then
                 local FirePos = Fire:WorldSpaceCenter()
-                if self:GetPos():DistToSqr(FirePos) <= FireKillDist * FireKillDist then
+                local Reach = (self:GetRadius() or StartRadius) + FireKillDist
+                if self:GetPos():DistToSqr(FirePos) <= Reach * Reach then
                     if not self.Burning then
                         self:StartBurning(Now, FirePos)
                     end
                 else
                     self.Biomass = math.max(0, self.Biomass - FireDrainRate * 0.4)
                     self:UpdateRadius()
+                end
+            end
+        end
+
+        if Now >= (self.NextEggCheck or 0) then
+            self.NextEggCheck = Now + 0.5
+            local Radius = self:GetRadius() or StartRadius
+            local Reach = Radius + PropSearchPad + 80
+            local Nearby = ents.FindInSphere(self:GetPos(), Reach)
+            for i = 1, #Nearby do
+                local Ent = Nearby[i]
+                if IsValid(Ent) and Ent ~= self and Ent.GetMode ~= nil and
+                        Ent:GetMode() == ModeCapsule and Ent.BreakCapsule ~= nil then
+                    Ent:BreakCapsule(Ent:WorldSpaceCenter(), nil)
                 end
             end
         end
@@ -716,18 +902,31 @@ if SERVER then
                 self.Biomass = math.max(0, self.Biomass - BurnDur * 0.1)
                 self:UpdateRadius()
             end
+            if Now >= (self.NextBurnSpread or 0) then
+                self.NextBurnSpread = Now + 0.5
+                local Nearby = ents.FindInSphere(self:GetPos(), 260)
+                for i = 1, #Nearby do
+                    local Ent = Nearby[i]
+                    if IsValid(Ent) and Ent ~= self and Ent.GetMode ~= nil and
+                            Ent:GetMode() == ModeSwarm and Ent.StartBurning ~= nil then
+                        Ent:StartBurning(Now, self:GetPos())
+                    end
+                end
+            end
             if BurnProgress >= 1 then
                 self:Remove()
                 return
             end
+            self:NextThink(Now + 0.2)
+            return true
         end
 
         local LastMeal = self.LastMealTime or Now
         local StarveRatio = 0
         if Now - LastMeal > StarveDelay then
             self.Biomass = math.max(0, self.Biomass - StarveRate * Dt)
-            StarveRatio = math.Clamp((Now - LastMeal - StarveDelay) / (StarveGrace + 30), 0, 1)
-            if self.Biomass <= 0 and Now - LastMeal > StarveDelay + StarveGrace then
+            StarveRatio = math.Clamp((Now - LastMeal - StarveDelay) / StarveGrace, 0, 1)
+            if StarveRatio >= 1 then
                 self:Remove()
                 return
             end
@@ -750,11 +949,6 @@ if SERVER then
             self:UpdateRadius()
         end
 
-        if Now >= (self.NextPlayerTick or 0) then
-            self.NextPlayerTick = Now + PlayerTick
-            self:AttackPlayers(Now)
-        end
-
         self:NextThink(Now + 0.2)
         return true
     end
@@ -765,16 +959,20 @@ if CLIENT then
     local ClusterBugCount   = 6
     local InitialBurstMin   = 5
     local InitialBurstMax   = 20
-    local EmitBase          = 8
-    local EmitPerRadius     = 0.30
-    local EmitMax           = 270
+    local EmitBase          = 4
+    local EmitPerRadius     = 0.12
+    local EmitMax           = 120
     local ThinkInterval     = 0.075
     local CullDistSqr       = 2400 * 2400
-    local ParticleMinLife   = 8
-    local ParticleMaxLife   = 16
-    local CrawlSpeedMin     = 8
-    local CrawlSpeedMax     = 24
-    local JitterStrength    = 18
+    local ParticleLife      = 999999
+    local FadeInTime        = 0.8
+    local FadeOutTime       = 1.8
+    local BurnFadeTime      = 0.9
+    local CrawlSpeedMin     = 16
+    local CrawlSpeedMax     = 42
+    local JitterStrength    = 22
+    local WanderTurnMin     = 1.2
+    local WanderTurnMax     = 3.2
     local GustMinInterval   = 12.0
     local GustMaxInterval   = 24.0
     local GustDurationMin   = 2.6
@@ -786,17 +984,51 @@ if CLIENT then
     local GustLiftMin       = 45
     local GustLiftMax       = 100
     local CohesionMax       = 260
-    local ClusterChance     = 0.10
+    local ClusterChance     = 0.03
     local ClusterSizeMin    = 3
     local ClusterSizeMax    = 6
-    local SizeStarveFactor  = 0.70
+    local ClusterMinNeighbors = 7
+    local ClusterDensitySqr = 60 * 60
+    local ClusterIsolationSqr = 42 * 42
+    local SizeStarveFactor  = 1.0
     local MoundStartCount   = 220
     local MoundMaxLift      = 38
     local MoundRadius       = 180
     local MoundLiftSpeed    = 12
     local FoodAttractPad    = 220
     local SettledRadius     = 46
-    local SettledLife       = 120
+    local RollSpeedMin      = 8
+    local RollSpeedMax      = 30
+    local RollTurnMin       = 1.0
+    local RollTurnMax       = 2.8
+    local ClusterRollSpeedMin = 0
+    local ClusterRollSpeedMax = 6
+    local ClusterRollTurnMin = 3.5
+    local ClusterRollTurnMax = 8.0
+    local DecalSendInterval = 0.25
+    local TouchRadius       = 26
+    local TouchRadiusSqr    = TouchRadius * TouchRadius
+    local TouchHeight       = 56
+    local TouchHeightSqr    = TouchHeight * TouchHeight
+    local TouchSendInterval = 0.2
+    local PropTouchInterval = 0.2
+    local PropTouchPad      = 20
+    local StuckMinTime      = 5.0
+    local StuckMaxTime      = 12.0
+    local StuckChance       = 0.55
+    local StuckTouchDist    = 24
+    local StuckTouchDistSqr = StuckTouchDist * StuckTouchDist
+    local FireSpreadRadius  = 44
+    local FireSpreadRadiusSqr = FireSpreadRadius * FireSpreadRadius
+    local FireBurnMin       = 2.5
+    local FireBurnMax       = 4.5
+    local FireRunSpeedMin   = 55
+    local FireRunSpeedMax   = 95
+    local EggBugCount       = 14
+    local EggBugSizeMin     = 1.8
+    local EggBugSizeMax     = 3.2
+    local EggBugSpeedMin    = 8
+    local EggBugSpeedMax    = 22
 
     local function ParticleSetPos(P, Pos, Dt)
         if P.SetPos ~= nil then
@@ -821,6 +1053,35 @@ if CLIENT then
         end
     end
 
+    local BugsDecalPath = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/bugs_decal"
+    local BugsDecalMat = nil
+
+    local function GetBugsDecalMat()
+        if BugsDecalMat == nil then
+            BugsDecalMat = Material(BugsDecalPath)
+        end
+        return BugsDecalMat
+    end
+
+    local function PlaceBugsDecal(Ent, Pos, Normal, WidthScale, HeightScale)
+        local Mat = GetBugsDecalMat()
+        if Mat == nil or Pos == nil or Normal == nil then return end
+        if Normal:LengthSqr() < 0.0001 then return end
+        if not IsValid(Ent) then Ent = game.GetWorld() end
+        util.DecalEx(Mat, Ent, Pos, Normal, Color(255, 255, 255, 255),
+                WidthScale or math.Rand(0.9, 1.5), HeightScale or math.Rand(0.9, 1.5))
+    end
+
+    net.Receive("gmm_bugs_decalex", function()
+        local Ent = net.ReadEntity()
+        local Pos = net.ReadVector()
+        local Normal = net.ReadVector()
+        if Pos == nil or Normal == nil then return end
+        if Normal:LengthSqr() < 0.0001 then return end
+        Normal:Normalize()
+        PlaceBugsDecal(Ent, Pos + Normal * 0.5, Normal)
+    end)
+
     local function RandomTangent(Normal)
         local V = VectorRand()
         local D = V:Dot(Normal)
@@ -833,6 +1094,70 @@ if CLIENT then
         end
         V:Normalize()
         return V
+    end
+
+    local function IsStickableEntity(Ent)
+        if not IsValid(Ent) then return false end
+        if Ent:IsPlayer() then
+            if IsAiDisabled() or IsIgnorePlayers() then return false end
+            return true
+        end
+        local Class = Ent:GetClass()
+        if Class == ClassName then return false end
+        if Class == "prop_physics" or Class == "prop_physics_multiplayer" or
+                Class == "prop_dynamic" or Class == "prop_ragdoll" then
+            return true
+        end
+        if Ent:IsNPC() or string.sub(Class, 1, 4) == "npc_" then
+            return true
+        end
+        return false
+    end
+
+    local function StickParticleToEntity(B, Ent, Pos, Normal, Now)
+        if not IsStickableEntity(Ent) or Pos == nil or Normal == nil then return false end
+        if Normal:LengthSqr() < 0.0001 then return false end
+        Normal:Normalize()
+        local LocalPos = Ent:WorldToLocal(Pos)
+        local LocalTip = Ent:WorldToLocal(Pos + Normal)
+        local LocalNormal = LocalTip - LocalPos
+        if LocalNormal:LengthSqr() < 0.0001 then return false end
+        local Dir = B.Dir or RandomTangent(Normal)
+        local LocalDir = Ent:WorldToLocal(Pos + Dir) - LocalPos
+        B.StuckEnt = Ent
+        B.StuckLocal = LocalPos
+        B.StuckNormal = LocalNormal
+        B.StuckDir = LocalDir
+        B.StuckUntil = Now + math.Rand(StuckMinTime, StuckMaxTime)
+        B.InWind = false
+        B.LongFall = false
+        B.Settled = false
+        B.WindVel = Vector(0, 0, 0)
+        B.Jitter = Vector(0, 0, 0)
+        B.GustAt = nil
+        return true
+    end
+
+    local function IgniteBugParticle(B, Now)
+        if B == nil or B.Dead or B.Burning then return end
+        B.Burning = true
+        B.BurnStart = Now
+        B.BurnEnd = Now + math.Rand(FireBurnMin, FireBurnMax)
+        B.NextFireSpread = Now + math.Rand(0.15, 0.35)
+        B.Settled = false
+        B.StuckEnt = nil
+        B.StuckLocal = nil
+        B.StuckNormal = nil
+        B.StuckDir = nil
+        B.InWind = false
+        B.LongFall = false
+        B.WindVel = Vector(0, 0, 0)
+        B.GustAt = nil
+        B.Speed = math.Rand(FireRunSpeedMin, FireRunSpeedMax)
+        B.NextWanderTurn = Now
+        if B.P.SetColor ~= nil then
+            B.P:SetColor(255, math.random(115, 165), math.random(15, 40))
+        end
     end
 
     function ENT:EnsureEmitter()
@@ -851,6 +1176,101 @@ if CLIENT then
         self.Particles = {}
     end
 
+    function ENT:InitEggParticles()
+        self:ClearParticles()
+        local Emitter = self:EnsureEmitter()
+        if Emitter == nil then return end
+        local Mins = self:OBBMins()
+        local Maxs = self:OBBMaxs()
+        local Center = (Mins + Maxs) * 0.5
+        local Half = (Maxs - Mins) * 0.5
+        if Half:LengthSqr() < 1 then Half = Vector(8, 8, 8) end
+        local Now = CurTime()
+        for i = 1, EggBugCount do
+            local P = Emitter:Add(BugMaterial, self:LocalToWorld(Center))
+            if P ~= nil then
+                local Size = math.Rand(EggBugSizeMin, EggBugSizeMax)
+                P:SetDieTime(999999)
+                P:SetStartSize(Size)
+                P:SetEndSize(Size)
+                P:SetStartAlpha(255)
+                P:SetEndAlpha(255)
+                P:SetVelocity(Vector(0, 0, 0))
+                P:SetGravity(Vector(0, 0, 0))
+                P:SetColor(math.random(25, 60), math.random(22, 50), math.random(18, 40))
+                local LocalPos = Vector(
+                    Center.x + math.Rand(-0.6, 0.6) * Half.x,
+                    Center.y + math.Rand(-0.6, 0.6) * Half.y,
+                    Center.z + math.Rand(-0.6, 0.6) * Half.z
+                )
+                local Dir = VectorRand()
+                if Dir:LengthSqr() < 0.001 then Dir = Vector(1, 0, 0) end
+                Dir:Normalize()
+                local Roll = math.Rand(0, 360)
+                local RollSpeed = math.Rand(-40, 40)
+                if P.SetRoll ~= nil then P:SetRoll(Roll) end
+                if P.SetRollDelta ~= nil then P:SetRollDelta(RollSpeed) end
+                self.Particles[#self.Particles + 1] = {
+                    P = P,
+                    InsideEgg = true,
+                    LocalPos = LocalPos,
+                    LocalVel = Dir * math.Rand(EggBugSpeedMin, EggBugSpeedMax),
+                    Center = Center,
+                    Half = Half,
+                    Roll = Roll,
+                    RollSpeed = RollSpeed,
+                    NextTurn = Now + math.Rand(0.3, 1.0),
+                    Dead = false
+                }
+            end
+        end
+    end
+
+    function ENT:UpdateEggParticles(Now, Dt)
+        local Particles = self.Particles
+        if Particles == nil then return end
+        local Mins = self:OBBMins()
+        local Maxs = self:OBBMaxs()
+        local Center = (Mins + Maxs) * 0.5
+        local Half = (Maxs - Mins) * 0.5
+        if Half:LengthSqr() < 1 then Half = Vector(8, 8, 8) end
+        for i = 1, #Particles do
+            local B = Particles[i]
+            if B.InsideEgg then
+                if Now >= (B.NextTurn or 0) then
+                    B.NextTurn = Now + math.Rand(0.25, 0.8)
+                    local Dir = VectorRand()
+                    if Dir:LengthSqr() < 0.001 then Dir = Vector(1, 0, 0) end
+                    Dir:Normalize()
+                    B.LocalVel = Dir * math.Rand(EggBugSpeedMin, EggBugSpeedMax)
+                end
+                local Pos = B.LocalPos + B.LocalVel * Dt
+                local Rel = Pos - Center
+                local NX = Rel.x / math.max(Half.x, 0.1)
+                local NY = Rel.y / math.max(Half.y, 0.1)
+                local NZ = Rel.z / math.max(Half.z, 0.1)
+                local LenSqr = NX * NX + NY * NY + NZ * NZ
+                if LenSqr > 0.81 then
+                    local Scale = 0.9 / math.sqrt(LenSqr)
+                    Rel = Rel * Scale
+                    Pos = Center + Rel
+                    local Inward = -Rel
+                    if Inward:LengthSqr() > 0.0001 then
+                        Inward:Normalize()
+                        B.LocalVel = Inward * math.Rand(EggBugSpeedMin, EggBugSpeedMax)
+                    end
+                    B.NextTurn = Now + math.Rand(0.2, 0.6)
+                end
+                B.LocalPos = Pos
+                ParticleSetPos(B.P, self:LocalToWorld(Pos), Dt)
+                if B.P.SetRoll ~= nil then
+                    B.Roll = (B.Roll or 0) + (B.RollSpeed or 0) * Dt
+                    B.P:SetRoll(B.Roll)
+                end
+            end
+        end
+    end
+
     function ENT:ApplyModeClient()
         local Mode = self:GetMode()
         local Prev = self.DrawnMode
@@ -858,6 +1278,7 @@ if CLIENT then
 
         if Mode == ModeSwarm then
             if Prev ~= ModeSwarm then
+                self:ClearParticles()
                 self.Particles = self.Particles or {}
                 self.EmitAccum = 0
                 self.LastSizeScale = 1
@@ -867,32 +1288,21 @@ if CLIENT then
                 self.NextSwarmTurn = CurTime() + math.Rand(2.0, 5.0)
                 self.NextGust = CurTime() + math.Rand(GustMinInterval, GustMaxInterval)
                 self.SpawnWarmupStart = CurTime()
-                local T0 = SysTime()
                 self:InitialBurst()
-                DebugLog("CL", "ApplyModeClient InitialBurst dt=" .. string.format("%.3f", SysTime() - T0))
             end
             return
         end
 
         self:ClearParticles()
         ApplyCapsuleModel(self)
-        local T0 = SysTime()
         self:SetMaterial(CapsuleMaterial)
-        local DtMat = SysTime() - T0
-        T0 = SysTime()
         self:SetColor(Color(255, 255, 255, 255))
-        DebugLog("CL", "ApplyModeClient SetMaterial dt=" .. string.format("%.3f", DtMat) ..
-                " SetColor dt=" .. string.format("%.3f", SysTime() - T0))
+        if Mode == ModeCapsule then
+            self:InitEggParticles()
+        end
     end
 
-    hook.Add("NetworkEntityCreated", "gmm_bugs_debug_netcreate", function(Ent)
-        if IsValid(Ent) and Ent:GetClass() == ClassName then
-            DebugLog("CL", "NetworkEntityCreated")
-        end
-    end)
-
     function ENT:Initialize()
-        local T0 = SysTime()
         self.DrawnMode = self:GetMode()
         self.Emitter = nil
         self.Particles = {}
@@ -905,7 +1315,6 @@ if CLIENT then
         self.NextSwarmTurn = 0
         self.EnvelopeTarget = nil
         self:ApplyModeClient()
-        DebugLog("CL", "Initialize END dt=" .. string.format("%.3f", SysTime() - T0))
     end
 
     function ENT:OnRemove()
@@ -924,10 +1333,10 @@ if CLIENT then
         local P = Emitter:Add(Mat, Pos)
         if P == nil then return nil end
 
-        local Life = math.Rand(ParticleMinLife, ParticleMaxLife)
+        local Life = ParticleLife
         local BaseSize = UseCluster and math.Rand(7.5, 12.0) or math.Rand(3.2, 5.6)
         local BaseEndSize = BaseSize * 0.8
-        local SizeScale = 1 - SizeStarveFactor * (self:GetStarve() or 0)
+        local SizeScale = 1
         local Burn = self:GetBurn() or 0
         if Burn > 0 then
             local BurnScale = 1 - Burn * 0.75
@@ -936,16 +1345,34 @@ if CLIENT then
         end
 
         P:SetDieTime(Life)
-        P:SetStartSize(BaseSize * SizeScale)
-        P:SetEndSize(BaseEndSize * SizeScale)
+        P:SetStartSize(0)
+        P:SetEndSize(0)
         P:SetStartAlpha(255)
-        P:SetEndAlpha(0)
+        P:SetEndAlpha(255)
         P:SetVelocity(Vector(0, 0, 0))
         P:SetGravity(Vector(0, 0, 0))
         P:SetColor(math.random(25, 60), math.random(22, 50), math.random(18, 40))
         ParticleSetNormal(P, Normal)
+
+        local RollMin = RollSpeedMin
+        local RollMax = RollSpeedMax
+        local TurnMin = RollTurnMin
+        local TurnMax = RollTurnMax
+        if UseCluster then
+            RollMin = ClusterRollSpeedMin
+            RollMax = ClusterRollSpeedMax
+            TurnMin = ClusterRollTurnMin
+            TurnMax = ClusterRollTurnMax
+        end
+
+        local Roll = math.Rand(0, 360)
+        local RollSpeed = math.Rand(RollMin, RollMax)
+        if math.random() < 0.5 then RollSpeed = -RollSpeed end
         if P.SetRoll ~= nil then
-            P:SetRoll(math.Rand(0, 360))
+            P:SetRoll(Roll)
+        end
+        if P.SetRollDelta ~= nil then
+            P:SetRollDelta(RollSpeed)
         end
 
         Desired = Desired or self.SwarmDir or Vector(1, 0, 0)
@@ -985,26 +1412,42 @@ if CLIENT then
             Speed = math.Rand(CrawlSpeedMin, CrawlSpeedMax),
             NextJitter = Now + math.Rand(0.04, 0.2),
             Jitter = Vector(0, 0, 0),
+            BornTime = Now,
             DieTime = Now + Life,
+            FadeTime = FadeOutTime,
+            CurrentSize = 0,
+            Dying = false,
             IsCluster = UseCluster,
             InWind = false,
+            LongFall = false,
             GustAt = nil,
             WindUntil = 0,
             WindVel = Vector(0, 0, 0),
             BurnT = BurnT,
+            Burning = false,
+            BurnStart = 0,
+            BurnEnd = 0,
+            NextFireSpread = 0,
             Dead = false,
             Lift = 0,
             Settled = false,
             HomePos = Pos,
             NextHomeTurn = Now + math.Rand(0.5, 1.5),
-            HomeDir = Dir
+            HomeDir = Dir,
+            Roll = Roll,
+            RollSpeed = RollSpeed,
+            NextRollTurn = Now + math.Rand(TurnMin, TurnMax),
+            WanderDir = Dir,
+            NextWanderTurn = Now + math.Rand(WanderTurnMin, WanderTurnMax),
+            NextColonySpawn = 0,
+            ColonySpawned = false
         }
         self.Particles[#self.Particles + 1] = State
         return State
     end
 
-    function ENT:SpawnBugParticle(Now, Pos, Normal)
-        return self:CreateBugState(Now, Pos, Normal, false, self.SwarmDir)
+    function ENT:SpawnBugParticle(Now, Pos, Normal, Desired)
+        return self:CreateBugState(Now, Pos, Normal, false, Desired or self.SwarmDir)
     end
 
     function ENT:SpawnBugCluster(Now, Pos, Normal, Desired)
@@ -1018,14 +1461,14 @@ if CLIENT then
         for i = 1, Count do
             local Off = Side * math.Rand(-9, 9) + Cross * math.Rand(-9, 9)
             local CTr = util.TraceLine({
-                start  = Pos + Normal * 14 + Off,
-                endpos = Pos - Normal * 40 + Off,
+                start  = Pos + Normal * 8 + Off,
+                endpos = Pos - Normal * 48 + Off,
                 mask   = MASK_SOLID,
                 filter = self
             })
             local CPos = Pos + Off
             local CNormal = Normal
-            if CTr.Hit then
+            if CTr.Hit and not CTr.StartSolid and CTr.HitNormal:LengthSqr() > 0.5 then
                 CPos = CTr.HitPos + CTr.HitNormal * 1.5
                 CNormal = CTr.HitNormal
             end
@@ -1036,34 +1479,66 @@ if CLIENT then
         return First
     end
 
+    function ENT:CountNearbyBugs(Pos, DistSqr)
+        local Particles = self.Particles
+        local Count = 0
+        for i = 1, #Particles do
+            local B = Particles[i]
+            if not B.Dead and B.Pos:DistToSqr(Pos) <= DistSqr then
+                Count = Count + 1
+            end
+        end
+        return Count
+    end
+
     function ENT:SpawnBugAtSurface(Center, Radius, Now, AllowCluster)
         if #self.Particles >= MaxParticles then return nil end
 
+        local Normal = self:GetNWVector("GMMBugNormal", Vector(0, 0, 1))
+        if Normal == nil or Normal:LengthSqr() < 0.5 then
+            Normal = Vector(0, 0, 1)
+        else
+            Normal:Normalize()
+        end
+
         local Dir = self.SwarmDir or Vector(1, 0, 0)
-        Dir = Vector(Dir.x, Dir.y, 0)
+        Dir = Dir - Normal * Dir:Dot(Normal)
         if Dir:LengthSqr() < 0.001 then
-            Dir = Vector(1, 0, 0)
+            Dir = RandomTangent(Normal)
         else
             Dir:Normalize()
         end
-        local Right = Vector(-Dir.y, Dir.x, 0)
+        local Right = Normal:Cross(Dir)
+        if Right:LengthSqr() < 0.001 then
+            Right = RandomTangent(Normal)
+        else
+            Right:Normalize()
+        end
 
         local Spread = math.min(Radius, 220)
         local Along = math.Rand(-0.15, 1.0) * Spread
         local SideOff = math.Rand(-0.5, 0.5) * math.min(Spread, 120)
-        local X = Center.x + Dir.x * Along + Right.x * SideOff
-        local Y = Center.y + Dir.y * Along + Right.y * SideOff
+        local Point = Center + Dir * Along + Right * SideOff
 
         local Tr = util.TraceLine({
-            start  = Vector(X, Y, Center.z + 180),
-            endpos = Vector(X, Y, Center.z - 320),
+            start  = Point + Normal * 48,
+            endpos = Point - Normal * 192,
             mask   = MASK_SOLID,
             filter = self
         })
-        if not Tr.Hit then return nil end
+        if not Tr.Hit or Tr.StartSolid or Tr.HitNormal:LengthSqr() < 0.5 then
+            Tr = util.TraceLine({
+                start  = Point + Vector(0, 0, 48),
+                endpos = Point - Vector(0, 0, 256),
+                mask   = MASK_SOLID,
+                filter = self
+            })
+        end
+        if not Tr.Hit or Tr.StartSolid or Tr.HitNormal:LengthSqr() < 0.5 then return nil end
 
         local Pos = Tr.HitPos + Tr.HitNormal * 1.5
-        if AllowCluster ~= false and math.random() < ClusterChance then
+        if AllowCluster ~= false and math.random() < ClusterChance and
+                self:CountNearbyBugs(Pos, ClusterDensitySqr) >= ClusterMinNeighbors then
             return self:SpawnBugCluster(Now, Pos, Tr.HitNormal, self.SwarmDir)
         end
         return self:SpawnBugParticle(Now, Pos, Tr.HitNormal)
@@ -1072,16 +1547,53 @@ if CLIENT then
     function ENT:InitialBurst()
         local Now = CurTime()
         local Center = self:GetPos()
-        local Radius = self:GetRadius() or StartRadius
         local Emitter = self:EnsureEmitter()
         if Emitter ~= nil and Emitter.SetPos ~= nil then
             Emitter:SetPos(Center)
         end
 
+        local Origin = self:GetNWVector("GMMBugOrigin", Center)
+        if Origin == nil or Origin:LengthSqr() < 1 then
+            Origin = Center
+        end
+        local Normal = self:GetNWVector("GMMBugNormal", Vector(0, 0, 1))
+        if Normal == nil or Normal:LengthSqr() < 0.5 then
+            Normal = Vector(0, 0, 1)
+        else
+            Normal:Normalize()
+        end
+
+        local SpawnPos = Origin
+        local SpawnNormal = Normal
+
         local Units = math.random(InitialBurstMin, InitialBurstMax)
         for i = 1, Units do
             if #self.Particles >= MaxParticles then break end
-            self:SpawnBugAtSurface(Center, Radius, Now, false)
+            local Dir = RandomTangent(SpawnNormal)
+            local S = self:SpawnBugParticle(Now, SpawnPos, SpawnNormal, Dir)
+            if S ~= nil then
+                S.BornTime = Now - FadeInTime
+                S.CurrentSize = S.BaseSize * S.SizeScale
+                if S.P.SetStartSize ~= nil then
+                    S.P:SetStartSize(S.CurrentSize)
+                end
+                if S.P.SetEndSize ~= nil then
+                    S.P:SetEndSize(S.CurrentSize)
+                end
+                S.Speed = math.Rand(CrawlSpeedMin * 2.0, CrawlSpeedMax * 2.0)
+                S.NextWanderTurn = Now + math.Rand(1.0, 2.2)
+                S.BurstUntil = Now + 1.4
+                local Out = SpawnNormal * math.Rand(0.2, 0.8) + RandomTangent(SpawnNormal) * math.Rand(0.6, 1.0)
+                if Out:LengthSqr() > 0.0001 then
+                    Out:Normalize()
+                    S.InWind = true
+                    S.LongFall = false
+                    S.WindStart = Now
+                    S.WindUntil = Now + math.Rand(0.5, 1.0)
+                    S.WindVel = Out * math.Rand(120, 220)
+                    S.GustAt = nil
+                end
+            end
         end
     end
 
@@ -1104,7 +1616,7 @@ if CLIENT then
             Tries = Tries + 1
             local B = Particles[math.random(1, Count)]
             if B ~= nil and not B.InWind and not B.Dead and not B.PickedGust and
-                    not B.IsCluster and not B.Settled and B.GustAt == nil and not Picked[B] then
+                    not B.IsCluster and not B.Settled and not B.Burning and B.GustAt == nil and not Picked[B] then
                 Picked[B] = true
                 B.GustAt = Now + math.Rand(0, GustLife * 0.45)
                 Planned = Planned + 1
@@ -1118,30 +1630,17 @@ if CLIENT then
             Speed = Spd,
             Lift = math.Rand(GustLiftMin, GustLiftMax)
         }
-        DebugLog("CL", "StartWindGust planned=" .. tostring(Planned) .. "/" .. tostring(Count) ..
-                " duration=" .. string.format("%.2f", GustLife))
     end
 
     function ENT:UpdateParticles(Now, Dt, Center, Radius, SwarmDir, FoodPos)
         local Particles = self.Particles
-        local MaxDist = Radius + 500
-        local MaxDistSqr = MaxDist * MaxDist
         local Cohesion = math.min(Radius, CohesionMax)
         local CohesionSqr = Cohesion * Cohesion
 
         local Starve = self:GetStarve() or 0
         local Burn = self:GetBurn() or 0
-        local SizeScale = 1 - SizeStarveFactor * Starve
-        if math.abs(SizeScale - (self.LastSizeScale or 1)) >= 0.015 then
-            self.LastSizeScale = SizeScale
-            for i = 1, #Particles do
-                local B = Particles[i]
-                if B.P.SetStartSize ~= nil then
-                    B.P:SetStartSize(B.BaseSize * B.SizeScale * SizeScale)
-                    B.P:SetEndSize(B.BaseEndSize * B.SizeScale * SizeScale)
-                end
-            end
-        end
+        local SwarmBurning = (self.GetBurning ~= nil and self:GetBurning()) or Burn > 0
+        local StarveScale = 1 - SizeStarveFactor * Starve
 
         local Gust = self.Gust
         local GustEnv = 0
@@ -1165,21 +1664,24 @@ if CLIENT then
             local Clusters = {}
             for ci = 1, Count do
                 local C = Particles[ci]
-                if C.IsCluster and not C.Dead then
+                if C.IsCluster and not C.Dead and not C.Dying then
                     Clusters[#Clusters + 1] = C
                 end
             end
             for ci = 1, #Clusters do
                 local A = Clusters[ci]
                 local Near = 0
-                for cj = 1, #Clusters do
-                    if ci ~= cj and A.Pos:DistToSqr(Clusters[cj].Pos) < 900 then
+                for cj = 1, #Particles do
+                    local B = Particles[cj]
+                    if B ~= A and not B.Dead and A.Pos:DistToSqr(B.Pos) < ClusterIsolationSqr then
                         Near = Near + 1
+                        break
                     end
                 end
                 if Near == 0 then
-                    A.Dead = true
-                    ParticleKill(A.P)
+                    A.Dying = true
+                    A.FadeTime = FadeOutTime
+                    A.DieTime = math.min(A.DieTime, Now + FadeOutTime)
                 end
             end
         end
@@ -1200,24 +1702,116 @@ if CLIENT then
 
         for i = #Particles, 1, -1 do
             local B = Particles[i]
-            local OutOfRange = (not B.Settled) and (not B.InWind) and Center:DistToSqr(B.Pos) > MaxDistSqr
-            if B.Dead or Now >= B.DieTime or Burn > B.BurnT or OutOfRange then
+            if B.Dead or Now >= B.DieTime then
                 if not B.Dead then
                     B.Dead = true
                     ParticleKill(B.P)
                 end
                 table.remove(Particles, i)
             else
+                if SwarmBurning and not B.Burning then
+                    IgniteBugParticle(B, Now)
+                end
+                if B.Burning and Now >= (B.BurnEnd or 0) then
+                    B.Burning = false
+                    if not B.Dying then
+                        B.Dying = true
+                        B.FadeTime = 0.5
+                        B.DieTime = math.min(B.DieTime, Now + 0.5)
+                    end
+                end
+
+                local Age = Now - (B.BornTime or Now)
+                local FadeScale = 1
+                if Age < FadeInTime then
+                    FadeScale = math.Clamp(Age / FadeInTime, 0, 1)
+                end
+                local Remaining = B.DieTime - Now
+                local EndFade = B.FadeTime or FadeOutTime
+                if Remaining < EndFade then
+                    local OutScale = math.Clamp(Remaining / EndFade, 0, 1)
+                    if OutScale < FadeScale then FadeScale = OutScale end
+                end
+                local BurnScale = B.Burning and 1.25 or 1
+                local DesiredSize = B.BaseSize * B.SizeScale * StarveScale * FadeScale * BurnScale
+                if math.abs(DesiredSize - (B.CurrentSize or -1)) >= 0.08 then
+                    B.CurrentSize = DesiredSize
+                    if B.P.SetStartSize ~= nil then
+                        B.P:SetStartSize(DesiredSize)
+                    end
+                    if B.P.SetEndSize ~= nil then
+                        B.P:SetEndSize(DesiredSize)
+                    end
+                end
+
                 local Pos = B.Pos
                 local Normal = B.Normal
 
-                if not B.InWind and not B.Settled and not B.IsCluster and B.GustAt ~= nil and Now >= B.GustAt then
+                if not B.InWind and not B.Settled and not B.IsCluster and not B.Burning and B.GustAt ~= nil and Now >= B.GustAt then
                     B.GustAt = nil
+                    B.StuckEnt = nil
+                    B.StuckLocal = nil
+                    B.StuckNormal = nil
+                    B.StuckDir = nil
                     B.InWind = true
+                    B.LongFall = true
+                    B.WindStart = Now
                     B.WindVel = Vector(0, 0, 0)
                     B.WindUntil = Now + 4.0
                 end
 
+                if Now >= (B.NextRollTurn or 0) then
+                    local TurnMin = RollTurnMin
+                    local TurnMax = RollTurnMax
+                    local SpeedMin = RollSpeedMin
+                    local SpeedMax = RollSpeedMax
+                    if B.IsCluster then
+                        TurnMin = ClusterRollTurnMin
+                        TurnMax = ClusterRollTurnMax
+                        SpeedMin = ClusterRollSpeedMin
+                        SpeedMax = ClusterRollSpeedMax
+                    end
+                    B.NextRollTurn = Now + math.Rand(TurnMin, TurnMax)
+                    local NewRollSpeed = math.Rand(SpeedMin, SpeedMax)
+                    if math.random() < 0.5 then NewRollSpeed = -NewRollSpeed end
+                    B.RollSpeed = NewRollSpeed
+                    if B.P.SetRollDelta ~= nil then
+                        B.P:SetRollDelta(NewRollSpeed)
+                    end
+                end
+                if B.P.SetRollDelta == nil and B.P.SetRoll ~= nil then
+                    B.Roll = (B.Roll or 0) + (B.RollSpeed or 0) * Dt
+                    B.P:SetRoll(B.Roll)
+                end
+
+                if B.StuckEnt ~= nil then
+                    local Ent = B.StuckEnt
+                    if IsValid(Ent) and Now < (B.StuckUntil or 0) then
+                        local WPos = Ent:LocalToWorld(B.StuckLocal)
+                        local WTip = Ent:LocalToWorld(B.StuckLocal + B.StuckNormal)
+                        local WNorm = WTip - WPos
+                        if WNorm:LengthSqr() > 0.0001 then
+                            WNorm:Normalize()
+                            local WDir = Ent:LocalToWorld(B.StuckLocal + B.StuckDir) - WPos
+                            WDir = WDir - WNorm * WDir:Dot(WNorm)
+                            if WDir:LengthSqr() > 0.0001 then
+                                WDir:Normalize()
+                                B.Dir = WDir
+                            end
+                            B.Pos = WPos
+                            B.Normal = WNorm
+                            ParticleSetPos(B.P, WPos, Dt)
+                            ParticleSetNormal(B.P, WNorm)
+                        end
+                    else
+                        B.StuckEnt = nil
+                        B.StuckLocal = nil
+                        B.StuckNormal = nil
+                        B.StuckDir = nil
+                    end
+                end
+
+                if B.StuckEnt == nil then
                 if B.InWind then
                     local Prev = Pos
                     local Vel = B.WindVel
@@ -1234,6 +1828,9 @@ if CLIENT then
                         Vel.z = Vel.z - 70 * Dt
                         Vel.x = Vel.x * (1 - math.Clamp(Dt * 0.8, 0, 1))
                         Vel.y = Vel.y * (1 - math.Clamp(Dt * 0.8, 0, 1))
+                        if B.LongFall and Now - (B.WindStart or Now) < 12 then
+                            B.WindUntil = Now + 0.6
+                        end
                     end
                     Pos = Pos + Vel * Dt
                     B.WindVel = Vel
@@ -1244,8 +1841,9 @@ if CLIENT then
                         mask   = MASK_SOLID,
                         filter = self
                     })
-                    if Tr.Hit then
+                    if Tr.Hit and not Tr.StartSolid and Tr.HitNormal:LengthSqr() > 0.5 then
                         B.InWind = false
+                        B.LongFall = false
                         B.WindUntil = 0
                         Pos = Tr.HitPos + Tr.HitNormal * 1.5
                         Normal = Tr.HitNormal
@@ -1256,19 +1854,25 @@ if CLIENT then
                         ParticleSetPos(B.P, Pos, Dt)
                         ParticleSetNormal(B.P, Normal)
 
+                        if not B.Burning and math.random() < StuckChance then
+                            StickParticleToEntity(B, Tr.Entity, Pos, Normal, Now)
+                        end
+
                         local SurfaceName = ""
                         if Tr.SurfaceProps and Tr.SurfaceProps ~= 0 then
                             SurfaceName = util.GetSurfacePropName(Tr.SurfaceProps) or ""
                         end
-                        if IsOrganicSurface(SurfaceName) then
+                        if B.StuckEnt == nil and IsOrganicSurface(SurfaceName) then
                             B.Settled = true
                             B.HomePos = Pos
                             B.HomeDir = B.Dir
                             B.NextHomeTurn = Now + math.Rand(0.4, 1.4)
-                            B.DieTime = Now + SettledLife
+                            B.NextColonySpawn = Now + math.Rand(1.5, 4.0)
+                            B.ColonySpawned = false
                         end
                     elseif Now > B.WindUntil then
                         B.InWind = false
+                        B.LongFall = false
                         B.WindVel = Vector(0, 0, 0)
                         B.Pos = Pos
                         ParticleSetPos(B.P, Pos, Dt)
@@ -1282,13 +1886,44 @@ if CLIENT then
                         local J = VectorRand() * JitterStrength
                         J = J - Normal * J:Dot(Normal)
                         B.Jitter = J
-                        if math.random() < 0.15 then
+                        if B.Burning then
+                            B.Speed = math.Rand(FireRunSpeedMin, FireRunSpeedMax)
+                        elseif B.BurstUntil ~= nil and Now < B.BurstUntil then
+                            B.Speed = math.Rand(CrawlSpeedMin * 2.0, CrawlSpeedMax * 2.0)
+                        elseif math.random() < 0.15 then
                             B.Speed = math.Rand(CrawlSpeedMin, CrawlSpeedMax)
                         end
                     end
+                    if Now >= (B.NextWanderTurn or 0) then
+                        B.NextWanderTurn = Now + math.Rand(WanderTurnMin, WanderTurnMax)
+                        B.WanderDir = RandomTangent(Normal)
+                    end
 
                     local Desired = nil
-                    if B.Settled then
+                    if B.Burning then
+                        if Now >= (B.NextWanderTurn or 0) then
+                            B.NextWanderTurn = Now + math.Rand(0.25, 0.6)
+                            B.WanderDir = RandomTangent(Normal)
+                        end
+                        Desired = B.WanderDir or FlowDir
+                        if Now >= (B.NextFireSpread or 0) then
+                            B.NextFireSpread = Now + math.Rand(0.18, 0.4)
+                            for j = 1, #Particles do
+                                local O = Particles[j]
+                                if O ~= B and not O.Dead and not O.Burning and
+                                        O.Pos:DistToSqr(Pos) <= FireSpreadRadiusSqr then
+                                    IgniteBugParticle(O, Now)
+                                end
+                            end
+                        end
+                    elseif B.Settled then
+                        if not B.ColonySpawned and Now >= (B.NextColonySpawn or 0) then
+                            B.ColonySpawned = true
+                            if #self.Particles < MaxParticles then
+                                local ColonyPos = B.HomePos or Pos
+                                self:SpawnBugCluster(Now, ColonyPos, Normal, B.HomeDir or FlowDir)
+                            end
+                        end
                         local Home = B.HomePos or Pos
                         local ToHome = Home - Pos
                         if ToHome:LengthSqr() > SettledRadius * SettledRadius then
@@ -1305,7 +1940,13 @@ if CLIENT then
                         if Desired:LengthSqr() < 1 then Desired = nil end
                     end
                     if Desired == nil then
-                        Desired = FlowDir
+                        local Wander = B.WanderDir
+                        if Wander ~= nil then
+                            Desired = FlowDir * 0.65 + Wander * 0.75
+                            if Desired:LengthSqr() < 0.0001 then Desired = FlowDir end
+                        else
+                            Desired = FlowDir
+                        end
                         local ToCenter = Center - Pos
                         if ToCenter:LengthSqr() > CohesionSqr then
                             Desired = Vector(ToCenter.x, ToCenter.y, 0)
@@ -1342,29 +1983,35 @@ if CLIENT then
                     B.Lift = Lift
 
                     local Tr = util.TraceLine({
-                        start  = Pos + Normal * (14 + Lift),
-                        endpos = Pos - Normal * 36,
+                        start  = Pos + Normal * 4,
+                        endpos = Pos - Normal * 72,
                         mask   = MASK_SOLID,
                         filter = self
                     })
-                    if Tr.Hit then
+                    if Tr.Hit and not Tr.StartSolid and Tr.HitNormal:LengthSqr() > 0.5 then
                         Pos = Tr.HitPos + Tr.HitNormal * (1.5 + Lift)
                         Normal = Tr.HitNormal
+                        if not B.Burning and IsStickableEntity(Tr.Entity) and math.random() < StuckChance then
+                            StickParticleToEntity(B, Tr.Entity, Pos, Normal, Now)
+                        end
                     else
                         local Drop = util.TraceLine({
-                            start  = Pos + Vector(0, 0, 24 + Lift),
-                            endpos = Pos - Vector(0, 0, 150),
+                            start  = Pos + Vector(0, 0, 32 + Lift),
+                            endpos = Pos - Vector(0, 0, 600),
                             mask   = MASK_SOLID,
                             filter = self
                         })
-                        if Drop.Hit then
-                            Pos = Drop.HitPos + Drop.HitNormal * (1.5 + Lift)
+                        if Drop.Hit and not Drop.StartSolid and Drop.HitNormal:LengthSqr() > 0.5 then
+                            Lift = 0
+                            B.Lift = 0
+                            Pos = Drop.HitPos + Drop.HitNormal * 1.5
                             Normal = Drop.HitNormal
                         else
-                            B.Dead = true
-                            ParticleKill(B.P)
-                            table.remove(Particles, i)
-                            B = nil
+                            B.Dying = true
+                            B.FadeTime = BurnFadeTime
+                            B.DieTime = math.min(B.DieTime, Now + BurnFadeTime)
+                            Pos = B.Pos
+                            Normal = B.Normal
                         end
                     end
 
@@ -1379,29 +2026,146 @@ if CLIENT then
                         B.Normal = Normal
                         ParticleSetPos(B.P, Pos, Dt)
                         ParticleSetNormal(B.P, Normal)
-                        if B.P.SetRoll ~= nil then
-                            B.P:SetRoll(math.atan2(Dir.y, Dir.x) + math.Rand(-0.25, 0.25))
+                    end
+                end
+                end
+            end
+        end
+    end
+
+    function ENT:SendPropTouch(Now)
+        if Now < (self.NextPropTouch or 0) then return end
+        local Particles = self.Particles
+        local Count = #Particles
+        if Count == 0 then return end
+        self.NextPropTouch = Now + PropTouchInterval
+
+        local Center = self:GetPos()
+        local Radius = self:GetRadius() or StartRadius
+        local Nearby = ents.FindInSphere(Center, Radius + PropSearchPad)
+        for i = 1, #Nearby do
+            local Ent = Nearby[i]
+            if IsStickableEntity(Ent) then
+                local Bounds = Ent:OBBMaxs() - Ent:OBBMins()
+                local Bound = Bounds:Length() * 0.5 + PropTouchPad
+                local BoundSqr = Bound * Bound
+                local EntCenter = Ent:WorldSpaceCenter()
+                local Touched = false
+                for pi = 1, Count do
+                    local B = Particles[pi]
+                    if not B.Dead and not B.Burning and B.Pos:DistToSqr(EntCenter) <= BoundSqr then
+                        local Near = Ent:NearestPoint(B.Pos)
+                        local DistSqr = Near:DistToSqr(B.Pos)
+                        if DistSqr <= PropTouchPad * PropTouchPad then
+                            Touched = true
+                            if B.StuckEnt == nil and DistSqr <= StuckTouchDistSqr and math.random() < StuckChance then
+                                local Dir = B.Pos - Near
+                                if Dir:LengthSqr() < 0.0001 then Dir = B.Normal end
+                                StickParticleToEntity(B, Ent, Near, Dir, Now)
+                            end
+                            break
                         end
+                    end
+                end
+                if Touched and not Ent:IsPlayer() then
+                    net.Start("gmm_bugs_prop")
+                    net.WriteEntity(self)
+                    net.WriteEntity(Ent)
+                    net.SendToServer()
+                end
+            end
+        end
+    end
+
+    function ENT:SendSurfaceDecal(Now)
+        if Now < (self.NextSurfaceDecalSend or 0) then return end
+        local Particles = self.Particles
+        local Count = #Particles
+        if Count == 0 then return end
+        self.NextSurfaceDecalSend = Now + DecalSendInterval
+
+        for i = 1, 3 do
+            local B = Particles[math.random(1, Count)]
+            if B ~= nil and not B.Dead and not B.InWind and not B.Burning and B.Normal ~= nil then
+                local Pos = B.Pos
+                local Normal = B.Normal
+                local Tr = util.TraceLine({
+                    start  = Pos + Normal * 8,
+                    endpos = Pos - Normal * 56,
+                    mask   = MASK_SOLID,
+                    filter = self
+                })
+                if Tr.Hit then
+                    local SurfaceName = ""
+                    if Tr.SurfaceProps and Tr.SurfaceProps ~= 0 then
+                        SurfaceName = util.GetSurfacePropName(Tr.SurfaceProps) or ""
+                    end
+                    if IsOrganicSurface(SurfaceName) then
+                        PlaceBugsDecal(Tr.Entity, Tr.HitPos + Tr.HitNormal * 0.5, Tr.HitNormal)
+                        return
                     end
                 end
             end
         end
     end
 
+    function ENT:SendTouchDamage(Now)
+        if IsAiDisabled() or IsIgnorePlayers() then return end
+        if Now < (self.NextTouchSend or 0) then return end
+        local Particles = self.Particles
+        local Count = #Particles
+        if Count == 0 then return end
+
+        local Ply = LocalPlayer()
+        if not IsValid(Ply) or not Ply:Alive() then return end
+        local PlyCenter = Ply:WorldSpaceCenter()
+
+        local TouchingCount = 0
+        for i = 1, Count do
+            local B = Particles[i]
+            if not B.Dead and not B.Burning then
+                local Pos = B.Pos
+                local DX = Pos.x - PlyCenter.x
+                local DY = Pos.y - PlyCenter.y
+                local DZ = Pos.z - PlyCenter.z
+                if B.StuckEnt == Ply or (DX * DX + DY * DY <= TouchRadiusSqr and DZ * DZ <= TouchHeightSqr) then
+                    TouchingCount = TouchingCount + 1
+                end
+            end
+        end
+        if TouchingCount == 0 then return end
+
+        self.NextTouchSend = Now + TouchSendInterval
+        net.Start("gmm_bugs_touch")
+        net.WriteEntity(self)
+        net.WriteUInt(math.min(TouchingCount, 255), 8)
+        net.SendToServer()
+    end
+
     function ENT:Think()
         local Now = CurTime()
         local Mode = self:GetMode()
-
-        if not self.FirstClientThinkLogged then
-            self.FirstClientThinkLogged = true
-            DebugLog("CL", "First client Think mode=" .. tostring(Mode))
-        end
 
         if self.DrawnMode ~= Mode then
             self:ApplyModeClient()
         end
 
         if Mode == ModeCapsule then
+            if IsAiDisabled() then
+                self:NextThink(Now + 0.25)
+                return true
+            end
+            local Dt = math.Clamp(Now - (self.LastClientThink or Now), 0, 0.2)
+            self.LastClientThink = Now
+            if self.Particles == nil or #self.Particles == 0 then
+                self:InitEggParticles()
+            end
+            self:UpdateEggParticles(Now, Dt)
+            self:NextThink(Now + 0.05)
+            return true
+        end
+
+        if IsAiDisabled() then
             self:NextThink(Now + 0.25)
             return true
         end
@@ -1479,6 +2243,9 @@ if CLIENT then
         if self.EmitAccum > 32 then self.EmitAccum = 32 end
 
         self:UpdateParticles(Now, Dt, Center, Radius, self.SwarmDir, Food)
+        self:SendPropTouch(Now)
+        self:SendSurfaceDecal(Now)
+        self:SendTouchDamage(Now)
 
         self:NextThink(Now + ThinkInterval)
         return true
@@ -1489,15 +2256,6 @@ if CLIENT then
         if self.DrawnMode ~= self:GetMode() then
             self:ApplyModeClient()
         end
-        if not self.FirstDrawLogged then
-            self.FirstDrawLogged = true
-            DebugLog("CL", "First capsule Draw")
-        end
-        local T0 = SysTime()
         self:DrawModel()
-        local Dt = SysTime() - T0
-        if Dt > 0.05 then
-            DebugLog("CL", "Slow DrawModel dt=" .. string.format("%.3f", Dt))
-        end
     end
 end

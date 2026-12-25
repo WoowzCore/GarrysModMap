@@ -77,18 +77,16 @@
         FRAME, BITMAP TITLE, FPS, DECORATIVE WINDOW BUTTONS, REAL TIME
         CLOCK, AND THE COMPASS MODEL. DRAWN ONLY WHEN THE JAVA HUD IS THE
         ACTIVE HUD (CONVAR hud OR THE MAP DEFAULT).
-    GMM.Java.WorldLimit
-        SHARED. INNER FACE OF THE MAP SHELL, 15328 UNITS ON X AND Y.
-        TAKEN FROM woowzcore_java.vmf: THE NODRAW SHELL RUNS FROM
-        15328 TO 15360, SO THE PLAYABLE BOX IS 30656 UNITS WIDE.
+    GMM.Java.WorldRadius
+        SHARED. RADIUS OF THE PLAYABLE SPHERE, 15000 UNITS FROM THE ORIGIN.
     GMM.Java.WorldWalkMargin
-        SHARED. WALK MODE WRAPS THIS CLOSE TO THE SHELL BECAUSE THE
-        PLAYER HULL STOPS SHORT OF THE WALL.
+        SHARED. WALK MODE WRAPS THIS CLOSE TO THE SPHERE BECAUSE THE
+        PLAYER HULL STOPS SHORT OF THE BOUNDARY.
     GMM.Java.WorldCleanMargin
-        SERVER. PROPS AND NPCS WITHIN THIS DISTANCE OF THE SHELL ARE
+        SERVER. PROPS AND NPCS WITHIN THIS DISTANCE OF THE SPHERE ARE
         DELETED INSTEAD OF WRAPPED.
     GMM.Java.WrapWorldPosition(Pos, WishX, WishY, Walking)
-        SHARED. RETURNS THE OPPOSITE EDGE POSITION OR NIL WHEN INSIDE.
+        SHARED. RETURNS THE OPPOSITE SIDE POSITION OR NIL WHEN INSIDE.
     GMM.Hud.WoowzCoreJava_ShouldDraw(Name)
         RETURNS FALSE FOR SUPPRESSED DEFAULT HUD ELEMENTS.
     GMM.Hud.WoowzCoreJava_DrawDeathNotice()
@@ -1061,9 +1059,8 @@ GMM.Java.EmptyHandsClass      = "gmm_empty_hands"
 GMM.Java.EmptyHandsRegistered = false
 GMM.Java.CameraFireDelay      = 0.05
 
-GMM.Java.WorldLimit       = 15328
-GMM.Java.WorldShell       = 32
-GMM.Java.WorldWrapSpan    = GMM.Java.WorldLimit * 2
+GMM.Java.WorldRadius      = 15000
+GMM.Java.WorldRadiusSqr   = GMM.Java.WorldRadius * GMM.Java.WorldRadius
 GMM.Java.WorldWalkMargin  = 24
 GMM.Java.WorldCleanMargin = 8
 
@@ -1072,63 +1069,65 @@ function GMM.Java.WrapWorldPosition(Pos__, WishX__, WishY__, Walking__)
         return nil
     end
 
-    local Limit__ = GMM.Java.WorldLimit
-    local Span__  = GMM.Java.WorldWrapSpan
-    local X__     = Pos__.x
-    local Y__     = Pos__.y
+    local Radius__    = GMM.Java.WorldRadius
+    local RadiusSqr__ = GMM.Java.WorldRadiusSqr
+    local X__         = Pos__.x
+    local Y__         = Pos__.y
+    local Z__         = Pos__.z
+    local HorizSqr__  = X__ * X__ + Y__ * Y__
+    local DistSqr__   = HorizSqr__ + Z__ * Z__
 
     WishX__ = WishX__ or 0
     WishY__ = WishY__ or 0
 
-    if Walking__ then
-        local Margin__ = GMM.Java.WorldWalkMargin
+    local Wrap__ = DistSqr__ >= RadiusSqr__
 
-        if X__ >= Limit__ - Margin__ and WishX__ > 0 then
-            X__ = -X__
-        elseif X__ <= -Limit__ + Margin__ and WishX__ < 0 then
-            X__ = -X__
-        end
+    if not Wrap__ and Walking__ then
+        local Limit__   = Radius__ - GMM.Java.WorldWalkMargin
+        local Outward__ = X__ * WishX__ + Y__ * WishY__
 
-        if Y__ >= Limit__ - Margin__ and WishY__ > 0 then
-            Y__ = -Y__
-        elseif Y__ <= -Limit__ + Margin__ and WishY__ < 0 then
-            Y__ = -Y__
-        end
-    else
-        local Guard__ = 0
-
-        while X__ >= Limit__ and Guard__ < 4 do
-            X__ = X__ - Span__
-            Guard__ = Guard__ + 1
-        end
-
-        Guard__ = 0
-
-        while X__ <= -Limit__ and Guard__ < 4 do
-            X__ = X__ + Span__
-            Guard__ = Guard__ + 1
-        end
-
-        Guard__ = 0
-
-        while Y__ >= Limit__ and Guard__ < 4 do
-            Y__ = Y__ - Span__
-            Guard__ = Guard__ + 1
-        end
-
-        Guard__ = 0
-
-        while Y__ <= -Limit__ and Guard__ < 4 do
-            Y__ = Y__ + Span__
-            Guard__ = Guard__ + 1
+        if DistSqr__ >= Limit__ * Limit__ and Outward__ > 0 then
+            Wrap__ = true
         end
     end
 
-    if X__ == Pos__.x and Y__ == Pos__.y then
+    if not Wrap__ then
         return nil
     end
 
-    return Vector(X__, Y__, Pos__.z)
+    local SafeRadius__ = Radius__
+
+    if DistSqr__ >= RadiusSqr__ then
+        SafeRadius__ = Radius__ - 1
+    end
+
+    local MaxHorizSqr__ = SafeRadius__ * SafeRadius__ - Z__ * Z__
+
+    if MaxHorizSqr__ < 0 then
+        MaxHorizSqr__ = 0
+    end
+
+    local NewX__ = -X__
+    local NewY__ = -Y__
+    local NewZ__ = Z__
+
+    if HorizSqr__ > MaxHorizSqr__ and HorizSqr__ > 0 then
+        local Scale__ = math.sqrt(MaxHorizSqr__ / HorizSqr__)
+        NewX__ = NewX__ * Scale__
+        NewY__ = NewY__ * Scale__
+    end
+
+    if math.abs(NewZ__) > SafeRadius__ then
+        local MaxZ__ = SafeRadius__ - 1
+
+        if NewZ__ < 0 then
+            NewZ__ = -MaxZ__
+        else
+            NewZ__ = MaxZ__
+        end
+    end
+
+    return Vector(NewX__, NewY__, NewZ__)
 end
 
 hook.Add("FinishMove", "gmm_java_world_wrap", function(Ply__, Mv__)
@@ -3252,26 +3251,34 @@ if SERVER then
 
         GMM.Java.WorldCleanupAt = Now__ + 0.5
 
-        local Limit__  = GMM.Java.WorldLimit
-        local Edge__   = Limit__ - GMM.Java.WorldCleanMargin
+        local Radius__  = GMM.Java.WorldRadius
+        local Edge__    = Radius__ - GMM.Java.WorldCleanMargin
+        local EdgeSqr__ = Edge__ * Edge__
 
         local function RemoveOutside__(Class__)
             for _, Ent__ in ipairs(ents.FindByClass(Class__)) do
                 if IsValid(Ent__) and not Ent__.GMMJavaKeep then
-                    local Min__, Max__ = Ent__:WorldSpaceBounds()
-                    local Touch__ = false
+                    local Min__, Max__
+                    if isfunction(Ent__.WorldSpaceAABB) then
+                        Min__, Max__ = Ent__:WorldSpaceAABB()
+                    elseif isfunction(Ent__.OBBMins) and isfunction(Ent__.OBBMaxs) then
+                        local Pos__ = Ent__:GetPos()
+                        Min__ = Pos__ + Ent__:OBBMins()
+                        Max__ = Pos__ + Ent__:OBBMaxs()
+                    end
+                    local DistSqr__ = nil
 
                     if Min__ ~= nil and Max__ ~= nil then
-                        Touch__ = Max__.x >= Edge__ or Min__.x <= -Edge__
-                                or Max__.y >= Edge__ or Min__.y <= -Edge__
+                        local Fx__ = math.max(math.abs(Min__.x), math.abs(Max__.x))
+                        local Fy__ = math.max(math.abs(Min__.y), math.abs(Max__.y))
+                        local Fz__ = math.max(math.abs(Min__.z), math.abs(Max__.z))
+                        DistSqr__ = Fx__ * Fx__ + Fy__ * Fy__ + Fz__ * Fz__
                     else
                         local Pos__ = Ent__:GetPos()
-
-                        Touch__ = Pos__.x >= Edge__ or Pos__.x <= -Edge__
-                                or Pos__.y >= Edge__ or Pos__.y <= -Edge__
+                        DistSqr__ = Pos__.x * Pos__.x + Pos__.y * Pos__.y + Pos__.z * Pos__.z
                     end
 
-                    if Touch__ then
+                    if DistSqr__ ~= nil and DistSqr__ > EdgeSqr__ then
                         Ent__:Remove()
                     end
                 end

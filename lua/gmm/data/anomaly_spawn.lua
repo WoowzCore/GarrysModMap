@@ -36,7 +36,7 @@ GMM.Data.AnomalySpawn.Rare = {
 
 GMM.Data.AnomalySpawn.SuperRare = {
     "gmm_blackhole", "npc_helicopter", "npc_strider", "npc_combinegunship", "npc_antlionguard",
-    "npc_dog", "nb_example", "doudou_pet"
+    "npc_dog", "nb_example", "doudou_pet", "gmm_bugs"
 }
 
 GMM.Data.AnomalySpawn.Models = {

@@ -3,15 +3,16 @@ GMM.Data.MapAssets = {
     -- Фоновая музыка карты (по ключу GMM.Maps или по имени карты):
     Music = {
         Default = {
-            GMM.Data.Musics.Visonia_The_Amethyst_City,
-            GMM.Data.Musics.TGTB_Derelict,
-            GMM.Data.Musics.saraunh0ly_thinkingabtu,
-            GMM.Data.Musics.Pilotredsun_Greetings,
-            GMM.Data.Musics.LF_Loveme2
+            GMM.Data.Musics.PTSR_anomaly,
+            GMM.Data.Musics.PTSR_jail
+        },
+
+        Anhedonia = {
+            GMM.Data.Musics.PTSR_saint_side
         }
     },
 
-    -- Звуки: maps, sound, pos, minDist = 100, maxDist = 1500, volume = 1, delay = 0, speed = 1, music = false
+    -- Звуки: maps, sound = "путь/к/файлу.wav" или "https://ссылка", либо url = "https://ссылка", pos, minDist = 100, maxDist = 1500, volume = 1, delay = 0, speed = 1, music = false
     -- pos может быть числом (ID позиции из GMM_S.Data.Positions) или Vector.
     Sounds = {
         { maps = {"Default", "Nastol", "Flood", "Old", "Pavel"}, sound = "woowz11/music/greetings.wav", pos = Vector(392, 488, 1328), minDist = 10, maxDist = 500, volume = 50, speed = 0.9, music = true },
@@ -64,6 +65,8 @@ GMM.Data.MapAssets = {
         { maps = {"Backrooms"}, sound = "woowz11/ambient/fluorescent_lamp.wav", pos = Vector(-463, -653, 773), minDist = 100, maxDist = 700 },
         { maps = {"Backrooms"}, sound = "woowz11/ambient/fluorescent_lamp.wav", pos = Vector(-511,  192, 512), minDist = 100, maxDist = 400 },
         { maps = {"Backrooms"}, sound = "woowz11/ambient/fluorescent_lamp.wav", pos = Vector( 181, -59 , 496), minDist = 100, maxDist = 400 },
+
+        { maps = {"Default"}, sound = GMM.Data.Musics.PTSR_2_floor, pos = Vector(2485, 1236, 66), minDist = 300, maxDist = 600, volume = 4, music = true },
     },
 
     -- Зоны дождя: maps, type = "Rain", from, to, color, density = 5

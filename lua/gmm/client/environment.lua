@@ -222,7 +222,12 @@ local function UpdateAmbientSounds(CurrentTime)
                 Sound.startTime = nil
             else
                 local Length = Channel:GetLength()
-                if Sound.startTime == nil or (CurrentTime - Sound.startTime > ((Length / Sound.speed) + Sound.delay)) then
+                if Sound.isUrl or Length == nil or Length <= 0 then
+                    if Sound.startTime == nil then
+                        Sound.startTime = CurrentTime
+                        Channel:Play()
+                    end
+                elseif Sound.startTime == nil or (CurrentTime - Sound.startTime > ((Length / Sound.speed) + Sound.delay)) then
                     Sound.startTime = CurrentTime
                     Channel:Play()
                 end
@@ -447,12 +452,28 @@ GMM_C.Environment.Create = function()
     end
 
     local function CreateAmbient(Settings)
-        if type(Settings) ~= "table" or type(Settings.sound) ~= "string" or Settings.sound == "" then
+        if type(Settings) ~= "table" then
             print("[GMM] [ERROR] INVALID AMBIENT SOUND CONFIG")
             return
         end
 
-        local SoundFile = "sound/" .. Settings.sound
+        local RawSound = Settings.sound
+        local RawUrl = Settings.url
+        local IsUrl = false
+
+        if type(RawUrl) == "string" and string.find(RawUrl, "^https?://") then
+            IsUrl = true
+        elseif type(RawSound) == "string" and string.find(RawSound, "^https?://") then
+            RawUrl = RawSound
+            IsUrl = true
+        end
+
+        if not IsUrl and (type(RawSound) ~= "string" or RawSound == "") then
+            print("[GMM] [ERROR] INVALID AMBIENT SOUND CONFIG")
+            return
+        end
+
+        local SoundFile = IsUrl and RawUrl or ("sound/" .. RawSound)
         local Playback = {
             channel = nil,
             pending = false,
@@ -465,6 +486,7 @@ GMM_C.Environment.Create = function()
             speed = Settings.speed or 1,
             music = Settings.music == true,
             file = SoundFile,
+            isUrl = IsUrl,
             startTime = nil,
             valid = true,
             rawVolume = 0
@@ -474,7 +496,7 @@ GMM_C.Environment.Create = function()
             if Playback.pending then return end
             Playback.pending = true
 
-            sound.PlayFile(SoundFile, "noplay", function(Channel, ErrID, ErrName)
+            local function OnChannel(Channel, ErrID, ErrName)
                 Playback.pending = false
 
                 if Generation ~= Ambient.CreateGeneration then
@@ -484,7 +506,8 @@ GMM_C.Environment.Create = function()
 
                 if ErrName or not IsValid(Channel) then
                     Playback.retryAt = RealTime() + MUSIC_RETRY_DELAY
-                    print("[GMM] [ERROR]: FAILED PlayFile AMBIENT SOUND [" .. SoundFile .. "]: " .. tostring(ErrID) .. " " .. tostring(ErrName))
+                    local Loader = IsUrl and "PlayURL" or "PlayFile"
+                    print("[GMM] [ERROR]: FAILED " .. Loader .. " AMBIENT SOUND [" .. SoundFile .. "]: " .. tostring(ErrID) .. " " .. tostring(ErrName))
                     return
                 end
 
@@ -496,7 +519,13 @@ GMM_C.Environment.Create = function()
                 Playback.channel = Channel
                 Playback.startTime = nil
                 Playback.retryAt = 0
-            end)
+            end
+
+            if IsUrl then
+                sound.PlayURL(SafeUrlEncode(RawUrl), "noplay", OnChannel)
+            else
+                sound.PlayFile(SoundFile, "noplay", OnChannel)
+            end
         end
 
         Playback.RequestChannel = RequestChannel

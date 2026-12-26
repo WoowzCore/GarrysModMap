@@ -31,7 +31,7 @@ local function CreateAchievementHeader(Panel, InitialUnlocked, TotalCount)
             end
         end
 
-        if Count ~= self.__UnlockedCount then
+        if Count ~= self.__UnlockedCount or #Order ~= self.__TotalCount then
             self.__UnlockedCount = Count
             self.__TotalCount    = #Order
             if IsValid(Panel) and not Panel.__Rebuilding then
@@ -65,6 +65,150 @@ local function CreateAchievementHeader(Panel, InitialUnlocked, TotalCount)
 
     Panel:AddItem(Header)
     return Header
+end
+
+local function CreateAllAchievementsPanel(Panel)
+    local CompletePanel = vgui.Create("DPanel")
+    CompletePanel:SetPaintBackground(false)
+    CompletePanel:SetTall(104)
+    CompletePanel.__WrapWidth = -1
+    CompletePanel.__Line1 = {}
+    CompletePanel.__Line2 = {}
+    CompletePanel.__Line3 = {}
+    CompletePanel.__Line4 = {}
+
+    CompletePanel.PerformLayout = function(self, w, h)
+        if w < 60 then return end
+        local InnerW = math.max(w - UI.Pad * 2, 60)
+        if self.__WrapWidth ~= InnerW then
+            self.__WrapWidth = InnerW
+            self.__Line1 = UI.WrapLines(
+                "Ты прошёл все достижения GMM, теперь то ты напишешь автору?",
+                "gmm_UI_Name", InnerW
+            )
+            self.__Line2 = UI.WrapLines(
+                "Discord: god_of_lithium_universe",
+                "gmm_UI_Value", InnerW
+            )
+            self.__Line3 = UI.WrapLines(
+                "Если ты докажешь что ты открыл всё честно, то я добавлю 1 твою идею в мод. Если она не кринж конечно",
+                "gmm_UI_Text", InnerW
+            )
+            self.__Line4 = UI.WrapLines(
+                "Если открыл достижения по туториалу (полностью) - не добавлю",
+                "gmm_UI_Text", InnerW
+            )
+        end
+        local Needed = UI.PadY
+        Needed = Needed + #self.__Line1 * UI.TitleLineH + 4
+        Needed = Needed + #self.__Line2 * UI.LineH + 10
+        Needed = Needed + #self.__Line3 * UI.LineH + 6
+        Needed = Needed + #self.__Line4 * UI.LineH + UI.PadY
+        Needed = math.ceil(Needed)
+        if self:GetTall() ~= Needed then
+            self:SetTall(Needed)
+        end
+    end
+
+    CompletePanel.Paint = function(self, w, h)
+        local T = RealTime()
+        local Pulse = 0.5 + 0.5 * math.sin(T * 2.1)
+        local Pulse2 = 0.5 + 0.5 * math.sin(T * 1.35 + 1.7)
+        local CardH = h - 2
+
+        -- Тёплое пульсирующее свечение и переливающаяся золотая рамка.
+        draw.RoundedBox(UI.CornerRadius, 1, 2, w - 2, CardH, UI.ColorShadow)
+        local BorderR = math.floor(155 + 95 * Pulse)
+        local BorderG = math.floor(105 + 85 * Pulse)
+        local BorderB = math.floor(18 + 42 * Pulse)
+        draw.RoundedBox(UI.CornerRadius, 0, 0, w, CardH, Color(BorderR, BorderG, BorderB, 255))
+        draw.RoundedBox(UI.CornerRadius - 1, 1, 1, w - 2, CardH - 2, Color(255, 236, 170, 120))
+
+        -- Дышащий золотой градиент основы.
+        local TopG = math.floor(236 + 18 * Pulse2)
+        local TopB = math.floor(178 + 38 * Pulse)
+        local BotG = math.floor(196 + 32 * Pulse2)
+        local BotB = math.floor(92 + 48 * Pulse)
+        UI.DrawGloss(2, 2, w - 4, CardH - 4, UI.CornerRadius - 2,
+            Color(255, TopG, TopB, 255), Color(248, BotG, BotB, 255))
+
+        -- Бегущий блик, как по полированному золоту.
+        local Sweep = (T * 0.34) % 1
+        local CenterX = -110 + Sweep * (w + 220)
+        local ShineHalf = math.max(w * 0.16, 70)
+        local Steps = 18
+        local StepW = (ShineHalf * 2) / Steps
+        for i = 1, Steps do
+            local X = CenterX - ShineHalf + (i - 1) * StepW
+            local Dist = math.abs((X + StepW * 0.5) - CenterX) / ShineHalf
+            local K = math.max(0, 1 - Dist)
+            local Alpha = math.floor((K * K) * (52 + 28 * Pulse))
+            if Alpha > 0 then
+                local X0 = math.max(X, 4)
+                local X1 = math.min(X + StepW + 0.5, w - 4)
+                local DrawW = math.floor(X1 - X0)
+                if DrawW > 0 then
+                    surface.SetDrawColor(255, 250, 205, Alpha)
+                    surface.DrawRect(math.floor(X0), 4, DrawW, math.max(CardH - 8, 0))
+                end
+            end
+        end
+
+        -- Тонкие золотые искры, плавно пробегающие по панели.
+        for i = 1, 7 do
+            local SeedX = (i * 0.137 + T * (0.025 + i * 0.003)) % 1
+            local SeedY = 0.18 + ((i * 37) % 100) / 100 * 0.64
+            local Twinkle = 0.5 + 0.5 * math.sin(T * (2.2 + i * 0.35) + i * 1.9)
+            local SX = math.floor(10 + SeedX * math.max(w - 20, 1))
+            local SY = math.floor(6 + SeedY * math.max(CardH - 12, 1))
+            local SparkAlpha = math.floor(35 + 105 * Twinkle * Twinkle)
+            surface.SetDrawColor(255, 244, 190, SparkAlpha)
+            surface.DrawRect(SX, SY, 2, 2)
+            if Twinkle > 0.72 then
+                surface.SetDrawColor(255, 255, 225, math.floor(SparkAlpha * 0.55))
+                surface.DrawRect(SX - 2, SY + 0.5, 6, 1)
+                surface.DrawRect(SX + 0.5, SY - 2, 1, 6)
+            end
+        end
+
+        local Y = UI.PadY
+        for i = 1, #self.__Line1 do
+            draw.SimpleText(self.__Line1[i], "gmm_UI_Name", UI.Pad + 1,
+                Y + UI.TitleLineH / 2 + 1, Color(255, 245, 205, 180), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(self.__Line1[i], "gmm_UI_Name", UI.Pad,
+                Y + UI.TitleLineH / 2, UI.ColorTitle, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            Y = Y + UI.TitleLineH
+        end
+        Y = Y + 4
+        local DiscordCol = Color(
+            math.floor(132 + 58 * Pulse),
+            math.floor(82 + 45 * Pulse),
+            math.floor(4 + 18 * Pulse),
+            255
+        )
+        for i = 1, #self.__Line2 do
+            draw.SimpleText(self.__Line2[i], "gmm_UI_Value", UI.Pad + 1,
+                Y + UI.LineH / 2 + 1, Color(255, 248, 215, 170), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(self.__Line2[i], "gmm_UI_Value", UI.Pad,
+                Y + UI.LineH / 2, DiscordCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            Y = Y + UI.LineH
+        end
+        Y = Y + 10
+        for i = 1, #self.__Line3 do
+            draw.SimpleText(self.__Line3[i], "gmm_UI_Text", UI.Pad,
+                Y + UI.LineH / 2, UI.ColorText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            Y = Y + UI.LineH
+        end
+        Y = Y + 6
+        for i = 1, #self.__Line4 do
+            draw.SimpleText(self.__Line4[i], "gmm_UI_Text", UI.Pad,
+                Y + UI.LineH / 2, Color(150, 32, 18, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            Y = Y + UI.LineH
+        end
+    end
+
+    Panel:AddItem(CompletePanel)
+    return CompletePanel
 end
 
 local function CreateAchievementRow(Panel, Item, InitialUnlocked, Index)
@@ -228,6 +372,9 @@ function GMM_C.AchievementsTab.Build(Panel)
 
     local UnlockedCount = #UnlockedItems
     CreateAchievementHeader(Panel, UnlockedCount, TotalCount)
+    if TotalCount > 0 and UnlockedCount >= TotalCount then
+        CreateAllAchievementsPanel(Panel)
+    end
 
     table.sort(UnlockedItems, function(A, B)
         local TitleA = A.Title or A.ID or ""

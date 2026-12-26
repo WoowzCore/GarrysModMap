@@ -175,7 +175,7 @@ local function RestoreField(Name, Field)
             Saved.Mat:SetTexture("$basetexture", Value)
         end
     end)
-    -- Если восстановить не удалось, оставляем флаг — повторная попытка
+    -- Если восстановить не удалось, оставляем флаг - повторная попытка
     -- произойдёт на следующем тике, а не «забудет» оригинал навсегда.
     if not Ok then return false end
     Saved.Dirty[Field] = nil

@@ -749,7 +749,7 @@ local function GlitchApplyWorldMaterials()
                         if OkStr and not IsBadGlitchTexturePath(Str) then OrigStr = Str end
                     end
 
-                    -- Если оригинал неизвестен или это error-текстура — материал
+                    -- Если оригинал неизвестен или это error-текстура - материал
                     -- не трогаем: вернуть его потом было бы невозможно.
                     if OrigTex or (OrigStr ~= nil and OrigStr ~= "") then
                         -- Бэкап хранится прямо в записи вместе с материалом,

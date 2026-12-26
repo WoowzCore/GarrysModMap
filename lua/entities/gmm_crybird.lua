@@ -873,7 +873,7 @@ if SERVER then
         local FoundAction = nil
 
         -- Снимаем mood-тег ДО CleanResponse. Иначе LimitSentences считает
-        -- строку с тегом отдельным предложением (перевод строки — терминатор)
+        -- строку с тегом отдельным предложением (перевод строки - терминатор)
         -- и обрезает вторую фразу ответа.
         local function TakeTag(Str)
             local Tag = string.match(Str, "^%s*%[([%a%d]+)%]")

@@ -580,7 +580,7 @@ local function MatRestore(Name, Field)
 
     local Ok, Applied = pcall(MatApply, Saved.Mat, Field, Saved.Orig[Field])
 
-    -- Если восстановление не удалось — не сбрасываем флаг и оставляем
+    -- Если восстановление не удалось - не сбрасываем флаг и оставляем
     -- материал в списке, чтобы повторить попытку на следующем тике.
     if not Ok or Applied == false then
         return false
@@ -1009,7 +1009,7 @@ local function RestoreSingleModel(Item)
     Ent:SetRenderOrigin()
     Ent:SetRenderAngles()
 
-    -- Всегда возвращаем материал, даже если GetMaterial() вернул nil —
+    -- Всегда возвращаем материал, даже если GetMaterial() вернул nil -
     -- иначе на сущности навсегда останется glitch-материал.
     Ent:SetMaterial(Item.OldMat or "")
 end
@@ -1169,7 +1169,7 @@ function G.StopPulse()
     RestoreGlitchModels()
 
     -- Снимаем глобальные override/матрицы, если аномалия закончилась
-    -- посреди кадра — иначе битая текстура или искажение остаются навсегда.
+    -- посреди кадра - иначе битая текстура или искажение остаются навсегда.
     render.MaterialOverride(nil)
     render.ModelMaterialOverride()
     render.SetColorModulation(1, 1, 1)

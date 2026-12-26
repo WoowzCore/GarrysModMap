@@ -606,6 +606,20 @@ GMM.Achievements.Register(
 )
 
 GMM.Achievements.Register(
+    "core_effects_seen",
+    "CORE-EFFECTS",
+    "SIGTERM",
+    "Хотя-бы раз включите все эффекты во вкладке Core",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/core_effects.png",
+    function()
+        local Effects = GMM_C and GMM_C.CoreEffects
+        local Seen = Effects and Effects.Seen
+        return istable(Seen) and Seen.sigterm == true and Seen.echo == true and Seen.lights == true
+    end,
+    true
+)
+
+GMM.Achievements.Register(
     "level0_completed",
     "Вверный пароль.",
     "Это было придумано ради прикола, да ведь?",
@@ -681,8 +695,17 @@ GMM.Achievements.Register(
     "darkmaze_big_completed",
     "Это ничего не даёт, просто для галочки)",
     "Это было НУУУУУУДНОООО.........",
-    "Пройдите i_will_never_see_it_again.bsp, но на редкой вариации...",
+    "Пройдите i_will_never_see_it_again.bsp, но на редкой вариации... (128x128)",
     "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/darkmaze_big.png",
+    nil
+)
+
+GMM.Achievements.Register(
+    "darkmaze_super_completed",
+    "SUPERPROMEGADARKMAZEEEER!!!!!!!",
+    "Я ЕБАЛ ЭТОТ ХАОССС!!!!!!!!! ТЫ СУКА ЭТО СДЕЛАЛ!!!! ТЫ УБИЛ НАХУЙ РАЗРАБОТЧИКА ПОБЕДИВ ЕГО НАХУЙ!",
+    "Ппойдите i_will_never_see_it_again.bsp, но на... СУПЕР редкой вариации... это будет сложно!!! (512x512)",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/darkmaze_super.png",
     nil
 )
 

@@ -216,11 +216,62 @@
         -- на каждую сторону каждого узла, рядом с которым она стоит.
         -- ----------------------------------------------------------------------
         local GhostBuf = {}
+        GMM.Maze.__BuildPortalIndex = function(M)
+            local BucketCells = 4
+            local CellStep = CellSize * BucketCells
+            local BucketW = math.ceil(M.W / BucketCells)
+            local BucketH = math.ceil(M.H / BucketCells)
+            local Grid = {}
+            local Rainbow = {}
+            local AddFace = function(LinkIdx, Ex, Ey, Ed, Nx, Ny, Nd)
+                local FxX = (Ex + 0.5) * CellSize + DirVec[Ed].x * CellSize * 0.5
+                local FxY = (Ey + 0.5) * CellSize + DirVec[Ed].y * CellSize * 0.5
+                local FeX = (Nx + 0.5) * CellSize + DirVec[Nd].x * CellSize * 0.5
+                local FeY = (Ny + 0.5) * CellSize + DirVec[Nd].y * CellSize * 0.5
+                local Delta = Wrap180(DirAngle[DirOpp[Ed]] - DirAngle[Nd])
+                local Rad = math.rad(-Delta)
+                local Bx = math.floor(FxX / CellStep) % BucketW
+                local By = math.floor(FxY / CellStep) % BucketH
+                if Bx < 0 then Bx = Bx + BucketW end
+                if By < 0 then By = By + BucketH end
+                local Key = By * BucketW + Bx
+                local List = Grid[Key]
+                if List == nil then
+                    List = {}
+                    Grid[Key] = List
+                end
+                List[#List + 1] = { FxX, FxY, FeX, FeY, Delta, math.cos(Rad), math.sin(Rad), LinkIdx }
+            end
+            for i = 1, #M.Links do
+                local L = M.Links[i]
+                if L ~= nil then
+                    if L.Rainbow then
+                        Rainbow[#Rainbow + 1] = i
+                    else
+                        AddFace(i, L.x2, L.y2, L.dir2, L.x1, L.y1, L.dir1)
+                        AddFace(i, L.x1, L.y1, L.dir1, L.x2, L.y2, L.dir2)
+                    end
+                end
+            end
+            M.__PortalIndex = {
+                Grid = Grid,
+                BucketW = BucketW,
+                BucketH = BucketH,
+                RadBuckets = math.ceil((TraceDistance + CellSize) / CellStep) + 1,
+            }
+            M.__PortalRainbow = Rainbow
+        end
         local GetPortalImages = function(M, X, Y, Yaw)
             local N = 0
             local SpanX = M.W * CellSize
             local SpanY = M.H * CellSize
             local R2 = TraceDistance * TraceDistance
+            local QX = X - ViewX
+            local QY = Y - ViewY
+            QX = QX - SpanX * math.Round(QX / SpanX)
+            QY = QY - SpanY * math.Round(QY / SpanY)
+            local MaxR = TraceDistance * 3 + CellSize
+            if QX * QX + QY * QY > MaxR * MaxR then return GhostBuf, 0 end
             -- каждый образ заворачиваем в ближайший образ тора относительно камеры,
             -- чтобы сущности были видны и через границу лабиринта
             local AddImg = function(AX, AY, AYaw, Ghost)
@@ -238,22 +289,59 @@
             end
             -- реальный объект (ближайший тора-образ)
             AddImg(X, Y, Yaw, 0)
-            -- портальные образы: объект в пределах дальности от дальней грани узла
-            -- переносится обратным поворотом на ближнюю сторону -> виден сквозь портал
-            for i = 1, #M.Links do
-                local L = M.Links[i]
-                if L then
-                    for side = 1, 2 do
-                        local ex, ey, ed, nx, ny, nd
-                        if side == 1 then
-                            ex, ey, ed = L.x2, L.y2, L.dir2
-                            nx, ny, nd = L.x1, L.y1, L.dir1
-                        else
-                            ex, ey, ed = L.x1, L.y1, L.dir1
-                            nx, ny, nd = L.x2, L.y2, L.dir2
+            local Idx = M.__PortalIndex
+            if Idx == nil then
+                GMM.Maze.__BuildPortalIndex(M)
+                Idx = M.__PortalIndex
+            end
+            local Grid = Idx.Grid
+            local BucketW = Idx.BucketW
+            local BucketH = Idx.BucketH
+            local CellStep = CellSize * 4
+            local Obx = math.floor(X / CellStep) % BucketW
+            local Oby = math.floor(Y / CellStep) % BucketH
+            if Obx < 0 then Obx = Obx + BucketW end
+            if Oby < 0 then Oby = Oby + BucketH end
+            local RadB = Idx.RadBuckets
+            local SpanW = math.min(BucketW, RadB * 2 + 1)
+            local SpanH = math.min(BucketH, RadB * 2 + 1)
+            local OffW = math.floor(SpanW * 0.5)
+            local OffH = math.floor(SpanH * 0.5)
+            for iy = 0, SpanH - 1 do
+                local By = ((Oby - OffH + iy) % BucketH + BucketH) % BucketH
+                local RowOff = By * BucketW
+                for ix = 0, SpanW - 1 do
+                    local Bx = ((Obx - OffW + ix) % BucketW + BucketW) % BucketW
+                    local List = Grid[RowOff + Bx]
+                    if List ~= nil then
+                        for e = 1, #List do
+                            local Entry = List[e]
+                            local RX = X - Entry[1]
+                            local RY = Y - Entry[2]
+                            RX = RX - SpanX * math.Round(RX / SpanX)
+                            RY = RY - SpanY * math.Round(RY / SpanY)
+                            if RX * RX + RY * RY < R2 then
+                                AddImg(Entry[3] + RX * Entry[6] - RY * Entry[7], Entry[4] + RX * Entry[7] + RY * Entry[6], Yaw - Entry[5], Entry[8])
+                            end
                         end
-                        if L.Rainbow then
-                            -- дальняя грань радужного = его текущий адресат
+                    end
+                end
+            end
+            local Rainbow = M.__PortalRainbow
+            if Rainbow ~= nil then
+                for ri = 1, #Rainbow do
+                    local i = Rainbow[ri]
+                    local L = M.Links[i]
+                    if L ~= nil then
+                        for side = 1, 2 do
+                            local ex, ey, ed, nx, ny, nd
+                            if side == 1 then
+                                ex, ey, ed = L.x2, L.y2, L.dir2
+                                nx, ny, nd = L.x1, L.y1, L.dir1
+                            else
+                                ex, ey, ed = L.x1, L.y1, L.dir1
+                                nx, ny, nd = L.x2, L.y2, L.dir2
+                            end
                             local DL = M.Links[L.DestIdx or 0]
                             if DL then
                                 if (L.DestSide or 0) == 0 then ex, ey, ed = DL.x1, DL.y1, DL.dir1
@@ -261,23 +349,21 @@
                                 if side == 1 then nx, ny, nd = L.x1, L.y1, L.dir1
                                 else nx, ny, nd = L.x2, L.y2, L.dir2 end
                             end
-                        end
-                        local FxX = (ex + 0.5) * CellSize + DirVec[ed].x * CellSize * 0.5
-                        local FxY = (ey + 0.5) * CellSize + DirVec[ed].y * CellSize * 0.5
-                        -- тора-расстояние: объект за границей лабиринта тоже получает
-                        -- призрака в портале (иначе он всплывает только после перехода)
-                        local RX = X - FxX
-                        local RY = Y - FxY
-                        RX = RX - SpanX * math.Round(RX / SpanX)
-                        RY = RY - SpanY * math.Round(RY / SpanY)
-                        if RX * RX + RY * RY < R2 then
-                            local Delta = Wrap180(DirAngle[DirOpp[ed]] - DirAngle[nd])
-                            local FeX = (nx + 0.5) * CellSize + DirVec[nd].x * CellSize * 0.5
-                            local FeY = (ny + 0.5) * CellSize + DirVec[nd].y * CellSize * 0.5
-                            local Rad  = math.rad(-Delta)
-                            local CosD = math.cos(Rad)
-                            local SinD = math.sin(Rad)
-                            AddImg(FeX + RX * CosD - RY * SinD, FeY + RX * SinD + RY * CosD, Yaw - Delta, i)
+                            local FxX = (ex + 0.5) * CellSize + DirVec[ed].x * CellSize * 0.5
+                            local FxY = (ey + 0.5) * CellSize + DirVec[ed].y * CellSize * 0.5
+                            local RX = X - FxX
+                            local RY = Y - FxY
+                            RX = RX - SpanX * math.Round(RX / SpanX)
+                            RY = RY - SpanY * math.Round(RY / SpanY)
+                            if RX * RX + RY * RY < R2 then
+                                local Delta = Wrap180(DirAngle[DirOpp[ed]] - DirAngle[nd])
+                                local FeX = (nx + 0.5) * CellSize + DirVec[nd].x * CellSize * 0.5
+                                local FeY = (ny + 0.5) * CellSize + DirVec[nd].y * CellSize * 0.5
+                                local Rad  = math.rad(-Delta)
+                                local CosD = math.cos(Rad)
+                                local SinD = math.sin(Rad)
+                                AddImg(FeX + RX * CosD - RY * SinD, FeY + RX * SinD + RY * CosD, Yaw - Delta, i)
+                            end
                         end
                     end
                 end
@@ -606,7 +692,10 @@
                     local dy = P.Y - ViewY
                     dx = dx - SpanX * math.Round(dx / SpanX)
                     dy = dy - SpanY * math.Round(dy / SpanY)
-                    DrawSprite(PART_SPRITES[i], ViewX + dx, ViewY + dy, 30, 30, ANIM_PART, Now, i, 0, 14 + Bob)
+                    -- спрайт артефакта назначен сидом (уникальная перестановка 1..15)
+                    local Spr = P.Sprite or i
+                    local PMat = PART_SPRITES[Spr] or PART_SPRITES[i] or PART_SPRITES[1]
+                    DrawSprite(PMat, ViewX + dx, ViewY + dy, 30, 30, ANIM_PART, Now, i, 0, 14 + Bob)
                 end
             end
 
@@ -693,22 +782,37 @@
                             end
                         end
 
+                        local Tint = GMM.Maze.PlayerTint(Ply)
+                        -- высота спрайта = высота игрока в лабиринте (EyeHeight),
+                        -- а не 72: силуэт совпадает с телом по росту
+                        local SprH = GMM.Maze.PlayerSpriteHeight or EyeHeight
+                        local SprW = GMM.Maze.PlayerSpriteWidth or (EyeHeight * 0.5)
+                        local SprHCur = SprH - CrouchAmt * 18
+                        if SprHCur < 20 then SprHCur = 20 end
+                        -- реальный образ + портальные призраки (как у сущностей и моделей).
+                        -- GetPortalImages вызывается ДО отсечения по Forward: игрок может
+                        -- быть позади камеры, но виден через портал впереди.
+                        local PImgs, PN = GetPortalImages(M, Sm[1], Sm[2], 0)
+                        for k = 1, PN do
+                            local Im = PImgs[k]
+                            local IX = Im[1] - ViewX
+                            local IY = Im[2] - ViewY
+                            local IFwd = IX * ViewCos + IY * ViewSin
+                            if IFwd > 24 and IFwd < TraceDistance then
+                                local Ghost = Im[4]
+                                local IFade = (Ghost > 0) and 1 or math.Clamp(1 - IFwd / TraceDistance, 0, 1)
+                                DrawSprite(Sprite, Im[1], Im[2], SprHCur, SprW, ANIM_STATIC, Now,
+                                        Ply:EntIndex(), 0, JumpOff, nil, Ghost, IFade, Tint)
+                            end
+                        end
+                        -- ник только у реального образа (не у портального призрака)
                         local RX = Sm[1] - ViewX
                         local RY = Sm[2] - ViewY
                         RX = RX - SpanX * math.Round(RX / SpanX)
                         RY = RY - SpanY * math.Round(RY / SpanY)
                         local Forward = RX * ViewCos + RY * ViewSin
                         if Forward > 24 and Forward < TraceDistance then
-                            local Fade = math.Clamp(1 - Forward / TraceDistance, 0, 1)
-                            local Tint = GMM.Maze.PlayerTint(Ply)
-                            -- высота спрайта = высота игрока в лабиринте (EyeHeight),
-                            -- а не 72: силуэт совпадает с телом по росту
-                            local SprH = GMM.Maze.PlayerSpriteHeight or EyeHeight
-                            local SprW = GMM.Maze.PlayerSpriteWidth or (EyeHeight * 0.5)
-                            local SprHCur = SprH - CrouchAmt * 18
-                            if SprHCur < 20 then SprHCur = 20 end
-                            DrawSprite(Sprite, ViewX + RX, ViewY + RY, SprHCur, SprW, ANIM_STATIC, Now,
-                                    Ply:EntIndex(), 0, JumpOff, nil, nil, Fade, Tint)
+                            local Fade  = math.Clamp(1 - Forward / TraceDistance, 0, 1)
                             local SX    = ScreenW * 0.5 + ((RX * ViewSin - RY * ViewCos) / Forward) * FocalPixels
                             local HeadY = HorizonY + ((ViewZ - (MazeZ + SprHCur + 4 + JumpOff)) / Forward) * FocalPixels
                             local ci    = math.floor(SX / (ScreenW / RayCount)) + 1
@@ -1150,6 +1254,21 @@
             local ClipR    = Opts.ClipR
             local LW       = Opts.LineW or 1
             local Q        = GMM.Maze.__MQ
+            local CellRad  = Opts.CellRad
+            local Win      = CellRad ~= nil and Opts.CenterCX ~= nil and Opts.CenterCY ~= nil and M.W > CellRad * 2 + 1
+            if Win then
+                CellRad = math.floor(CellRad)
+            else
+                CellRad = 0
+            end
+            local RowCount = Win and (CellRad * 2 + 1) or M.H
+            local ColCount = Win and (CellRad * 2 + 1) or M.W
+            local CellList = Opts.CellList
+            local UseList = (CellList ~= nil) and not Win and not Reveal
+            if UseList then
+                RowCount = 1
+                ColCount = #CellList
+            end
 
             -- линия как квад заданной полутолщины (тот же приём, что у миникарты:
             -- 1px линии на карте не читаются, поэтому линия = квад шириной 2*LW)
@@ -1169,10 +1288,26 @@
             local FA     = M.FlickerAt
             local CellsDrawn = 0
 
-            for y = 1, M.H do
-                local ERow = Explored and Explored[y] or nil
-                for x = 1, M.W do
-                    if Reveal or (ERow ~= nil and (ERow[x] or 0) > 0) then
+            for yi = 1, RowCount do
+                local y = yi
+                local ERow = nil
+                if not UseList then
+                    if Win then y = ((Opts.CenterCY + yi - 1 - CellRad) % M.H + M.H) % M.H + 1 end
+                    ERow = Explored and Explored[y] or nil
+                end
+                for xi = 1, ColCount do
+                    local x = xi
+                    local CellOn
+                    if UseList then
+                        local Index = CellList[xi]
+                        y = math.floor(Index / M.W) + 1
+                        x = Index % M.W + 1
+                        CellOn = true
+                    else
+                        if Win then x = ((Opts.CenterCX + xi - 1 - CellRad) % M.W + M.W) % M.W + 1 end
+                        CellOn = Reveal or (ERow ~= nil and (ERow[x] or 0) > 0)
+                    end
+                    if CellOn then
                         local Xw = (x - 1) * CellSize
                         local Yw = (y - 1) * CellSize
                         local MXc, MYc, Ox, Oy = ToMap(Xw + CellSize * 0.5, Yw + CellSize * 0.5)
@@ -1189,7 +1324,13 @@
                             -- шахматный фон как на полу: паритет тот же, что у
                             -- рейкаста (Sq = 1.0 -> «светлая» плитка). У гигантского
                             -- лабиринта палитра своя: ярко-красная + тёмно-серая.
-                            if M.Big == true then
+                            if M.Super == true then
+                                if ((x - 1) + (y - 1)) % 2 == 0 then
+                                    surface.SetDrawColor(214, 34, 38, 235)
+                                else
+                                    surface.SetDrawColor(112, 14, 18, 235)
+                                end
+                            elseif M.Big == true then
                                 if ((x - 1) + (y - 1)) % 2 == 0 then
                                     surface.SetDrawColor(206, 44, 48, 235)
                                 else
@@ -1290,13 +1431,8 @@
             local CYc = Y0 + HeaderH + 10 + R
 
             -- процент изучения
-            local ExploredCount = 0
+            local ExploredCount = GMM.Maze.ExploredCount or 0
             local TotalCells = M.W * M.H
-            for y = 1, M.H do
-                for x = 1, M.W do
-                    if Explored[y][x] > 0 then ExploredCount = ExploredCount + 1 end
-                end
-            end
             local Pct = math.floor(ExploredCount / TotalCells * 100)
 
             -- САМОДИАГНОСТИКА МИНИКАРТЫ (включается командой gmm_maze_huddebug):
@@ -1513,6 +1649,10 @@
             GMM.Maze.__MapOpts.RevealAll = false
             GMM.Maze.__MapOpts.ClipR    = R - 3
             GMM.Maze.__MapOpts.LineW    = 1
+            GMM.Maze.__MapOpts.CenterCX = ((math.floor(ViewX / CellSize) % M.W) + M.W) % M.W
+            GMM.Maze.__MapOpts.CenterCY = ((math.floor(ViewY / CellSize) % M.H) + M.H) % M.H
+            GMM.Maze.__MapOpts.CellRad  = math.ceil(R / (CellSize * Scale)) + 2
+            GMM.Maze.__MapOpts.CellList = nil
             GMM.Maze.DrawMapCells(GMM.Maze.__MapOpts)
 
             -- порталы рисуются ОБЩЕЙ функцией - той же, что и полная карта,
@@ -1728,13 +1868,15 @@
         end
 
         local DrawPartsHUD = function(Now)
+            local M = GMM.Maze.Current
+            local Total = (M and M.Parts and #M.Parts) or 5
             local Taken = 0
-            for i = 1, 5 do
+            for i = 1, Total do
                 if PartsTaken[i] then Taken = Taken + 1 end
             end
-            draw.SimpleText("ДЕТАЛИ: " .. Taken .. "/5", "GMM_Maze_SeedSub", 24, 84, Color(215, 205, 150, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            draw.SimpleText("ДЕТАЛИ: " .. Taken .. "/" .. Total, "GMM_Maze_SeedSub", 24, 84, Color(215, 205, 150, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
             GMM.Maze.ResetSurfaceState() -- draw.SimpleText выше привязал атлас шрифта: возвращаем белую текстуру, иначе полосы рисуются глифами
-            for i = 1, 5 do
+            for i = 1, Total do
                 local SX = 24 + (i - 1) * 16
                 if PartsTaken[i] then
                     surface.SetDrawColor(240, 200, 110, 220)
@@ -2333,7 +2475,7 @@
             GMM.Maze.StageErrorAt = GMM.Maze.StageErrorAt or {}
 
             -- ==============================================================
-            -- ПАЛИТРА ГИГАНТСКОГО ЛАБИРИНТА 128x128 (M.Big == true)
+            -- ПАЛИТРА ГИГАНТСКОГО ЛАБИРИНТА 128x128 / 512x512 (M.Big == true)
             -- ==============================================================
             -- Обычный лабиринт НЕ трогается: функция возвращает цвет как есть.
             --   пол     -> тёмно-серая шахматка, причём «светлая» плитка КРАСНАЯ
@@ -2346,7 +2488,24 @@
             -- ==============================================================
             GMM.Maze.Pal = function(R, G, B, Kind, Param, Param2)
                 local M = GMM.Maze.Current
-                if M == nil or M.Big ~= true then return R, G, B end
+                if M == nil then return R, G, B end
+                if M.Super == true then
+                    if Kind == "ceil" or Kind == "wall" then
+                        if R > 255 then R = 255 elseif R < 0 then R = 0 end
+                        if G > 255 then G = 255 elseif G < 0 then G = 0 end
+                        if B > 255 then B = 255 elseif B < 0 then B = 0 end
+                        return R, G, B
+                    end
+                    if Kind == "floor" then
+                        local L = (R * 0.30 + G * 0.59 + B * 0.11) / 255
+                        if Param ~= nil and Param > 0.7 then
+                            return math.min(255, 210 + 45 * L), math.min(255, 26 + 14 * L), math.min(255, 32 + 14 * L)
+                        end
+                        return math.min(255, 108 + 38 * L), math.min(255, 10 + 8 * L), math.min(255, 16 + 10 * L)
+                    end
+                elseif M.Big ~= true then
+                    return R, G, B
+                end
                 local L = (R * 0.30 + G * 0.59 + B * 0.11) / 255
                 -- ПОТОЛОК: белые линии-швы и красные плитки (два оттенка по
                 -- шахматке), а не сплошная красно-красная заливка.
@@ -2488,7 +2647,8 @@
         -- ПОЛНАЯ КАРТА ПО КЛАВИШЕ M
         -- ======================================================================
         -- Почему через RENDER TARGET, а не рисуя клетки каждый кадр:
-        -- в гигантском лабиринте 128x128 это 16384 клетки и до 65 тысяч линий
+        -- в гигантском лабиринте 128x128 это 16384 клетки и до 65 тысяч линий,
+        -- в 512x512 - 262144 клетки, поэтому RT перестраивается редко
         -- стен. Рисовать их каждый кадр невозможно. Поэтому статичная геометрия
         -- (стены + подсветка комнат) строится В ОДИН ПРОХОД в render target при
         -- открытии карты, а дальше каждый кадр выводится один квад + живые
@@ -2633,8 +2793,12 @@
             GMM.Maze.__MapOpts.Explored  = Explored
             GMM.Maze.__MapOpts.RevealAll = (GMM.Maze.FullMapRevealAll == true)
             GMM.Maze.__MapOpts.ClipR     = nil
+            GMM.Maze.__MapOpts.CenterCX  = nil
+            GMM.Maze.__MapOpts.CenterCY  = nil
+            GMM.Maze.__MapOpts.CellRad   = nil
+            GMM.Maze.__MapOpts.CellList  = (not GMM.Maze.__MapOpts.RevealAll) and GMM.Maze.ExploredList or nil
             -- толщина линий пропорциональна размеру клетки на экране, иначе на
-            -- 128x128 (клетка ~7 px) двухпиксельная линия залила бы всё
+            -- 128x128/512x512 клетка ~7/3 px и двухпиксельная линия залила бы всё
             GMM.Maze.__MapOpts.LineW     = math.max(0.6, CS * 0.09)
 
             local T0 = SysTime()
@@ -2674,18 +2838,10 @@
                     or (GMM.Maze.__MapRTSeed ~= M.Seed)
                     or (GMM.Maze.__MapRTW ~= W) or (GMM.Maze.__MapRTH ~= H)
             if not NeedBuild and GMM.Maze.FullMapRevealAll ~= true then
-                local ExplNow = 0
-                for y = 1, M.H do
-                    local Row = Explored[y]
-                    if Row then
-                        for x = 1, M.W do
-                            if Row[x] > 0 then ExplNow = ExplNow + 1 end
-                        end
-                    end
-                end
+                local ExplNow = GMM.Maze.ExploredCount or 0
                 if ExplNow ~= (GMM.Maze.__MapRTExpl or -1) and Now >= (GMM.Maze.__MapRTNext or 0) then
                     GMM.Maze.__MapRTExpl = ExplNow
-                    GMM.Maze.__MapRTNext = Now + 1
+                    GMM.Maze.__MapRTNext = Now + ((M.W >= 256) and 8 or 1)
                     NeedBuild = true
                 end
             end
@@ -3260,7 +3416,11 @@
                 [ENT_GLITCHPILL] = "Глитч-таблетка",
                 [ENT_VOIDG]      = "VOID-G (обратное GOLU: сводит с ума)",
             }
-            GMM.Maze.__ShowPartNames = { "Шестерня", "Лампа", "Плата", "Ядро", "Катушка" }
+            GMM.Maze.__ShowPartNames = {
+                "Шестерня", "Лампа", "Плата", "Ядро", "Катушка",
+                "Пружина", "Ключ", "Линза", "Провод", "Диск",
+                "Штырь", "Фильтр", "Резонатор", "Катод", "Осколок",
+            }
         end
 
         GMM.Maze.DrawShowroom = function()
@@ -3288,9 +3448,9 @@
                 end)
                 pcall(function()
                     if SPR_GATE ~= nil then
-                        Lst2[#Lst2 + 1] = { T = -1, Mat = SPR_GATE, W = 150, H = 120, Name = "Ворота DARKMAZE (открываются после 5 деталей)" }
+                        Lst2[#Lst2 + 1] = { T = -1, Mat = SPR_GATE, W = 150, H = 120, Name = "Ворота DARKMAZE (открываются после всех деталей лабиринта)" }
                     end
-                    for i = 1, 5 do
+                    for i = 1, #PART_SPRITES do
                         if PART_SPRITES[i] ~= nil then
                             Lst2[#Lst2 + 1] = { T = -100 - i, Mat = PART_SPRITES[i], W = 30, H = 30,
                                                 Name = "Деталь " .. i .. ": " .. (GMM.Maze.__ShowPartNames[i] or "?") }

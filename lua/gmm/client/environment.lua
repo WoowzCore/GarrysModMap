@@ -24,6 +24,7 @@ end
 
 local MUSIC_RETRY_DELAY      = 5
 local MUSIC_REQUEST_INTERVAL = 2
+local MUSIC_CROSSFADE_TIME   = 5
 
 local AMBIENT_FADE_OUT_SPEED = 2
 local AMBIENT_RETURN_DELAY   = 3
@@ -46,16 +47,22 @@ local Ambient = {
 }
 
 local Music = {
-    Channel    = nil,
-    OldChannel = nil,
-    RequestId  = 0,
-    Pending    = false,
-    State      = nil,
-    RetryAt    = 0,
-    RequestAt  = 0,
-    Duck       = 1,
-    VoidMute   = 1,
-    LengthSent = false
+    Channel         = nil,
+    OldChannel      = nil,
+    RequestId       = 0,
+    Pending         = false,
+    State           = nil,
+    RetryAt         = 0,
+    RequestAt       = 0,
+    Duck            = 1,
+    VoidMute        = 1,
+    LengthSent      = false,
+    ChannelStart    = 0,
+    ChannelFade     = 0,
+    OldFadeStart    = 0,
+    OldFadeDuration = MUSIC_CROSSFADE_TIME,
+    OldStartVolume  = 0,
+    TargetVolume    = 0
 }
 
 local ParticleSpawners = {
@@ -93,13 +100,17 @@ local function SafeUrlEncode(Url)
 end
 
 local function GetMusicVolume()
+    local Volume = 0.1
     if GMM.ConVars ~= nil and GMM.ConVars.GetInt ~= nil then
         local Ok, Value = pcall(GMM.ConVars.GetInt, "music_volume")
         if Ok and type(Value) == "number" then
-            return math.Clamp(Value, 0, 200) / 100
+            Volume = math.Clamp(Value, 0, 200) / 100
         end
     end
-    return 0.1
+    if GMM.Maps ~= nil and GMM.Maps.Goofy then
+        Volume = Volume * 4
+    end
+    return Volume
 end
 
 local function IsVoidActive()
@@ -151,6 +162,9 @@ local function StartMusicTrack(State, IsRetry)
     if not IsRetry then
         if IsValid(Music.OldChannel) then Music.OldChannel:Stop() end
         Music.OldChannel = nil
+        Music.OldFadeStart = 0
+        Music.OldFadeDuration = MUSIC_CROSSFADE_TIME
+        Music.OldStartVolume = 0
         if IsValid(Music.Channel) then
             Music.OldChannel = Music.Channel
             Music.Channel = nil
@@ -176,6 +190,7 @@ local function StartMusicTrack(State, IsRetry)
         end
 
         Channel:SetVolume(0)
+        if Channel.EnableLooping ~= nil then pcall(function() Channel:EnableLooping(false) end) end
         Channel:Play()
 
         local Length = Channel:GetLength()
@@ -186,7 +201,26 @@ local function StartMusicTrack(State, IsRetry)
         if IsValid(Music.Channel) and Music.Channel ~= Channel then
             Music.Channel:Stop()
         end
+
+        local FadeTime = 0.8
+        if IsValid(Music.OldChannel) then
+            local Remaining = MUSIC_CROSSFADE_TIME
+            if Music.OldChannel.GetLength ~= nil and Music.OldChannel.GetTime ~= nil then
+                local OldLength = Music.OldChannel:GetLength()
+                local OldTime = Music.OldChannel:GetTime()
+                if OldLength > 1 and OldTime >= 0 then
+                    Remaining = math.Clamp(OldLength - OldTime, 0.5, MUSIC_CROSSFADE_TIME)
+                end
+            end
+            Music.OldFadeDuration = Remaining
+            Music.OldFadeStart = RealTime()
+            Music.OldStartVolume = Music.OldChannel:GetVolume()
+            FadeTime = Remaining
+        end
+
         Music.Channel = Channel
+        Music.ChannelStart = RealTime()
+        Music.ChannelFade = FadeTime
 
         if Length > 1 then
             Music.LengthSent = true
@@ -321,24 +355,33 @@ local function UpdateAmbientMix(CurrentTime, Delta, MusicAudible, CameraPosition
 end
 
 local function UpdateMusic(CurrentTime, Delta, MaxMusicVolume, RadioProximity)
+    local GoofyAlways = GMM.Maps ~= nil and GMM.Maps.Goofy
     local SilenceOn = GetSilenceTarget() > 0.5
-    Music.VoidMute = Approach(Music.VoidMute, IsVoidActive() and 0 or 1, 3, Delta)
+    if GoofyAlways then
+        Music.VoidMute = 1
+    else
+        Music.VoidMute = Approach(Music.VoidMute, IsVoidActive() and 0 or 1, 3, Delta)
+    end
     local Proximity = tonumber(RadioProximity)
     if Proximity == nil then Proximity = RadioProximity and 1 or 0 end
     Proximity = math.Clamp(Proximity, 0, 1)
     local DuckLevel = math.max(MaxMusicVolume * 1.5, Proximity)
     local DuckTarget = math.Clamp(1 - DuckLevel, 0, 1)
+    if GoofyAlways then DuckTarget = 1 end
     local DuckSpeed = DuckTarget < Music.Duck and MUSIC_DUCK_FADE_OUT_SPEED or MUSIC_DUCK_FADE_IN_SPEED
     Music.Duck = Approach(Music.Duck, DuckTarget, DuckSpeed, Delta)
 
-    local SilenceMute = Ambient.SilenceMute
-    local TargetVolume = GetMusicVolume() * Music.VoidMute * Music.Duck * SilenceMute
+    local SilenceMute = GoofyAlways and 1 or Ambient.SilenceMute
+    local BaseVolume = GetMusicVolume() * Music.VoidMute * Music.Duck * SilenceMute
+    Music.TargetVolume = BaseVolume
 
     local Channel = Music.Channel
     if IsValid(Channel) and IsChannelStopped(Channel) then
         pcall(function() Channel:Stop() end)
         Music.Channel = nil
         Music.State = nil
+        Music.ChannelStart = 0
+        Music.ChannelFade = 0
         Channel = nil
     end
 
@@ -355,10 +398,16 @@ local function UpdateMusic(CurrentTime, Delta, MaxMusicVolume, RadioProximity)
             end
         end
 
+        local FadeIn = 1
+        if Music.ChannelStart > 0 and Music.ChannelFade > 0 then
+            local Alpha = math.Clamp((CurrentTime - Music.ChannelStart) / Music.ChannelFade, 0, 1)
+            FadeIn = SmoothStep(Alpha)
+        end
+        local DesiredVolume = BaseVolume * FadeIn
         local CurrentVolume = Channel:GetVolume()
-        local NextVolume = Approach(CurrentVolume, TargetVolume, 2.5, Delta)
+        local NextVolume = Approach(CurrentVolume, DesiredVolume, 3, Delta)
         Channel:SetVolume(math.Clamp(NextVolume, 0, 2))
-    elseif not SilenceOn and Music.State ~= nil and not Music.State.Empty and not Music.Pending and CurrentTime >= Music.RetryAt then
+    elseif (GoofyAlways or not SilenceOn) and Music.State ~= nil and not Music.State.Empty and not Music.Pending and CurrentTime >= Music.RetryAt then
         StartMusicTrack(Music.State, true)
     end
 
@@ -367,19 +416,93 @@ local function UpdateMusic(CurrentTime, Delta, MaxMusicVolume, RadioProximity)
             pcall(function() Music.OldChannel:Stop() end)
             Music.OldChannel = nil
         elseif IsValid(Music.Channel) then
-            local CurrentOld = Music.OldChannel:GetVolume()
-            local NextVolume = CurrentOld - Delta * 1.2
-            if SilenceMute < 0.999 then
-                NextVolume = math.min(NextVolume, CurrentOld * SilenceMute)
+            local Alpha = 1
+            if Music.OldFadeStart > 0 and Music.OldFadeDuration > 0 then
+                Alpha = math.Clamp((CurrentTime - Music.OldFadeStart) / Music.OldFadeDuration, 0, 1)
             end
-            if NextVolume <= 0.001 then
+            local NextVolume = (Music.OldStartVolume or 0) * (1 - SmoothStep(Alpha))
+            if SilenceMute < 0.999 then
+                NextVolume = NextVolume * SilenceMute
+            end
+            if NextVolume <= 0.001 or Alpha >= 1 then
                 Music.OldChannel:Stop()
                 Music.OldChannel = nil
             else
-                Music.OldChannel:SetVolume(NextVolume)
+                Music.OldChannel:SetVolume(math.Clamp(NextVolume, 0, 2))
             end
         end
     end
+end
+
+GMM_C.Environment.GetDebugInfo = function()
+    local Info = {
+        MusicUrl          = "",
+        MusicState        = "NONE",
+        MusicPending      = Music.Pending,
+        MusicLength       = 0,
+        MusicTime         = 0,
+        MusicRemaining    = 0,
+        MusicVolume       = 0,
+        MusicTargetVolume = Music.TargetVolume or 0,
+        MusicDuck         = Music.Duck,
+        MusicVoidMute     = Music.VoidMute,
+        MusicOld          = IsValid(Music.OldChannel),
+        OldFadeRemaining  = 0,
+        AmbientMute       = Ambient.Mute,
+        RadioMute         = Ambient.RadioMute,
+        SilenceMute       = Ambient.SilenceMute,
+        SoundsTotal       = #GMM_C.Environment.AmbientSounds,
+        SoundsPlaying     = 0,
+        SoundsMusic       = 0
+    }
+
+    if Music.State ~= nil and not Music.State.Empty then
+        Info.MusicUrl = Music.State.Url or ""
+        if Music.Pending then Info.MusicState = "LOADING" end
+    elseif Music.State ~= nil and Music.State.Empty then
+        Info.MusicState = "EMPTY"
+    end
+
+    local Channel = Music.Channel
+    if IsValid(Channel) then
+        Info.MusicLength = Channel:GetLength() or 0
+        Info.MusicTime = Channel:GetTime() or 0
+        if Info.MusicLength > 0 then
+            Info.MusicRemaining = math.max(0, Info.MusicLength - Info.MusicTime)
+        end
+        Info.MusicVolume = Channel:GetVolume() or 0
+
+        local StateNum = nil
+        if Channel.GetState ~= nil then
+            local Ok, Value = pcall(Channel.GetState, Channel)
+            if Ok then StateNum = Value end
+        end
+        if StateNum == GMOD_CHANNEL_PLAYING then
+            Info.MusicState = "PLAYING"
+        elseif StateNum == GMOD_CHANNEL_PAUSED then
+            Info.MusicState = "PAUSED"
+        elseif StateNum == GMOD_CHANNEL_STALLED then
+            Info.MusicState = "STALLED"
+        elseif StateNum == GMOD_CHANNEL_STOPPED then
+            Info.MusicState = "STOPPED"
+        else
+            Info.MusicState = tostring(StateNum or "UNKNOWN")
+        end
+    end
+
+    if IsValid(Music.OldChannel) and Music.OldFadeStart > 0 then
+        Info.OldFadeRemaining = math.max(0, Music.OldFadeDuration - (RealTime() - Music.OldFadeStart))
+    end
+
+    for i = 1, #GMM_C.Environment.AmbientSounds do
+        local Sound = GMM_C.Environment.AmbientSounds[i]
+        if Sound.music then Info.SoundsMusic = Info.SoundsMusic + 1 end
+        if IsValid(Sound.channel) and not IsChannelStopped(Sound.channel) then
+            Info.SoundsPlaying = Info.SoundsPlaying + 1
+        end
+    end
+
+    return Info
 end
 
 local function UpdateParticles(CurrentTime)
@@ -622,7 +745,8 @@ GMM_C.Environment.Update = function()
     end
     Ambient.SilenceWasOn = SilenceOn
 
-    if not SilenceOn and Music.State == nil and CurrentTime >= Music.RequestAt then
+    local GoofyAlways = GMM.Maps ~= nil and GMM.Maps.Goofy
+    if (GoofyAlways or not SilenceOn) and Music.State == nil and CurrentTime >= Music.RequestAt then
         Music.RequestAt = CurrentTime + MUSIC_REQUEST_INTERVAL
         net.Start("gmm_MapMusic_Request")
         net.SendToServer()

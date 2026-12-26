@@ -7,7 +7,7 @@
 local GhostNet = "gmm_AnomalyGhost"
 
 GMM_S.Anomaly.Ghost = function()
-    local Count = math.random(2, 3)
+    local Count = 1
     local Specs = {}
 
     if GMM.Horror ~= nil and isfunction(GMM.Horror.GenerateSyncedGhostSpecs) then
@@ -33,6 +33,4 @@ GMM_S.Anomaly.Ghost = function()
     if GMM_S.Anomaly.CatchAll ~= nil then
         GMM_S.Anomaly.CatchAll("Ghost")
     end
-
-    print("[GMM] [ANOMALY] GHOST ANOMALY TRIGGERED. OBSERVERS: " .. tostring(SendCount))
 end

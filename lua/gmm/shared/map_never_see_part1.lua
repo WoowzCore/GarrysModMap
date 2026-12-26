@@ -43,6 +43,9 @@
 -- GMM.Maze.PlayerTint(Ply) - уникальный стабильный multiply-цвет игрока.
 -- GMM.Maze.BuildCeilingMap() - карта комнат для завышенного потолка.
 -- GMM.Maze.RoomCeilingHeight(M, WX, WY) - высота потолка в мировой точке (комната/коридор).
+-- GMM.Maze.GetSectorColor(M, Index) - RGB стены 16x16 сектора (512x512).
+-- GMM.Maze.GetSectorMusicSpeed(M, Index) / GetMusicSpeed(M) - скорость музыки
+--   0.75..1.25 для 16x16 сектора (512x512), задаётся сидом при генерации.
 -- GMM.Maze.DrawSpawnMarks() - красный крест спавна в мире.
 -- GMM.Maze.DrawShowroom() - комната экспонатов, включая спрайт игрока.
 -- GMM.Maze.DrawScene() - рейкаст-сцена, спрайты энтити и удалённых игроков.
@@ -679,8 +682,8 @@ end
       9. Монстры (серверный ИИ, биллборды-материалы): Писечник, Зомби Павла ТВ,
          Крайбёрд, Сраный Спанч (жирает следы), Тень (движется когда не смотришь),
          GOLU (ивент-гигант). Объекты: ТВ со статикой, стул, лампа, bombbox.
-     10. ИСПЫТАНИЕ "DARKMAZE": найти 5 деталей (шестерня, лампа, плата, ядро,
-         катушка), принести к Воротам -> доступ к WOOWZCORE (сервер пишет файл
+     10. ИСПЫТАНИЕ "DARKMAZE": найти все детали (5 обычно, 15 на 512x512;
+          15 типов), принести к Воротам -> доступ к WOOWZCORE (сервер пишет файл
          gmm/golu_darkmaze_gate.dat в DATA). У игрока здоровье; урон оставляет
          кровавые следы; смерть = телепорт в случайную точку.
      11. Чем дольше в лабиринте, тем сильнее распад: после ~6 минут стены
@@ -1002,6 +1005,8 @@ local SpawnCount    = 8    -- база для 32x32; масштабируетс�
 local PlayerRadius  = 16
 local WalkSpeed     = 175
 local SprintSpeed   = 300
+GMM.Maze.WalkSpeed   = WalkSpeed
+GMM.Maze.SprintSpeed = SprintSpeed
 local LinkCooldown  = 0.15
 local MaxRaySteps   = 64
 local TraceDistance = 1100
@@ -1069,7 +1074,13 @@ end
 -- Биты стен ячейки БЕЗ внешних границ (граница - открытый тор)
 -- ----------------------------------------------------------------------
 local InternalBits = function(M, CX, CY)
-    local B = M.Cells[CY + 1][CX + 1]
+    -- координата всегда заворачивается в тор: иначе на краю/за границей
+    -- сетки M.Cells[...] возвращает nil и bit.band падает в MoveStep
+    CX = ((CX % M.W) + M.W) % M.W
+    CY = ((CY % M.H) + M.H) % M.H
+    local Row = M.Cells[CY + 1]
+    local B = Row and Row[CX + 1]
+    if B == nil then return 0 end
     if CX == 0 then B = B - bit.band(B, WALL_W) end
     if CX == M.W - 1 then B = B - bit.band(B, WALL_E) end
     if CY == 0 then B = B - bit.band(B, WALL_N) end
@@ -1080,11 +1091,31 @@ end
 -- ----------------------------------------------------------------------
 -- Генерация: обход -> петли -> узлы -> тупики -> объекты -> спавны
 -- ----------------------------------------------------------------------
+-- Скорость музыки по 16x16 секторам (только 512x512). 256 значений
+-- 0.75..1.25 детерминированы сидом и НЕ расходуют основной RNG лабиринта.
+GMM.Maze.BuildSectorMusicSpeeds = function(Seed)
+    local Speeds = {}
+    local S = math.floor(Seed or 0) % 2147483647
+    for i = 1, 256 do
+        local H = (S + i * 20261) % 2147483647
+        H = (H * 48271) % 2147483647
+        H = bit.bxor(H, math.floor(H / 32768))
+        H = (H * 69621) % 2147483647
+        H = bit.bxor(H, math.floor(H / 1024))
+        H = (H * 48271) % 2147483647
+        Speeds[i] = 0.75 + (H / 2147483647) * 0.5
+    end
+    return Speeds
+end
+
 GMM.Maze.Generate = function(Seed)
     local Rand  = GMM.Maze.NewRNG(Seed)
 
     -- ==================================================================
-    -- РАЗМЕР ЛАБИРИНТА ЗАВИСИТ ОТ СИДА: 3% шанс на гигантский 128x128.
+    -- РАЗМЕР ЛАБИРИНТА ЗАВИСИТ ОТ СИДА:
+    --   4/32 (1/8)  - редкий 128x128 (Big)
+    --   1/32        - супер-редкий 512x512 (Super, 15 деталей)
+    --   остальное   - обычный 32x32
     -- ==================================================================
     -- Хэш считается ОТДЕЛЬНО от основного RNG (Park-Miller) и НЕ расходует
     -- его розыгрыши - поэтому все существующие сиды дают ту же планировку,
@@ -1096,13 +1127,19 @@ GMM.Maze.Generate = function(Seed)
     -- Только целочисленная арифметика, все значения < 2^53 (точны в double).
     GW, GH = 32, 32
     local BigMaze = false
+    local SuperMaze = false
     do
         local SzH = (Seed * 20261) % 2147483647
         SzH = (SzH * 48271) % 2147483647
         SzH = bit.bxor(SzH, math.floor(SzH / 32768))
         SzH = (SzH * 69621) % 2147483647
         SzH = bit.bxor(SzH, math.floor(SzH / 1024))
-        if SzH % 100 < 3 then
+        local SzMod = SzH % 32
+        if SzMod == 0 then
+            GW, GH = 512, 512
+            BigMaze = true
+            SuperMaze = true
+        elseif SzMod <= 4 then
             GW, GH = 128, 128
             BigMaze = true
         end
@@ -1122,13 +1159,14 @@ GMM.Maze.Generate = function(Seed)
     end
 
     -- масштаб лабиринта: всё, что было рассчитано на 32x32, растёт
-    -- пропорционально линейному размеру, иначе на 128x128 порталов и точек
-    -- спавна было бы в 16 раз меньше относительно площади.
+    -- пропорционально линейному размеру, иначе на 128x128/512x512 порталов
+    -- и точек спавна было бы в 16/256 раз меньше относительно площади.
     local LinkN  = math.floor(LinkCount * GW / 32)
+    if SuperMaze then LinkN = LinkN * 8 end
     local SpawnN = math.floor(SpawnCount * GW / 32)
     -- пробои границ (петли): чем больше карта, тем их плотнее - иначе
     -- гигантский лабиринт читается как бесконечный коридор без проходов
-    local LoopP  = BigMaze and 0.11 or 0.09
+    local LoopP  = SuperMaze and 0.12 or (BigMaze and 0.11 or 0.09)
     -- прямоугольники всех комнат {x1, y1, x2, y2} в КЛЕТКАХ. Нужны клиенту:
     -- когда игрок заходит в комнату, изученной помечается ВСЯ комната, а не
     -- только те клетки, по которым он прошёл. Хранится в M, поэтому одинаково
@@ -1207,10 +1245,19 @@ GMM.Maze.Generate = function(Seed)
     -- комнаты: вырезаем прямоугольные открытые области (не только коридоры).
     -- В гигантском лабиринте их МНОГО больше и они РЕАЛЬНО большие:
     -- иначе 128x128 читается как бесконечный коридор без проходов.
-    local RoomCount = BigMaze and 44 or 5
+    local RoomCount = SuperMaze and 100 or (BigMaze and 44 or 5)
     for _ = 1, RoomCount do
-        local RW = BigMaze and (8 + math.floor(Rand() * 14)) or (3 + math.floor(Rand() * 3))  -- 8..21 / 3..5
-        local RH = BigMaze and (6 + math.floor(Rand() * 12)) or (3 + math.floor(Rand() * 3))  -- 6..17 / 3..5
+        local RW, RH
+        if SuperMaze then
+            RW = 18 + math.floor(Rand() * 27)
+            RH = 14 + math.floor(Rand() * 21)
+        elseif BigMaze then
+            RW = 8 + math.floor(Rand() * 14)
+            RH = 6 + math.floor(Rand() * 12)
+        else
+            RW = 3 + math.floor(Rand() * 3)
+            RH = 3 + math.floor(Rand() * 3)
+        end
         if RW > GW - 4 then RW = GW - 4 end
         if RH > GH - 4 then RH = GH - 4 end
         local RX = 1 + math.floor(Rand() * math.max(1, GW - RW - 2))
@@ -1328,11 +1375,14 @@ GMM.Maze.Generate = function(Seed)
     -- расходовали бюджет локалов функции Generate (лимит LuaJIT 200).
     do
         local RoomKinds = { "solid", "pillar", "cross", "ring", "lshape", "diag" }
-        local RoomStamps = BigMaze and 34 or 3
+        local RoomStamps = SuperMaze and 75 or (BigMaze and 34 or 3)
         for r = 1, RoomStamps do
             local Kind = RoomKinds[1 + math.floor(Rand() * #RoomKinds)]
             local RW2, RH2
-            if BigMaze then
+            if SuperMaze then
+                RW2 = 16 + math.floor(Rand() * 23)
+                RH2 = 12 + math.floor(Rand() * 19)
+            elseif BigMaze then
                 RW2 = 9 + math.floor(Rand() * 13)   -- 9..21
                 RH2 = 7 + math.floor(Rand() * 11)   -- 7..17
             else
@@ -1384,7 +1434,7 @@ GMM.Maze.Generate = function(Seed)
             local V2  = DirVec[D2]
             local NX2 = X2 + V2.x
             local NY2 = Y2 + V2.y
-            local FarEnough = math.abs(X2 - X1) + math.abs(Y2 - Y1) >= 8
+            local FarEnough = math.abs(X2 - X1) + math.abs(Y2 - Y1) >= (SuperMaze and 32 or 8)
             if NX1 >= 0 and NY1 >= 0 and NX1 < GW and NY1 < GH and
                     NX2 >= 0 and NY2 >= 0 and NX2 < GW and NY2 < GH and FarEnough then
                 local K1 = LinkKey(X1, Y1, D1)
@@ -1437,8 +1487,9 @@ GMM.Maze.Generate = function(Seed)
 
     -- редкие порталы-эффекты: вход меняет рендер, повторный вход убирает
     local EffectCount = 0
+    local EffectCap = SuperMaze and 16 or 2
     for i = 1, LinkN do
-        if Links[i] and not Links[i].Boundary and EffectCount < 2 and Rand() < 0.15 then
+        if Links[i] and not Links[i].Boundary and EffectCount < EffectCap and Rand() < 0.15 then
             Links[i].Effect = true
             EffectCount = EffectCount + 1
         end
@@ -1492,7 +1543,7 @@ GMM.Maze.Generate = function(Seed)
     -- встречается один стул на весь лабиринт
     local ObjBase  = { ENT_TV, ENT_CHAIR, ENT_CHAIR, ENT_LAMP, ENT_BOX, ENT_BOX }
     local ObjPlan  = {}
-    local ObjMul   = BigMaze and 12 or 1
+    local ObjMul   = BigMaze and (SuperMaze and 144 or 12) or 1
     for m = 1, ObjMul do
         for _, T in ipairs(ObjBase) do ObjPlan[#ObjPlan + 1] = T end
     end
@@ -1601,7 +1652,7 @@ GMM.Maze.Generate = function(Seed)
     local Gate = { X = (GateCX + 0.5) * CellSize, Y = (GateCY + 0.5) * CellSize, CX = GateCX, CY = GateCY }
 
     -- ==================================================================
-    -- 5 ДЕТАЛЕЙ: ПОЛНОСТЬЮ СЛУЧАЙНЫЕ ПОЗИЦИИ ПО ВСЕМУ ЛАБИРИНТУ
+    -- 5 ДЕТАЛЕЙ (15 НА 512x512): ПОЛНОСТЬЮ СЛУЧАЙНЫЕ ПОЗИЦИИ ПО ВСЕМУ ЛАБИРИНТУ
     -- ==================================================================
     -- БЫЛО: PartRegions = { {0,0,15,15}, {16,0,31,15}, {0,16,15,31},
     --                       {16,16,31,31}, {8,8,23,23} }
@@ -1619,9 +1670,11 @@ GMM.Maze.Generate = function(Seed)
     --   * не на клетке Ворот и не на клетках порталов;
     --   * не ближе GateGap клеток к Воротам и к первой точке спавна;
     --   * не ближе PartGap клеток к другим деталям.
-    -- Деталей ОБЯЗАТЕЛЬНО должно быть 5 (сервер держит PartsLeft = 5), поэтому
-    -- после основной попытки идут два запасных пути с ослаблением требований
-    -- и в конце - честный перебор всех клеток решётки.
+    -- ДЕТАЛЕЙ: 5 на обычной/128-карте, 15 на 512x512 (SuperMaze).
+    -- Сервер берёт количество из #GMM.Maze.Current.Parts, поэтому оно всегда
+    -- совпадает с тем, что сгенерировано здесь. После основной попытки идут
+    -- два запасных пути с ослаблением требований и в конце - честный перебор
+    -- всех клеток решётки.
     -- Всё через seeded Rand(): сервер и клиенты получают одинаковые позиции.
     -- ==================================================================
     local Parts = {}
@@ -1633,10 +1686,10 @@ GMM.Maze.Generate = function(Seed)
         UsedCells[L.x2 .. "," .. L.y2] = true
     end
 
-    local GateGap = math.max(10, math.floor(GW / 3))   -- 32x32 -> 10, 128x128 -> 42
-    local PartGap = math.max(8, math.floor(GW / 4))    -- 32x32 -> 8,  128x128 -> 32
+    local GateGap = math.max(10, math.floor(GW / 3))   -- 32 -> 10, 128 -> 42, 512 -> 170
+    local PartGap = math.max(8, math.floor(GW / 4))    -- 32 -> 8,  128 -> 32, 512 -> 128
 
-    for i = 1, 5 do
+    for i = 1, (SuperMaze and 15 or 5) do
         local PCX, PCY = nil, nil
 
         -- основная попытка: случайная клетка ВЕЗДЕ, 70% шансов взять тупик
@@ -1678,7 +1731,7 @@ GMM.Maze.Generate = function(Seed)
             end
         end
 
-        -- запасной путь 2: честный перебор решётки (деталей должно быть 5)
+        -- запасной путь 2: честный перебор решётки (деталей должно быть всего Parts)
         if PCX == nil then
             for cy = 0, GH - 1 do
                 for cx = 0, GW - 1 do
@@ -1698,6 +1751,7 @@ GMM.Maze.Generate = function(Seed)
     local Flicker = {}
     local FlickerAt = {}
     local FlickerCount = 0
+    local FlickerMax = SuperMaze and 80 or 22
     for y = 0, GH - 1 do
         for x = 0, GW - 1 do
             local B = Cells[y + 1][x + 1]
@@ -1708,7 +1762,7 @@ GMM.Maze.Generate = function(Seed)
             if bit.band(B, WALL_W) == 0 then OpenCnt = OpenCnt + 1 end
             if OpenCnt == 2 then
                 for _, D in ipairs(DirList) do
-                    if FlickerCount < 22 and bit.band(B, D) == 0 and not LinkAt[LinkKey(x, y, D)] and Rand() < 0.05 then
+                    if FlickerCount < FlickerMax and bit.band(B, D) == 0 and not LinkAt[LinkKey(x, y, D)] and Rand() < 0.05 then
                         local V = DirVec[D]
                         local NX, NY = x + V.x, y + V.y
                         if NX >= 0 and NY >= 0 and NX < GW and NY < GH and bit.band(Cells[NY + 1][NX + 1], DirOpp[D]) == 0 then
@@ -1724,9 +1778,20 @@ GMM.Maze.Generate = function(Seed)
         end
     end
 
+    local SpriteOrder = {}
+    for i = 1, 15 do SpriteOrder[i] = i end
+    for i = 15, 2, -1 do
+        local j = 1 + math.floor(Rand() * i)
+        SpriteOrder[i], SpriteOrder[j] = SpriteOrder[j], SpriteOrder[i]
+    end
+    for i = 1, #Parts do
+        Parts[i].Sprite = SpriteOrder[i]
+    end
+
     return {
         Seed     = Seed,
-        Big      = BigMaze,   -- 128x128: клиент по нему включает свою палитру
+        Big      = BigMaze,   -- 128x128 / 512x512: клиент по нему включает свою палитру
+        Super    = SuperMaze,
         W        = GW,
         H        = GH,
         Cells    = Cells,
@@ -1742,6 +1807,7 @@ GMM.Maze.Generate = function(Seed)
         Gate     = Gate,
         Parts    = Parts,
         Rooms    = Rooms,   -- прямоугольники комнат: вход в комнату изучает её всю
+        SectorMusicSpeeds = SuperMaze and GMM.Maze.BuildSectorMusicSpeeds(Seed) or nil,
     }
 end
 
@@ -2027,8 +2093,12 @@ end
 -- Коллизии: движение по осям, скольжение, бесшовные узлы, тор
 -- ----------------------------------------------------------------------
 GMM.Maze.MoveAxis = function(M, PX, PY, Axis, Delta, Now, LastLink, Phase)
+    local SpanX = M.W * CellSize
+    local SpanY = M.H * CellSize
+    PX = ((PX % SpanX) + SpanX) % SpanX
+    PY = ((PY % SpanY) + SpanY) % SpanY
     local Tent = (Axis == 0) and PX + Delta or PY + Delta
-    local Span = (Axis == 0) and M.W * CellSize or M.H * CellSize
+    local Span = (Axis == 0) and SpanX or SpanY
 
     local NX, NY = PX, PY
     if Axis == 0 then NX = Tent else NY = Tent end
@@ -2123,6 +2193,10 @@ GMM.Maze.MoveAxis = function(M, PX, PY, Axis, Delta, Now, LastLink, Phase)
 end
 
 GMM.Maze.MoveStep = function(M, PX, PY, VX, VY, Dt, Now, LastLink, Phase, Airborne)
+    local SpanX = M.W * CellSize
+    local SpanY = M.H * CellSize
+    PX = ((PX % SpanX) + SpanX) % SpanX
+    PY = ((PY % SpanY) + SpanY) % SpanY
     local NX, NY, HasLink, NewLast = GMM.Maze.MoveAxis(M, PX, PY, 0, VX * Dt, Now, LastLink, Phase)
     if HasLink then return NX, NY, true, NewLast end
 
@@ -2130,6 +2204,8 @@ GMM.Maze.MoveStep = function(M, PX, PY, VX, VY, Dt, Now, LastLink, Phase, Airbor
     if HasLink then return NX, NY, true, NewLast end
 
     if not Phase then
+        if NX < 0 or NX >= SpanX then NX = ((NX % SpanX) + SpanX) % SpanX end
+        if NY < 0 or NY >= SpanY then NY = ((NY % SpanY) + SpanY) % SpanY end
         -- дожим радиуса к внутренним стенам текущей ячейки (граница открыта);
         -- в фазе не зажимаем, а по окончании фазы он выталкивает из стены
         local CX   = math.floor(NX / CellSize)
@@ -2375,11 +2451,11 @@ hook.Add("FinishMove", "gmm_Maze_FinishMove", function(Ply, Mv)
             end
             net.Start("GMM_Maze_Link")
             net.WriteInt(math.Round(Delta), 10)
-            net.WriteUInt(Ev.Index, 8)
+            net.WriteUInt(Ev.Index, 16)
             net.WriteBool(LDef ~= nil and LDef.Effect == true)
             net.WriteBool(LDef ~= nil and LDef.Rainbow == true)
             if LDef and LDef.Rainbow then
-                net.WriteUInt(LDef.DestIdx or 0, 8)
+                net.WriteUInt(LDef.DestIdx or 0, 16)
                 net.WriteUInt(LDef.DestSide or 0, 1)
             end
             net.Send(Ply)
@@ -2474,7 +2550,7 @@ if SERVER then
         net.Start("GMM_Maze_Explored")
         net.WriteUInt(Count, 16)
         for i = From, From + Count - 1 do
-            net.WriteUInt(Cells[i], 16)
+            net.WriteUInt(Cells[i], 18)
         end
     end
 
@@ -2503,7 +2579,7 @@ if SERVER then
         local Changed = {}
         local Limit = M.W * M.H
         for _ = 1, Count do
-            local Index = net.ReadUInt(16)
+            local Index = net.ReadUInt(18)
             if Index < Limit and not GMM.Maze.ExploredCells[Index] then
                 GMM.Maze.ExploredCells[Index] = true
                 Changed[#Changed + 1] = Index
@@ -2654,7 +2730,7 @@ if SERVER then
         GMM.Maze.Current = GMM.Maze.Generate(Seed)
         GMM.Maze.ExploredCells = {}
         PartsTakenS = {}
-        PartsLeft   = 5
+        PartsLeft   = #GMM.Maze.Current.Parts
         GateActiveS = false
         Completed   = {}
         WinPendingS = false
@@ -2696,7 +2772,7 @@ if SERVER then
         net.WriteUInt(Seed, 32)
         net.Broadcast()
         net.Start("GMM_Maze_State")
-        net.WriteUInt(0, 5)
+        net.WriteUInt(0, 16)
         net.WriteBool(false)
         net.WriteUInt(100, 8)
         net.Broadcast()
@@ -2734,7 +2810,7 @@ if SERVER then
         GMM.Maze.Current = GMM.Maze.Generate(GMM.Maze.Seed)
         GMM.Maze.ExploredCells = {}
         PartsTakenS = {}
-        PartsLeft   = 5
+        PartsLeft   = #GMM.Maze.Current.Parts
         GateActiveS = false
         Completed   = {}
         print("[GMM] Maze generated: seed [" .. GMM.Maze.Seed .. "], links [" .. #GMM.Maze.Current.Links .. "], deadends [" .. #GMM.Maze.Current.DeadEnds .. "]!")
@@ -3230,12 +3306,15 @@ if SERVER then
                 ENT_TABLET, ENT_PISECHNIK, ENT_TABLET, ENT_SHADOW, ENT_VOIDG,
                 ENT_TABLET, ENT_SPONGE, ENT_GOLU, ENT_TABLET, ENT_SKULL,
             }
-            for _, T in ipairs(Extra) do SpawnRoster[#SpawnRoster + 1] = T end
+            local ExtraTimes = (M.W >= 256) and 2 or 1
+            for _ = 1, ExtraTimes do
+                for _, T in ipairs(Extra) do SpawnRoster[#SpawnRoster + 1] = T end
+            end
         end
 
         -- интервал спавна короче на большой карте: площадь в 16 раз больше,
         -- при прежних 12 с лабиринт оставался бы пустым очень долго
-        local Every = (M.W >= 128) and 6 or 12
+        local Every = (M.W >= 256) and 3 or ((M.W >= 128) and 6 or 12)
         timer.Create("GMM_Maze_Spawner", Every, 0, SpawnNext)
         print("[GMM] Spawner: roster=" .. #SpawnRoster .. " every=" .. Every .. "s maze=" .. M.W .. "x" .. M.H)
     end
@@ -3329,12 +3408,13 @@ if SERVER then
     -- ----------------------------------------------------------------------
     -- ДОСТИЖЕНИЯ ЗА ПРОХОЖДЕНИЕ DARKMAZE
     -- ----------------------------------------------------------------------
-    -- Выдаём:  darkmaze_completed      - за обычный лабиринт 32x32
-    --          darkmaze_big_completed  - за гигантский 128x128 (3% сидов)
+    -- Выдаём:  darkmaze_completed        - за обычный лабиринт 32x32
+    --          darkmaze_big_completed    - за гигантский 128x128 (1/8) и 512x512 (1/32)
+    --          darkmaze_super_completed  - дополнительно за 512x512 (1/32)
     --
-    -- ОБА id зарегистрированы САМИМ модулем gmm/shared/achievements.lua
-    -- (заголовки «DARKMAZE - WoowzCore Java Unlocked?» и «Это ничего не даёт,
-    -- просто для галочки)», иконки other/achievements/darkmaze[_big].png).
+    -- ВСЕ id зарегистрированы САМИМ модулем gmm/shared/achievements.lua
+    -- («DARKMAZE - WoowzCore Java Unlocked?», «Это ничего не даёт,
+    -- просто для галочки)» и «DARKMAZE 512x512 - БЕЗ КОММЕНТАРИЕВ»).
     -- Поэтому мы их НЕ регистрируем: GMM.Achievements.Register перезаписывает
     -- List[ID] целиком, и повторная регистрация затёрла бы их тексты и иконки.
     --
@@ -3359,10 +3439,17 @@ if SERVER then
         if not IsValid(Ply) then return nil end
 
         -- большой лабиринт определяется тем же флагом, что и его палитра:
-        -- M.Big ставит Generate (3% сидов), M.W >= 128 - страховка на случай,
-        -- если флаг когда-нибудь потеряется
-        local Big = (type(M) == "table") and (M.Big == true or (M.W or 0) >= 128)
-        local Id  = Big and "darkmaze_big_completed" or "darkmaze_completed"
+        -- M.Big ставит Generate для 128x128 и 512x512, M.W >= 128 - страховка
+        -- на случай, если флаг когда-нибудь потеряется.
+        -- 512x512 определяется по M.Super (плюс страховка по M.W >= 512).
+        local IsTable = (type(M) == "table")
+        local Width   = IsTable and (M.W or 0) or 0
+        local Big     = IsTable and (M.Big == true or Width >= 128)
+        local Super   = IsTable and (M.Super == true or Width >= 512)
+        local Ids     = {}
+        if Super then Ids[#Ids + 1] = "darkmaze_super_completed" end
+        if Big then Ids[#Ids + 1] = "darkmaze_big_completed" end
+        if not Big then Ids[#Ids + 1] = "darkmaze_completed" end
 
         local Ach = GMM.Achievements
         if type(Ach) ~= "table" or type(Ach.Unlock) ~= "function" then
@@ -3375,25 +3462,30 @@ if SERVER then
         end
         GMM.Maze.__AchWarned = nil
 
-        -- СВОЮ РЕГИСТРАЦИЮ НЕ ДЕЛАЕМ. Оба id - darkmaze_completed и
-        -- darkmaze_big_completed - УЖЕ зарегистрированы в
+        -- СВОЮ РЕГИСТРАЦИЮ НЕ ДЕЛАЕМ. Все id уже зарегистрированы в
         -- lua/gmm/shared/achievements.lua со своими заголовками, описаниями,
-        -- подсказками и иконками (other/achievements/darkmaze.png и
-        -- darkmaze_big.png). GMM.Achievements.Register перезаписывает List[ID],
-        -- поэтому повторная регистрация затёрла бы их тексты и иконки своими.
+        -- подсказками и иконками. GMM.Achievements.Register перезаписывает
+        -- List[ID], поэтому повторная регистрация затёрла бы их тексты.
         -- Проверяем только факт наличия: Unlock незарегистрированного id молча
         -- выходит, и без этой проверки причина была бы не видна.
-        if type(Ach.Get) == "function" and Ach.Get(Id) == nil then
-            if GMM.Maze.__AchMissingWarned ~= Id then
-                GMM.Maze.__AchMissingWarned = Id
-                print("[GMM] [WARN] ACHIEVEMENT [" .. string.upper(Id) .. "] IS NOT REGISTERED "
-                        .. "IN gmm/shared/achievements.lua - UNLOCK WILL BE IGNORED.")
+        local PrimaryId = nil
+        local MissingId = nil
+        for i = 1, #Ids do
+            local Id = Ids[i]
+            if type(Ach.Get) == "function" and Ach.Get(Id) == nil then
+                MissingId = Id
+            else
+                Ach.Unlock(Ply, Id)
+                if PrimaryId == nil then PrimaryId = Id end
             end
-            return nil
+        end
+        if MissingId ~= nil and GMM.Maze.__AchMissingWarned ~= MissingId then
+            GMM.Maze.__AchMissingWarned = MissingId
+            print("[GMM] [WARN] ACHIEVEMENT [" .. string.upper(MissingId) .. "] IS NOT REGISTERED "
+                    .. "IN gmm/shared/achievements.lua - UNLOCK WILL BE IGNORED.")
         end
 
-        Ach.Unlock(Ply, Id)
-        return Id
+        return PrimaryId
     end
 
     -- ----------------------------------------------------------------------
@@ -3853,7 +3945,7 @@ if SERVER then
                             net.WriteUInt(i, 4)
                             net.Broadcast()
                             HealPlayer(Ply, 25)
-                            print("[GMM] Part [" .. (5 - PartsLeft) .. "/5] found by [" .. Ply:Nick() .. "]!")
+                            print("[GMM] Part [" .. (#M.Parts - PartsLeft) .. "/" .. #M.Parts .. "] found by [" .. Ply:Nick() .. "]!")
                             if PartsLeft == 0 then
                                 GateActiveS = true
                                 net.Start("GMM_Maze_Gate")
@@ -3884,8 +3976,9 @@ if SERVER then
                 Ply:GodEnable()
 
                 -- ДОСТИЖЕНИЕ: за обычный лабиринт -> darkmaze_completed,
-                -- за гигантский 128x128 -> darkmaze_big_completed.
-                -- В мультиплеере достижение получают ВСЕ игроки.
+                -- за гигантский 128x128 -> darkmaze_big_completed,
+                -- за 512x512 -> darkmaze_big_completed + darkmaze_super_completed.
+                -- В мультиплеере достижения получают ВСЕ игроки.
                 local AchId = nil
                 for _, P in ipairs(player.GetAll()) do
                     if IsValid(P) then
@@ -3983,11 +4076,12 @@ if SERVER then
 
         -- текущее состояние испытания (для зашедших mid-game)
         local Mask = 0
-        for i = 1, 5 do
+        local PartTotal = #GMM.Maze.Current.Parts
+        for i = 1, PartTotal do
             if PartsTakenS[i] then Mask = Mask + 2 ^ (i - 1) end
         end
         net.Start("GMM_Maze_State")
-        net.WriteUInt(Mask, 5)
+        net.WriteUInt(Mask, 16)
         net.WriteBool(GateActiveS)
         net.WriteUInt(math.floor(Health[Ply] or 100), 8)
         net.Send(Ply)

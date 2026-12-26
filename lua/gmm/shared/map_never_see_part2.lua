@@ -205,6 +205,16 @@ if CLIENT then
                 Board      = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/board",
                 Core       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/core",
                 Coil       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/coil",
+                Spring     = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/spring",
+                Key        = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/key",
+                Lens       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/lens",
+                Wire       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/wire",
+                Disc       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/disc",
+                Pin        = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/pin",
+                Filter     = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/filter",
+                Resonator  = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/resonator",
+                Cathode    = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/cathode",
+                Shard      = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/shard",
             }
 
             -- если спрайт не найден (ни .vmt, ни .png) - ставим череп WOOWZCORE
@@ -264,7 +274,11 @@ if CLIENT then
                         .. "GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/OTHER/DARKMAZE/PLAYER.PNG (OR .VMT)")
             end
 
-            PART_SPRITES = { Mats.Gear, Mats.Tube, Mats.Board, Mats.Core, Mats.Coil }
+            PART_SPRITES = {
+                Mats.Gear, Mats.Tube, Mats.Board, Mats.Core, Mats.Coil,
+                Mats.Spring, Mats.Key, Mats.Lens, Mats.Wire, Mats.Disc,
+                Mats.Pin, Mats.Filter, Mats.Resonator, Mats.Cathode, Mats.Shard,
+            }
             SPR_GATE     = Mats.Gate
 
             -- тип -> {материал, мир.высота, мир.ширина, анимация, слёзы?, ZOff?}
@@ -292,6 +306,7 @@ if CLIENT then
         local LinkPasses   = {}   -- [колонка] = { n, dist1, link1, dist2, link2, ... }
         GMM.Maze.LinkEffectCol = {}  -- [колонка] = смотрит ли сквозь портал-эффект
         GMM.Maze.RainbowCol   = {}   -- [колонка] = смотрит ли сквозь радужный портал
+        GMM.Maze.WallSector   = {}   -- [колонка] = индекс 16x16 сектора стены
         GMM.Maze.FlickerHit   = {}   -- [колонка] = попала ли в мерцающие ворота
         GMM.Maze.FlickerOpen  = {}   -- [колонка] = ближайшая открытая мерцающая грань
         local Hallucinations = {}
@@ -328,7 +343,11 @@ if CLIENT then
         local LastViewPos    = nil
         local Collapse       = 0  -- фаза распада пространства (0..1)
 
-        local PartNames = { "ШЕСТЕРНЯ", "ЛАМПА", "ПЛАТА", "ЯДРО", "КАТУШКА" }
+        local PartNames = {
+            "ШЕСТЕРНЯ", "ЛАМПА", "ПЛАТА", "ЯДРО", "КАТУШКА",
+            "ПРУЖИНА", "КЛЮЧ", "ЛИНЗА", "ПРОВОД", "ДИСК",
+            "ШТЫРЬ", "ФИЛЬТР", "РЕЗОНАТОР", "КАТОД", "ОСКОЛОК",
+        }
 
         -- каждому порталу свой цвет (пара концов = один цвет); используется и на
         -- миникарте, и для рамки портала в 3D-виде
@@ -419,6 +438,8 @@ if CLIENT then
             end
             GMM.Maze.ExploredSent  = {}
             GMM.Maze.ExploredQueue = {}
+            GMM.Maze.ExploredList  = {}
+            GMM.Maze.ExploredCount = 0
         end
 
         -- ----------------------------------------------------------------------
@@ -470,6 +491,31 @@ if CLIENT then
             return WallHeight
         end
 
+        GMM.Maze.GetSectorColor = function(M, Index)
+            local Cache = GMM.Maze.__SectorCache
+            if Cache == nil or Cache.Seed ~= M.Seed then
+                local Colors = {}
+                local Seed = math.floor(M.Seed or 0)
+                local OX = Seed % 16
+                local OY = math.floor(Seed / 16) % 16
+                for SY = 0, 15 do
+                    for SX = 0, 15 do
+                        local A = (SX + OX) % 16
+                        local B = (SY + OY) % 16
+                        local CR = 220 + ((SX * 5 + SY * 11 + Seed) % 36)
+                        local CG = 18 + A * 8
+                        local CB = 18 + B * 8
+                        Colors[SY * 16 + SX + 1] = { CR, CG, CB }
+                    end
+                end
+                Cache = { Seed = M.Seed, Colors = Colors }
+                GMM.Maze.__SectorCache = Cache
+            end
+            local C = Cache.Colors[Index]
+            if C == nil then return 255, 40, 40 end
+            return C[1], C[2], C[3]
+        end
+
         -- ----------------------------------------------------------------------
         -- ОБЩЕЕ ИЗУЧЕНИЕ: клетка сразу видна локально, а на сервер уходит
         -- пачкой. Сервер объединяет набор и рассылает его остальным, поэтому
@@ -482,7 +528,10 @@ if CLIENT then
             local Row = Explored[CY + 1]
             if not Row or Row[CX + 1] == 1 then return end
             Row[CX + 1] = 1
+            GMM.Maze.ExploredCount = (GMM.Maze.ExploredCount or 0) + 1
             local Index = CY * M.W + CX
+            GMM.Maze.ExploredList = GMM.Maze.ExploredList or {}
+            GMM.Maze.ExploredList[#GMM.Maze.ExploredList + 1] = Index
             GMM.Maze.ExploredSent = GMM.Maze.ExploredSent or {}
             if GMM.Maze.ExploredSent[Index] then return end
             GMM.Maze.ExploredSent[Index] = true
@@ -497,7 +546,7 @@ if CLIENT then
             net.Start("GMM_Maze_Explore")
             net.WriteUInt(Count, 9)
             for i = 1, Count do
-                net.WriteUInt(Queue[i], 16)
+                net.WriteUInt(Queue[i], 18)
             end
             net.SendToServer()
             for i = Count, 1, -1 do
@@ -568,6 +617,32 @@ if CLIENT then
         -- ----------------------------------------------------------------------
         GMM.Maze.InvertMusicRate = 0.75
 
+        -- Скорость музыки по 16x16 секторам (только 512x512): у каждого
+        -- сектора своё случайное значение 0.75..1.25 из M.SectorMusicSpeeds,
+        -- сгенерированное по сиду при создании лабиринта. На 32x32/128x128 - 1.
+        GMM.Maze.GetSectorMusicSpeed = function(M, Index)
+            if M == nil then M = GMM.Maze.Current end
+            if M == nil or M.Super ~= true then return 1 end
+            local Speeds = M.SectorMusicSpeeds
+            local Speed = Speeds and Speeds[Index]
+            if type(Speed) == "number" then return Speed end
+            return 1
+        end
+
+        GMM.Maze.GetMusicSpeed = function(M)
+            if M == nil then M = GMM.Maze.Current end
+            if M == nil or M.Super ~= true then return 1 end
+            local Ply = LocalPlayer()
+            if not IsValid(Ply) then return 1 end
+            local Pos = Ply:GetPos()
+            local CX = math.floor(Pos.x / CellSize)
+            local CY = math.floor(Pos.y / CellSize)
+            CX = ((CX % M.W) + M.W) % M.W
+            CY = ((CY % M.H) + M.H) % M.H
+            local Index = math.floor(CY * 16 / M.H) * 16 + math.floor(CX * 16 / M.W) + 1
+            return GMM.Maze.GetSectorMusicSpeed(M, Index)
+        end
+
         GMM.Maze.SuspendInvertedMusic = function()
             if GMM.Maze.__InvertAudioOn ~= true then return end
             GMM.Maze.__InvertAudioOn = false
@@ -587,11 +662,13 @@ if CLIENT then
             local Ch    = MusicChannel
             local On    = GMM.Maze.Invert == true
             local WasOn = GMM.Maze.__InvertAudioOn == true
+            local CurM  = GMM.Maze.Current
+            local Speed = GMM.Maze.GetMusicSpeed(CurM)
             BaseVolume  = BaseVolume or GetMazeMusicVolume()
 
             if On ~= WasOn then
                 GMM.Maze.__InvertAudioOn = On
-                GMM.Maze.__AppliedRate   = On and GMM.Maze.InvertMusicRate or 1
+                GMM.Maze.__AppliedRate   = On and (GMM.Maze.InvertMusicRate * Speed) or Speed
                 GMM.Maze.__NextRateApply = Now + 0.2
                 if IsValid(Ch) and Ch.SetPlaybackRate ~= nil then
                     pcall(function() Ch:SetPlaybackRate(GMM.Maze.__AppliedRate) end)
@@ -608,9 +685,21 @@ if CLIENT then
                 -- его ОДИН раз на канал, а не каждый кадр (иначе треск)
                 if GMM.Maze.__InvertAppliedChannel ~= Ch then
                     GMM.Maze.__InvertAppliedChannel = Ch
-                    GMM.Maze.__AppliedRate = GMM.Maze.InvertMusicRate
+                    GMM.Maze.__AppliedRate = GMM.Maze.InvertMusicRate * Speed
                     if Ch.SetPlaybackRate ~= nil then
-                        pcall(function() Ch:SetPlaybackRate(GMM.Maze.InvertMusicRate) end)
+                        pcall(function() Ch:SetPlaybackRate(GMM.Maze.InvertMusicRate * Speed) end)
+                    end
+                end
+                -- На 512x512 скорость зависит от 16x16 сектора игрока:
+                -- обновляем и в инверсии, с тем же безопасным шагом 0.12 с
+                -- (без треска при переходе между секторами).
+                local Target = GMM.Maze.InvertMusicRate * Speed
+                if math.abs((GMM.Maze.__AppliedRate or 1) - Target) > 0.004
+                        and Now >= (GMM.Maze.__NextRateApply or 0) then
+                    GMM.Maze.__NextRateApply = Now + 0.12
+                    GMM.Maze.__AppliedRate = Target
+                    if Ch.SetPlaybackRate ~= nil then
+                        pcall(function() Ch:SetPlaybackRate(Target) end)
                     end
                 end
                 pcall(function() Ch:SetVolume(BaseVolume) end)
@@ -731,6 +820,13 @@ if CLIENT then
                     if IsValid(MusicChannel) then MusicChannel:Stop() end
                     MusicChannel = Channel
                     MusicChannel:SetVolume(GetMazeMusicVolume())
+                    if MusicChannel.SetPlaybackRate ~= nil then
+                        local CurM = GMM.Maze.Current
+                        local Speed = GMM.Maze.GetMusicSpeed(CurM)
+                        local StartRate = (GMM.Maze.Invert == true) and (GMM.Maze.InvertMusicRate * Speed) or Speed
+                        pcall(function() MusicChannel:SetPlaybackRate(StartRate) end)
+                        GMM.Maze.__AppliedRate = StartRate
+                    end
                     MusicChannel:Play()
                     local Len = Channel:GetLength()
                     MusicEndTime = RealTime() + (Len > 0 and Len or 200)
@@ -951,6 +1047,7 @@ if CLIENT then
             GMM.Maze.__InvertAppliedChannel = nil
             GMM.Maze.__AppliedRate     = 1
             GMM.Maze.__NextRateApply   = 0
+            GMM.Maze.__MusicRate       = 1
             GMM.Maze.__InvertLink      = nil
             GMM.Maze.__InvertAt        = 0
             GMM.Maze.Intensity       = 0
@@ -1025,8 +1122,8 @@ if CLIENT then
         end)
 
         net.Receive("GMM_Maze_State", function()
-            local Mask = net.ReadUInt(5)
-            for i = 1, 5 do
+            local Mask = net.ReadUInt(16)
+            for i = 1, 16 do
                 PartsTaken[i] = (math.floor(Mask / (2 ^ (i - 1))) % 2) == 1
             end
             GateActive = net.ReadBool()
@@ -1155,10 +1252,15 @@ if CLIENT then
             local Idx = net.ReadUInt(4)
             PartsTaken[Idx] = true
             local Count = 0
-            for i = 1, 5 do
+            local Total = 5
+            local CurM = GMM.Maze.Current
+            if CurM and CurM.Parts then Total = #CurM.Parts end
+            for i = 1, Total do
                 if PartsTaken[i] then Count = Count + 1 end
             end
-            PartFlashText  = "НАЙДЕНО: " .. PartNames[Idx] .. " (" .. Count .. "/5)"
+            local PInfo = CurM and CurM.Parts and CurM.Parts[Idx]
+            local NameIdx = (PInfo and PInfo.Sprite) or Idx
+            PartFlashText  = "НАЙДЕНО: " .. (PartNames[NameIdx] or ("ДЕТАЛЬ " .. Idx)) .. " (" .. Count .. "/" .. Total .. ")"
             PartFlashUntil = RealTime() + 2.5
             -- артефакт уменьшает глючность (обратная формула интенсивности)
             if DebugIntensity < 0 then
@@ -1177,7 +1279,10 @@ if CLIENT then
             local Idx = net.ReadUInt(4)
             if PartsTaken[Idx] then return end
             PartsTaken[Idx] = true
-            PartFlashText  = "АРТЕФАКТ ЗАБРАН: " .. (PartNames[Idx] or "?")
+            local CurM = GMM.Maze.Current
+            local PInfo = CurM and CurM.Parts and CurM.Parts[Idx]
+            local NameIdx = (PInfo and PInfo.Sprite) or Idx
+            PartFlashText  = "АРТЕФАКТ ЗАБРАН: " .. (PartNames[NameIdx] or ("ДЕТАЛЬ " .. Idx))
             PartFlashUntil = RealTime() + 2
             GMM.Maze.LoopPulseUntil = RealTime() + 0.3
         end)
@@ -1190,12 +1295,17 @@ if CLIENT then
             if not M then return end
             local Limit = M.W * M.H
             for _ = 1, Count do
-                local Index = net.ReadUInt(16)
+                local Index = net.ReadUInt(18)
                 if Index < Limit then
                     local CX = Index % M.W
                     local CY = math.floor(Index / M.W)
                     local Row = Explored[CY + 1]
-                    if Row then Row[CX + 1] = 1 end
+                    if Row and Row[CX + 1] ~= 1 then
+                        Row[CX + 1] = 1
+                        GMM.Maze.ExploredCount = (GMM.Maze.ExploredCount or 0) + 1
+                        GMM.Maze.ExploredList = GMM.Maze.ExploredList or {}
+                        GMM.Maze.ExploredList[#GMM.Maze.ExploredList + 1] = Index
+                    end
                     GMM.Maze.ExploredSent = GMM.Maze.ExploredSent or {}
                     GMM.Maze.ExploredSent[Index] = true
                 end
@@ -1282,11 +1392,11 @@ if CLIENT then
 
         net.Receive("GMM_Maze_Link", function()
             local Delta = net.ReadInt(10)
-            local LinkIdx = net.ReadUInt(8)
+            local LinkIdx = net.ReadUInt(16)
             local IsEffect = net.ReadBool()
             local IsRainbow = net.ReadBool()
             if IsRainbow then
-                local DIdx = net.ReadUInt(8)
+                local DIdx = net.ReadUInt(16)
                 local DSide = net.ReadUInt(1)
                 local L = GMM.Maze.Current and GMM.Maze.Current.Links[LinkIdx]
                 if L then L.DestIdx = DIdx L.DestSide = DSide end
@@ -1661,7 +1771,7 @@ if CLIENT then
                     { "RenderScreenspaceEffects", {} },
                     { "CalcView", {} },
                     { "CreateMove", { gmm_Maze_ShowroomInput = true, gmm_Limbo_ClientBlockMove = true } },
-                    { "PlayerBindPress", { gmm_Limbo_BlockBinds = true } },
+                    { "PlayerBindPress", { gmm_Limbo_BlockBinds = true, gmm_Maze_BlockBinds = true } },
                 }
                 for s = 1, #Sweep do
                     local Ev = Sweep[s][1]
@@ -1707,6 +1817,37 @@ if CLIENT then
                 end
             end
             if gui.EnableScreenClicker then gui.EnableScreenClicker(false) end
+        end
+
+        -- ----------------------------------------------------------------------
+        -- БИНДЫ ИГРОКА НА КАРТЕ DARKMAZE НЕ ВЫЗЫВАЮТСЯ.
+        -- Пропускаем только управление движением/камерой и системные клавиши
+        -- (консоль/выход), всё остальное (команды, чат, оружие, меню, читы,
+        -- чужие бинды) блокируем до окончания лабиринта.
+        -- ----------------------------------------------------------------------
+        do
+            local BindAllow = {
+                ["+forward"] = true,  ["-forward"] = true,
+                ["+back"] = true,     ["-back"] = true,
+                ["+moveleft"] = true, ["-moveleft"] = true,
+                ["+moveright"] = true, ["-moveright"] = true,
+                ["+jump"] = true,     ["-jump"] = true,
+                ["+duck"] = true,     ["-duck"] = true,
+                ["+speed"] = true,    ["-speed"] = true,
+                ["+left"] = true,     ["-left"] = true,
+                ["+right"] = true,    ["-right"] = true,
+                ["+lookup"] = true,   ["-lookup"] = true,
+                ["+lookdown"] = true, ["-lookdown"] = true,
+                ["+mlook"] = true,    ["-mlook"] = true,
+                ["cancelselect"] = true,
+                ["toggleconsole"] = true,
+            }
+            hook.Add("PlayerBindPress", "gmm_Maze_BlockBinds", function(Ply, Bind, Pressed)
+                if not GMM.Maze.Active or not GMM.Maze.Current then return end
+                if GMM.Limbo and GMM.Limbo.Restricted then return end
+                if BindAllow[Bind] then return end
+                return true
+            end)
         end
 
         local SpawnHallucination = function(Now, Intensity)
@@ -1878,11 +2019,13 @@ if CLIENT then
                 local Prev = GMM.Maze.__MusicRate or 1
                 local Rate = Prev + (Wob - Prev) * math.min(1, FrameTime() * 9)
                 GMM.Maze.__MusicRate = Rate
+                local MusicSpeed = GMM.Maze.GetMusicSpeed(M)
 
                 if IsValid(HorrorChannel) then
                     HorrorChannel:SetVolume(AudioGlitch * 0.5 * GetMazeMusicVolume())
                     if HorrorChannel.SetPlaybackRate ~= nil then
-                        HorrorChannel:SetPlaybackRate(math.Clamp(1 + (Rate - 1) * 0.6, 0.7, 1.4))
+                        local HorrorRate = math.Clamp(1 + (Rate - 1) * 0.6, 0.7, 1.4) * MusicSpeed
+                        HorrorChannel:SetPlaybackRate(HorrorRate)
                     end
                 end
                 if IsValid(MusicChannel) then
@@ -1896,10 +2039,11 @@ if CLIENT then
                         if MusicChannel.SetPlaybackRate ~= nil
                                 and RT >= (GMM.Maze.__NextRateApply or 0) then
                             GMM.Maze.__NextRateApply = RT + 0.12
+                            local TargetRate = Rate * MusicSpeed
                             local Applied = GMM.Maze.__AppliedRate or 1
-                            if math.abs(Applied - Rate) > 0.004 then
-                                GMM.Maze.__AppliedRate = Rate
-                                MusicChannel:SetPlaybackRate(Rate)
+                            if math.abs(Applied - TargetRate) > 0.004 then
+                                GMM.Maze.__AppliedRate = TargetRate
+                                MusicChannel:SetPlaybackRate(TargetRate)
                             end
                         end
                     end
@@ -2148,6 +2292,13 @@ if CLIENT then
                 local DX = ViewCos * OffCos[i] + ViewSin * OffSin[i]
                 local DY = ViewSin * OffCos[i] - ViewCos * OffSin[i]
                 local Dist, Side, IsLink, HX, HY, LinkIdx = GMM.Maze.CastRay(M, ViewX, ViewY, DX, DY, nil, false, LinkPasses[i], GMM.Maze.FlickerOpen[i])
+                if M.Super then
+                    if HX >= 0 then
+                        GMM.Maze.WallSector[i] = math.floor(HY * 16 / M.H) * 16 + math.floor(HX * 16 / M.W) + 1
+                    else
+                        GMM.Maze.WallSector[i] = 1
+                    end
+                end
                 GMM.Maze.FlickerHit[i] = GMM.Maze.IsFlickerHit(M, HX, HY, Side, DX, DY, IsLink)
                 local Target = Dist * OffCos[i]
                 if Target > TraceDistance then Target = TraceDistance end
@@ -2345,7 +2496,7 @@ if CLIENT then
                 local Vis = false
                 if FwdV > 20 then
                     local Dv = math.sqrt(DXv * DXv + DYv * DYv)
-                    if Dv > 1 and GMM.Maze.CastRay(M, ViewX, ViewY, DXv / Dv, DYv / Dv, nil, true) >= Dv - 16 then
+                    if Dv <= TraceDistance + 16 and Dv > 1 and GMM.Maze.CastRay(M, ViewX, ViewY, DXv / Dv, DYv / Dv, nil, true) >= Dv - 16 then
                         Vis = true
                     end
                 end
@@ -2647,8 +2798,8 @@ if CLIENT then
             local Tint  = Intensity * Intensity
             local ColumnWidth = ScreenW / RayCount
             local DrawWidth = math.ceil(ColumnWidth) + 1
-            local Bands = CeilingBands
             local CeilM = GMM.Maze.Current
+            local Bands = (CeilM ~= nil and CeilM.Super == true) and 28 or CeilingBands
             for i = 1, RayCount do
                 local DX = ViewCos * OffCos[i] + ViewSin * OffSin[i]
                 local DY = ViewSin * OffCos[i] - ViewCos * OffSin[i]
@@ -2678,42 +2829,92 @@ if CLIENT then
                             WX = WX + math.sin(Rp + WY * 0.02) * 26 * Collapse
                             WY = WY + math.cos(Rp + WX * 0.02) * 26 * Collapse
                         end
-                        local FX = (WX / CellSize) % 1
-                        local FY = (WY / CellSize) % 1
-                        local Seam = (FX < 0.07 or FX > 0.93 or FY < 0.07 or FY > 0.93)
                         local Bright = 1 - MidD / TraceDistance
                         Bright = Bright * Bright
+                        local Seam = false
                         local R, G, B
                         local TileSq
-                        if Seam then
-                            -- красный стык панелей; при распаде переливается разными цветами
-                            R = 70 + 170 * Bright + 50 * Tint
-                            G = 12 + 26 * Bright
-                            B = 16 + 26 * Bright
-                            if Collapse > 0 then
-                                local Cyc = Now * 2.0 + (WX + WY) * 0.004
-                                local Amp = 190 * Collapse * (0.35 + Bright)
-                                R = 70 + (math.sin(Cyc) * 0.5 + 0.5) * Amp
-                                G = 12 + (math.sin(Cyc + 2.1) * 0.5 + 0.5) * Amp
-                                B = 16 + (math.sin(Cyc + 4.2) * 0.5 + 0.5) * Amp
+                        if CeilM ~= nil and CeilM.Super == true then
+                            local CXi = math.floor(WX / CellSize)
+                            local CYi = math.floor(WY / CellSize)
+                            local CU = WX / CellSize - CXi
+                            local CV = WY / CellSize - CYi
+                            local RXc = CU - 0.5
+                            local RYc = CV - 0.5
+                            local R2 = RXc * RXc + RYc * RYc
+                            local Pulse = 0.5 + 0.5 * math.sin(Now * 2.0 + CXi * 0.9 + CYi * 1.3)
+                            local CBright = 0.28 + 0.72 * Bright
+                            local ZX = WX / (CellSize * 32)
+                            local ZY = WY / (CellSize * 32)
+                            local ZFX = ZX - math.floor(ZX)
+                            local ZFY = ZY - math.floor(ZY)
+                            if ZFX < 0.004 or ZFX > 0.996 or ZFY < 0.004 or ZFY > 0.996 then
+                                Seam = true
+                                R = 255 * (0.55 + 0.45 * Bright)
+                                G = 190 * (0.35 + 0.55 * Bright)
+                                B = 90 * (0.25 + 0.45 * Bright)
+                            elseif CU < 0.055 or CU > 0.945 or CV < 0.055 or CV > 0.945 then
+                                Seam = true
+                                R = 250 * CBright + 40 * Pulse
+                                G = 26 * CBright + 14 * Pulse
+                                B = 34 * CBright + 18 * Pulse
+                            else
+                                local Ring = math.floor(R2 * 18)
+                                if R2 < 0.0016 then
+                                    R = 255 * CBright
+                                    G = 232 * CBright
+                                    B = 190 * CBright
+                                elseif R2 < 0.008 then
+                                    R = 255 * CBright
+                                    G = (90 + 90 * Pulse) * CBright
+                                    B = (50 + 40 * Pulse) * CBright
+                                elseif Ring % 2 == 0 then
+                                    R = (150 + 70 * Pulse) * CBright
+                                    G = (22 + 24 * Pulse) * CBright
+                                    B = (38 + 34 * Pulse) * CBright
+                                else
+                                    R = 42 * CBright + 6
+                                    G = 7 * CBright + 2
+                                    B = 14 * CBright + 4
+                                end
                             end
                         else
-                            local Sq = ((math.floor(WX / CellSize) + math.floor(WY / CellSize)) % 2 == 0) and 1.0 or 0.65
-                            TileSq = Sq
-                            R = (5 + 26 * Bright) * Sq
-                            G = (4 + 18 * Bright) * Sq
-                            B = (7 + 24 * Bright) * Sq
-                        end
-                        -- ВЫСОКИЕ КОМНАТЫ: холодная подсветка панелей и рёбра,
-                        -- чтобы завышенный потолок читался как отдельный зал
-                        if BandCeil > WallHeight then
-                            R = R * 0.72 + 10 + 26 * Bright
-                            G = G * 0.86 + 18 + 30 * Bright
-                            B = B * 1.08 + 30 + 38 * Bright
+                            local FX = (WX / CellSize) % 1
+                            local FY = (WY / CellSize) % 1
+                            Seam = (FX < 0.07 or FX > 0.93 or FY < 0.07 or FY > 0.93)
                             if Seam then
-                                R = R + 30 * Bright
-                                G = G + 64 * Bright
-                                B = B + 80 * Bright
+                                R = 70 + 170 * Bright + 50 * Tint
+                                G = 12 + 26 * Bright
+                                B = 16 + 26 * Bright
+                                if Collapse > 0 then
+                                    local Cyc = Now * 2.0 + (WX + WY) * 0.004
+                                    local Amp = 190 * Collapse * (0.35 + Bright)
+                                    R = 70 + (math.sin(Cyc) * 0.5 + 0.5) * Amp
+                                    G = 12 + (math.sin(Cyc + 2.1) * 0.5 + 0.5) * Amp
+                                    B = 16 + (math.sin(Cyc + 4.2) * 0.5 + 0.5) * Amp
+                                end
+                            else
+                                local Sq = ((math.floor(WX / CellSize) + math.floor(WY / CellSize)) % 2 == 0) and 1.0 or 0.65
+                                TileSq = Sq
+                                R = (5 + 26 * Bright) * Sq
+                                G = (4 + 18 * Bright) * Sq
+                                B = (7 + 24 * Bright) * Sq
+                            end
+                        end
+                        if BandCeil > WallHeight then
+                            if CeilM ~= nil and CeilM.Super == true then
+                                R = R * 1.05 + 26 * Bright
+                                G = G * 0.95 + 10 * Bright
+                                B = B * 1.25 + 34 * Bright
+                            else
+                                R = R * 0.72 + 10 + 26 * Bright
+                                G = G * 0.86 + 18 + 30 * Bright
+                                B = B * 1.08 + 30 + 38 * Bright
+                                if Seam then
+                                    R = R + 30 * Bright
+                                    G = G + 64 * Bright
+                                    B = B + 80 * Bright
+                                end
                             end
                         end
                         if Collapse > 0 then
@@ -3035,6 +3236,14 @@ if CLIENT then
                     R = R + math.sin(Now * 0.5 + i * 0.18) * 34 * Drift
                     G = G + math.sin(Now * 0.4 + i * 0.18 + 2.1) * 26 * Drift
                     B = B + math.sin(Now * 0.6 + i * 0.18 + 4.2) * 40 * Drift
+                end
+                if WallM.Super == true then
+                    local SR, SG, SB = GMM.Maze.GetSectorColor(WallM, GMM.Maze.WallSector[i] or 1)
+                    local Lum = (R * 0.30 + G * 0.59 + B * 0.11) / 255
+                    local K = 0.22 + Lum * 1.7
+                    R = math.min(255, SR * K)
+                    G = math.min(255, SG * K)
+                    B = math.min(255, SB * K)
                 end
 
                 -- инверсия только БАЗОВОГО цвета стен (до ауры): акцентные цвета

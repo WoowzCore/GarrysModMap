@@ -1,15 +1,133 @@
 ﻿GMM.Data = GMM.Data or {}
+
 GMM.Data.MapAssets = {
-    -- Фоновая музыка карты (по ключу GMM.Maps или по имени карты):
     Music = {
         Default = {
-            GMM.Data.Musics.PTSR_anomaly,
-            GMM.Data.Musics.PTSR_jail
+            {
+                GMM.Data.Musics.PTSR_anomaly,
+                GMM.Data.Musics.PTSR_jail
+            }, {
+                GMM.Data.Musics.BAKGROUND_Resume,
+                GMM.Data.Musics.BOC_Blood_In_The_Labyrinth,
+                GMM.Data.Musics.C418_Cubic_Lands,
+                GMM.Data.Musics.CB_VAF_Lighters,
+            }
         },
 
         Anhedonia = {
-            GMM.Data.Musics.PTSR_saint_side
-        }
+            {
+                GMM.Data.Musics.PTSR_saint_side
+            }, {
+                GMM.Data.Musics.AY_Chthonic_Symphony,
+                GMM.Data.Musics.AK_New_Dawn,
+                GMM.Data.Musics.AO_Dopamine_for_Her_Professing_Edit,
+                GMM.Data.Musics.Burial_Forgive,
+                GMM.Data.Musics.CB_VAF_Deep_Under_the_Surface_of_Level_7,
+            }
+        },
+
+        Flood = {
+            {
+                
+            }, {
+                GMM.Data.Musics.AK_New_Dawn,
+                GMM.Data.Musics.AO_AY_Betrayal,
+                GMM.Data.Musics.CVJ_Not_Dreaming,
+                GMM.Data.Musics.CB_VAF_Deep_Under_the_Surface_of_Level_7,
+                GMM.Data.Musics.CB_VAF_WaterWorld43,
+            }
+        },
+
+        Old = {
+            {
+                
+            }, {
+                GMM.Data.Musics._0SS_Dreamscape,
+                GMM.Data.Musics.BE_Equilibrium,
+                GMM.Data.Musics.C418_Beginning_2,
+                GMM.Data.Musics.C418_Dreiton,
+            }
+        },
+
+        Dark = {
+            {
+                
+            }, {
+                GMM.Data.Musics.AY_Chthonic_Symphony,
+                GMM.Data.Musics.AB_BH_AS_LB_RT_Soft_Hearted,
+                GMM.Data.Musics.AK_Darkwood,
+                GMM.Data.Musics.AO_AY_Betrayal,
+                GMM.Data.Musics.BB_Misanthrop,
+                GMM.Data.Musics.BOC_Blood_In_The_Labyrinth,
+                GMM.Data.Musics.Burial_Forgive,
+                GMM.Data.Musics.CB_VAF_Lighters,
+            }
+        },
+
+        Goofy = {
+            {
+                
+            }, {
+                GMM.Data.Musics._77yolan_bluudud_2,
+                GMM.Data.Musics.A2_Reykjavik,
+                GMM.Data.Musics.Brisk_Vagabond_The_Only_Ones_Original_Mix,
+                GMM.Data.Musics.Broosnica_Black_Black_Heart_Rave_Mix,
+                GMM.Data.Musics.CEJ_Korrekt_Schnitzel,
+                GMM.Data.Musics.Castision_How_You_Feel,
+                GMM.Data.Musics.Castision_Null,
+                GMM.Data.Musics.CS_Rent_Due,
+                GMM.Data.Musics.CM_Happy_Generation_AleX_Tune_Future_Hardcore_Remix,
+            }
+        },
+
+        Pavel = {
+            {
+                
+            }, {
+                GMM.Data.Musics.AH_Planquadrat,
+                GMM.Data.Musics.A2_Reykjavik,
+                GMM.Data.Musics.BOC_Aquarius_Version_3,
+                GMM.Data.Musics.C418_Chirp,
+            }
+        },
+
+        Backrooms = {
+            {
+                
+            }, {
+                GMM.Data.Musics.AO_Leisure_Time,
+                GMM.Data.Musics.AO_Morbid_Curiosity,
+                GMM.Data.Musics.Betatrip_useless
+            }
+        },
+
+        Lane = {
+            {
+                
+            }, {
+                GMM.Data.Musics.AH_Planquadrat,
+                GMM.Data.Musics.AO_AY_Betrayal,
+                GMM.Data.Musics.BOC_Blood_In_The_Labyrinth,
+                GMM.Data.Musics.CVJ_Not_Dreaming
+            }
+        },
+
+        Multiplayer = {
+            {
+                
+            }, {
+                GMM.Data.Musics.Castision_Null,
+                GMM.Data.Musics.Crescent_Yandere_ionwan2go
+            }
+        },
+
+        SToilet = {
+            {
+                
+            }, {
+                
+            }
+        },
     },
 
     -- Звуки: maps, sound = "путь/к/файлу.wav" или "https://ссылка", либо url = "https://ссылка", pos, minDist = 100, maxDist = 1500, volume = 1, delay = 0, speed = 1, music = false
@@ -198,13 +316,32 @@ GMM.Data.MapAssets.GetMusicList = function(MapKey)
     if type(Entry) == "string" then Entry = { Entry } end
     if type(Entry) ~= "table" then return {} end
 
+    local Mode = 0
+    if GMM.ConVars ~= nil and GMM.ConVars.GetInt ~= nil then
+        local Ok, Value = pcall(GMM.ConVars.GetInt, "music_list")
+        if Ok and type(Value) == "number" then Mode = Value end
+    end
+
+    local Tables = Entry
+    if type(Entry[1]) ~= "table" then Tables = { Entry } end
+
+    local Count = Mode == 1 and 2 or 1
+    if Count > #Tables then Count = #Tables end
+
     local List = {}
-    for i = 1, #Entry do
-        local Url = ResolveMusicUrl(Entry[i])
-        if Url ~= nil then
-            List[#List + 1] = Url
-            if #List >= 255 then break end
+    for k = 1, Count do
+        local Tracks = Tables[k]
+        if type(Tracks) == "string" then Tracks = { Tracks } end
+        if type(Tracks) == "table" then
+            for i = 1, #Tracks do
+                local Url = ResolveMusicUrl(Tracks[i])
+                if Url ~= nil then
+                    List[#List + 1] = Url
+                    if #List >= 255 then break end
+                end
+            end
         end
+        if #List >= 255 then break end
     end
 
     return List

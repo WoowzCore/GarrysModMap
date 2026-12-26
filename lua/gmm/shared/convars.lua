@@ -524,6 +524,10 @@ GMM.ConVars.Add(true, "Bool" , "entities_unlock", 0, "GMM энтити можн�
 GMM.ConVars.Add(true, "Bool" , "settings_unlock", 0, "GMM настройки на любой карте (нужен перезапуск что-бы появились настройки)", {Condition = "Core"})
 GMM.ConVars.Add(true, "Bool" , "bunnyhop", 0, "Bunnyhop: авто-прыжок при удержании пробела")
 GMM.ConVars.Add(true, "Bool" , "map_chat", 1, "GMM может тебе иногда ответить если ты один...")
+GMM.ConVars.AddEnum(true, "music_list", 0, "Какой список музыки проигрывать в ambient GMM; Обычный это только музыка PTSR, расширенный это обычный + не его музыка", {
+    {"Обычная"     , 0},
+    {"Расширенный" , 1}
+})
 GMM.ConVars.AddEnum(true, "npc_walk", 1, "Ходьба стандартных NPC, без причины (НУЖЕН NAVMESH)", {
     {"Никогда"      , 0},
     {"Только на GMM", 1},
@@ -545,7 +549,7 @@ GMM.ConVars.AddEnum(false, "void", 1, "Отображать эффект Void", 
 })
 GMM.ConVars.Add(false, "Float", "void_power", 1, "Сила эффекта Void", 0.01, 30, {Condition = "NoGoofy"})
 GMM.ConVars.AddEnum(false, "hud", GMM.Constant.HUD.Default, "Какой интерфейс отображать?", {
-    {"Дефолтный"         , GMM.Constant.HUD.Default},
+    {"Обычный"           , GMM.Constant.HUD.Default},
     {"f5099cd"           , GMM.Constant.HUD.f5099cd, {Condition = "Maze"}},
     {"WoowzCore Unity"   , GMM.Constant.HUD.WoowzCoreUnity, {Condition = "Core"}},
     {"SIGTERM"           , GMM.Constant.HUD.SIGTERM, {Condition = "Core"}},
@@ -573,7 +577,8 @@ GMM.ConVars.AddFlags(false, "debug_f3_flags", "Модули отображени
     {"HitEntity"     , "Инфо об объекте под прицелом"         , true },
     {"EntityPreview" , "3D вращающаяся модель объекта"        , true },
     {"Anomalies"     , "Состояние аномалий, таймеры и сигналы", true },
-    {"AI"            , "Информация об запросах ИИ"            , true }
+    {"AI"            , "Информация об запросах ИИ"            , true },
+    {"Ambient"       , "Текущий ambient-трек, время до конца и ambient-звуки", true }
 })
 GMM.ConVars.Add(false, "Bool", "debug_showhit", 0, "Отображать Trace.Hit из камеры игрока")
 GMM.ConVars.AddFlags(false, "debug_hit_surfaces", "На какие поверхности и объекты реагирует отладочный луч", {

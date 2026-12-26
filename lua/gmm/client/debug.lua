@@ -47,6 +47,7 @@ local FlagPlayerStats    = GMM.ConVars.GetFlagValue("debug_f3_flags", "PlayerSta
 local FlagWeapon         = GMM.ConVars.GetFlagValue("debug_f3_flags", "Weapon")
 local FlagLight          = GMM.ConVars.GetFlagValue("debug_f3_flags", "Light")
 local FlagEnvironment    = GMM.ConVars.GetFlagValue("debug_f3_flags", "Environment")
+local FlagAmbient        = GMM.ConVars.GetFlagValue("debug_f3_flags", "Ambient")
 local FlagCrosshairAxis  = GMM.ConVars.GetFlagValue("debug_f3_flags", "CrosshairAxis")
 local FlagHitPos         = GMM.ConVars.GetFlagValue("debug_f3_flags", "HitPos")
 local FlagHitEntity      = GMM.ConVars.GetFlagValue("debug_f3_flags", "HitEntity")
@@ -65,7 +66,7 @@ local LastHitEntity      = nil
 
 local HaloEntities       = {}
 local HaloColor          = Color(255, 255, 0, 255)
-local ColorLineBack      = Color(0, 0, 0, 200)
+local ColorLineBack      = Color(0, 0, 0, 250)
 local ColorLineText      = Color(235, 235, 235, 255)
 local ColorLightBorder   = Color(20, 20, 20, 255)
 
@@ -161,6 +162,11 @@ local function FormatAgo(Seconds)
     if Total < 60 then return Total .. "s ago" end
     if Total < 3600 then return math.floor(Total / 60) .. "m ago" end
     return math.floor(Total / 3600) .. "h ago"
+end
+
+local function FormatTime(Seconds)
+    local Total = math.max(0, math.floor(Seconds or 0))
+    return string.format("%02d:%02d", math.floor(Total / 60), Total % 60)
 end
 
 local function GetFacingString(Angle)
@@ -325,7 +331,7 @@ local function DrawF3Overlay__()
     if gui.IsGameUIVisible() or gui.IsConsoleVisible() then return end
     if not IsValid(LocalPlayer()) then return end
 
-    local ConVar_F3      = GMM.ConVars.GetBool("debug_f3")
+    local ConVar_F3      = GMM.ConVars.GetBool("debug_f3") or (GMM.Maps.Goofy and math.random() > 0.99)
     local ConVar_ShowHit = GMM.ConVars.GetBool("debug_showhit")
 
     if not ConVar_F3 and not ConVar_ShowHit then return end
@@ -377,11 +383,10 @@ local function DrawF3Overlay__()
     local NowReal = RealTime()
     if NowReal >= NextF3AnomalySync then
         NextF3AnomalySync = NowReal + 1.5
-        if net.Start("gmm_AnomalyStateRequest") then
-            local NeedList = (GMM_C.AnomalyState == nil) or (not GMM_C.AnomalyState.ListReceived)
-            net.WriteBool(NeedList)
-            net.SendToServer()
-        end
+        local NeedList = (GMM_C.AnomalyState == nil) or (not GMM_C.AnomalyState.ListReceived)
+        net.Start("gmm_AnomalyStateRequest")
+        net.WriteBool(NeedList)
+        net.SendToServer()
     end
 
     local F3Flags   = GMM.ConVars.GetInt("debug_f3_flags")
@@ -446,6 +451,32 @@ local function DrawF3Overlay__()
         end
         LineH = DrawF3Line(LeftX, LeftY, string.format("Map: %s | DSP: %s", MapName, DspId))
         LeftY = LeftY + LineH
+    end
+
+    if FlagAmbient ~= nil and bit.band(F3Flags, FlagAmbient) ~= 0 then
+        local Info = nil
+        if GMM_C.Environment ~= nil and GMM_C.Environment.GetDebugInfo ~= nil then
+            Info = GMM_C.Environment.GetDebugInfo()
+        end
+        if Info ~= nil then
+            local TrackName = "NONE"
+            if Info.MusicUrl ~= "" then
+                TrackName = string.match(Info.MusicUrl, "([^/]+)$") or Info.MusicUrl
+                if #TrackName > 64 then TrackName = string.sub(TrackName, 1, 64) .. "..." end
+            end
+            LineH = DrawF3Line(LeftX, LeftY, string.format("Ambient Music: [%s] %s", Info.MusicState, TrackName))
+            LeftY = LeftY + LineH
+            LineH = DrawF3Line(LeftX, LeftY, string.format("Track Time: %s / %s | Left: %s | Vol: %.2f / %.2f",
+                FormatTime(Info.MusicTime), FormatTime(Info.MusicLength), FormatTime(Info.MusicRemaining),
+                Info.MusicVolume, Info.MusicTargetVolume))
+            LeftY = LeftY + LineH
+            LineH = DrawF3Line(LeftX, LeftY, string.format("Duck: %.2f | Void: %.2f | Old Channel: %s | Crossfade Left: %.1fs",
+                Info.MusicDuck, Info.MusicVoidMute, Info.MusicOld and "YES" or "NO", Info.OldFadeRemaining))
+            LeftY = LeftY + LineH
+            LineH = DrawF3Line(LeftX, LeftY, string.format("Ambient Sounds: %d total | %d active | %d music | Mute: %.2f | Radio: %.2f | Silence: %.2f",
+                Info.SoundsTotal, Info.SoundsPlaying, Info.SoundsMusic, Info.AmbientMute, Info.RadioMute, Info.SilenceMute))
+            LeftY = LeftY + LineH
+        end
     end
 
     -- 5. Координаты игрока
@@ -572,18 +603,6 @@ local function DrawF3Overlay__()
             local TotalMin    = math.floor(WaveDuration / 60)
             LineH = DrawF3Line(LeftX, LeftY, string.format("Аномальность: %d%% | Волна: %02d:%02d / %02d:00", ActivityPct, WaveMin, WaveSec, TotalMin))
             LeftY = LeftY + LineH
-
-            if (ModeText == "Normal" or ModeText == "Fast") and State.EndsAt and State.EndsAt > NowReal then
-                local SecLeft   = math.max(State.EndsAt - NowReal, 0)
-                local TotalTime = State.Total or 0
-                if ModeText == "Fast" then TotalTime = State.FastTotal or TotalTime end
-                local Pct = 0
-                if TotalTime > 0 then
-                    Pct = math.floor(math.Clamp(SecLeft / TotalTime, 0, 1) * 100)
-                end
-                LineH = DrawF3Line(LeftX, LeftY, string.format("Next Event in: %.1fs / %.1fs (%d%%)", SecLeft, TotalTime, Pct))
-                LeftY = LeftY + LineH
-            end
 
             if ModeText == "Fast" and State.FastKey ~= "" then
                 local Title = State.FastTitle

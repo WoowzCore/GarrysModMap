@@ -41,7 +41,7 @@ GMM.Anomaly.List = {
     { 1 , "Magnet",       "GraV1-TOPhoresis" },
     { 1 , "Awaken",       "L1FE-UNL1FE"      },
     { 1 , "RenderGlitch", "GlLiCHtceesi1on"  },
-    { 3 , "Ghost",        "Gh0st_Appar1tion" }
+    { 1 , "Ghost",        "Gh0st_Appar1tion" }
 }
 
 GMM.Anomaly.DisabledMask = GMM.Anomaly.DisabledMask or 0
@@ -977,6 +977,8 @@ if CLIENT then
         Status          = "Unknown",
         EndsAt          = 0,
         Total           = 0,
+        NextEndsAt      = 0,
+        NextTotal       = 0,
         FastKey         = "",
         FastTitle       = "",
         FastTotal       = 0,
@@ -1203,6 +1205,18 @@ if CLIENT then
             end
         else
             AnomalyState.FastTotal = 0
+        end
+
+        if (Status == "Normal" or Status == "Fast" or Status == "AllDisabled") and Remaining > 0 then
+            AnomalyState.NextEndsAt = Now + Remaining
+            if Status == "Fast" then
+                AnomalyState.NextTotal = AnomalyState.FastTotal
+            else
+                AnomalyState.NextTotal = Total
+            end
+        elseif Status == "Disabled" or Status == "SpecialDisabled" or Status == "NotOnMap" or Status == "Empty" then
+            AnomalyState.NextEndsAt = 0
+            AnomalyState.NextTotal = 0
         end
 
         AnomalyState.Status     = Status

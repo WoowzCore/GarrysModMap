@@ -1,4 +1,6 @@
-﻿hook.Add("RenderScreenspaceEffects", "gmm_WaterOverlay", function()
+﻿--[[ GOLU // L-KERNEL | PATCH: GRAPHIC_DEPRESSIVE_POSTPROCESS | INTENT: DESATURATE DEPRESSIVE MAPS | STATUS: OPTIMIZED | SIGNATURE: L-KERNEL ]]
+
+hook.Add("RenderScreenspaceEffects", "gmm_WaterOverlay", function()
     if not GMM.WaterPostEffectWork() then return end
 
     local Contents = util.PointContents(GMM_C.CameraPosition)
@@ -101,3 +103,39 @@ do
         end)
     end
 end
+
+-- ----------------------------------------------------------------------
+local DepressiveColorModify = {
+    ["$pp_colour_addr"]       = 0,
+    ["$pp_colour_addg"]       = 0,
+    ["$pp_colour_addb"]       = 0,
+    ["$pp_colour_brightness"] = 0,
+    ["$pp_colour_contrast"]   = 1,
+    ["$pp_colour_colour"]     = 0.1,
+    ["$pp_colour_mulr"]       = 0,
+    ["$pp_colour_mulg"]       = 0,
+    ["$pp_colour_mulb"]       = 0
+}
+
+local IsDepressiveMapCache = nil
+
+local function CheckIsDepressiveMap()
+    if IsDepressiveMapCache ~= nil then
+        return IsDepressiveMapCache
+    end
+
+    if GMM.Maps.Anhedonia then
+        IsDepressiveMapCache = true
+        return true
+    end
+
+    IsDepressiveMapCache = false
+    return false
+end
+
+hook.Add("RenderScreenspaceEffects", "gmm_depressive_map_colormod", function()
+    if not CheckIsDepressiveMap() then return end
+
+    DrawColorModify(DepressiveColorModify)
+end)
+-- ----------------------------------------------------------------------

@@ -19,6 +19,7 @@ local TrackStartedAt = 0
 local TrackEndsAt    = 0
 local TrackLength    = 0
 local FallbackLength = 60
+local CrossfadeLead  = 5.5
 
 local function Shuffle(List)
     local Out = {}
@@ -140,7 +141,8 @@ net.Receive("gmm_MapMusic_Length", function(_, Ply)
     if type(Length) ~= "number" or Length <= 1 or Length > 7200 then return end
 
     TrackLength = Length
-    TrackEndsAt = math.max(SysTime() + 0.5, TrackStartedAt + Length + 0.75)
+    local Lead = math.min(CrossfadeLead, Length * 0.25)
+    TrackEndsAt = math.max(SysTime() + 0.5, TrackStartedAt + Length - Lead)
 end)
 
 hook.Add("PostCleanupMap", "gmm_MapMusic_Reset", function()
@@ -155,3 +157,7 @@ timer.Create("gmm_MapMusic_Timer", 0.5, 0, function()
 end)
 
 Reset(true)
+
+cvars.AddChangeCallback("gmm_convar_music_list", function()
+    Reset(true)
+end, "gmm_MapMusic_ListChange")

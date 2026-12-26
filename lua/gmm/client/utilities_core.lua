@@ -396,6 +396,22 @@ function CoreStore:Clear()
         file.Delete(self.File, "DATA")
     end
 end
+
+-- Какие эффекты вкладки Core игрок уже включал (для достижения).
+-- Храним по отдельности: включать их одновременно не требуется.
+GMM_C.CoreEffects = { Seen = {} }
+GMM_C.CoreEffects.Seen.sigterm = CoreStore:GetNumber("effect_seen_sigterm", 0) == 1
+GMM_C.CoreEffects.Seen.echo    = CoreStore:GetNumber("effect_seen_echo", 0) == 1
+GMM_C.CoreEffects.Seen.lights  = CoreStore:GetNumber("effect_seen_lights", 0) == 1
+
+GMM_C.MarkCoreEffectSeen = function(Key)
+    if Key == nil or Key == "" then return end
+    if GMM_C.CoreEffects == nil then GMM_C.CoreEffects = { Seen = {} } end
+    if GMM_C.CoreEffects.Seen == nil then GMM_C.CoreEffects.Seen = {} end
+    if GMM_C.CoreEffects.Seen[Key] == true then return end
+    GMM_C.CoreEffects.Seen[Key] = true
+    CoreStore:Set("effect_seen_" .. Key, 1)
+end
 local HolePos       = Vector(-1489, 2524, -438)
 local HoleDistSqr   = 400 * 400
 local StareSeconds  = 2
@@ -3036,6 +3052,7 @@ local function CreateActions(Banner)
     local Sigterm = CreateButton(Grid, "SIGTERM", function(Button)
         GlitchToggle()
         if Glitch.Active then
+            GMM_C.MarkCoreEffectSeen("sigterm")
             Shock(1.2)
             Banner.ScrambleUntil = RealTime() + 3
             Unknown[math.random(#Unknown)]()
@@ -3097,6 +3114,7 @@ local function CreateActions(Banner)
     local Lights = CreateButton(Grid, "ПОГАСИТЬ СВЕТ", function(Button)
         LightsToggle()
         if Blackout.Active then
+            GMM_C.MarkCoreEffectSeen("lights")
             if Button.Presses == 1 then
                 Say("Свет выключен. Совсем.")
             end
@@ -3173,6 +3191,7 @@ local function CreateActions(Banner)
             return
         end
         PhantomCreate()
+        GMM_C.MarkCoreEffectSeen("echo")
         Echo(3, 140)
         if Button.Presses == 1 then
             Say("эхо обрело тело. оно идёт за тобой.")
@@ -3423,6 +3442,9 @@ end
 GMM_C.CoreTab.Reset = function()
     local WasCompleted = ArgState.Unlocked >= #Pages
     CoreStore:Clear()
+    if GMM_C.CoreEffects ~= nil then
+        GMM_C.CoreEffects.Seen = {}
+    end
     for Key in pairs(Explore) do
         Explore[Key] = nil
     end

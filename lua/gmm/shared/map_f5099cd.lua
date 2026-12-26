@@ -14,6 +14,8 @@ end
 local Dev = {}
 GMM.DevBuild = Dev
 
+local SplitPleaChars, WrapPleaText
+
 -- ======================================================================
 -- 1. МОДУЛЬ ИНТЕРФЕЙСА (UI / HUD) [CLIENT]
 -- ======================================================================
@@ -118,7 +120,7 @@ if CLIENT then
         end
     end
 
-    local function SplitPleaChars(Text)
+    SplitPleaChars = function(Text)
         local Chars = {}
         local Index = 1
         local Len   = #Text
@@ -144,7 +146,7 @@ if CLIENT then
         return Chars
     end
 
-    local function WrapPleaText(Text, FontName, MaxWidth)
+    WrapPleaText = function(Text, FontName, MaxWidth)
         if MaxWidth < 40 then MaxWidth = 40 end
 
         surface.SetFont(FontName)

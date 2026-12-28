@@ -135,6 +135,7 @@ end
 
 local function ApplyCapsuleModel(Ent)
     Ent:SetModel(SphereModel)
+    Ent:SetMaterial(CapsuleMaterial)
 end
 
 function ENT:SetupDataTables()
@@ -260,6 +261,7 @@ if SERVER then
         self.AppliedMode = Mode
 
         if Mode == ModeSwarm then
+            self:SetMaterial("")
             self:SetMoveType(MOVETYPE_NONE)
             self:SetSolid(SOLID_NONE)
             local Phys = self:GetPhysicsObject()
@@ -344,7 +346,18 @@ if SERVER then
         if not IsValid(Activator) or not Activator:IsPlayer() then return end
         if self:IsPlayerHolding() then return end
         Activator:PickupObject(self)
+        self:SetMaterial(CapsuleMaterial)
     end
+
+    local function RestoreCapsuleMaterial(Ply, Ent)
+        if not IsValid(Ent) or Ent:GetClass() ~= ClassName then return end
+        if Ent.GetMode ~= nil and Ent:GetMode() == ModeSwarm then return end
+        Ent:SetMaterial(CapsuleMaterial)
+    end
+
+    hook.Add("PhysgunPickup", "gmm_bugs_material", RestoreCapsuleMaterial)
+    hook.Add("GravGunOnPickedUp", "gmm_bugs_material", RestoreCapsuleMaterial)
+    hook.Add("OnPlayerPhysicsPickup", "gmm_bugs_material", RestoreCapsuleMaterial)
 
     function ENT:BreakCapsule(HitPos, HitNormal)
         if self:GetMode() == ModeSwarm then return end
@@ -1295,7 +1308,6 @@ if CLIENT then
 
         self:ClearParticles()
         ApplyCapsuleModel(self)
-        self:SetMaterial(CapsuleMaterial)
         self:SetColor(Color(255, 255, 255, 255))
         if Mode == ModeCapsule then
             self:InitEggParticles()
@@ -2255,6 +2267,9 @@ if CLIENT then
         if self:GetMode() == ModeSwarm then return end
         if self.DrawnMode ~= self:GetMode() then
             self:ApplyModeClient()
+        end
+        if self:GetMaterial() ~= CapsuleMaterial then
+            self:SetMaterial(CapsuleMaterial)
         end
         self:DrawModel()
     end

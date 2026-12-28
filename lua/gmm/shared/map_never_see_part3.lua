@@ -1120,6 +1120,17 @@
                 MapQuad[3].x = X; MapQuad[3].y = Y + S
                 MapQuad[4].x = X - S; MapQuad[4].y = Y
                 surface.DrawPoly(MapQuad)
+            elseif T == 20 then
+                -- WITHER / УВЯДАНИЕ: всегда видимый большой чёрный крутящийся квадрат
+                local R = S * 2.0
+                local A = RealTime() * 1.7
+                local C, Sn = math.cos(A), math.sin(A)
+                surface.SetDrawColor(0, 0, 0, 255)
+                MapQuad[1].x = X + (-R) * C - (-R) * Sn; MapQuad[1].y = Y + (-R) * Sn + (-R) * C
+                MapQuad[2].x = X + ( R) * C - (-R) * Sn; MapQuad[2].y = Y + ( R) * Sn + (-R) * C
+                MapQuad[3].x = X + ( R) * C - ( R) * Sn; MapQuad[3].y = Y + ( R) * Sn + ( R) * C
+                MapQuad[4].x = X + (-R) * C - ( R) * Sn; MapQuad[4].y = Y + (-R) * Sn + ( R) * C
+                surface.DrawPoly(MapQuad)
             elseif T == 7 then
                 -- ТВ (ENT_TV): корпус + светящийся экран (раньше падал в
                 -- общий серый фолбэк и выглядел как артефакт)
@@ -1673,7 +1684,20 @@
             GMM.Maze.ResetSurfaceState()
             for _, E in pairs(RemoteEnts) do
                 local EX, EY, EOx, EOy = ToMap(E.X, E.Y)
-                if EOx * EOx + EOy * EOy <= R * R then
+                if E.Type == ENT_WITHER then
+                    -- WITHER виден на миникарте ВСЕГДА: за пределами круга
+                    -- прижимаем его маркер к краю, чтобы знать направление.
+                    if EOx * EOx + EOy * EOy > R * R then
+                        local D = math.sqrt(EOx * EOx + EOy * EOy)
+                        if D > 0.001 then
+                            local K = (R - 11) / D
+                            EX, EY = CXc + EOx * K, CYc + EOy * K
+                        end
+                        GMM.Maze.DrawEntSymbol(E.Type, EX, EY, 1, 4)
+                    else
+                        GMM.Maze.DrawEntSymbol(E.Type, EX, EY, 1, 5)
+                    end
+                elseif EOx * EOx + EOy * EOy <= R * R then
                     GMM.Maze.DrawEntSymbol(E.Type, EX, EY, 1, 5)
                 end
             end
@@ -2907,7 +2931,7 @@
             local SymW = math.max(0.6, CellPx * 0.09)
             local EntShown = 0
             for _, E in pairs(RemoteEnts) do
-                if GMM.Maze.ExploredAt(E.X, E.Y) then
+                if E.Type == ENT_WITHER or GMM.Maze.ExploredAt(E.X, E.Y) then
                     local EX = OX + E.X * Sc
                     local EY = OY + E.Y * Sc
                     GMM.Maze.DrawEntSymbol(E.Type, EX, EY, SymW, SymS)
@@ -3260,6 +3284,37 @@
             draw.SimpleText("СИЛА: " .. Stacks .. " / 8", "GMM_Maze_SeedSub", ScreenW * 0.5, ScreenH * 0.66 + 26, Color(180, 255, 220, 180), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
 
+        -- расстояние до WITHER в клетках: только на лабиринте 512x512,
+        -- надпись по центру у самого верхнего края экрана
+        GMM.Maze.DrawWitherHUD = function(Now)
+            local M = GMM.Maze.Current
+            if not M then return end
+            if not (M.Super == true or M.W >= 512) then return end
+            local W = nil
+            for _, E in pairs(RemoteEnts) do
+                if E.Type == ENT_WITHER then W = E break end
+            end
+            if not W then return end
+            local SpanX = M.W * CellSize
+            local SpanY = M.H * CellSize
+            local DX = W.X - ViewX
+            local DY = W.Y - ViewY
+            DX = DX - SpanX * math.Round(DX / SpanX)
+            DY = DY - SpanY * math.Round(DY / SpanY)
+            local Cells = math.max(0, math.floor(math.sqrt(DX * DX + DY * DY) / CellSize + 0.5))
+            local Word = "КЛЕТОК"
+            local Mod10, Mod100 = Cells % 10, Cells % 100
+            if Mod10 == 1 and Mod100 ~= 11 then
+                Word = "КЛЕТКА"
+            elseif Mod10 >= 2 and Mod10 <= 4 and (Mod100 < 12 or Mod100 > 14) then
+                Word = "КЛЕТКИ"
+            end
+            local Txt = "ДО WITHER: " .. Cells .. " " .. Word
+            local Pulse = 0.5 + 0.5 * math.sin(Now * 4)
+            draw.SimpleText(Txt, "GMM_Maze_SeedSub", ScreenW * 0.5 + 2, 8, Color(20, 0, 0, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+            draw.SimpleText(Txt, "GMM_Maze_SeedSub", ScreenW * 0.5, 6, Color(255, 90, 90, 205 + 40 * Pulse), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+        end
+
         GMM.Maze.DrawHUD = function()
             if LastFov == 0 then return end
             -- весь HUD рисуется полигонами/квадами без текстуры: белый материал
@@ -3272,6 +3327,7 @@
             -- радар, сид, детали, здоровье и подсказки
             Stage("Minimap", DrawMinimap, Now)
             Stage("Radar", DrawRadar, Now)
+            Stage("WitherHUD", GMM.Maze.DrawWitherHUD, Now)
             Stage("SeedHUD", DrawSeedHUD, Now)
             Stage("PartsHUD", DrawPartsHUD, Now)
             Stage("HealthHUD", DrawHealthHUD, Now)
@@ -3415,6 +3471,7 @@
                 [ENT_PHASE]      = "ФАЗА (5-10 с сквозь стены)",
                 [ENT_GLITCHPILL] = "Глитч-таблетка",
                 [ENT_VOIDG]      = "VOID-G (обратное GOLU: сводит с ума)",
+                [ENT_WITHER]     = "Wither / Увядание (преследует, не входит в порталы)",
             }
             GMM.Maze.__ShowPartNames = {
                 "Шестерня", "Лампа", "Плата", "Ядро", "Катушка",
@@ -3437,7 +3494,7 @@
                 local Lst2 = {}
                 pcall(function()
                     for Type, RD in pairs(ENT_RENDER) do
-                        if RD ~= nil and RD[1] ~= nil then
+                        if RD ~= nil and (RD[1] ~= nil or Type == ENT_WITHER) then
                             -- ENT_RENDER: [1]=материал, [2]=WorldH, [3]=WorldW, [4]=Anim
                             -- (порядок из сигнатуры DrawSprite(Spr, WX, WY, WorldH, WorldW, ...)).
                             -- Раньше H и W были перепутаны -> шипы выходили высокими
@@ -3638,6 +3695,10 @@
                     local H = It.H or 90
                     local W = It.W or 60
                     local BobY = math.sin(Now * 1.6 + i * 0.7) * 4
+                    if It.T == ENT_WITHER then
+                        -- WITHER парит выше и заметнее
+                        BobY = math.sin(Now * 2.2 + i * 0.7) * 14 + 18
+                    end
 
                     -- нормаль ОТ спрайта К камере (в плоскости пола) - биллборд.
                     -- Высота отрицательная: с горизонтальной нормалью DrawQuadEasy
@@ -3661,10 +3722,21 @@
                         Cl = Color(math.random(40, 255), math.random(40, 255), math.random(40, 255), 255)
                     end
 
-                    render.SetMaterial(It.Mat)
-                    render.SetColorModulation(1, 1, 1)
-                    render.SetBlend(1)
-                    render.DrawQuadEasy(Vector(X, Y, H * 0.5 + BobY), Dir, W, -H, Cl, 0)
+                    if It.T == ENT_WITHER and It.Mat == nil then
+                        -- пока спрайт wither не нарисован: большой чёрный
+                        -- крутящийся квадрат-заглушка (как в лабиринте)
+                        local Sq = math.max(W, H) * 0.88
+                        if White ~= nil then render.SetMaterial(White) end
+                        render.SetColorModulation(0, 0, 0)
+                        render.SetBlend(1)
+                        render.DrawQuadEasy(Vector(X, Y, H * 0.5 + BobY), Dir, Sq, -Sq, Color(0, 0, 0, 255), (Now * 90) % 360)
+                        render.SetColorModulation(1, 1, 1)
+                    else
+                        render.SetMaterial(It.Mat)
+                        render.SetColorModulation(1, 1, 1)
+                        render.SetBlend(1)
+                        render.DrawQuadEasy(Vector(X, Y, H * 0.5 + BobY), Dir, W, -H, Cl, 0)
+                    end
 
                     if White ~= nil then render.SetMaterial(White) end
                     MarkFloor(X, Y, H + BobY)

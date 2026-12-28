@@ -18,6 +18,7 @@ ENT.Information = "Каменная пластина, которая помни�
         "куда не ставят декорации, - и не рассказывать потом, что именно они сказали."
 
 local TabletClass = string.match(ENT.Folder or "", "[^/]+$") or "gmm_tablet"
+local TabletBaseMaterial = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/model/tablet_base"
 
 function ENT:SetupDataTables()
     self:NetworkVar("Int" , 0, "TextID")
@@ -29,7 +30,7 @@ end
 
 function ENT:Initialize()
     self:SetModel("models/hunter/plates/plate05x05.mdl")
-    self:SetMaterial("woowz_map/gm_garrymod_map_by_woowz_map_garry_game/model/tablet_base")
+    self:SetMaterial(TabletBaseMaterial)
 
     self:PhysicsInit(SOLID_VPHYSICS)
     self:SetMoveType(MOVETYPE_VPHYSICS)
@@ -109,6 +110,16 @@ if SERVER then
         undo.SetPlayer(Ply)
         undo.Finish()
     end)
+
+    local function RestoreTabletMaterial(Ply, Ent)
+        if IsValid(Ent) and Ent:GetClass() == TabletClass then
+            Ent:SetMaterial(TabletBaseMaterial)
+        end
+    end
+
+    hook.Add("PhysgunPickup", "gmm_tablet_material", RestoreTabletMaterial)
+    hook.Add("GravGunOnPickedUp", "gmm_tablet_material", RestoreTabletMaterial)
+    hook.Add("OnPlayerPhysicsPickup", "gmm_tablet_material", RestoreTabletMaterial)
 end
 
 local RandomDelay = 0.01
@@ -140,6 +151,7 @@ function ENT:Use(Activator, Caller)
     if not Activator:IsPlayer() then return end
 
     Activator:PickupObject(self)
+    self:SetMaterial(TabletBaseMaterial)
 end
 
 if CLIENT then
@@ -639,6 +651,9 @@ if CLIENT then
     end)
 
     function ENT:Draw()
+        if self:GetMaterial() ~= TabletBaseMaterial then
+            self:SetMaterial(TabletBaseMaterial)
+        end
         self:DrawModel()
 
         local IsCheat  = self.GetTextID     ~= nil and self:GetTextID() == -1

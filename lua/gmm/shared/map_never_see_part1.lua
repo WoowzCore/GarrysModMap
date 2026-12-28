@@ -1048,6 +1048,9 @@ local ENT_GLITCHPILL = 18
 -- VOID-G: ОБРАТНОСТЬ GOLU. Тот же цифровой гигант, но его присутствие не
 -- успокаивает глючность, а СВОДИТ С УМА: пока он рядом, Intensity растёт.
 local ENT_VOIDG      = 19
+-- WITHER ("увядание"): преследователь для лабиринта 512x512. Всегда знает
+-- ближайшего игрока, быстро идёт по лабиринту, но НЕ умеет входить в порталы.
+local ENT_WITHER      = 20
 
 -- ----------------------------------------------------------------------
 -- Детерминированный RNG (Парк-Миллер)
@@ -1591,13 +1594,14 @@ GMM.Maze.Generate = function(Seed)
     -- случайный. Детерминизм сохранён: всё через seeded Rand().
     -- ==================================================================
     local GateCX, GateCY = nil, nil
+    local GateMargin = SuperMaze and 15 or 2
     local GateGap = math.max(20, math.floor(GW * 0.6))   -- 32x32 -> 20, 128x128 -> 76
     local GateFound = false
     for _ = 1, 600 do
         -- отступ 2 клетки от краёв: на самой границе решётки грань заменена
         -- порталом тора, и ворота впритык к нему читались бы двусмысленно
-        local CX = 2 + math.floor(Rand() * math.max(1, GW - 4))
-        local CY = 2 + math.floor(Rand() * math.max(1, GH - 4))
+        local CX = GateMargin + math.floor(Rand() * math.max(1, GW - GateMargin * 2))
+        local CY = GateMargin + math.floor(Rand() * math.max(1, GH - GateMargin * 2))
         if math.abs(CX - Spawns[1][4]) + math.abs(CY - Spawns[1][5]) >= GateGap then
             local B = Cells[CY + 1][CX + 1]
             local OpenCnt = 0
@@ -1616,8 +1620,8 @@ GMM.Maze.Generate = function(Seed)
     -- (иначе на плотной карте ворота легли бы в детерминированный угол)
     if not GateFound then
         for _ = 1, 600 do
-            local CX = 2 + math.floor(Rand() * math.max(1, GW - 4))
-            local CY = 2 + math.floor(Rand() * math.max(1, GH - 4))
+            local CX = GateMargin + math.floor(Rand() * math.max(1, GW - GateMargin * 2))
+            local CY = GateMargin + math.floor(Rand() * math.max(1, GH - GateMargin * 2))
             if not (CX == Spawns[1][4] and CY == Spawns[1][5]) then
                 local B = Cells[CY + 1][CX + 1]
                 local OpenCnt = 0
@@ -1639,8 +1643,8 @@ GMM.Maze.Generate = function(Seed)
         GateCX = math.floor(GW / 2)
         GateCY = math.floor(GH / 2)
         local BestD = -1
-        for cy = 0, GH - 1 do
-            for cx = 0, GW - 1 do
+        for cy = GateMargin, GH - 1 - GateMargin do
+            for cx = GateMargin, GW - 1 - GateMargin do
                 local d = math.abs(cx - Spawns[1][4]) + math.abs(cy - Spawns[1][5])
                 if d > BestD then
                     BestD = d
@@ -1650,6 +1654,69 @@ GMM.Maze.Generate = function(Seed)
         end
     end
     local Gate = { X = (GateCX + 0.5) * CellSize, Y = (GateCY + 0.5) * CellSize, CX = GateCX, CY = GateCY }
+
+    do
+        if SuperMaze then
+            local RingRadii = { 5, 9, 13 }
+            local OpenEdge = function(X, Y, D)
+                local V = DirVec[D]
+                local NX, NY = X + V.x, Y + V.y
+                if X < 0 or Y < 0 or X >= GW or Y >= GH or NX < 0 or NY < 0 or NX >= GW or NY >= GH then return end
+                if LinkAt[LinkKey(X, Y, D)] then return end
+                if bit.band(Cells[Y + 1][X + 1], D) ~= 0 then
+                    Cells[Y + 1][X + 1] = Cells[Y + 1][X + 1] - D
+                end
+                if bit.band(Cells[NY + 1][NX + 1], DirOpp[D]) ~= 0 then
+                    Cells[NY + 1][NX + 1] = Cells[NY + 1][NX + 1] - DirOpp[D]
+                end
+            end
+            for ri = 1, #RingRadii do
+                local R = RingRadii[ri]
+                local RMin = (R - 0.5) * (R - 0.5)
+                local RMax = (R + 0.5) * (R + 0.5)
+                local RingSet = {}
+                local Packed = {}
+                local X1 = math.max(0, GateCX - R - 1)
+                local X2 = math.min(GW - 1, GateCX + R + 1)
+                local Y1 = math.max(0, GateCY - R - 1)
+                local Y2 = math.min(GH - 1, GateCY + R + 1)
+                for y = Y1, Y2 do
+                    for x = X1, X2 do
+                        local DX = x - GateCX
+                        local DY = y - GateCY
+                        local D2 = DX * DX + DY * DY
+                        if D2 >= RMin and D2 <= RMax then
+                            RingSet[x .. "," .. y] = true
+                            Packed[#Packed + 1] = y * GW + x
+                        end
+                    end
+                end
+                for y = Y1, Y2 do
+                    for x = X1, X2 do
+                        if RingSet[x .. "," .. y] then
+                            if RingSet[(x + 1) .. "," .. y] then OpenEdge(x, y, WALL_E) end
+                            if RingSet[x .. "," .. (y + 1)] then OpenEdge(x, y, WALL_S) end
+                        end
+                    end
+                end
+                AddRoom(Packed)
+            end
+            local MaxR = RingRadii[#RingRadii]
+            for si = 1, #DirList do
+                local DSpoke = DirList[si]
+                local V = DirVec[DSpoke]
+                for step = 1, MaxR do
+                    local X1 = GateCX + V.x * (step - 1)
+                    local Y1 = GateCY + V.y * (step - 1)
+                    local X2 = GateCX + V.x * step
+                    local Y2 = GateCY + V.y * step
+                    if X2 >= 0 and Y2 >= 0 and X2 < GW and Y2 < GH then
+                        OpenEdge(X1, Y1, DSpoke)
+                    end
+                end
+            end
+        end
+    end
 
     -- ==================================================================
     -- 5 ДЕТАЛЕЙ (15 НА 512x512): ПОЛНОСТЬЮ СЛУЧАЙНЫЕ ПОЗИЦИИ ПО ВСЕМУ ЛАБИРИНТУ
@@ -2820,7 +2887,6 @@ if SERVER then
         GMM.Maze.SpawnMonsters()
         timer.Create("GMM_Maze_AI", 0.15, 0, GMM.Maze.AITick)
         timer.Create("GMM_Maze_Golu", 240, 0, GMM.Maze.GoluEvent) -- GOLU - редкий
-        timer.Create("GMM_Maze_ResetSpawner", 2.5, 0, GMM.Maze.ResetSpawnTick)
         timer.Create("GMM_Maze_PlayerSync", 0.05, 0, GMM.Maze.PlayerSyncTick)
     end)
 
@@ -3105,6 +3171,116 @@ if SERVER then
         return nil
     end
 
+    -- Взвешенный A* без порталов для WITHER: возвращает полный маршрут
+    -- списком клеток (key = y * W + x) от следующей клетки до цели.
+    -- Ограничение раскрытых узлов не даёт одному поиску подвесить сервер.
+    GMM.Maze.FindPathNoPortal = function(M, SX, SY, TX, TY)
+        local W, H = M.W, M.H
+        SX = ((SX % W) + W) % W
+        SY = ((SY % H) + H) % H
+        TX = ((TX % W) + W) % W
+        TY = ((TY % H) + H) % H
+        local StartKey = SY * W + SX
+        local GoalKey  = TY * W + TX
+        local Result = {}
+        if StartKey == GoalKey then return Result end
+        local GScore = { [StartKey] = 0 }
+        local Parent = {}
+        local Closed = {}
+        local HeapK = { StartKey }
+        local HeapG = { 0 }
+        local HeapF = { math.abs(TX - SX) + math.abs(TY - SY) }
+        local Tail = 1
+        local Expanded = 0
+        local MaxExpanded = 8000
+        local Weight = 2
+        local BestKey = nil
+        local BestH = math.huge
+        while Tail > 0 and Expanded < MaxExpanded do
+            local CurKey = HeapK[1]
+            local CurG   = HeapG[1]
+            local Last   = Tail
+            Tail = Tail - 1
+            if Tail > 0 then
+                local LK, LG, LF = HeapK[Last], HeapG[Last], HeapF[Last]
+                local Pos = 1
+                while true do
+                    local L = Pos * 2
+                    if L > Tail then break end
+                    local R = L + 1
+                    local C = L
+                    if R <= Tail and HeapF[R] < HeapF[L] then C = R end
+                    if HeapF[C] >= LF then break end
+                    HeapK[Pos], HeapG[Pos], HeapF[Pos] = HeapK[C], HeapG[C], HeapF[C]
+                    Pos = C
+                end
+                HeapK[Pos], HeapG[Pos], HeapF[Pos] = LK, LG, LF
+            end
+            if not Closed[CurKey] then
+                Closed[CurKey] = true
+                Expanded = Expanded + 1
+                if CurKey == GoalKey then
+                    local Chain = {}
+                    local K = GoalKey
+                    while K ~= StartKey do
+                        Chain[#Chain + 1] = K
+                        K = Parent[K]
+                        if K == nil then break end
+                    end
+                    for i = #Chain, 1, -1 do
+                        Result[#Result + 1] = Chain[i]
+                    end
+                    return Result
+                end
+                local CY = math.floor(CurKey / W)
+                local CX = CurKey - CY * W
+                local CurH = math.abs(CX - TX) + math.abs(CY - TY)
+                if CurKey ~= StartKey and CurH < BestH then
+                    BestH = CurH
+                    BestKey = CurKey
+                end
+                for _, D in ipairs(DirList) do
+                    if OpenForMonster(M, CX, CY, D) then
+                        local V  = DirVec[D]
+                        local NX = CX + V.x
+                        local NY = CY + V.y
+                        local NK = NY * W + NX
+                        if not Closed[NK] then
+                            local NG = CurG + 1
+                            local OldG = GScore[NK]
+                            if OldG == nil or NG < OldG then
+                                GScore[NK] = NG
+                                Parent[NK] = CurKey
+                                local F = NG + (math.abs(NX - TX) + math.abs(NY - TY)) * Weight
+                                local Pos = Tail + 1
+                                Tail = Pos
+                                while Pos > 1 do
+                                    local Par = math.floor(Pos / 2)
+                                    if HeapF[Par] <= F then break end
+                                    HeapK[Pos], HeapG[Pos], HeapF[Pos] = HeapK[Par], HeapG[Par], HeapF[Par]
+                                    Pos = Par
+                                end
+                                HeapK[Pos], HeapG[Pos], HeapF[Pos] = NK, NG, F
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        if BestKey ~= nil and BestKey ~= StartKey then
+            local Chain = {}
+            local K = BestKey
+            while K ~= StartKey and K ~= nil do
+                Chain[#Chain + 1] = K
+                K = Parent[K]
+            end
+            for i = #Chain, 1, -1 do
+                Result[#Result + 1] = Chain[i]
+            end
+        end
+        return Result
+    end
+
     local CellCenter = function(CX, CY)
         return (CX + 0.5) * CellSize, (CY + 0.5) * CellSize
     end
@@ -3174,7 +3350,7 @@ if SERVER then
     -- веса спавна: череп раньше и чаще, GOLU один раз и поздно
     -- очередь: тень/губка раньше, таблеток много; череп быстрый
     local SpawnRoster = { ENT_PISECHNIK, ENT_TABLET, ENT_SKULL, ENT_SPIKES, ENT_PAVEL, ENT_TABLET, ENT_SHADOW, ENT_GLITCHPILL, ENT_TOILET, ENT_TABLET, ENT_CARDBOARD, ENT_SPONGE, ENT_CRYBIRD, ENT_TABLET, ENT_PHASE, ENT_GLITCHPILL, ENT_SPIKES, ENT_GOLU, ENT_PHASE, ENT_VOIDG }
-    local SpawnSpeeds = { [ENT_PISECHNIK] = 150, [ENT_PAVEL] = 200, [ENT_CRYBIRD] = 0, [ENT_SHADOW] = 260, [ENT_SPONGE] = 420, [ENT_SPIKES] = 0, [ENT_TOILET] = 0, [ENT_CARDBOARD] = 0, [ENT_SKULL] = 300, [ENT_GOLU] = 0, [ENT_TABLET] = 0, [ENT_PHASE] = 0, [ENT_GLITCHPILL] = 0, [ENT_VOIDG] = 0 }
+    local SpawnSpeeds = { [ENT_PISECHNIK] = 150, [ENT_PAVEL] = 200, [ENT_CRYBIRD] = 0, [ENT_SHADOW] = 260, [ENT_SPONGE] = 420, [ENT_SPIKES] = 0, [ENT_TOILET] = 0, [ENT_CARDBOARD] = 0, [ENT_SKULL] = 300, [ENT_GOLU] = 0, [ENT_TABLET] = 0, [ENT_PHASE] = 0, [ENT_GLITCHPILL] = 0, [ENT_VOIDG] = 0, [ENT_WITHER] = 600 }
     local SpawnCursor = 0
 
     local MinDistToEnts = function(X, Y)
@@ -3312,6 +3488,42 @@ if SERVER then
             end
         end
 
+        -- WITHER ("увядание"): ровно одна сущность сразу при генерации, только
+        -- на лабиринте 512x512. Спавн в случайной клетке максимально далеко от
+        -- стартовой точки (с учётом тора), без TTL - она не исчезает.
+        if M.Super == true or M.W >= 512 then
+            local Sp = M.Spawns and M.Spawns[1]
+            local SpX = Sp and Sp[1] or (M.W * CellSize * 0.5)
+            local SpY = Sp and Sp[2] or (M.H * CellSize * 0.5)
+            local SpanX, SpanY = M.W * CellSize, M.H * CellSize
+            local Best, BestD = nil, -1
+            for _ = 1, 80 do
+                local CX = math.random(0, M.W - 1)
+                local CY = math.random(0, M.H - 1)
+                local Occupied = M.ObjCells ~= nil and M.ObjCells[CX .. "," .. CY] == true
+                if not Occupied then
+                    local X, Y = CellCenter(CX, CY)
+                    local DX = X - SpX
+                    local DY = Y - SpY
+                    DX = DX - SpanX * math.Round(DX / SpanX)
+                    DY = DY - SpanY * math.Round(DY / SpanY)
+                    local D = DX * DX + DY * DY
+                    if D > BestD then
+                        BestD = D
+                        Best = { CX, CY, X, Y }
+                    end
+                end
+            end
+            local WCX, WCY, WX, WY
+            if Best then
+                WCX, WCY, WX, WY = Best[1], Best[2], Best[3], Best[4]
+            else
+                WCX, WCY, WX, WY = RandomFarCell(M, SpX, SpY, CellSize * 128)
+            end
+            SpawnEntity(ENT_WITHER, WX, WY, math.random(0, 3) * 90, SpawnSpeeds[ENT_WITHER] or 600, 0)
+            print("[GMM] WITHER spawned at cell [" .. tostring(WCX) .. "," .. tostring(WCY) .. "] far from spawn (512x512)")
+        end
+
         -- интервал спавна короче на большой карте: площадь в 16 раз больше,
         -- при прежних 12 с лабиринт оставался бы пустым очень долго
         local Every = (M.W >= 256) and 3 or ((M.W >= 128) and 6 or 12)
@@ -3340,69 +3552,6 @@ if SERVER then
         net.Start("GMM_Maze_EntEvent")
         net.WriteUInt(1, 4) -- 1 = golu_appear
         net.Send(Ply)
-    end
-
-    -- ----------------------------------------------------------------------
-    -- Существо сброса: часто спавнится ТОЛЬКО пока кто-то на 100% глючности,
-    -- рядом с этим игроком (2..7 клеток). Исчезает везде, когда максимум ушёл.
-    -- ----------------------------------------------------------------------
-    GMM.Maze.ResetSpawnTick = function()
-        if not GMM.Maze.ServerOn or not GMM.Maze.Current then return end
-        local M = GMM.Maze.Current
-
-        local Candidates = {}
-        for Ply, Flag in pairs(MaxGlitchPlayers) do
-            if Flag and IsValid(Ply) and Ply:Alive() then
-                Candidates[#Candidates + 1] = Ply
-            end
-        end
-
-        if #Candidates == 0 then
-            -- 100% больше ни у кого - существа сброса исчезают везде
-            for ID, E in pairs(GMM.Maze.Entities) do
-                if E.Type == ENT_RESET then
-                    GMM.Maze.Entities[ID] = nil
-                    net.Start("GMM_Maze_EntGone")
-                    net.WriteUInt(ID, 8)
-                    net.Broadcast()
-                end
-            end
-            return
-        end
-
-        local Count = 0
-        for _, E in pairs(GMM.Maze.Entities) do
-            if E.Type == ENT_RESET then Count = Count + 1 end
-        end
-        if Count >= 4 then return end
-
-        local Ply = Candidates[math.random(1, #Candidates)]
-        local PP  = Ply:GetPos()
-        local PCX = math.floor(PP.x / CellSize)
-        local PCY = math.floor(PP.y / CellSize)
-        for _ = 1, 40 do
-            local CX = math.random(0, M.W - 1)
-            local CY = math.random(0, M.H - 1)
-            local DXc = math.abs(CX - PCX)
-            local DYc = math.abs(CY - PCY)
-            DXc = math.min(DXc, M.W - DXc)
-            DYc = math.min(DYc, M.H - DYc)
-            local DistCells = DXc + DYc
-            if DistCells >= 2 and DistCells <= 7 then
-                local X, Y = CellCenter(CX, CY)
-                local Occupied = false
-                for _, E in pairs(GMM.Maze.Entities) do
-                    if math.abs(E.X - X) < CellSize * 0.6 and math.abs(E.Y - Y) < CellSize * 0.6 then
-                        Occupied = true
-                        break
-                    end
-                end
-                if not Occupied then
-                    SpawnEntity(ENT_RESET, X, Y, 0, 0)
-                    break
-                end
-            end
-        end
     end
 
     -- ----------------------------------------------------------------------
@@ -3713,6 +3862,66 @@ if SERVER then
                     -- VOID-G: обратное GOLU. Сервер здесь ничего не делает -
                     -- урона нет, а рост глючности считается на клиенте в Update
                     -- (по расстоянию до сущности), чтобы не гонять лишний net.
+                elseif T == ENT_WITHER then
+                    -- WITHER ("увядание"): всегда знает ближайшего живого игрока
+                    -- (без LOS), быстро идёт к нему по BFS БЕЗ порталов.
+                    local Ply = NearestPlayer(E.X, E.Y, 1e9)
+                    if Ply then
+                        E.Target = Ply
+                        E.State = 1
+                        local PP = Ply:GetPos()
+                        local SpanX = M.W * CellSize
+                        local SpanY = M.H * CellSize
+                        local DX = PP.x - E.X
+                        local DY = PP.y - E.Y
+                        DX = DX - SpanX * math.Round(DX / SpanX)
+                        DY = DY - SpanY * math.Round(DY / SpanY)
+                        E.Yaw = math.deg(math.atan2(DY, DX))
+                        local PCX = ((math.floor(PP.x / CellSize) % M.W) + M.W) % M.W
+                        local PCY = ((math.floor(PP.y / CellSize) % M.H) + M.H) % M.H
+                        if E.CX == PCX and E.CY == PCY then
+                            E.Path, E.PathIdx, E.TX, E.TY = nil, 0, nil, nil
+                            E.PathCX, E.PathCY, E.NextRepath = PCX, PCY, 0
+                        else
+                            local Path = E.Path
+                            local PathLen = Path and #Path or 0
+                            local Exhausted = Path == nil or (E.PathIdx or 0) >= PathLen
+                            local TargetMoved = E.PathCX ~= PCX or E.PathCY ~= PCY
+                            if (Exhausted or TargetMoved) and Now >= (E.NextRepath or 0) then
+                                Path = GMM.Maze.FindPathNoPortal(M, E.CX, E.CY, PCX, PCY)
+                                E.Path = Path
+                                E.PathIdx = 0
+                                E.TX, E.TY = nil, nil
+                                E.PathCX, E.PathCY = PCX, PCY
+                                E.NextRepath = Now + 0.35
+                            end
+                            Path = E.Path
+                            if Path ~= nil and Path[1] ~= nil then
+                                if E.TX == nil or (E.CX == E.TX and E.CY == E.TY) then
+                                    local NextIdx = (E.PathIdx or 0) + 1
+                                    local Key = Path[NextIdx]
+                                    if Key ~= nil then
+                                        E.PathIdx = NextIdx
+                                        local TY2 = math.floor(Key / M.W)
+                                        E.TX, E.TY = Key - TY2 * M.W, TY2
+                                    else
+                                        E.TX, E.TY = nil, nil
+                                    end
+                                end
+                            end
+                        end
+                        local D = math.sqrt(DX * DX + DY * DY)
+                        if D < 58 and Now >= (E.NextSwipe or 0) then
+                            E.NextSwipe = Now + 1.2
+                            DamagePlayer(Ply, 25)
+                        end
+                    else
+                        E.Target = nil
+                        E.State = 0
+                        E.TX, E.TY = nil, nil
+                        E.Path, E.PathIdx = nil, 0
+                        E.NextRepath = 0
+                    end
                 elseif T == ENT_SPONGE then
                     -- САМОЕ ОПАСНОЕ существо: бежит за игроком только увидев его,
                     -- светится красным, газует; бьёт больно, но не с одного удара
@@ -3792,20 +4001,10 @@ if SERVER then
                         net.Broadcast()
                     end
                 elseif T == ENT_RESET then
-                    -- существо сброса: существует только при 100% глючности.
-                    -- Подбор ВСЕГДА сбрасывает глючность на 50% (без «сбоя»).
-                    -- После поднятия исчезает везде.
-                    local Ply, D = NearestPlayer(E.X, E.Y, 70)
-                    if Ply and D < 60 and MaxGlitchPlayers[Ply] and Now >= (GMM.Maze.AirUntil[Ply] or 0) then
-                        GMM.Maze.Entities[ID] = nil
-                        local Target = 50
-                        net.Start("GMM_Maze_Reset")
-                        net.WriteUInt(Target, 8)
-                        net.Send(Ply)
-                        net.Start("GMM_Maze_EntGone")
-                        net.WriteUInt(ID, 8)
-                        net.Broadcast()
-                    end
+                    GMM.Maze.Entities[ID] = nil
+                    net.Start("GMM_Maze_EntGone")
+                    net.WriteUInt(ID, 8)
+                    net.Broadcast()
                 elseif T == ENT_PHASE then
                     -- фаза: подбор даёт 5-10 секунд сквозь стены и порталы.
                     -- ПЕРЕПРЫГИВАЕТСЯ как шипы
@@ -3884,17 +4083,23 @@ if SERVER then
                             else DBit = (NCY > E.CY) and WALL_S or WALL_N end
                             local LI = M.LinkAt[LinkKey(E.CX, E.CY, DBit)]
                             if LI then
-                                local CrossX, CrossY, Overshoot
-                                if DBit == WALL_E or DBit == WALL_W then
-                                    local EdgeX = (DBit == WALL_E) and (E.CX + 1) * CellSize or E.CX * CellSize
-                                    CrossX, CrossY = EdgeX, E.Y
-                                    Overshoot = math.abs(NX - EdgeX)
+                                if T == ENT_WITHER then
+                                    -- WITHER не умеет входить в порталы: не даём
+                                    -- пересечь портальную грань даже случайно.
+                                    NX, NY = E.X, E.Y
                                 else
-                                    local EdgeY = (DBit == WALL_S) and (E.CY + 1) * CellSize or E.CY * CellSize
-                                    CrossX, CrossY = E.X, EdgeY
-                                    Overshoot = math.abs(NY - EdgeY)
+                                    local CrossX, CrossY, Overshoot
+                                    if DBit == WALL_E or DBit == WALL_W then
+                                        local EdgeX = (DBit == WALL_E) and (E.CX + 1) * CellSize or E.CX * CellSize
+                                        CrossX, CrossY = EdgeX, E.Y
+                                        Overshoot = math.abs(NX - EdgeX)
+                                    else
+                                        local EdgeY = (DBit == WALL_S) and (E.CY + 1) * CellSize or E.CY * CellSize
+                                        CrossX, CrossY = E.X, EdgeY
+                                        Overshoot = math.abs(NY - EdgeY)
+                                    end
+                                    NX, NY = GMM.Maze.PortalTransform(M, LI, E.CX, E.CY, DBit, CrossX, CrossY, 0, 0, Overshoot + 0.5)
                                 end
-                                NX, NY = GMM.Maze.PortalTransform(M, LI, E.CX, E.CY, DBit, CrossX, CrossY, 0, 0, Overshoot + 0.5)
                             end
                         end
                         E.X, E.Y = NX, NY

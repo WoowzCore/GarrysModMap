@@ -176,6 +176,7 @@ if CLIENT then
         -- PART_SPRITES и SPR_GATE (уже IMaterial). do-блок освобождает локалы.
         local ENT_RENDER, PART_SPRITES, SPR_GATE
         do
+            local ANIM_WITHER = 8
             -- ====================================================================
             -- ПУТИ К СПРАЙТАМ. Клади файлы в garrysmod/materials/<путь>.
             -- Можно PNG (с альфа-каналом) ИЛИ VMT. Размер любой - рендерится в
@@ -194,6 +195,7 @@ if CLIENT then
             local SpritePaths = {
                 Golu       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/golu",
                 VoidG      = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/voidg",
+                Wither     = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/wither",
                 Spikes     = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/spikes",
                 Tablet     = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/tablet",
                 Reset      = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/reset",
@@ -250,6 +252,18 @@ if CLIENT then
                         .. "PLACE FILE: MATERIALS/WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/OTHER/DARKMAZE/VOIDG.PNG (OR .VMT)")
             end
 
+            -- WITHER: пока спрайт wither.vmt/.png не нарисован - рисуем заглушку
+            -- (большой чёрный крутящийся квадрат), а не чужой спрайт/череп.
+            Mats.Wither = Material(SpritePaths.Wither, "noclamp smooth")
+            if Mats.Wither:IsError() then
+                Mats.Wither = Material(SpritePaths.Wither .. ".png", "noclamp smooth")
+            end
+            if Mats.Wither:IsError() then
+                Mats.Wither = nil
+                print("[GMM] [MAZE] WITHER SPRITE NOT FOUND - USING BLACK ROTATING SQUARE PLACEHOLDER. "
+                        .. "PLACE FILE: MATERIALS/WOOWZ_MAP/GM_GARRYMOD_MAP_BY_WOOWZ_MAP_GARRY_GAME/OTHER/DARKMAZE/WITHER.PNG (OR .VMT)")
+            end
+
             -- ====================================================================
             -- СПРАЙТ ИГРОКА (БИЛЛБОРД). Нарисуй файл сам:
             --   materials/woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/player.png
@@ -292,6 +306,9 @@ if CLIENT then
                 -- VOID-G: те же габариты и та же анимация дыхания, что у GOLU
                 -- (WorldH=140, WorldW=140, ANIM_GOLU), но СВОЙ спрайт
                 [19] = { Mats.VoidG     , 140, 140, ANIM_GOLU  },
+                -- WITHER / УВЯДАНИЕ: большой парящий спрайт; пока файла нет -
+                -- чёрный крутящийся квадрат-заглушка
+                [20] = { Mats.Wither    , 180, 180, ANIM_WITHER },
             }
         end
 
@@ -1057,6 +1074,7 @@ if CLIENT then
             GMM.Maze.ClientHop       = { Until = 0, Stacks = 0, Last = 0 }
             GMM.Maze.TVNextSound     = 0
             GMM.Maze.NextGlitchSend  = 0
+            GMM.Maze.LocalResetNext  = 0
             GMM.Maze.LoopPulseUntil  = 0
             GMM.Maze.TouchFlashUntil = 0
             GMM.Maze.GoluFlashUntil  = 0
@@ -1174,9 +1192,7 @@ if CLIENT then
             TabletFlashUntil = RealTime() + 2.2
         end)
 
-        net.Receive("GMM_Maze_Reset", function()
-            local Target = net.ReadUInt(8)
-            -- существо сброса выставляет глючность РОВНО в Target процентов
+        GMM.Maze.LocalResetApply = function(Target)
             if DebugIntensity < 0 then
                 local NewProgress = (Target / 100) ^ (1 / 1.3)
                 local Scale = TimeScale
@@ -1186,14 +1202,117 @@ if CLIENT then
             end
             GMM.Maze.LoopPulseUntil = RealTime() + 0.6
             if Target >= 100 then
-                -- «сбой»: сброс не сработал, глючность осталась на 100%
                 GMM.Maze.TouchFlashUntil = RealTime() + 0.5
                 TabletFlashText  = "СБОЙ СБРОСА: 100%"
             else
                 TabletFlashText  = "ГЛЮЧНОСТЬ СБРОШЕНА: " .. Target .. "%"
             end
             TabletFlashUntil = RealTime() + 2.5
-        end)
+        end
+
+        GMM.Maze.UpdateLocalReset = function(M, Ply, Intensity, Now, ViewX, ViewY)
+            local LocalId = 1001
+            local E = RemoteEnts[LocalId]
+
+            if E ~= nil and not E.LocalReset then
+                E = nil
+            end
+
+            if Intensity < 0.90 then
+                if E ~= nil then
+                    RemoteEnts[LocalId] = nil
+                    EntFade[LocalId] = nil
+                end
+                return
+            end
+
+            if E ~= nil then
+                E.Seen = Now
+                local DX = E.X - ViewX
+                local DY = E.Y - ViewY
+                local SpanX = M.W * CellSize
+                local SpanY = M.H * CellSize
+                DX = DX - SpanX * math.Round(DX / SpanX)
+                DY = DY - SpanY * math.Round(DY / SpanY)
+                if DX * DX + DY * DY < 60 * 60 and CurTime() >= (GMM.Maze.AirUntil[Ply] or 0) then
+                    RemoteEnts[LocalId] = nil
+                    EntFade[LocalId] = nil
+                    GMM.Maze.LocalResetApply(50)
+                    GMM.Maze.LocalResetNext = Now + 5
+                end
+                return
+            end
+
+            if Now < (GMM.Maze.LocalResetNext or 0) then return end
+
+            local PCX = ((math.floor(ViewX / CellSize) % M.W) + M.W) % M.W
+            local PCY = ((math.floor(ViewY / CellSize) % M.H) + M.H) % M.H
+            local TargetCX, TargetCY, TargetX, TargetY
+
+            for _ = 1, 64 do
+                local OX = math.random(-5, 5)
+                local OY = math.random(-5, 5)
+                local Dist = math.abs(OX) + math.abs(OY)
+                if Dist >= 2 and Dist <= 5 then
+                    local CX = ((PCX + OX) % M.W + M.W) % M.W
+                    local CY = ((PCY + OY) % M.H + M.H) % M.H
+                    local X = (CX + 0.5) * CellSize
+                    local Y = (CY + 0.5) * CellSize
+                    local Occupied = M.ObjCells ~= nil and M.ObjCells[CX .. "," .. CY] == true
+                    if not Occupied then
+                        for _, O in ipairs(M.Objects) do
+                            if math.abs(O.X - X) < CellSize * 0.6 and math.abs(O.Y - Y) < CellSize * 0.6 then
+                                Occupied = true
+                                break
+                            end
+                        end
+                    end
+                    if not Occupied then
+                        for _, OE in pairs(RemoteEnts) do
+                            if math.abs(OE.X - X) < CellSize * 0.6 and math.abs(OE.Y - Y) < CellSize * 0.6 then
+                                Occupied = true
+                                break
+                            end
+                        end
+                    end
+                    if not Occupied then
+                        TargetCX, TargetCY, TargetX, TargetY = CX, CY, X, Y
+                        break
+                    end
+                end
+            end
+
+            if TargetCX == nil then
+                local Offsets = { {2, 0}, {-2, 0}, {0, 2}, {0, -2}, {3, 1}, {-3, 1}, {1, 3}, {-1, 3} }
+                for i = 1, #Offsets do
+                    local CX = ((PCX + Offsets[i][1]) % M.W + M.W) % M.W
+                    local CY = ((PCY + Offsets[i][2]) % M.H + M.H) % M.H
+                    local X = (CX + 0.5) * CellSize
+                    local Y = (CY + 0.5) * CellSize
+                    local Occupied = M.ObjCells ~= nil and M.ObjCells[CX .. "," .. CY] == true
+                    if not Occupied then
+                        TargetCX, TargetCY, TargetX, TargetY = CX, CY, X, Y
+                        break
+                    end
+                end
+            end
+
+            if TargetCX == nil then
+                local CX = ((PCX + 2) % M.W + M.W) % M.W
+                local CY = PCY
+                TargetCX, TargetCY = CX, CY
+                TargetX, TargetY = (CX + 0.5) * CellSize, (CY + 0.5) * CellSize
+            end
+
+            local NewE = {
+                ID = LocalId, Type = ENT_RESET,
+                X = TargetX, Y = TargetY, Yaw = 0,
+                TX = TargetX, TY = TargetY, TYaw = 0,
+                State = 0, Seen = Now, LocalReset = true,
+            }
+            RemoteEnts[LocalId] = NewE
+            EntFade[LocalId] = 0
+        end
 
         net.Receive("GMM_Maze_EntGone", function()
             local ID = net.ReadUInt(8)
@@ -1439,7 +1558,7 @@ if CLIENT then
                 E.Seen = Now
             end
             for ID, E in pairs(RemoteEnts) do
-                if Now - (E.Seen or 0) > 2 then RemoteEnts[ID] = nil end
+                if not E.LocalReset and Now - (E.Seen or 0) > 2 then RemoteEnts[ID] = nil end
             end
         end)
 
@@ -2284,6 +2403,7 @@ if CLIENT then
             -- сглаживание глубины нарастает с глючностью: на высоком уровне стены
             -- «замыливаются» - плавно тянутся за взглядом, а не перестраиваются резко
             local SmoothK = math.Clamp(GMM.Maze.PlayTime / 600 + GMM.Maze.Intensity * 0.9, 0, 1)
+            if M.Super == true or M.W >= 512 then SmoothK = 0 end
             local RiseNow = Lerp(SmoothK, 120, DepthRise)
             local FallNow = Lerp(SmoothK, 120, DepthFall)
 
@@ -2393,6 +2513,7 @@ if CLIENT then
             -- ----------------------------------------------------------------------
             local Intensity = GMM.Maze.VoidGIntensity(M, GetIntensity(), Dt)
             GMM.Maze.Intensity = Intensity
+            GMM.Maze.UpdateLocalReset(M, Ply, Intensity, Now, ViewX, ViewY)
 
             -- 100% глючности сообщаем серверу: только тогда спавнится существо сброса
             GMM.Maze.ReportMaxGlitch(Intensity)
@@ -2526,6 +2647,10 @@ if CLIENT then
         local DrawSprite = function(Spr, WX, WY, WorldH, WorldW, Anim, Now, Seed, State, ZOff, Tears, UseBent, Fade, Tint)
             Fade = Fade or 1
             ZOff = ZOff or 0
+            -- WITHER (ANIM_WITHER = 8): спрайт парит в воздухе
+            if Anim == 8 then
+                ZOff = ZOff + math.sin(Now * 2.2 + Seed * 1.7) * 14
+            end
             local Missing = (not Spr) or Spr:IsError()
             -- UseBent = индекс узла-призрака (0 = реальный). Призрак рисуется
             -- ТОЛЬКО в колонках, где луч прошёл через его портал (LinkID)
@@ -2541,7 +2666,8 @@ if CLIENT then
             local FeetY = HorizonY + ((ViewZ - (MazeZ + SpriteLift + ZOff)) / Forward) * FocalPixels
             local TopY  = HorizonY + ((ViewZ - (MazeZ + SpriteLift + ZOff + WorldH)) / Forward) * FocalPixels
             local HalfW = (WorldW * 0.5 / Forward) * FocalPixels
-            if SX + HalfW < 0 or SX - HalfW > ScreenW then return end
+            local CullHalfW = (Anim == 8) and (HalfW * 2) or HalfW
+            if SX + CullHalfW < 0 or SX - CullHalfW > ScreenW then return end
 
             local ColW = ScreenW / RayCount
             local CenterCi = math.floor(SX / ColW) + 1
@@ -2588,6 +2714,52 @@ if CLIENT then
             end
 
             if Missing then
+                if Anim == 8 then
+                    -- WITHER без спрайта: большой чёрный крутящийся квадрат
+                    local Rot = Now * 1.8 + Seed * 0.37
+                    local C, Sn = math.cos(Rot), math.sin(Rot)
+                    local Cx, Cy = SX, (TopY + FeetY) * 0.5
+                    local HSq = math.max(HalfW, Height * 0.5) * 0.95
+                    local Ext = HSq * 1.4143
+                    local Wci0 = math.floor((Cx - Ext) / ColW) + 1
+                    local Wci1 = math.floor((Cx + Ext) / ColW) + 1
+                    if Wci0 < 1 then Wci0 = 1 end
+                    if Wci1 > RayCount then Wci1 = RayCount end
+                    surface.SetDrawColor(0, 0, 0, 255 * Fade)
+                    for ci = Wci0, Wci1 do
+                        if Forward < DepthArr[ci] - 2 then
+                            local X0 = (ci - 1) * ColW
+                            local ClipL = math.max(X0, Cx - Ext)
+                            local ClipR = math.min(X0 + ColW, Cx + Ext)
+                            if ClipR > ClipL then
+                                local PX = (ClipL + ClipR) * 0.5 - Cx
+                                local Lo, Hi = -HSq, HSq
+                                if math.abs(Sn) > 0.0001 then
+                                    local A = (-HSq - PX * C) / Sn
+                                    local B = ( HSq - PX * C) / Sn
+                                    if A > B then A, B = B, A end
+                                    if A > Lo then Lo = A end
+                                    if B < Hi then Hi = B end
+                                elseif math.abs(PX * C) > HSq then
+                                    Lo, Hi = 1, 0
+                                end
+                                if math.abs(C) > 0.0001 then
+                                    local A = (-HSq + PX * Sn) / C
+                                    local B = ( HSq + PX * Sn) / C
+                                    if A > B then A, B = B, A end
+                                    if A > Lo then Lo = A end
+                                    if B < Hi then Hi = B end
+                                elseif math.abs(PX * Sn) > HSq then
+                                    Lo, Hi = 1, 0
+                                end
+                                if Hi > Lo then
+                                    surface.DrawRect(ClipL, Cy + Lo, ClipR - ClipL, Hi - Lo)
+                                end
+                            end
+                        end
+                    end
+                    return
+                end
                 -- спрайт не найден: «missing texture» (маджента/чёрный, как в Source).
                 -- Видно, что проекция и кулинг работают - просто нет файла спрайта.
                 for ci = ci0, ci1 do

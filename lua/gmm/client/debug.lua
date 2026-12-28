@@ -836,55 +836,61 @@ hook.Add("PostDrawTranslucentRenderables", "gmm_debug_draw_ambient_sounds", func
 
     for i = 1, #GMM_C.Environment.AmbientSounds do
         local SoundData = GMM_C.Environment.AmbientSounds[i]
+        local Channel
 
-        local Channel   = SoundData.channel
-        local Position  = SoundData.target
-        local Volume    = SoundData.volume
-        local IDistance = SoundData.minDist
-        local ADistance = SoundData.maxDist
-        local Speed     = SoundData.speed
-        local StartTime = SoundData.startTime
-        local Length    = Channel:GetLength()
+        if SoundData ~= nil and IsValid(SoundData.channel) then
+            Channel = SoundData.channel
+        end
 
-        if StartTime then
-            if type(Position) == "number" then
-                local Target = Position
-                if GMM_C.Data.Positions then
-                    Position = GMM_C.Data.Positions[Target]
-                    if Position ~= nil then
-                        if TypeID(Position) ~= TYPE_VECTOR then
+        if Channel ~= nil then
+            local Position  = SoundData.target
+            local Volume    = SoundData.volume
+            local IDistance = SoundData.minDist
+            local ADistance = SoundData.maxDist
+            local Speed     = SoundData.speed
+            local StartTime = SoundData.startTime
+            local Length    = Channel:GetLength()
+
+            if StartTime and Length ~= nil and Length > 0 then
+                if type(Position) == "number" then
+                    local Target = Position
+                    if GMM_C.Data.Positions then
+                        Position = GMM_C.Data.Positions[Target]
+                        if Position ~= nil then
+                            if TypeID(Position) ~= TYPE_VECTOR then
+                                Position = Vector(0, 0, 0)
+                            end
+                        else
                             Position = Vector(0, 0, 0)
                         end
                     else
                         Position = Vector(0, 0, 0)
                     end
-                else
-                    Position = Vector(0, 0, 0)
                 end
+
+                local Progress = math.Clamp((CurrentTime - StartTime) / Length, 0, 1)
+                local Alpha    = math.Clamp(Volume / 50, 0, 1)
+
+                local R, G, B = 0, 0, 0
+                if Speed <= 1 then
+                    R = 255 * Speed
+                    G = 0
+                    B = 255 * (1 - Speed)
+                else
+                    local T = math.Clamp((Speed - 1) / 5, 0, 1)
+                    R = 255 * (1 - T)
+                    G = 255 * T
+                    B = 0
+                end
+
+                local Col = Color(R, G, B, 255 * Alpha)
+                if CurrentTime - StartTime > (Length / Speed) then
+                    Col = Color(255, 255, 255, 255 * Alpha)
+                end
+
+                render.DrawWireframeSphere(Position, IDistance, 6 + 24 * Progress, 6 + 24 * Progress, Color(0, 255, 0, 255 * Alpha))
+                render.DrawWireframeSphere(Position, ADistance, 6 + 24 * Progress, 6 + 24 * Progress, Col)
             end
-
-            local Progress = math.Clamp((CurrentTime - StartTime) / Length, 0, 1)
-            local Alpha    = math.Clamp(Volume / 50, 0, 1)
-
-            local R, G, B = 0, 0, 0
-            if Speed <= 1 then
-                R = 255 * Speed
-                G = 0
-                B = 255 * (1 - Speed)
-            else
-                local T = math.Clamp((Speed - 1) / 5, 0, 1)
-                R = 255 * (1 - T)
-                G = 255 * T
-                B = 0
-            end
-
-            local Col = Color(R, G, B, 255 * Alpha)
-            if CurrentTime - StartTime > (Length / Speed) then
-                Col = Color(255, 255, 255, 255 * Alpha)
-            end
-
-            render.DrawWireframeSphere(Position, IDistance, 6 + 24 * Progress, 6 + 24 * Progress, Color(0, 255, 0, 255 * Alpha))
-            render.DrawWireframeSphere(Position, ADistance, 6 + 24 * Progress, 6 + 24 * Progress, Col)
         end
     end
 end)

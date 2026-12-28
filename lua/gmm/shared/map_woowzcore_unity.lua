@@ -8,6 +8,10 @@ GMM.Hud = GMM.Hud or {}
 if CLIENT then
     GMM.Hud = GMM.Hud or {}
 
+    GMM.Func = GMM.Func or {}
+    GMM.Func.RawDecalEx = util.DecalEx
+    GMM.RawDecalEx = util.DecalEx
+
     surface.CreateFont("gmm_WC2_Main", {
         font      = "Arial",
         size      = 25,
@@ -771,6 +775,11 @@ end
 
 if CLIENT then
     local OrigUtilDecalEx = util.DecalEx
+
+    GMM = GMM or {}
+    GMM.Func = GMM.Func or {}
+    GMM.Func.RawDecalEx = OrigUtilDecalEx
+    GMM.RawDecalEx = OrigUtilDecalEx
 
     util.DecalEx = function(Mat, Ent, Pos, Normal, Col, W, H)
         local MatName = ""

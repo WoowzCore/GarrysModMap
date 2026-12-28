@@ -3302,6 +3302,8 @@
             DX = DX - SpanX * math.Round(DX / SpanX)
             DY = DY - SpanY * math.Round(DY / SpanY)
             local Cells = math.max(0, math.floor(math.sqrt(DX * DX + DY * DY) / CellSize + 0.5))
+            local Growth = math.Clamp((200 - Cells) / 150, 0, 1)
+            local Pulse = 0.5 + 0.5 * math.sin(Now * (4 + 3 * Growth))
             local Word = "КЛЕТОК"
             local Mod10, Mod100 = Cells % 10, Cells % 100
             if Mod10 == 1 and Mod100 ~= 11 then
@@ -3309,10 +3311,35 @@
             elseif Mod10 >= 2 and Mod10 <= 4 and (Mod100 < 12 or Mod100 > 14) then
                 Word = "КЛЕТКИ"
             end
-            local Txt = "ДО WITHER: " .. Cells .. " " .. Word
-            local Pulse = 0.5 + 0.5 * math.sin(Now * 4)
-            draw.SimpleText(Txt, "GMM_Maze_SeedSub", ScreenW * 0.5 + 2, 8, Color(20, 0, 0, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
-            draw.SimpleText(Txt, "GMM_Maze_SeedSub", ScreenW * 0.5, 6, Color(255, 90, 90, 205 + 40 * Pulse), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+            local Txt = "ДО УВЯДАНИЯ: " .. Cells .. " " .. Word
+            local FontSize = (15 + Growth * 36) * (1 + 0.12 * Growth * Pulse)
+            local Font = "GMM_Maze_Wither_15"
+            if FontSize >= 60 then
+                Font = "GMM_Maze_Wither_66"
+            elseif FontSize >= 52 then
+                Font = "GMM_Maze_Wither_56"
+            elseif FontSize >= 44 then
+                Font = "GMM_Maze_Wither_48"
+            elseif FontSize >= 37 then
+                Font = "GMM_Maze_Wither_41"
+            elseif FontSize >= 31 then
+                Font = "GMM_Maze_Wither_34"
+            elseif FontSize >= 25 then
+                Font = "GMM_Maze_Wither_28"
+            elseif FontSize >= 21 then
+                Font = "GMM_Maze_Wither_23"
+            elseif FontSize >= 17 then
+                Font = "GMM_Maze_Wither_19"
+            end
+            local Alpha = 195 + 55 * Pulse
+            draw.SimpleText(Txt, Font, ScreenW * 0.5 + 2, 8, Color(20, 0, 0, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+            draw.SimpleText(Txt, Font, ScreenW * 0.5, 6, Color(255, 90, 90, Alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+            if Cells < 50 then
+                local BigFont = (Pulse > 0.5) and "GMM_Maze_Wither_BigPulse" or "GMM_Maze_Wither_Big"
+                local TxtNum = string.format("%d", Cells)
+                draw.SimpleText(TxtNum, BigFont, ScreenW * 0.5 + 3, ScreenH * 0.5 + 3, Color(20, 0, 0, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                draw.SimpleText(TxtNum, BigFont, ScreenW * 0.5, ScreenH * 0.5, Color(255, 60, 60, 215 + 40 * Pulse), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            end
         end
 
         GMM.Maze.DrawHUD = function()

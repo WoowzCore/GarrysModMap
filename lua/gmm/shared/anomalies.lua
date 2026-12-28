@@ -31,17 +31,21 @@ GMM         = GMM or {}
 GMM.Anomaly = GMM.Anomaly or {}
 
 GMM.Anomaly.List = {
-    { 24, "PlaySound",    "WE1ЯDamBIEnts10n" },
-    { 22, "Shake",        "Shak1Gravitos10n" },
-    { 20, "Interact",     "INT=эrac-Tion?"   },
-    { 11, "SpawnEntity",  "Spawn1on"         },
-    { 2 , "Vanish",       "DEL;TE-tions"     },
-    { 6 , "Modify",       "Mod1F1cation"     },
-    { 5 , "Teleport",     "D1SL0cat1on_Sh1ft"},
-    { 1 , "Magnet",       "GraV1-TOPhoresis" },
-    { 1 , "Awaken",       "L1FE-UNL1FE"      },
-    { 1 , "RenderGlitch", "GlLiCHtceesi1on"  },
-    { 1 , "Ghost",        "Gh0st_Appar1tion" }
+    { 24 , "PlaySound",    "WE1ЯDamBIEnts10n" },
+    { 22 , "Shake",        "Shak1Gravitos10n" },
+    { 20 , "Interact",     "INT=эrac-Tion?"   },
+    { 11 , "SpawnEntity",  "Spawn1on"         },
+    { 2  , "Vanish",       "DEL;TE-tions"     },
+    { 6  , "Modify",       "Mod1F1cation"     },
+    { 5  , "Teleport",     "D1SL0cat1on_Sh1ft"},
+    { 1  , "Magnet",       "GraV1-TOPhoresis" },
+    { 1  , "Awaken",       "L1FE-UNL1FE"      },
+    { 1  , "RenderGlitch", "GlLiCHtceesi1on"  },
+    { 1.5, "Ghost",        "Gh0st_Appar1tion" },
+    { 10 , "Decal",        "D3cal_Stain1ng"   },
+    { 4  , "Camera",       "Cam3ra_Turn1ng"   },
+    { 2  , "PlayerEdit",   "B0dy_Ed1tor"      },
+    { 0.2, "WorldBrush",   "W0rld_Brush"      }
 }
 
 GMM.Anomaly.DisabledMask = GMM.Anomaly.DisabledMask or 0

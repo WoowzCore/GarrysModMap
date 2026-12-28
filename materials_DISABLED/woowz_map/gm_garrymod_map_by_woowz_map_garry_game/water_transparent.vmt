@@ -1,0 +1,25 @@
+"Water"{
+	"$abovewater" 1
+	"%compilewater" 1
+	"$forceexpensive" 1
+	"$reflectentities" 1
+	"$envmap" "env_cubemap"
+	"%tooltexture" "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/water_silent_normal"
+	"$refracttexture" "_rt_WaterRefraction"
+	"$refractamount" "0"
+
+	"$reflecttexture" "_rt_WaterReflection"
+	"$reflectamount" "0"
+
+	"$normalmap" "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/water_silent_normal"
+
+	"$surfaceprop" "water"
+	"$bottommaterial" "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/water_silent_beneath"
+	"$bumpframe" "0"
+
+	"$fogenable" 1
+	"$fogcolor" "{0 0 0}"
+	"srgb?$fogcolor" "{0 0 0}"
+	"$fogstart" 25
+	"$fogend" 2048
+}

@@ -16,6 +16,9 @@ include("gmm/client/graphic.lua")
 include("gmm/client/void.lua")
 include("gmm/client/anomaly_render.lua")
 include("gmm/client/anomaly_silence.lua")
+include("gmm/client/anomaly_decal.lua")
+include("gmm/client/anomaly_camera.lua")
+include("gmm/client/anomaly_worldbrush.lua")
 
 -- ----------------------------------------------------------------------
 

@@ -25,6 +25,17 @@ if CLIENT then
         surface.CreateFont("GMM_Maze_SeedSub", { font = "BloodRaw", size = 15, weight = 600, antialias = true, extended = true })
         surface.CreateFont("GMM_Maze_Rune", { font = "BloodRaw", size = 30, weight = 800, antialias = true, extended = true })
         surface.CreateFont("GMM_Maze_Phrase", { font = "BloodRaw", size = 15, weight = 600, antialias = true, extended = true })
+        surface.CreateFont("GMM_Maze_Wither_15", { font = "BloodRaw", size = 15, weight = 800, antialias = true, extended = true })
+        surface.CreateFont("GMM_Maze_Wither_19", { font = "BloodRaw", size = 19, weight = 800, antialias = true, extended = true })
+        surface.CreateFont("GMM_Maze_Wither_23", { font = "BloodRaw", size = 23, weight = 800, antialias = true, extended = true })
+        surface.CreateFont("GMM_Maze_Wither_28", { font = "BloodRaw", size = 28, weight = 800, antialias = true, extended = true })
+        surface.CreateFont("GMM_Maze_Wither_34", { font = "BloodRaw", size = 34, weight = 800, antialias = true, extended = true })
+        surface.CreateFont("GMM_Maze_Wither_41", { font = "BloodRaw", size = 41, weight = 800, antialias = true, extended = true })
+        surface.CreateFont("GMM_Maze_Wither_48", { font = "BloodRaw", size = 48, weight = 800, antialias = true, extended = true })
+        surface.CreateFont("GMM_Maze_Wither_56", { font = "BloodRaw", size = 56, weight = 800, antialias = true, extended = true })
+        surface.CreateFont("GMM_Maze_Wither_66", { font = "BloodRaw", size = 66, weight = 800, antialias = true, extended = true })
+        surface.CreateFont("GMM_Maze_Wither_Big", { font = "BloodRaw", size = 110, weight = 900, antialias = true, extended = true })
+        surface.CreateFont("GMM_Maze_Wither_BigPulse", { font = "BloodRaw", size = 126, weight = 900, antialias = true, extended = true })
 
         -- ----------------------------------------------------------------------
         -- Настройки
@@ -2010,7 +2021,7 @@ if CLIENT then
             local AR, AG, AB, AW = 0, 0, 0, 0
             for _, E in pairs(RemoteEnts) do
                 local T = E.Type
-                if T == 4 or T == 6 or T == 3 then
+                if T == 4 or T == 6 or T == 3 or T == ENT_WITHER then
                     local D = GMM.Maze.NearestImageDist(M, E.X, E.Y)
                     if D then
                         if T == 4 and (not SpongeDist or D < SpongeDist) then SpongeDist = D end
@@ -2019,7 +2030,8 @@ if CLIENT then
                         if D < Range * Range then
                             local K = 1 - math.sqrt(D) / Range
                             local r, g, b
-                            if T == 6 then r, g, b = 255, 40, 50
+                            if T == ENT_WITHER then r, g, b = 255, 0, 255
+                            elseif T == 6 then r, g, b = 255, 40, 50
                             elseif T == 3 then r, g, b = 70, 150, 255
                             else r, g, b = 255, 215, 50 end
                             AR = AR + r * K
@@ -2139,6 +2151,7 @@ if CLIENT then
                 local Rate = Prev + (Wob - Prev) * math.min(1, FrameTime() * 9)
                 GMM.Maze.__MusicRate = Rate
                 local MusicSpeed = GMM.Maze.GetMusicSpeed(M)
+                local Super512 = M ~= nil and (M.Super == true or (M.W or 0) >= 512 or (M.H or 0) >= 512)
 
                 if IsValid(HorrorChannel) then
                     HorrorChannel:SetVolume(AudioGlitch * 0.5 * GetMazeMusicVolume())
@@ -2148,7 +2161,13 @@ if CLIENT then
                     end
                 end
                 if IsValid(MusicChannel) then
-                    local BaseVol = (1 - AudioGlitch * 0.65) * GetMazeMusicVolume()
+                    local CleanMusicVolume = GetMazeMusicVolume()
+                    local BaseVol
+                    if Super512 then
+                        BaseVol = CleanMusicVolume
+                    else
+                        BaseVol = (1 - AudioGlitch * 0.65) * CleanMusicVolume
+                    end
                     GMM.Maze.UpdateInvertedMusic(RT, BaseVol)
                     if not GMM.Maze.Invert then
                         MusicChannel:SetVolume(BaseVol)
@@ -2158,7 +2177,7 @@ if CLIENT then
                         if MusicChannel.SetPlaybackRate ~= nil
                                 and RT >= (GMM.Maze.__NextRateApply or 0) then
                             GMM.Maze.__NextRateApply = RT + 0.12
-                            local TargetRate = Rate * MusicSpeed
+                            local TargetRate = (Super512 and 1 or Rate) * MusicSpeed
                             local Applied = GMM.Maze.__AppliedRate or 1
                             if math.abs(Applied - TargetRate) > 0.004 then
                                 GMM.Maze.__AppliedRate = TargetRate
@@ -2527,7 +2546,7 @@ if CLIENT then
 
             Collapse = math.Clamp((Intensity - 0.7) / 0.3, 0, 1)
             HorizonY = ScreenH * 0.5 - math.Clamp(ViewPitch * PixelsPerDegree, -ScreenH * 0.4, ScreenH * 0.4)
-            if Collapse > 0 then
+            if Collapse > 0 and not (M ~= nil and (M.Super == true or (M.W or 0) >= 512 or (M.H or 0) >= 512)) then
                 -- пространство плывёт
                 HorizonY = HorizonY + math.sin(Now * 1.9) * 26 * Collapse + math.sin(Now * 4.7) * 9 * Collapse
             end
@@ -3345,24 +3364,27 @@ if CLIENT then
         local DrawWalls = function(Now, Intensity)
             local ColumnWidth = ScreenW / RayCount
             local DrawWidth   = math.ceil(ColumnWidth) + 1
-            local Breath  = 1 + math.sin(Now * 1.15) * 0.02 * (1 + Intensity * 3)
+            local WallM = GMM.Maze.Current
+            local Super512 = WallM ~= nil and (WallM.Super == true or (WallM.W or 0) >= 512 or (WallM.H or 0) >= 512)
+            local WallCollapse = Super512 and 0 or Collapse
+            local WallIntensity = Super512 and 0 or Intensity
+            local Breath  = 1 + math.sin(Now * 1.15) * 0.02 * (1 + WallIntensity * 3)
             local NarrowT = math.Clamp((NarrowUntil - Now) / 0.7, 0, 1)
-            local Narrow  = 1 + math.sin(NarrowT * math.pi) * 0.35 * Intensity
+            local Narrow  = 1 + math.sin(NarrowT * math.pi) * 0.35 * WallIntensity
             local Scale   = Breath * Narrow
             local BotWorld = ViewEyeHeight * Scale
             local RuneWindow   = math.floor(Now * 1.5)
             local PhraseWindow = math.floor(Now * 0.7)
-            local WallM = GMM.Maze.Current
 
             for i = 1, RayCount do
                 local Prev = Depth[i - 1] or Depth[i]
                 local Next = Depth[i + 1] or Depth[i]
                 local Dist = (Prev + Depth[i] * 2 + Next) * 0.25
                 if Dist < 16 then Dist = 16 end
-                if Collapse > 0 then
+                if WallCollapse > 0 then
                     -- растяжение пространства: стены плавно по синусу то дальше,
                     -- то ближе (лёгкая волна по колонкам), нарастает с Collapse
-                    Dist = Dist * (1 + math.sin(Now * 0.7 + i * 0.03) * 0.13 * Collapse)
+                    Dist = Dist * (1 + math.sin(Now * 0.7 + i * 0.03) * 0.13 * WallCollapse)
                     if Dist < 16 then Dist = 16 end
                 end
                 local Bright = 1 - Dist / TraceDistance
@@ -3384,27 +3406,27 @@ if CLIENT then
                 local TopY    = HorizonY - (TopWorld / Dist) * FocalPixels
                 local BottomY = HorizonY + (BotWorld / Dist) * FocalPixels
 
-                if Collapse > 0 then
+                if WallCollapse > 0 then
                     -- ПЛАВНЫЙ глюк: две наложенные синус-волны = «живое» дрожание
                     -- колонки, амплитуда растёт с Collapse (сильнее на максимуме)
                     local Warp = math.sin(Now * 0.9 + i * 0.35) + 0.5 * math.sin(Now * 2.3 + i * 0.13)
-                    X = X + Warp * 12 * Collapse
+                    X = X + Warp * 12 * WallCollapse
                     local Breath = math.sin(Now * 0.7 + i * 0.22) + 0.4 * math.sin(Now * 1.9 + i * 0.41)
-                    TopY    = TopY + Breath * 16 * Collapse
-                    BottomY = BottomY + Breath * 9 * Collapse
+                    TopY    = TopY + Breath * 16 * WallCollapse
+                    BottomY = BottomY + Breath * 9 * WallCollapse
                 end
 
                 local R, G, B
                 local SideMul = (SideHit[i] == 0) and 0.80 or 1.0
                 local Flicker = 0.85 + Hash(Dist * 0.01 + i, RuneWindow) * 0.3
                 local Base = (16 + 66 * Bright) * SideMul
-                R = (Base * 0.80 + 34 * Intensity * Bright) * Flicker
+                R = (Base * 0.80 + 34 * WallIntensity * Bright) * Flicker
                 G = (Base * 0.86) * Flicker
                 B = (Base * 1.12 + 10 * Bright) * Flicker
-                if Collapse > 0 then
+                if WallCollapse > 0 then
                     -- плавный дрейф цвета по синусу: без вспышек канала и
                     -- инверсий, медленно и мягко (безопасно для глаз)
-                    local Drift = Collapse * (0.3 + Bright)
+                    local Drift = WallCollapse * (0.3 + Bright)
                     R = R + math.sin(Now * 0.5 + i * 0.18) * 34 * Drift
                     G = G + math.sin(Now * 0.4 + i * 0.18 + 2.1) * 26 * Drift
                     B = B + math.sin(Now * 0.6 + i * 0.18 + 4.2) * 40 * Drift

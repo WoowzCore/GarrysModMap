@@ -130,11 +130,16 @@ local function SmoothStep(Value)
     return Value * Value * (3 - 2 * Value)
 end
 
-local function IsChannelStopped(Channel)
-    if not IsValid(Channel) then return false end
-    if Channel.GetState == nil then return false end
+local function GetChannelState(Channel)
+    if not IsValid(Channel) then return nil end
+    if Channel.GetState == nil then return nil end
     local Ok, State = pcall(Channel.GetState, Channel)
-    return Ok and State == GMOD_CHANNEL_STOPPED
+    if Ok then return State end
+    return nil
+end
+
+local function IsChannelStopped(Channel)
+    return GetChannelState(Channel) == GMOD_CHANNEL_STOPPED
 end
 
 local function ResolveAmbientPosition(Target)
@@ -237,64 +242,61 @@ local function UpdateAmbientSounds(CurrentTime)
     local MaxMusicVolume = 0
     local AmbientSounds = GMM_C.Environment.AmbientSounds
     local CameraPosition = GMM_C.CameraPosition
-    local SilenceOn = GetSilenceTarget() > 0.5
 
     for i = #AmbientSounds, 1, -1 do
         local Sound = AmbientSounds[i]
         local Channel = Sound.channel
 
-        if not IsValid(Channel) then
+        if Channel ~= nil and not IsValid(Channel) then
             Sound.channel = nil
+            Sound.playStartedAt = nil
+            Sound.playAt = CurrentTime + Sound.delay
+            Sound.retryAt = 0
             Channel = nil
         end
 
         if Channel ~= nil then
-            if IsChannelStopped(Channel) and Sound.startTime ~= nil then
-                Sound.startTime = nil
+            local State = GetChannelState(Channel)
+            if Sound.playStartedAt ~= nil and State == GMOD_CHANNEL_STOPPED then
+                pcall(function() Channel:Stop() end)
+                Sound.channel = nil
+                Sound.playStartedAt = nil
+                Sound.playAt = CurrentTime + Sound.delay
+                Sound.retryAt = 0
+                Channel = nil
+                if Sound.RequestChannel ~= nil then Sound.RequestChannel() end
+            elseif Sound.playStartedAt == nil and (Sound.playAt == nil or CurrentTime >= Sound.playAt) then
+                Channel:Play()
+                Sound.playStartedAt = CurrentTime
+                Sound.playAt = nil
             end
-            if SilenceOn then
-                Sound.startTime = nil
-            else
-                local Length = Channel:GetLength()
-                if Sound.isUrl or Length == nil or Length <= 0 then
-                    if Sound.startTime == nil then
-                        Sound.startTime = CurrentTime
-                        Channel:Play()
-                    end
-                elseif Sound.startTime == nil or (CurrentTime - Sound.startTime > ((Length / Sound.speed) + Sound.delay)) then
-                    Sound.startTime = CurrentTime
-                    Channel:Play()
-                end
-            end
-
-            local Position, Valid = ResolveAmbientPosition(Sound.target)
-            if not Valid and Sound.valid then
-                print("[GMM] [ERROR] FAILED SET TARGET TO SOUND [" .. Sound.file .. "]! TARGET [" .. tostring(Sound.target) .. "] IS NOT VECTOR!")
-                Sound.valid = false
-            end
-
-            local Distance = CameraPosition:Distance(Position)
-            local SpatialVolume
-            if Distance <= Sound.minDist then
-                SpatialVolume = 1
-            elseif Distance >= Sound.maxDist or Sound.maxDist <= Sound.minDist then
-                SpatialVolume = 0
-            else
-                SpatialVolume = 1 - ((Distance - Sound.minDist) / (Sound.maxDist - Sound.minDist))
-            end
-
-            local RawVolume = SpatialVolume * Sound.volume
-            if not Sound.valid or not Valid then RawVolume = 0 end
-            Sound.rawVolume = RawVolume
-
-            if Sound.music then
-                local Level = math.Clamp(RawVolume, 0, 1)
-                if Level > MaxMusicVolume then MaxMusicVolume = Level end
-            end
-        elseif Sound.RequestChannel ~= nil and CurrentTime >= (Sound.retryAt or 0) then
-            Sound.startTime = nil
-            Sound.rawVolume = 0
+        elseif Sound.RequestChannel ~= nil and not Sound.pending and CurrentTime >= (Sound.retryAt or 0) then
             Sound.RequestChannel()
+        end
+
+        local Position, Valid = ResolveAmbientPosition(Sound.target)
+        if not Valid and Sound.valid then
+            print("[GMM] [ERROR] FAILED SET TARGET TO SOUND [" .. Sound.file .. "]! TARGET [" .. tostring(Sound.target) .. "] IS NOT VECTOR!")
+            Sound.valid = false
+        end
+
+        local Distance = CameraPosition:Distance(Position)
+        local SpatialVolume
+        if Distance <= Sound.minDist then
+            SpatialVolume = 1
+        elseif Distance >= Sound.maxDist or Sound.maxDist <= Sound.minDist then
+            SpatialVolume = 0
+        else
+            SpatialVolume = 1 - ((Distance - Sound.minDist) / (Sound.maxDist - Sound.minDist))
+        end
+
+        local RawVolume = SpatialVolume * Sound.volume
+        if not Sound.valid or not Valid then RawVolume = 0 end
+        Sound.rawVolume = RawVolume
+
+        if Sound.music then
+            local Level = math.Clamp(RawVolume, 0, 1)
+            if Level > MaxMusicVolume then MaxMusicVolume = Level end
         end
     end
 
@@ -600,26 +602,35 @@ GMM_C.Environment.Create = function()
         local Playback = {
             channel = nil,
             pending = false,
+            requestSerial = 0,
             retryAt = 0,
             target = Settings.pos or GMM.Constant.ErrorPosition,
             volume = Settings.volume or 1,
             minDist = Settings.minDist or 100,
             maxDist = Settings.maxDist or 1500,
-            delay = Settings.delay or 0,
-            speed = Settings.speed or 1,
+            delay = math.max(tonumber(Settings.delay) or 0, 0),
+            speed = math.max(tonumber(Settings.speed) or 1, 0.01),
             music = Settings.music == true,
             file = SoundFile,
             isUrl = IsUrl,
-            startTime = nil,
             valid = true,
-            rawVolume = 0
+            rawVolume = 0,
+            playAt = nil,
+            playStartedAt = nil
         }
 
         local function RequestChannel()
             if Playback.pending then return end
             Playback.pending = true
+            Playback.requestSerial = Playback.requestSerial + 1
+            local Serial = Playback.requestSerial
 
             local function OnChannel(Channel, ErrID, ErrName)
+                if Serial ~= Playback.requestSerial then
+                    if IsValid(Channel) then Channel:Stop() end
+                    return
+                end
+
                 Playback.pending = false
 
                 if Generation ~= Ambient.CreateGeneration then
@@ -627,7 +638,7 @@ GMM_C.Environment.Create = function()
                     return
                 end
 
-                if ErrName or not IsValid(Channel) then
+                if ErrName ~= nil or not IsValid(Channel) then
                     Playback.retryAt = RealTime() + MUSIC_RETRY_DELAY
                     local Loader = IsUrl and "PlayURL" or "PlayFile"
                     print("[GMM] [ERROR]: FAILED " .. Loader .. " AMBIENT SOUND [" .. SoundFile .. "]: " .. tostring(ErrID) .. " " .. tostring(ErrName))
@@ -638,16 +649,32 @@ GMM_C.Environment.Create = function()
                     pcall(function() Playback.channel:Stop() end)
                 end
 
-                Channel:SetPlaybackRate(Playback.speed)
+                pcall(function() Channel:SetPlaybackRate(Playback.speed) end)
+
+                if Playback.delay <= 0.0001 and Channel.EnableLooping ~= nil then
+                    pcall(function() Channel:EnableLooping(true) end)
+                end
+
                 Playback.channel = Channel
-                Playback.startTime = nil
                 Playback.retryAt = 0
+                Playback.playStartedAt = nil
+                if Playback.playAt == nil then
+                    Playback.playAt = RealTime()
+                end
             end
 
+            local OkCall, Result
             if IsUrl then
-                sound.PlayURL(SafeUrlEncode(RawUrl), "noplay", OnChannel)
+                OkCall, Result = pcall(function() sound.PlayURL(SafeUrlEncode(RawUrl), "noplay noblock", OnChannel) end)
             else
-                sound.PlayFile(SoundFile, "noplay", OnChannel)
+                OkCall, Result = pcall(function() sound.PlayFile(SoundFile, "noplay noblock", OnChannel) end)
+            end
+
+            if (not OkCall or Result == false) and Playback.pending then
+                Playback.pending = false
+                Playback.retryAt = RealTime() + MUSIC_RETRY_DELAY
+                local Loader = IsUrl and "PlayURL" or "PlayFile"
+                print("[GMM] [ERROR]: FAILED " .. Loader .. " AMBIENT SOUND [" .. SoundFile .. "]: CALL REJECTED")
             end
         end
 

@@ -81,6 +81,23 @@ local function IsAnomalyUnlocked(Key)
     return false
 end
 
+local function GetRandomEligibleKeys(List, Mask)
+    local Keys = {}
+    local EnabledCount = 0
+    Mask = Mask or 0
+
+    for i = 1, #List do
+        if bit.band(Mask, bit.lshift(1, i - 1)) == 0 then
+            EnabledCount = EnabledCount + 1
+            if IsAnomalyUnlocked(List[i].Key) then
+                Keys[#Keys + 1] = List[i].Key
+            end
+        end
+    end
+
+    return Keys, EnabledCount
+end
+
 local AnomalyStatusInfo = {
     Locked          = {Tag = "LOCKED"         , Warn = true , Timer = false, Text = "Доступ закрыт. Пройдите квест в вкладке CORE до конца"},
     Unknown         = {Tag = "Connection..."  , Warn = false, Timer = false, Text = "Жду ответа сервера..."},
@@ -236,6 +253,53 @@ local function CreateAnomalyCard(Panel, Rebuild)
     Card.__StatusKey   = GetAnomalyStatusKey(Card, Now)
     Card.__Rebuilding  = false
 
+    local CallNowW   = 128
+    local CallNowH   = 22
+    local CallNowBtn = vgui.Create("DButton", Card)
+    CallNowBtn:SetText("")
+    CallNowBtn:SetTextColor(Color(0, 0, 0, 0))
+    CallNowBtn:SetCursor("hand")
+
+    CallNowBtn.Paint = function(self, w, h)
+        local Allowed = CanManageAnomalies()
+        local State   = "Normal"
+        if not Allowed then
+            State = "Disabled"
+        elseif self:IsDown() then
+            State = "Down"
+        elseif self:IsHovered() then
+            State = "Hover"
+        end
+
+        local Style = (UI.ButtonStyles and UI.ButtonStyles[State]) or (UI.ButtonStyles and UI.ButtonStyles.Normal)
+        if UI.DrawGlossBox ~= nil and Style ~= nil then
+            UI.DrawGlossBox(0, 0, w, h, Style, UI.CornerRadius or 4)
+        else
+            draw.RoundedBox(4, 0, 0, w, h, Color(220, 226, 234, 255))
+        end
+
+        local TextColor = (Style and Style.Text) or (UI.ColorText or Color(34, 38, 46, 255))
+        draw.SimpleText("Вызвать сейчас", "gmm_UI_Small", w * 0.5, h * 0.5, TextColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    end
+
+    CallNowBtn.DoClick = function(self)
+        if not CanManageAnomalies() then return end
+        AnomalyState.ResultOk   = true
+        AnomalyState.ResultText = "Пропускаю таймер..."
+        AnomalyState.ResultAt   = RealTime()
+        net.Start("gmm_AnomalyFire")
+        net.WriteString("")
+        net.WriteUInt(3, 8)
+        net.SendToServer()
+    end
+
+    Card.PerformLayout = function(self, w, h)
+        if IsValid(CallNowBtn) then
+            CallNowBtn:SetPos(w - (UI.Pad or 8) - CallNowW, h - CallNowH - 4)
+            CallNowBtn:SetSize(CallNowW, CallNowH)
+        end
+    end
+
     Card.Think = function(self)
         local CurrentTime = RealTime()
         local Unlocked    = IsAnomaliesUnlocked()
@@ -248,6 +312,12 @@ local function CreateAnomalyCard(Panel, Rebuild)
 
         local StatusKey = GetAnomalyStatusKey(self, CurrentTime)
         self.__StatusKey = StatusKey
+        if IsValid(CallNowBtn) then
+            local Visible = StatusKey ~= "Disabled" and StatusKey ~= "SpecialDisabled" and StatusKey ~= "NotOnMap"
+            if CallNowBtn:IsVisible() ~= Visible then
+                CallNowBtn:SetVisible(Visible)
+            end
+        end
         if self.__Rebuilding then return end
 
         local CurrentLayout = GetAnomalyLayoutKey()
@@ -348,6 +418,20 @@ end
 -- ----------------------------------------------------------------------
 -- СТРОКА ОДНОЙ АНОМАЛИИ В СПИСКЕ
 -- ----------------------------------------------------------------------
+local function FormatCompactNumber(Value)
+    if type(Value) ~= "number" then return tostring(Value or 0) end
+
+    local Rounded = math.floor(Value * 100 + 0.5) / 100
+    if math.abs(Rounded - math.floor(Rounded + 0.5)) < 0.001 then
+        return string.format("%d", math.floor(Rounded + 0.5))
+    end
+
+    local Text = string.format("%.2f", Rounded)
+    Text = string.gsub(Text, "0+$", "")
+    Text = string.gsub(Text, "%.$", "")
+    return Text
+end
+
 local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
     local UI           = GetUI()
     local AnomalyState = GetAnomalyState()
@@ -369,8 +453,9 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
     if ActiveTotal > 0 then
         Percent = Entry.Weight / ActiveTotal * 100
     end
-    local PercentStr = (Percent % 1 == 0) and string.format("%.0f", Percent) or string.format("%.1f", Percent)
-    local StudiedTag = Entry.Key .. " / W: " .. Entry.Weight .. " / " .. PercentStr .. "%"
+    local PercentStr = FormatCompactNumber(Percent)
+    local WeightStr  = FormatCompactNumber(Entry.Weight)
+    local StudiedTag = Entry.Key .. " / W: " .. WeightStr .. " / " .. PercentStr .. "%"
     local LockedTag  = "Шанс появления: " .. PercentStr .. "%"
 
     local Mask = AnomalyState.DisabledMask or 0
@@ -442,7 +527,7 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
         elseif IsDisabled then
             TitleCol  = Color(120, 120, 120)
             TagCol    = Color(90, 90, 90)
-            TagText   = Entry.Key .. " / W: " .. Entry.Weight .. " / ---%"
+            TagText   = Entry.Key .. " / W: " .. WeightStr .. " / ---%"
         end
 
         draw.SimpleText(TitleText, "gmm_UI_Name" , UI.Pad or 8, 17, TitleCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
@@ -595,16 +680,11 @@ function GMM_C.AnomaliesTab.Build(Panel)
     RandRunBtn:SetTextColor(Color(0, 0, 0, 0))
 
     RandFastBtn.Paint = function(self, w, h)
-        local UnlockedCount = 0
-        for i = 1, #List do
-            if IsAnomalyUnlocked(List[i].Key) then
-                UnlockedCount = UnlockedCount + 1
-            end
-        end
+        local EligibleKeys = GetRandomEligibleKeys(List, AnomalyState.DisabledMask or 0)
 
         local IsFast  = (AnomalyState.Status == "Fast")
         local IsRare  = (AnomalyState.Status == "Rare")
-        local Allowed = CanFire and (not IsRare) and (IsFast or (UnlockedCount > 0))
+        local Allowed = CanFire and (not IsRare) and (IsFast or (#EligibleKeys > 0))
 
         local State = "Normal"
         if not Allowed then
@@ -636,12 +716,7 @@ function GMM_C.AnomaliesTab.Build(Panel)
             return
         end
 
-        local UnlockedKeys = {}
-        for i = 1, #List do
-            if IsAnomalyUnlocked(List[i].Key) then
-                UnlockedKeys[#UnlockedKeys + 1] = List[i].Key
-            end
-        end
+        local UnlockedKeys = GetRandomEligibleKeys(List, AnomalyState.DisabledMask or 0)
 
         if #UnlockedKeys == 0 then
             surface.PlaySound("buttons/button10.wav")
@@ -660,12 +735,8 @@ function GMM_C.AnomaliesTab.Build(Panel)
     end
 
     RandRunBtn.Paint = function(self, w, h)
-        local UnlockedCount = 0
-        for i = 1, #List do
-            if IsAnomalyUnlocked(List[i].Key) then
-                UnlockedCount = UnlockedCount + 1
-            end
-        end
+        local EligibleKeys, EnabledCount = GetRandomEligibleKeys(List, AnomalyState.DisabledMask or 0)
+        local UnlockedCount = #EligibleKeys
 
         local Allowed = CanFire and (UnlockedCount > 0)
         local State   = "Normal"
@@ -682,7 +753,7 @@ function GMM_C.AnomaliesTab.Build(Panel)
             UI.DrawGlossBox(0, 0, w, h, Style, UI.CornerRadius or 4)
         end
 
-        local Label = "RUN RANDOM (" .. UnlockedCount .. "/" .. #List .. ")"
+        local Label = "RUN RANDOM (" .. UnlockedCount .. "/" .. EnabledCount .. ")"
         if not CanFire then
             Label = "RANDOM (ONLY ADMIN)"
         end
@@ -692,12 +763,7 @@ function GMM_C.AnomaliesTab.Build(Panel)
     RandRunBtn.DoClick = function(self)
         if not CanFire then return end
 
-        local UnlockedKeys = {}
-        for i = 1, #List do
-            if IsAnomalyUnlocked(List[i].Key) then
-                UnlockedKeys[#UnlockedKeys + 1] = List[i].Key
-            end
-        end
+        local UnlockedKeys = GetRandomEligibleKeys(List, AnomalyState.DisabledMask or 0)
 
         if #UnlockedKeys == 0 then
             surface.PlaySound("buttons/button10.wav")

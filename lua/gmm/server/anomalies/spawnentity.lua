@@ -23,8 +23,96 @@ local SpawnWallMinDist = 250
 local SpawnWallReach   = 1500
 local SpawnWallTries   = 12
 
+local SpawnRandomModelChance  = 0.02
+local SpawnRandomEntityChance = 0.015
+
+local AllGameModels         = nil
+local AllSpawnableEntities  = nil
+
 local SpawnMinDistSqr     = SpawnMinDist * SpawnMinDist
 local SpawnWallMinDistSqr = SpawnWallMinDist * SpawnWallMinDist
+
+local function CollectAllGameModels()
+    if AllGameModels ~= nil then return AllGameModels end
+
+    local Found = {}
+    local Queue = {"models"}
+    local Index = 1
+
+    while Index <= #Queue do
+        local Dir = Queue[Index]
+        Index = Index + 1
+
+        local Files, Dirs = file.Find(Dir .. "/*", "GAME")
+        if Files ~= nil then
+            for i = 1, #Files do
+                local Name = Files[i]
+                if string.sub(Name, -4) == ".mdl" then
+                    Found[#Found + 1] = Dir .. "/" .. Name
+                end
+            end
+        end
+
+        if Dirs ~= nil then
+            for i = 1, #Dirs do
+                Queue[#Queue + 1] = Dir .. "/" .. Dirs[i]
+            end
+        end
+    end
+
+    AllGameModels = Found
+    return Found
+end
+
+local function CollectSpawnableEntities()
+    if AllSpawnableEntities ~= nil then return AllSpawnableEntities end
+
+    local Found = {}
+    local Seen  = {}
+
+    local function Add(Class, Model)
+        if type(Class) ~= "string" or Class == "" then return end
+        if Class == "prop_physics" or Class == "prop_physics_multiplayer" or Class == "prop_physics_respawnable" or Class == "prop_ragdoll" then return end
+        if Seen[Class] ~= nil then return end
+
+        Seen[Class] = true
+        Found[#Found + 1] = {Class = Class, Model = Model}
+    end
+
+    local WeaponList = weapons.GetList()
+    if WeaponList ~= nil then
+        for i = 1, #WeaponList do
+            local Wep = WeaponList[i]
+            if Wep ~= nil and Wep.ClassName ~= nil and Wep.Spawnable ~= false then
+                Add(Wep.ClassName, Wep.WorldModel)
+            end
+        end
+    end
+
+    local ScriptedList = scripted_ents.GetList()
+    if ScriptedList ~= nil then
+        for Class, Sent in pairs(ScriptedList) do
+            local Tab = Sent and Sent.t
+            if Tab ~= nil and Tab.Spawnable ~= false then
+                Add(Class, Tab.Model)
+            end
+        end
+    end
+
+    local SpawnList = list.Get("SpawnableEntities")
+    if SpawnList ~= nil then
+        for Class, Info in pairs(SpawnList) do
+            local Model = nil
+            if istable(Info) then
+                Model = Info.Model or Info.ModelName
+            end
+            Add(Class, Model)
+        end
+    end
+
+    AllSpawnableEntities = Found
+    return Found
+end
 
 local function IsFarFromPlayers(Pos, Players, MinSqr)
     for i = 1, #Players do
@@ -190,13 +278,19 @@ local function CreateSpawnEntity(Class, Model)
 end
 
 local function PlaceEntity(Ent, Pos)
-    Ent:SetPos(Pos)
-    Ent:SetAngles(Angle(0, math.random(0, 359), 0))
-
     Ent.PhysgunDisabled = true
 
-    Ent:Spawn()
-    Ent:Activate()
+    local Ok = pcall(function()
+        Ent:SetPos(Pos)
+        Ent:SetAngles(Angle(0, math.random(0, 359), 0))
+        Ent:Spawn()
+        Ent:Activate()
+    end)
+
+    if not Ok then
+        if IsValid(Ent) then Ent:Remove() end
+        return false
+    end
 
     if IsStuck(Ent) then
         local Phys = Ent:GetPhysicsObject()
@@ -278,9 +372,27 @@ GMM_S.Anomaly.SpawnEntity = function()
     local Class        = Pool[math.random(#Pool)]
     local Model        = nil
 
+    if Class ~= "prop_physics" and math.random() < SpawnRandomEntityChance then
+        local Spawnable = CollectSpawnableEntities()
+        if #Spawnable > 0 then
+            local Pick = Spawnable[math.random(#Spawnable)]
+            Class = Pick.Class
+            Model = Pick.Model
+        end
+    end
+
     if Class == "prop_physics" then
-        local Models = GMM.Data.AnomalySpawn.Models
-        Model = Models[math.random(#Models)]
+        if math.random() < SpawnRandomModelChance then
+            local AllModels = CollectAllGameModels()
+            if #AllModels > 0 then
+                Model = AllModels[math.random(#AllModels)]
+            end
+        end
+
+        if Model == nil then
+            local Models = GMM.Data.AnomalySpawn.Models
+            Model = Models[math.random(#Models)]
+        end
     end
 
     local First = CreateSpawnEntity(Class, Model)

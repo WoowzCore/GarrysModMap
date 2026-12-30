@@ -8,6 +8,48 @@ local SoundWallPad      = 16
 local SoundBehindChance = 0.5
 local SoundStopAfter    = 60
 local SoundEmitterModel = "models/props_junk/PopCan01a.mdl"
+local SoundRandomChance = 0.02
+local SoundExtensions   = {".wav", ".mp3", ".ogg"}
+
+local AllGameSounds = nil
+
+local function CollectAllGameSounds()
+    if AllGameSounds ~= nil then return AllGameSounds end
+
+    local Found = {}
+    local Queue = {"sound"}
+    local Index = 1
+
+    while Index <= #Queue do
+        local Dir = Queue[Index]
+        Index = Index + 1
+
+        local Files, Dirs = file.Find(Dir .. "/*", "GAME")
+        if Files ~= nil then
+            for i = 1, #Files do
+                local Name = Files[i]
+                local Lower = string.lower(Name)
+                local Ext = string.sub(Lower, -4)
+                if Ext == SoundExtensions[1] or Ext == SoundExtensions[2] or Ext == SoundExtensions[3] then
+                    local Path = Dir .. "/" .. Name
+                    if string.sub(Path, 1, 6) == "sound/" then
+                        Path = string.sub(Path, 7)
+                    end
+                    Found[#Found + 1] = Path
+                end
+            end
+        end
+
+        if Dirs ~= nil then
+            for i = 1, #Dirs do
+                Queue[#Queue + 1] = Dir .. "/" .. Dirs[i]
+            end
+        end
+    end
+
+    AllGameSounds = Found
+    return Found
+end
 
 local function GetSoundPos(Target)
     local Aim = Target:GetAimVector()
@@ -68,7 +110,19 @@ GMM_S.Anomaly.PlaySound = function()
         return
     end
 
-    local SoundPath = Pool[math.random(1, #Pool)]
+    local SoundPath = nil
+
+    if math.random() < SoundRandomChance then
+        local AllSounds = CollectAllGameSounds()
+        if #AllSounds > 0 then
+            SoundPath = AllSounds[math.random(#AllSounds)]
+        end
+    end
+
+    if SoundPath == nil then
+        SoundPath = Pool[math.random(1, #Pool)]
+    end
+
     local Emitter = CreateSoundEmitterOrNil(GetSoundPos(Target))
 
     if Emitter == nil then

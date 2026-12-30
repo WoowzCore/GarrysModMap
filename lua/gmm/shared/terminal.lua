@@ -8,7 +8,8 @@
 	API:
 	GMM.Console.Position / Angle / Scale / Width / Height / UseDistance / RenderDistance
 	GMM.Console.Title / Prompt / MaxInput / MaxLines / MaxCommandHistory / DepthLayers / DepthStep
-	GMM.Console.NoAccessMessage / AlwaysShowNoAccess
+	GMM.Console.NoAccessMessage / NoAccessHint / AlwaysShowNoAccess / DebugForceLocked
+GMM.Console.HasLevel0Access()
 	GMM.Console.Button.TargetName / MatchClass
 	GMM.Console.IsConsoleButton(Entity)
 	GMM.Console.RegisterCommand(Name, Callback, Description, IsSecret)
@@ -40,7 +41,23 @@ Console.RenderDistance = 3000
 Console.DepthLayers    = 4
 Console.DepthStep      = 1.5
 Console.NoAccessMessage = "У ВАС НЕТ ПРАВ"
+Console.NoAccessHint = "Запросите доступ у Woowzcore_Unity_Level_0"
+
 Console.AlwaysShowNoAccess = false
+Console.DebugForceLocked = false
+Console.HostHasAccess = false
+Console.Busy = false
+
+Console.HasLevel0Access = function()
+    if Console.DebugForceLocked then return false end
+    if GMM_C ~= nil and GMM_C.Func ~= nil and GMM_C.Func.Level0Completed ~= nil then
+        return GMM_C.Func.Level0Completed() == true
+    end
+    if GMM ~= nil and GMM.Func ~= nil and GMM.Func.Level0Completed ~= nil then
+        return GMM.Func.Level0Completed() == true
+    end
+    return false
+end
 
 -- ----------------------------------------------------------------------
 -- КНОПКА (СУЩЕСТВУЮЩИЙ FUNC_BUTTON В МИРЕ) ОТКРЫТИЯ ПОЛНОЭКРАННОЙ КОНСОЛИ
@@ -303,27 +320,53 @@ local ServerSession = {
     Occupant = nil
 }
 
-Console.SendOutput = function(Ply, Text, IsError)
+Console.SendOutput = function(Ply, Text, IsError, KindOverride)
     if not SERVER then return end
-    local OutText = ""
+    local DefaultKind
+    if type(IsError) == "string" then
+        DefaultKind = IsError
+        IsError = (IsError == "err")
+    elseif KindOverride ~= nil then
+        DefaultKind = tostring(KindOverride)
+    else
+        DefaultKind = IsError == true and "err" or "out"
+    end
+
+    local Segments = {}
     if type(Text) == "table" then
-        local Parts = {}
         for i = 1, #Text do
-            Parts[i] = tostring(Text[i])
+            local Item = Text[i]
+            if type(Item) == "table" then
+                local LineText = Item.Text
+                if LineText == nil then LineText = Item[1] end
+                local LineKind = Item.Kind or Item[2] or DefaultKind
+                Segments[#Segments + 1] = {Text = tostring(LineText or ""), Kind = tostring(LineKind)}
+            else
+                Segments[#Segments + 1] = {Text = tostring(Item), Kind = DefaultKind}
+            end
         end
-        OutText = table.concat(Parts, "\n")
-    elseif Text ~= nil then
-        OutText = tostring(Text)
+        if #Segments == 0 then
+            Segments[1] = {Text = "", Kind = DefaultKind}
+        end
+    else
+        Segments[1] = {Text = (Text ~= nil) and tostring(Text) or "", Kind = DefaultKind}
     end
-    if IsError and OutText == "" then
-        OutText = "ERROR: COMMAND FAILED."
+    if IsError and #Segments == 1 and Segments[1].Text == "" then
+        Segments[1].Text = "ERROR: COMMAND FAILED."
     end
-    if ServerAddConsoleLine ~= nil then
-        ServerAddConsoleLine(OutText, IsError and "err" or "out")
+
+    for i = 1, #Segments do
+        if ServerAddConsoleLine ~= nil then
+            ServerAddConsoleLine(Segments[i].Text, Segments[i].Kind)
+        end
     end
+
     net.Start("gmm_console_result")
-    net.WriteString(OutText)
-    net.WriteBool(IsError == true)
+    net.WriteUInt(#Segments, 16)
+    for i = 1, #Segments do
+        net.WriteString(Segments[i].Text)
+        net.WriteString(Segments[i].Kind)
+    end
     net.Broadcast()
 end
 
@@ -385,6 +428,29 @@ if SERVER then
         return true
     end
 
+    local function IsConsoleHost(Ply)
+        if not IsValid(Ply) then return false end
+        if Ply.IsListenServerHost ~= nil then
+            return Ply:IsListenServerHost() == true
+        end
+        return false
+    end
+
+    local function FindConsoleHostPlayer()
+        if player == nil or player.GetAll == nil then return nil end
+        local Players = player.GetAll()
+        for i = 1, #Players do
+            local Target = Players[i]
+            if IsConsoleHost(Target) then return Target end
+        end
+        return nil
+    end
+
+    local function ResolveHostAccess()
+        if FindConsoleHostPlayer() == nil then return false end
+        return Console.HasLevel0Access() == true
+    end
+
     local function SendConsoleSync(Ply)
         if not IsValid(Ply) then return end
         local Count = #ServerConsoleHistory
@@ -402,12 +468,20 @@ if SERVER then
         net.Start("gmm_console_prompt")
         net.WriteString(Console.Prompt)
         net.Send(Ply)
+        net.Start("gmm_console_host_access")
+        net.WriteBool(ResolveHostAccess())
+        net.Send(Ply)
+        net.Start("gmm_console_busy")
+        net.WriteBool(Console.Busy == true)
+        net.Send(Ply)
+        net.Start("gmm_console_title")
+        net.WriteString(Console.Title)
+        net.Send(Ply)
     end
 
     ServerAddConsoleLine(Console.Version, "sys")
     ServerAddConsoleLine("(c) Корпорация Блудай (BloodEye Corporation). Все права защищены.", "sys")
     ServerAddConsoleLine("", "sys")
-    ServerAddConsoleLine("Введите HELP для списка команд.", "sys")
 
     util.AddNetworkString("gmm_console_execute")
     util.AddNetworkString("gmm_console_result")
@@ -421,14 +495,35 @@ if SERVER then
     util.AddNetworkString("gmm_console_inline_open")
     util.AddNetworkString("gmm_console_force_close")
     util.AddNetworkString("gmm_console_prompt")
+    util.AddNetworkString("gmm_console_host_access")
+    util.AddNetworkString("gmm_console_busy")
+    util.AddNetworkString("gmm_console_title")
+    util.AddNetworkString("gmm_console_restart")
 
-    local function IsConsoleHost(Ply)
-        if not IsValid(Ply) then return false end
-        if Ply.IsListenServerHost ~= nil then
-            return Ply:IsListenServerHost() == true
-        end
-        return false
+    local LastHostAccess = nil
+    local function BroadcastHostAccess(Force)
+        local Access = ResolveHostAccess()
+        if Force ~= true and LastHostAccess == Access then return end
+        LastHostAccess = Access
+        Console.HostHasAccess = Access
+        net.Start("gmm_console_host_access")
+        net.WriteBool(Access)
+        net.Broadcast()
     end
+
+    local function SetConsoleBusy(Busy)
+        Busy = Busy == true
+        if Console.Busy == Busy then return end
+        Console.Busy = Busy
+        net.Start("gmm_console_busy")
+        net.WriteBool(Busy)
+        net.Broadcast()
+    end
+
+    BroadcastHostAccess(true)
+    timer.Create("gmm_console_host_access_sync", 0.5, 0, function()
+        BroadcastHostAccess(false)
+    end)
 
     local function ShowNoAccessMessage(Ply)
         if not IsValid(Ply) then return end
@@ -460,6 +555,10 @@ if SERVER then
     local function CanOpenConsole(Ply)
         if not IsValid(Ply) then return false end
         if Console.AlwaysShowNoAccess then
+            ShowNoAccessMessage(Ply)
+            return false
+        end
+        if not Console.HasLevel0Access() then
             ShowNoAccessMessage(Ply)
             return false
         end
@@ -539,18 +638,28 @@ if SERVER then
         end
     end)
 
-    net.Receive("gmm_console_execute", function(_, Ply)
-        if not IsValid(Ply) then return end
-        if not IsConsoleHost(Ply) then return end
-        local Raw = net.ReadString()
-        if type(Raw) ~= "string" then return end
-        Raw = string.Trim(Raw)
-        if Raw == "" or #Raw > 256 then return end
+    local function CreateCommandPrint(Ply, DefaultKind)
+        return function(...)
+            local Count = select("#", ...)
+            local Parts = {}
+            for i = 1, Count do
+                Parts[i] = tostring(select(i, ...))
+            end
+            Console.SendOutput(Ply, table.concat(Parts, "\t"), false, DefaultKind)
+        end
+    end
 
+    local LastConsoleCommand = nil
+    local ServerCommandGeneration = 0
+
+    local function ExecuteConsoleCommand(Ply, Raw, Wait)
+        Raw = string.Trim(tostring(Raw or ""))
+        if Raw == "" then return false end
         ServerBroadcastConsoleLine(Console.Prompt .. " " .. Raw, "cmd")
 
         local CommandName, Rest = string.match(Raw, "^(%S+)%s*(.*)$")
         CommandName = string.lower(CommandName or "")
+        Rest = Rest or ""
         local Args = {}
         for Arg in string.gmatch(Rest, "%S+") do
             Args[#Args + 1] = Arg
@@ -559,36 +668,195 @@ if SERVER then
         local Registered = Console.Commands[CommandName]
         if Registered == nil then
             Console.SendOutput(Ply, "ERROR: '" .. CommandName .. "' is not recognized as an internal or external command.", true)
-            return
+            return false
+        end
+        if CommandName ~= "repeatlast" then
+            LastConsoleCommand = Raw
         end
 
         local Ok, Result = pcall(Registered.Callback, Ply, Args, Rest, Raw)
         if not Ok then
             Console.SendOutput(Ply, "ERROR: COMMAND FAILED.", true)
-            return
+            return false
         end
 
+        if type(Result) == "function" then
+            local FunctionResult = Result(Args, Wait)
+            if FunctionResult == false then
+                Console.SendOutput(Ply, "ERROR: COMMAND FAILED.", true)
+                return false
+            elseif FunctionResult ~= nil and FunctionResult ~= true then
+                Console.SendOutput(Ply, FunctionResult, false)
+            end
+            return true
+        end
         if Result ~= nil then
             Console.SendOutput(Ply, Result, false)
         end
+        return true
+    end
+
+    local function RunDeferredCommand(Ply, Func, Args, DefaultKind)
+        DefaultKind = DefaultKind or "out"
+        local CommandPrint = CreateCommandPrint(Ply, DefaultKind)
+        local Generation = ServerCommandGeneration
+        local Co = coroutine.create(Func)
+        local function Wait(Seconds)
+            local Delay = tonumber(Seconds) or 0
+            if Delay < 0 then Delay = 0 end
+            coroutine.yield(Delay)
+        end
+
+        local function Resume(...)
+            if Generation ~= ServerCommandGeneration then return end
+            local PreviousPrint = print
+            print = CommandPrint
+            local Ok, Result = coroutine.resume(Co, ...)
+            print = PreviousPrint
+            if not Ok then
+                Console.SendOutput(Ply, "ERROR: COMMAND FAILED.", true)
+                SetConsoleBusy(false)
+                return
+            end
+
+            if coroutine.status(Co) == "dead" then
+                if Result == false then
+                    Console.SendOutput(Ply, "ERROR: COMMAND FAILED.", true)
+                elseif Result ~= nil and Result ~= true then
+                    Console.SendOutput(Ply, Result, false, DefaultKind)
+                end
+                SetConsoleBusy(false)
+                return
+            end
+
+            local Delay = tonumber(Result) or 0
+            if Delay < 0 then Delay = 0 end
+            timer.Simple(Delay, function()
+                Resume()
+            end)
+        end
+
+        SetConsoleBusy(true)
+        Resume(Args, Wait)
+    end
+
+    net.Receive("gmm_console_execute", function(_, Ply)
+        if not IsValid(Ply) then return end
+        if not IsConsoleHost(Ply) then return end
+        if not Console.HasLevel0Access() then return end
+        local Raw = net.ReadString()
+        if type(Raw) ~= "string" then return end
+        Raw = string.Trim(Raw)
+        if Raw == "" or #Raw > 256 then return end
+        if Console.Busy then return end
+
+        RunDeferredCommand(Ply, function(Args, Wait)
+            ExecuteConsoleCommand(Ply, Raw, Wait)
+            return true
+        end, {}, "out")
     end)
 
 -- ----------------------------------------------------------------------
 -- БАЗОВЫЕ КОМАНДЫ КОНСОЛИ
 -- ----------------------------------------------------------------------
 
-    local function CollectHelpEntries()
+    local function CollectHelpEntries(IncludeSecret)
         local Entries = {}
         for CmdName, Info in pairs(Console.Commands) do
-            if not Info.Secret then
-                Entries[#Entries + 1] = {Name = string.upper(CmdName), Description = Info.Description}
+            if IncludeSecret == true or not Info.Secret then
+                Entries[#Entries + 1] = {
+                    Name = string.upper(CmdName),
+                    Description = Info.Description,
+                    Secret = Info.Secret == true
+                }
             end
         end
         table.sort(Entries, function(A, B) return A.Name < B.Name end)
         return Entries
     end
 
+    local function BuildHelpOutput(ArgName, IncludeSecret)
+        local Entries = CollectHelpEntries(IncludeSecret == true)
+        if ArgName ~= nil and ArgName ~= "" then
+            local Key = string.upper(ArgName)
+            for i = 1, #Entries do
+                if Entries[i].Name == Key then
+                    local Line = Entries[i].Name .. " - " .. Entries[i].Description
+                    if Entries[i].Secret then
+                        return { { Text = Line, Kind = "secret" } }
+                    end
+                    return Line
+                end
+            end
+            return "Данная команда не поддерживается программой HELP."
+        end
+
+        local Column = 15
+        for i = 1, #Entries do
+            local NameLen = #Entries[i].Name
+            if NameLen + 2 > Column then Column = NameLen + 2 end
+        end
+
+        local Result = {}
+        Result[#Result + 1] = {
+            Text = "Для получения сведений об определенной команде наберите HELP <имя команды>",
+            Kind = "out"
+        }
+        if not IncludeSecret then
+            Result[#Result + 1] = {
+                Text = "Часть команд скрыта от глаз пользователя, узнайте полный список у автора системы.",
+                Kind = "out"
+            }
+        end
+
+        local NormalEntries = {}
+        local SecretEntries = {}
+        for i = 1, #Entries do
+            local Entry = Entries[i]
+            local Name = Entry.Name
+            if #Name < Column then
+                Name = Name .. string.rep(" ", Column - #Name)
+            end
+            local Line = {
+                Text = Name .. Entry.Description,
+                Kind = Entry.Secret and "secret" or "out"
+            }
+            if Entry.Secret then
+                SecretEntries[#SecretEntries + 1] = Line
+            else
+                NormalEntries[#NormalEntries + 1] = Line
+            end
+        end
+
+        for i = 1, #NormalEntries do
+            Result[#Result + 1] = NormalEntries[i]
+        end
+        if IncludeSecret == true and #SecretEntries > 0 then
+            Result[#Result + 1] = { Text = "", Kind = "out" }
+            Result[#Result + 1] = { Text = "NOT_DOCUMENTED:", Kind = "secret" }
+            for i = 1, #SecretEntries do
+                Result[#Result + 1] = SecretEntries[i]
+            end
+        end
+        return Result
+    end
+
+    local function SendHelpOutput(Ply, ArgName, IncludeSecret, Wait)
+        local Output = BuildHelpOutput(ArgName, IncludeSecret)
+        if type(Output) ~= "table" then
+            Console.SendOutput(Ply, Output, false)
+            return
+        end
+        for i = 1, #Output do
+            Console.SendOutput(Ply, { Output[i] }, false)
+            if Wait ~= nil and i < #Output then
+                Wait(0.01)
+            end
+        end
+    end
+
     local ServerCwd = Console.Disk.DefaultCwd
+    local DefaultConsoleTitle = Console.Title
 
     local function GetServerCwd()
         local Key = Console.NormalizeDiskPath(ServerCwd)
@@ -604,6 +872,37 @@ if SERVER then
         net.WriteString(Console.Prompt)
         net.Broadcast()
     end
+
+    local function UpdateConsoleTitle(Title)
+        Console.Title = tostring(Title or "")
+        net.Start("gmm_console_title")
+        net.WriteString(Console.Title)
+        net.Broadcast()
+    end
+
+    net.Receive("gmm_console_restart", function(_, Ply)
+        if not IsValid(Ply) then return end
+        if not IsConsoleHost(Ply) then return end
+        if not Console.HasLevel0Access() then return end
+        ServerCommandGeneration = ServerCommandGeneration + 1
+        ServerCwd = Console.Disk.DefaultCwd
+        LastConsoleCommand = nil
+        ServerConsoleHistory = {}
+        ServerAddConsoleLine(Console.Version, "sys")
+        ServerAddConsoleLine("(c) Корпорация Блудай (BloodEye Corporation). Все права защищены.", "sys")
+        ServerAddConsoleLine("", "sys")
+        net.Start("gmm_console_sync")
+        net.WriteUInt(#ServerConsoleHistory, 16)
+        for i = 1, #ServerConsoleHistory do
+            local Line = ServerConsoleHistory[i]
+            net.WriteString(Line.Kind)
+            net.WriteString(Line.Text)
+        end
+        net.Broadcast()
+        UpdateConsolePrompt(ServerCwd)
+        UpdateConsoleTitle(DefaultConsoleTitle)
+        SetConsoleBusy(false)
+    end)
 
     local function DenyChange()
         return "Отказано в доступе: недостаточно прав."
@@ -714,424 +1013,598 @@ if SERVER then
     end
 
     Console.RegisterCommand("echo", function(Ply, Args, Rest, Raw)
-        return Rest .. "\n"
+        return function(Args, Wait)
+            return Rest .. "\n"
+        end
     end, "Отображение сообщений.", false)
 
+    Console.RegisterCommand("repeat", function(Ply, Args, Rest, Raw)
+        return function(Args, Wait)
+            local CountText, Message = string.match(string.Trim(tostring(Rest or "")), "^(%S+)%s+(.+)$")
+            local Count = tonumber(CountText)
+            if Count == nil or Count % 1 ~= 0 or Count < 1 or Count > 1000 or Message == nil or string.Trim(Message) == "" then
+                return "Синтаксис: REPEAT <количество> <текст>."
+            end
+            for i = 1, Count do
+                Console.SendOutput(Ply, Message, false)
+                if i < Count then
+                    Wait(0.01)
+                end
+            end
+            return true
+        end
+    end, "Многократный вывод текста с задержкой.", false)
+
     Console.RegisterCommand("ver", function(Ply, Args, Rest, Raw)
-        return "\n" .. Console.Version .. "\n"
+        return function(Args, Wait)
+            return "\n" .. Console.Version .. "\n"
+        end
     end, "Вывод сведений о версии BloodEye.", false)
 
     Console.RegisterCommand("time", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        return "Текущее время: " .. tostring(os.date("%H:%M:%S"))
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            return "Текущее время: " .. tostring(os.date("%H:%M:%S"))
+        end
     end, "Вывод системного времени.", false)
 
     Console.RegisterCommand("cls", function(Ply, Args, Rest, Raw)
-        ServerConsoleHistory = {}
-        net.Start("gmm_console_clear")
-        net.Broadcast()
+        return function(Args, Wait)
+            ServerConsoleHistory = {}
+            net.Start("gmm_console_clear")
+            net.Broadcast()
+        end
+    end, "Очистка экрана.", false)
+
+    Console.RegisterCommand("clear", function(Ply, Args, Rest, Raw)
+        return function(Args, Wait)
+            ServerConsoleHistory = {}
+            net.Start("gmm_console_clear")
+            net.Broadcast()
+        end
     end, "Очистка экрана.", false)
 
     Console.RegisterCommand("exit", function(Ply, Args, Rest, Raw)
+        return function(Args, Wait)
+        end
     end, "Завершение работы программы cmd.exe.", false)
 
     Console.RegisterCommand("date", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        return "Текущая дата: " .. tostring(os.date("%d.%m.%Y"))
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            return "Текущая дата: " .. tostring(os.date("%d.%m.%Y"))
+        end
     end, "Вывод системной даты.", false)
 
     Console.RegisterCommand("whoami", function(Ply, Args, Rest, Raw)
-        local Name = "player"
-        if IsValid(Ply) and Ply.Nick ~= nil then
-            Name = string.lower(tostring(Ply:Nick() or "player"))
+        return function(Args, Wait)
+            local Name = "player"
+            if IsValid(Ply) and Ply.Nick ~= nil then
+                Name = string.lower(tostring(Ply:Nick() or "player"))
+            end
+            return "gmm\\" .. Name
         end
-        return "gmm\\" .. Name
     end, "Вывод имени пользователя и домена.", false)
 
     Console.RegisterCommand("hostname", function(Ply, Args, Rest, Raw)
-        return "GMM-TERMINAL"
+        return function(Args, Wait)
+            Wait(0.2)
+            Console.SendOutput(Ply, "GMM-TERMINAL", false)
+            return true
+        end
     end, "Вывод имени компьютера.", false)
 
     Console.RegisterCommand("cd", function(Ply, Args, Rest, Raw)
-        return ChangeDirectory(Rest)
+        return function(Args, Wait)
+            return ChangeDirectory(Rest)
+        end
     end, "Вывод имени либо смена текущей папки.", false)
 
     Console.RegisterCommand("chdir", function(Ply, Args, Rest, Raw)
-        return ChangeDirectory(Rest)
+        return function(Args, Wait)
+            return ChangeDirectory(Rest)
+        end
     end, "Вывод имени либо смена текущей папки.", false)
 
     Console.RegisterCommand("dir", function(Ply, Args, Rest, Raw)
-        local Cwd = GetServerCwd()
-        local Clean = string.Trim(tostring(Rest or ""))
-        if Clean == "" then Clean = Cwd end
-        local Key = Console.NormalizeDiskPath(Clean, Cwd)
-        local Folder = Console.Disk.Folders[Key]
-        if Folder == nil then
-            return "Системе не удается найти указанный путь."
+        return function(Args, Wait)
+            local Cwd = GetServerCwd()
+            local Clean = string.Trim(tostring(Rest or ""))
+            if Clean == "" then Clean = Cwd end
+            local Key = Console.NormalizeDiskPath(Clean, Cwd)
+            local Folder = Console.Disk.Folders[Key]
+            if Folder == nil then
+                return "Системе не удается найти указанный путь."
+            end
+            local Folders, Files = GetDiskChildren(Key)
+            local Result = {
+                " Том в устройстве W имеет метку " .. Console.Disk.Label .. ".",
+                " Серийный номер тома: " .. Console.Disk.Serial,
+                "",
+                " Каталог: " .. Folder.Path,
+                ""
+            }
+            Result[#Result + 1] = "30.12.2026  00:00    <DIR>          ."
+            Result[#Result + 1] = "30.12.2026  00:00    <DIR>          .."
+            for i = 1, #Folders do
+                Result[#Result + 1] = "30.12.2026  00:00    <DIR>          " .. Folders[i].Name
+            end
+            local TotalBytes = 0
+            for i = 1, #Files do
+                local File = Files[i]
+                TotalBytes = TotalBytes + (File.Size or 0)
+                Result[#Result + 1] = "30.12.2026  00:00    " .. string.format("%12d", File.Size or 0) .. " " .. File.Name
+            end
+            Result[#Result + 1] = string.format("               %d файлов %d байт", #Files, TotalBytes)
+            Result[#Result + 1] = string.format("               %d папок  0 байт свободно", #Folders)
+            return Result
         end
-        local Folders, Files = GetDiskChildren(Key)
-        local Result = {
-            " Том в устройстве W имеет метку " .. Console.Disk.Label .. ".",
-            " Серийный номер тома: " .. Console.Disk.Serial,
-            "",
-            " Каталог: " .. Folder.Path,
-            ""
-        }
-        Result[#Result + 1] = "30.12.2026  00:00    <DIR>          ."
-        Result[#Result + 1] = "30.12.2026  00:00    <DIR>          .."
-        for i = 1, #Folders do
-            Result[#Result + 1] = "30.12.2026  00:00    <DIR>          " .. Folders[i].Name
-        end
-        local TotalBytes = 0
-        for i = 1, #Files do
-            local File = Files[i]
-            TotalBytes = TotalBytes + (File.Size or 0)
-            Result[#Result + 1] = "30.12.2026  00:00    " .. string.format("%12d", File.Size or 0) .. " " .. File.Name
-        end
-        Result[#Result + 1] = string.format("               %d файлов %d байт", #Files, TotalBytes)
-        Result[#Result + 1] = string.format("               %d папок  0 байт свободно", #Folders)
-        return Result
     end, "Вывод списка файлов и подкаталогов в указанном каталоге.", false)
 
     Console.RegisterCommand("vol", function(Ply, Args, Rest, Raw)
-        return {
-            " Том в устройстве W — " .. Console.Disk.Label,
-            " Серийный номер тома: " .. Console.Disk.Serial
-        }
+        return function(Args, Wait)
+            return {
+                " Том в устройстве W — " .. Console.Disk.Label,
+                " Серийный номер тома: " .. Console.Disk.Serial
+            }
+        end
     end, "Вывод метки и серийного номера тома.", false)
 
     Console.RegisterCommand("systeminfo", function(Ply, Args, Rest, Raw)
-        local FileCount, FolderCount, TotalBytes = GetDiskStats()
-        return {
-            "Имя узла:               GMM-TERMINAL",
-            "Название ОС:            BloodEye Systems 10.0.19045",
-            "Изготовитель ОС:        BloodEye Corporation",
-            "Версия ОС:              10.0.19045 N/A сборка 19045",
-            "Тип системы:            x64-based PC",
-            "Процессор(ы):           1 процессор(а) GOLU // L-KERNEL",
-            "Полный объем физ. памяти: 1968 МБ",
-            "Диск W:                 " .. Console.Disk.Label .. " (" .. Console.Disk.Serial .. ")",
-            "Файлов на W:            " .. tostring(FileCount) .. " (" .. tostring(TotalBytes) .. " байт)",
-            "Папок на W:             " .. tostring(FolderCount)
-        }
+        return function(Args, Wait)
+            local FileCount, FolderCount, TotalBytes = GetDiskStats()
+            return {
+                "Имя узла:               GMM-TERMINAL",
+                "Название ОС:            BloodEye Systems 10.0.19045",
+                "Изготовитель ОС:        BloodEye Corporation",
+                "Версия ОС:              10.0.19045 N/A сборка 19045",
+                "Тип системы:            x64-based PC",
+                "Процессор(ы):           1 процессор(а) GOLU // L-KERNEL",
+                "Полный объем физ. памяти: 1968 МБ",
+                "Диск W:                 " .. Console.Disk.Label .. " (" .. Console.Disk.Serial .. ")",
+                "Файлов на W:            " .. tostring(FileCount) .. " (" .. tostring(TotalBytes) .. " байт)",
+                "Папок на W:             " .. tostring(FolderCount)
+            }
+        end
     end, "Отображение сведений о системе и конфигурации компьютера.", false)
 
     Console.RegisterCommand("ipconfig", function(Ply, Args, Rest, Raw)
-        return {
-            "Настройка протокола IP для BloodEye System",
-            "",
-            "Адаптер Ethernet GMM:",
-            "   Состояние среды. . . . . . . . : Подключен",
-            "   IPv4-адрес. . . . . . . . . . . : 127.0.0.1",
-            "   Маска подсети . . . . . . . . . : 255.0.0.0",
-            "   Основной шлюз. . . . . . . . . : 0.0.0.0"
-        }
+        return function(Args, Wait)
+            Console.SendOutput(Ply, "Настройка протокола IP для BloodEye System", false)
+            Wait(0.4)
+            Console.SendOutput(Ply, {
+                "",
+                "Адаптер Ethernet GMM:",
+                "   Состояние среды. . . . . . . . : Подключен"
+            }, false)
+            Wait(0.4)
+            Console.SendOutput(Ply, {
+                "   IPv4-адрес. . . . . . . . . . . : 127.0.0.1",
+                "   Маска подсети . . . . . . . . . : 255.0.0.0",
+                "   Основной шлюз. . . . . . . . . : 0.0.0.0"
+            }, false)
+            return true
+        end
     end, "Вывод конфигурации IP-адресов BloodEye System.", false)
 
     Console.RegisterCommand("ping", function(Ply, Args, Rest, Raw)
-        local Target = Args[1] or "127.0.0.1"
-        local Lower = string.lower(Target)
-        local Reachable = Lower == "127.0.0.1" or Lower == "localhost" or Lower == "gmm-terminal"
-        local Resolved = Reachable and "127.0.0.1" or "0.0.0.0"
-        local Lines = {
-            "Обмен пакетами с " .. Target .. " [" .. Resolved .. "] с 32 байтами данных:"
-        }
-        if Reachable then
-            Lines[#Lines + 1] = "Ответ от " .. Resolved .. ": число байт=32 время<1мс TTL=64"
-            Lines[#Lines + 1] = "Ответ от " .. Resolved .. ": число байт=32 время<1мс TTL=64"
-            Lines[#Lines + 1] = "Статистика Ping для " .. Resolved .. ":"
-            Lines[#Lines + 1] = "    Пакетов: отправлено = 2, получено = 2, потеряно = 0 (0% потерь)"
-        else
-            Lines[#Lines + 1] = "Превышен интервал ожидания для запроса."
-            Lines[#Lines + 1] = "Превышен интервал ожидания для запроса."
-            Lines[#Lines + 1] = "Статистика Ping для " .. Resolved .. ":"
-            Lines[#Lines + 1] = "    Пакетов: отправлено = 2, получено = 0, потеряно = 2 (100% потерь)"
+        return function(Args, Wait)
+            local Target = Args[1] or "127.0.0.1"
+            local Lower = string.lower(Target)
+            local Reachable = Lower == "127.0.0.1" or Lower == "localhost" or Lower == "gmm-terminal"
+            local Resolved = Reachable and "127.0.0.1" or "0.0.0.0"
+            Console.SendOutput(Ply, "Обмен пакетами с " .. Target .. " [" .. Resolved .. "] с 32 байтами данных:", false)
+            Wait(0.5)
+            if Reachable then
+                Console.SendOutput(Ply, "Ответ от " .. Resolved .. ": число байт=32 время<1мс TTL=64", false)
+                Wait(0.5)
+                Console.SendOutput(Ply, "Ответ от " .. Resolved .. ": число байт=32 время<1мс TTL=64", false)
+                Wait(0.3)
+                Console.SendOutput(Ply, {
+                    "Статистика Ping для " .. Resolved .. ":",
+                    "    Пакетов: отправлено = 2, получено = 2, потеряно = 0 (0% потерь)"
+                }, false)
+            else
+                Console.SendOutput(Ply, "Превышен интервал ожидания для запроса.", false)
+                Wait(1)
+                Console.SendOutput(Ply, "Превышен интервал ожидания для запроса.", false)
+                Wait(0.3)
+                Console.SendOutput(Ply, {
+                    "Статистика Ping для " .. Resolved .. ":",
+                    "    Пакетов: отправлено = 2, получено = 0, потеряно = 2 (100% потерь)"
+                }, false)
+            end
+            return true
         end
-        return Lines
     end, "Проверка подключения к указанному узлу.", false)
 
     Console.RegisterCommand("tasklist", function(Ply, Args, Rest, Raw)
-        return {
-            "Имя образа                     PID Имя сессии       Номер сеанса   Память",
-            "========================= ======== ================ =========== ============",
-            "System Idle Process              0 Services                   0          8 КБ",
-            "cmd.exe                       1968 Console                    1      3 240 КБ",
-            "gmod.exe                      4096 Console                    1    512 000 КБ"
-        }
+        return function(Args, Wait)
+            return {
+                "Имя образа                     PID Имя сессии       Номер сеанса   Память",
+                "========================= ======== ================ =========== ============",
+                "System Idle Process              0 Services                   0          8 КБ",
+                "cmd.exe                       1968 Console                    1      3 240 КБ",
+                "gmod.exe                      4096 Console                    1    512 000 КБ"
+            }
+        end
     end, "Отображение всех выполняемых задач.", false)
 
     Console.RegisterCommand("taskkill", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Завершение одного или нескольких процессов.", false)
 
     Console.RegisterCommand("set", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        return {
-            "ALLUSERSPROFILE=W:\\ProgramData",
-            "COMPUTERNAME=GMM-TERMINAL",
-            "OS=BloodEye System",
-            "PROCESSOR_ARCHITECTURE=AMD64",
-            "SystemDrive=W:",
-            "SystemRoot=W:\\SYSTEM",
-            "USERNAME=GMM",
-            "USERPROFILE=W:\\Users\\GMM"
-        }
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            return {
+                "ALLUSERSPROFILE=W:\\ProgramData",
+                "COMPUTERNAME=GMM-TERMINAL",
+                "OS=BloodEye System",
+                "PROCESSOR_ARCHITECTURE=AMD64",
+                "SystemDrive=W:",
+                "SystemRoot=W:\\SYSTEM",
+                "USERNAME=GMM",
+                "USERPROFILE=W:\\Users\\GMM"
+            }
+        end
     end, "Отображение переменных среды BloodEye System.", false)
 
     Console.RegisterCommand("prompt", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        return GetServerCwd() .. ">"
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            return GetServerCwd() .. ">"
+        end
     end, "Отображение приглашения командной строки BloodEye System.", false)
 
     Console.RegisterCommand("title", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        return "Заголовок окна: " .. Console.Title
-    end, "Отображение заголовка окна командной строки.", false)
+        return function(Args, Wait)
+            local NewTitle = string.Trim(tostring(Rest or ""))
+            if NewTitle == "" then
+                return "Заголовок окна: " .. Console.Title
+            end
+            NewTitle = string.gsub(NewTitle, "^\"(.*)\"$", "%1")
+            if #NewTitle > 120 then NewTitle = string.sub(NewTitle, 1, 120) end
+            if NewTitle ~= "" then
+                UpdateConsoleTitle(NewTitle)
+            end
+            return true
+        end
+    end, "Изменение или отображение заголовка окна командной строки.", false)
 
     Console.RegisterCommand("color", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        return "Текущие цвета: 0F"
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            return "Текущие цвета: 0F"
+        end
     end, "Отображение цветов консоли.", false)
 
     Console.RegisterCommand("pause", function(Ply, Args, Rest, Raw)
-        return "Для продолжения нажмите любую клавишу . . ."
+        return function(Args, Wait)
+            return "Для продолжения нажмите любую клавишу . . ."
+        end
     end, "Приостановка выполнения пакетного файла.", false)
 
     Console.RegisterCommand("rem", function(Ply, Args, Rest, Raw)
-        return ""
+        return function(Args, Wait)
+            return ""
+        end
     end, "Запись комментариев в пакетном файле.", false)
 
     Console.RegisterCommand("type", function(Ply, Args, Rest, Raw)
-        local Clean = string.Trim(tostring(Rest or ""))
-        if Clean == "" then return "Синтаксис команды неверен." end
-        local File = ReadDiskFile(Clean, GetServerCwd())
-        if File == nil then return "Не удается найти указанный файл." end
-        return File.Content
+        return function(Args, Wait)
+            local Clean = string.Trim(tostring(Rest or ""))
+            if Clean == "" then return "Синтаксис команды неверен." end
+            local File = ReadDiskFile(Clean, GetServerCwd())
+            if File == nil then return "Не удается найти указанный файл." end
+            return File.Content
+        end
     end, "Вывод содержимого текстового файла.", false)
 
     Console.RegisterCommand("copy", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Копирование одного или нескольких файлов.", false)
 
     Console.RegisterCommand("move", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Перемещение одного или нескольких файлов.", false)
 
     Console.RegisterCommand("del", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Удаление одного или нескольких файлов.", false)
 
     Console.RegisterCommand("erase", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Удаление одного или нескольких файлов.", false)
 
     Console.RegisterCommand("md", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Создание каталога.", false)
 
     Console.RegisterCommand("mkdir", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Создание каталога.", false)
 
     Console.RegisterCommand("rd", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Удаление каталога.", false)
 
     Console.RegisterCommand("rmdir", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Удаление каталога.", false)
 
     Console.RegisterCommand("ren", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Переименование файла или файлов.", false)
 
     Console.RegisterCommand("rename", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Переименование файла или файлов.", false)
 
     Console.RegisterCommand("tree", function(Ply, Args, Rest, Raw)
-        local Cwd = GetServerCwd()
-        local Clean = string.Trim(tostring(Rest or ""))
-        if Clean == "" then Clean = Cwd end
-        local Key = Console.NormalizeDiskPath(Clean, Cwd)
-        local Folder = Console.Disk.Folders[Key]
-        if Folder == nil then
-            return "Системе не удается найти указанный путь."
+        return function(Args, Wait)
+            local Cwd = GetServerCwd()
+            local Clean = string.Trim(tostring(Rest or ""))
+            if Clean == "" then Clean = Cwd end
+            local Key = Console.NormalizeDiskPath(Clean, Cwd)
+            local Folder = Console.Disk.Folders[Key]
+            if Folder == nil then
+                return "Системе не удается найти указанный путь."
+            end
+            local Result = {
+                "Список папок для тома W:",
+                Folder.Path
+            }
+            BuildTreeLines(Key, "", Result)
+            return Result
         end
-        local Result = {
-            "Список папок для тома W:",
-            Folder.Path
-        }
-        BuildTreeLines(Key, "", Result)
-        return Result
     end, "Графическое отображение структуры каталогов.", false)
 
     Console.RegisterCommand("find", function(Ply, Args, Rest, Raw)
-        return SearchDiskFiles(Args[1], Args[2], GetServerCwd())
+        return function(Args, Wait)
+            return SearchDiskFiles(Args[1], Args[2], GetServerCwd())
+        end
     end, "Поиск текстовой строки в одном или нескольких файлах.", false)
 
     Console.RegisterCommand("findstr", function(Ply, Args, Rest, Raw)
-        return SearchDiskFiles(Args[1], Args[2], GetServerCwd())
+        return function(Args, Wait)
+            return SearchDiskFiles(Args[1], Args[2], GetServerCwd())
+        end
     end, "Поиск строк в файлах.", false)
 
     Console.RegisterCommand("sort", function(Ply, Args, Rest, Raw)
-        local Cwd = GetServerCwd()
-        if Rest == nil or string.Trim(Rest) == "" then
-            return "Сортировка ввода выполнена."
+        return function(Args, Wait)
+            local Cwd = GetServerCwd()
+            if Rest == nil or string.Trim(Rest) == "" then
+                return "Сортировка ввода выполнена."
+            end
+            local File = ReadDiskFile(Rest, Cwd)
+            if File == nil then return "Не удается найти указанный файл." end
+            local Lines = {}
+            for Line in string.gmatch(tostring(File.Content) .. "\n", "([^\n]*)\n") do
+                Lines[#Lines + 1] = Line
+            end
+            table.sort(Lines, function(A, B) return string.lower(A) < string.lower(B) end)
+            return Lines
         end
-        local File = ReadDiskFile(Rest, Cwd)
-        if File == nil then return "Не удается найти указанный файл." end
-        local Lines = {}
-        for Line in string.gmatch(tostring(File.Content) .. "\n", "([^\n]*)\n") do
-            Lines[#Lines + 1] = Line
-        end
-        table.sort(Lines, function(A, B) return string.lower(A) < string.lower(B) end)
-        return Lines
     end, "Сортировка ввода.", false)
 
     Console.RegisterCommand("more", function(Ply, Args, Rest, Raw)
-        local Clean = string.Trim(tostring(Rest or ""))
-        if Clean == "" then return "Нет данных для вывода." end
-        local File = ReadDiskFile(Clean, GetServerCwd())
-        if File == nil then return "Не удается найти указанный файл." end
-        return File.Content
+        return function(Args, Wait)
+            local Clean = string.Trim(tostring(Rest or ""))
+            if Clean == "" then return "Нет данных для вывода." end
+            local File = ReadDiskFile(Clean, GetServerCwd())
+            if File == nil then return "Не удается найти указанный файл." end
+            return File.Content
+        end
     end, "Последовательный вывод данных по частям.", false)
 
     Console.RegisterCommand("cmd", function(Ply, Args, Rest, Raw)
-        return "\n" .. Console.Version .. "\n"
+        return function(Args, Wait)
+            return "\n" .. Console.Version .. "\n"
+        end
     end, "Запуск еще одного интерпретатора командных строк BloodEye System.", false)
 
     Console.RegisterCommand("break", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        return "Режим обработки CTRL+C выключен."
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            return "Режим обработки CTRL+C выключен."
+        end
     end, "Отображение режима обработки CTRL+C.", false)
 
     Console.RegisterCommand("verify", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        return "Проверка записи файлов: ВЫКЛ (диск W: только для чтения)."
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            return "Проверка записи файлов: ВЫКЛ (диск W: только для чтения)."
+        end
     end, "Отображение режима проверки записи файлов.", false)
 
     Console.RegisterCommand("path", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        return "PATH=W:\\SYSTEM;W:\\Users\\GMM"
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            return "PATH=W:\\SYSTEM;W:\\Users\\GMM"
+        end
     end, "Отображение пути поиска исполняемых файлов.", false)
 
     Console.RegisterCommand("subst", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        return "Сопоставлений не найдено."
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            return "Сопоставлений не найдено."
+        end
     end, "Отображение сопоставлений имени диска с путем.", false)
 
     Console.RegisterCommand("assoc", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        local Keys = {}
-        for Ext in pairs(Console.Disk.Associations) do Keys[#Keys + 1] = Ext end
-        table.sort(Keys)
-        local Result = {}
-        for i = 1, #Keys do
-            Result[#Result + 1] = Keys[i] .. "=" .. tostring(Console.Disk.Associations[Keys[i]])
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            local Keys = {}
+            for Ext in pairs(Console.Disk.Associations) do Keys[#Keys + 1] = Ext end
+            table.sort(Keys)
+            local Result = {}
+            for i = 1, #Keys do
+                Result[#Result + 1] = Keys[i] .. "=" .. tostring(Console.Disk.Associations[Keys[i]])
+            end
+            return Result
         end
-        return Result
     end, "Отображение сопоставлений по расширениям имен файлов.", false)
 
     Console.RegisterCommand("ftype", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        local Keys = {}
-        for TypeName in pairs(Console.Disk.FileTypes) do Keys[#Keys + 1] = TypeName end
-        table.sort(Keys)
-        local Result = {}
-        for i = 1, #Keys do
-            Result[#Result + 1] = tostring(Console.Disk.FileTypes[Keys[i]])
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            local Keys = {}
+            for TypeName in pairs(Console.Disk.FileTypes) do Keys[#Keys + 1] = TypeName end
+            table.sort(Keys)
+            local Result = {}
+            for i = 1, #Keys do
+                Result[#Result + 1] = tostring(Console.Disk.FileTypes[Keys[i]])
+            end
+            return Result
         end
-        return Result
     end, "Отображение сопоставлений типов файлов.", false)
 
     Console.RegisterCommand("attrib", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        local List = {}
-        for _, File in pairs(Console.Disk.Files) do List[#List + 1] = File end
-        table.sort(List, function(A, B) return A.Key < B.Key end)
-        local Result = {}
-        for i = 1, #List do
-            local File = List[i]
-            Result[#Result + 1] = "A    R        " .. File.Path
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            local List = {}
+            for _, File in pairs(Console.Disk.Files) do List[#List + 1] = File end
+            table.sort(List, function(A, B) return A.Key < B.Key end)
+            local Result = {}
+            for i = 1, #List do
+                local File = List[i]
+                Result[#Result + 1] = "A    R        " .. File.Path
+            end
+            return Result
         end
-        return Result
     end, "Отображение атрибутов файлов.", false)
 
     Console.RegisterCommand("chkdsk", function(Ply, Args, Rest, Raw)
-        local FileCount, FolderCount, TotalBytes = GetDiskStats()
-        return {
-            "Тип файловой системы: NTFS.",
-            "Том: W: [" .. Console.Disk.Label .. "]",
-            "Состояние тома: исправен, доступен только для чтения.",
-            "Всего папок: " .. tostring(FolderCount),
-            "Всего файлов: " .. tostring(FileCount),
-            "Общий размер файлов: " .. tostring(TotalBytes) .. " байт."
-        }
+        return function(Args, Wait)
+            local FileCount, FolderCount, TotalBytes = GetDiskStats()
+            return {
+                "Тип файловой системы: NTFS.",
+                "Том: W: [" .. Console.Disk.Label .. "]",
+                "Состояние тома: исправен, доступен только для чтения.",
+                "Всего папок: " .. tostring(FolderCount),
+                "Всего файлов: " .. tostring(FileCount),
+                "Общий размер файлов: " .. tostring(TotalBytes) .. " байт."
+            }
+        end
     end, "Проверка диска и вывод статистики.", false)
 
     Console.RegisterCommand("format", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Форматирование диска для работы с BloodEye System.", false)
 
     Console.RegisterCommand("shutdown", function(Ply, Args, Rest, Raw)
-        return DenyChange()
+        return function(Args, Wait)
+            return DenyChange()
+        end
     end, "Завершение работы компьютера.", false)
 
     Console.RegisterCommand("net", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        return "Активные подключения: нет."
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            Console.SendOutput(Ply, "Активные подключения:", false)
+            Wait(0.5)
+            Console.SendOutput(Ply, "  нет.", false)
+            return true
+        end
     end, "Отображение сетевых подключений.", false)
 
     Console.RegisterCommand("sc", function(Ply, Args, Rest, Raw)
-        local Clean = string.lower(string.Trim(tostring(Rest or "")))
-        if Clean ~= "" and Clean ~= "query" then return DenyChange() end
-        return "SERVICE_NAME: gmm_console\n        STATE: 4 RUNNING"
+        return function(Args, Wait)
+            local Clean = string.lower(string.Trim(tostring(Rest or "")))
+            if Clean ~= "" and Clean ~= "query" then return DenyChange() end
+            return "SERVICE_NAME: gmm_console\n        STATE: 4 RUNNING"
+        end
     end, "Отображение состояния службы gmm_console.", false)
 
     Console.RegisterCommand("schtasks", function(Ply, Args, Rest, Raw)
-        if Rest ~= nil and Rest ~= "" then return DenyChange() end
-        return "Запланированных задач нет."
+        return function(Args, Wait)
+            if Rest ~= nil and Rest ~= "" then return DenyChange() end
+            return "Запланированных задач нет."
+        end
     end, "Отображение запланированных задач.", false)
 
     Console.RegisterCommand("getmac", function(Ply, Args, Rest, Raw)
-        return "00-1A-2B-3C-4D-5E   \\Device\\Tcpip_{GMM}"
+        return function(Args, Wait)
+            Console.SendOutput(Ply, "Физический адрес    Транспортное имя", false)
+            Wait(0.4)
+            Console.SendOutput(Ply, "00-1A-2B-3C-4D-5E   \\Device\\Tcpip_{GMM}", false)
+            return true
+        end
     end, "Отображение MAC-адресов сетевых адаптеров.", false)
 
     Console.RegisterCommand("help", function(Ply, Args, Rest, Raw)
-        local Entries = CollectHelpEntries()
-        if Args[1] ~= nil and Args[1] ~= "" then
-            local Key = string.upper(Args[1])
-            for i = 1, #Entries do
-                if Entries[i].Name == Key then
-                    return Entries[i].Name .. " - " .. Entries[i].Description
-                end
-            end
-            return "Данная команда не поддерживается программой HELP."
+        return function(Args, Wait)
+            SendHelpOutput(Ply, Args[1], false, Wait)
+            return true
         end
-        local Result = {"Для получения сведений об определенной команде наберите HELP <имя команды>"}
-        local Column = 15
-        for i = 1, #Entries do
-            local NameLen = #Entries[i].Name
-            if NameLen + 2 > Column then Column = NameLen + 2 end
-        end
-        for i = 1, #Entries do
-            local Name = Entries[i].Name
-            if #Name < Column then
-                Name = Name .. string.rep(" ", Column - #Name)
-            end
-            Result[#Result + 1] = Name .. Entries[i].Description
-        end
-        return Result
     end, "Вывод сведений о командах BloodEye.", false)
 
-    Console.RegisterCommand("unlock", function(Ply)
-        if GMM.Achievements ~= nil and GMM.Achievements.Unlock ~= nil then
-            GMM.Achievements.Unlock(Ply, "terminal")
-            return "Достижение terminal открыто."
+    Console.RegisterCommand("helpfulldatastorage", function(Ply, Args, Rest, Raw)
+        return function(Args, Wait)
+            SendHelpOutput(Ply, Args[1], true, Wait)
+            return true
         end
-        return "ERROR: ДОСТИЖЕНИЕ НЕДОСТУПНО."
-    end, "Открыть достижение terminal.", true)
+    end, "Вывод полного списка команд BloodEye, даже не документированных.", true)
+
+    Console.RegisterCommand("repeatlast", function(Ply, Args, Rest, Raw)
+        return function(Args, Wait)
+            local CountText, DelayText = string.match(string.Trim(tostring(Rest or "")), "^(%S+)%s+(%S+)$")
+            local Count = tonumber(CountText)
+            local Delay = tonumber(DelayText)
+            if Count == nil or Count % 1 ~= 0 or Count < 1 or Count > 1000 or Delay == nil or Delay < 0 then
+                return "Синтаксис: REPEATLAST <количество> <задержка>."
+            end
+            local Target = LastConsoleCommand
+            if Target == nil or Target == "" then
+                return "Предыдущая команда не найдена."
+            end
+            for i = 1, Count do
+                ExecuteConsoleCommand(Ply, Target, Wait)
+                if i < Count and Delay > 0 then
+                    Wait(Delay)
+                end
+            end
+            return true
+        end
+    end, "Повтор последней команды с задержкой.", true)
+
+    Console.RegisterCommand("unlock", function(Ply)
+        return function(Args, Wait)
+            if GMM.Achievements ~= nil and GMM.Achievements.Unlock ~= nil then
+                GMM.Achievements.Unlock(Ply, "terminal")
+                Console.SendOutput(Ply, "ACHIEVEMENT GRANTED", false)
+                return true
+            end
+            Console.SendOutput(Ply, "ERROR: ДОСТИЖЕНИЕ НЕДОСТУПНО.", false)
+            return true
+        end
+    end, "UNLOCK ACHIEVEMENT?", true)
 
     local function InstallServerGamemodeBlocks()
         if GAMEMODE == nil then return end
@@ -1241,7 +1714,9 @@ if CLIENT then
         Small = "gmm_ConsoleSmall",
         Icon = "gmm_ConsoleIcon",
         FullTitle = "gmm_ConsoleFullTitle",
-        FullBody = "gmm_ConsoleFullBody"
+        FullBody = "gmm_ConsoleFullBody",
+        Locked = "gmm_ConsoleLocked",
+        LockedHint = "gmm_ConsoleLockedHint"
     }
 
     local ConsoleColors = {
@@ -1254,6 +1729,7 @@ if CLIENT then
         Out = Color(204, 204, 204, 255),
         Cmd = Color(240, 240, 240, 255),
         Err = Color(255, 85, 85, 255),
+        Secret = Color(255, 55, 55, 255),
         Sys = Color(145, 145, 145, 255),
         Prompt = Color(235, 235, 235, 255),
         Input = Color(240, 240, 240, 255),
@@ -1267,7 +1743,13 @@ if CLIENT then
         InputLine = Color(55, 55, 55, 255),
         FullBackground = Color(8, 8, 8, 230),
         TitleButtonHover = Color(70, 70, 70, 255),
-        TitleCloseHover = Color(160, 45, 45, 255)
+        TitleCloseHover = Color(160, 45, 45, 255),
+        LockBackground = Color(16, 7, 10, 250),
+        LockBorder = Color(210, 45, 55, 255),
+        LockFill = Color(255, 60, 70, 255),
+        LockKeyhole = Color(16, 7, 10, 255),
+        LockText = Color(255, 85, 95, 255),
+        LockHint = Color(175, 140, 145, 255)
     }
 
     local ConsoleIconMaterial = Material("woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/cmd.png")
@@ -1347,6 +1829,22 @@ if CLIENT then
     surface.CreateFont(ConsoleFonts.FullBody, {
         font = "Consolas",
         size = 24,
+        weight = 500,
+        antialias = true,
+        extended = true
+    })
+
+    surface.CreateFont(ConsoleFonts.Locked, {
+        font = "Consolas",
+        size = 64,
+        weight = 800,
+        antialias = true,
+        extended = true
+    })
+
+    surface.CreateFont(ConsoleFonts.LockedHint, {
+        font = "Consolas",
+        size = 18,
         weight = 500,
         antialias = true,
         extended = true
@@ -1549,6 +2047,7 @@ if CLIENT then
     local CloseFullscreenConsole
     local DrawFullscreenConsole
     local OpenFullscreenConsole
+    local RestartFullscreenConsole
 
     DeactivateConsoleInput = function(NotifyServer)
         if not ConsoleState.InputActive then return end
@@ -1653,6 +2152,7 @@ if CLIENT then
     end
 
     local function SubmitConsoleCommand(RawText)
+        if Console.Busy then return end
         local Text = string.Trim(tostring(RawText or ""))
         if Text == "" then return end
         local Lower = string.lower(Text)
@@ -1759,7 +2259,11 @@ if CLIENT then
         Panel.OnMousePressed = function(self, Code)
             local CursorX, CursorY = self:CursorPos()
             if CursorX ~= nil and CursorY ~= nil then
-                if GetTitleButton(CursorX, CursorY, ScrW(), FullscreenLayout.TitleH) ~= nil then
+                local TitleButton = GetTitleButton(CursorX, CursorY, ScrW(), FullscreenLayout.TitleH)
+                if TitleButton == "close" then
+                    RestartFullscreenConsole()
+                    return
+                elseif TitleButton ~= nil then
                     CloseFullscreenConsole()
                     return
                 end
@@ -1817,6 +2321,7 @@ if CLIENT then
         Entry:SetText("")
 
         Entry.AllowInput = function(self, Str)
+            if Console.Busy then return true end
             return GetUtf8Length(tostring(Str or "")) > Console.MaxInput
         end
 
@@ -1883,6 +2388,31 @@ if CLIENT then
         end)
     end
 
+    RestartFullscreenConsole = function()
+        if not ConsoleState.FullscreenOpen then return end
+        ConsoleState.CommandHistory = {}
+        ConsoleState.HistoryPos = 0
+        ConsoleState.ScrollOffset = 0
+        ConsoleState.FullScrollOffset = 0
+        ConsoleState.InputText = ""
+        ConsoleState.CursorPos = 0
+        ConsoleState.LockedByOther = false
+        ConsoleState.DraggingScrollbar = false
+        ClearConsoleState()
+        Console.Busy = false
+        local Entry = ConsoleState.FullEntry
+        if IsValid(Entry) then
+            Entry:SetText("")
+            Entry:SetCaretPos(0)
+            Entry:RequestFocus()
+        end
+        net.Start("gmm_console_restart")
+        net.SendToServer()
+		
+		net.Start("gmm_console_close")
+        net.SendToServer()
+    end
+
     local function ActivateConsoleInput()
         if ConsoleState.InputActive then return end
 
@@ -1912,6 +2442,7 @@ if CLIENT then
         Entry:SetText("")
 
         Entry.AllowInput = function(self, Str)
+            if Console.Busy then return true end
             return GetUtf8Length(tostring(Str or "")) > Console.MaxInput
         end
 
@@ -2159,6 +2690,8 @@ if CLIENT then
                     Col = ConsoleColors.Cmd
                 elseif Line.Kind == "err" then
                     Col = ConsoleColors.Err
+                elseif Line.Kind == "secret" then
+                    Col = ConsoleColors.Secret
                 elseif Line.Kind == "sys" then
                     Col = ConsoleColors.Sys
                 end
@@ -2187,36 +2720,65 @@ if CLIENT then
             end
         end
 
-        local PromptY = ContentTop + ShownCount * LineH
-        local TextX = DrawConsoleInputLine(
-            FontBody,
-            OriginX + Layout.TextLeft,
-            OriginX + Layout.TextRight,
-            PromptY + LineH * 0.5,
-            LineH - 4
-        )
-        if Layout.IsFullscreen then
-            local Entry = ConsoleState.FullEntry
-            if IsValid(Entry) then
-                local EntryW = math.max(60, OriginX + Layout.TextRight - TextX)
-                local EntryH = LineH - 2
-                local EntryY = PromptY + 1
-                if ConsoleState.FullEntryPosX ~= TextX or ConsoleState.FullEntryPosY ~= EntryY or ConsoleState.FullEntryWidth ~= EntryW or ConsoleState.FullEntryHeight ~= EntryH then
-                    ConsoleState.FullEntryPosX = TextX
-                    ConsoleState.FullEntryPosY = EntryY
-                    ConsoleState.FullEntryWidth = EntryW
-                    ConsoleState.FullEntryHeight = EntryH
-                    Entry:SetPos(TextX, EntryY)
-                    Entry:SetSize(EntryW, EntryH)
+        if not Console.Busy then
+            local PromptY = ContentTop + ShownCount * LineH
+            local TextX = DrawConsoleInputLine(
+                FontBody,
+                OriginX + Layout.TextLeft,
+                OriginX + Layout.TextRight,
+                PromptY + LineH * 0.5,
+                LineH - 4
+            )
+            if Layout.IsFullscreen then
+                local Entry = ConsoleState.FullEntry
+                if IsValid(Entry) then
+                    local EntryW = math.max(60, OriginX + Layout.TextRight - TextX)
+                    local EntryH = LineH - 2
+                    local EntryY = PromptY + 1
+                    if ConsoleState.FullEntryPosX ~= TextX or ConsoleState.FullEntryPosY ~= EntryY or ConsoleState.FullEntryWidth ~= EntryW or ConsoleState.FullEntryHeight ~= EntryH then
+                        ConsoleState.FullEntryPosX = TextX
+                        ConsoleState.FullEntryPosY = EntryY
+                        ConsoleState.FullEntryWidth = EntryW
+                        ConsoleState.FullEntryHeight = EntryH
+                        Entry:SetPos(TextX, EntryY)
+                        Entry:SetSize(EntryW, EntryH)
+                    end
                 end
             end
         end
     end
 
+    local function DrawLockedConsole(Layout)
+        local OriginX = Layout.OriginX or 0
+        local OriginY = Layout.OriginY or 0
+        local W = Layout.Width
+        local H = Layout.Height
+
+        surface.SetDrawColor(ConsoleColors.LockBackground)
+        surface.DrawRect(OriginX, OriginY, W, H)
+        surface.SetDrawColor(ConsoleColors.LockBorder)
+        surface.DrawOutlinedRect(OriginX + 2, OriginY + 2, W - 4, H - 4, 4)
+
+        local CX = OriginX + W * 0.5
+        local IconTop = OriginY + math.floor(H * 0.18)
+
+        draw.RoundedBox(40, CX - 42, IconTop, 84, 92, ConsoleColors.LockFill)
+        draw.RoundedBox(26, CX - 24, IconTop + 18, 48, 86, ConsoleColors.LockBackground)
+        draw.RoundedBox(10, CX - 66, IconTop + 58, 132, 94, ConsoleColors.LockFill)
+        draw.RoundedBox(6, CX - 10, IconTop + 92, 20, 34, ConsoleColors.LockKeyhole)
+
+        draw.SimpleText(Console.NoAccessMessage, ConsoleFonts.Locked, CX, OriginY + math.floor(H * 0.54), ConsoleColors.LockText, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(Console.NoAccessHint, ConsoleFonts.LockedHint, CX, OriginY + math.floor(H * 0.64), ConsoleColors.LockHint, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    end
+
     local function DrawConsoleFace(Plates, Ang, SurfacePos)
         DrawConsoleBackplates(Plates, Ang)
         cam.Start3D2D(SurfacePos, Ang, Console.Scale)
-        DrawConsoleInterface(ConsoleLayout, ConsoleState.Lines, ConsoleState.ScrollOffset)
+        if Console.HostHasAccess then
+            DrawConsoleInterface(ConsoleLayout, ConsoleState.Lines, ConsoleState.ScrollOffset)
+        else
+            DrawLockedConsole(ConsoleLayout)
+        end
         cam.End3D2D()
     end
 
@@ -2230,12 +2792,15 @@ if CLIENT then
 -- ----------------------------------------------------------------------
 
     net.Receive("gmm_console_result", function()
-        local Result = net.ReadString()
-        local IsError = net.ReadBool()
-        if IsError and Result == "" then
-            Result = "ERROR: COMMAND FAILED."
+        local Count = net.ReadUInt(16)
+        for i = 1, Count do
+            local Result = net.ReadString()
+            local Kind = net.ReadString()
+            if Kind == "err" and Result == "" then
+                Result = "ERROR: COMMAND FAILED."
+            end
+            AddConsoleLine(Result, Kind)
         end
-        AddConsoleLine(Result, IsError and "err" or "out")
         ConsoleState.ScrollOffset = 0
         ConsoleState.FullScrollOffset = 0
     end)
@@ -2267,6 +2832,27 @@ if CLIENT then
         Console.Prompt = net.ReadString()
     end)
 
+    net.Receive("gmm_console_host_access", function()
+        Console.HostHasAccess = net.ReadBool() == true
+    end)
+
+    net.Receive("gmm_console_title", function()
+        local Title = net.ReadString()
+        Console.Title = Title
+        if SetWindowTitle ~= nil then pcall(SetWindowTitle, Title) end
+        if gui ~= nil and gui.SetWindowTitle ~= nil then pcall(gui.SetWindowTitle, Title) end
+        if surface ~= nil and surface.SetTitle ~= nil then pcall(surface.SetTitle, Title) end
+        if game ~= nil and game.SetWindowTitle ~= nil then pcall(game.SetWindowTitle, Title) end
+    end)
+
+    net.Receive("gmm_console_busy", function()
+        Console.Busy = net.ReadBool() == true
+        if Console.Busy then
+            ConsoleState.InputText = ""
+            ConsoleState.CursorPos = 0
+        end
+    end)
+
     net.Receive("gmm_console_locked", function()
         local Locked = net.ReadBool()
         ConsoleState.LockedByOther = Locked
@@ -2282,11 +2868,14 @@ if CLIENT then
     end)
 
     net.Receive("gmm_console_open", function()
+        if not Console.HasLevel0Access() then return end
         OpenFullscreenConsole()
     end)
 
     net.Receive("gmm_console_inline_open", function()
+        if not Console.HasLevel0Access() then return end
         if ConsoleState.FullscreenOpen then return end
+        if Console.Busy then return end
         ActivateConsoleInput()
     end)
 
@@ -2359,6 +2948,11 @@ if CLIENT then
     hook.Add("Think", "gmm_console_alive", function()
         InstallGamemodeBlocks()
         if not ConsoleState.FullscreenOpen and not ConsoleState.InputActive then return end
+        if not Console.HasLevel0Access() then
+            if ConsoleState.FullscreenOpen then CloseFullscreenConsole() end
+            if ConsoleState.InputActive then DeactivateConsoleInput() end
+            return
+        end
         local Ply = LocalPlayer()
         local Valid = IsValid(Ply) and Ply:Alive()
         if Valid and Ply:EyePos():DistToSqr(Console.Position) > Console.UseDistance * Console.UseDistance then

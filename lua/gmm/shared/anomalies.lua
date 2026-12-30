@@ -335,13 +335,18 @@ if SERVER then
             TotalWeight = TotalWeight + GMM.Anomaly.GetEntryWeight(List[i])
         end
 
-        local RandomChoice  = math.random(1, math.max(TotalWeight, 1))
+        if TotalWeight <= 0 then return nil end
+
+        local RandomChoice  = math.random() * TotalWeight
         local CurrentWeight = 0
 
         for i = 1, #List do
-            CurrentWeight = CurrentWeight + GMM.Anomaly.GetEntryWeight(List[i])
-            if RandomChoice <= CurrentWeight then
-                return GMM_S.Anomaly[List[i][2]]
+            local Weight = GMM.Anomaly.GetEntryWeight(List[i])
+            if Weight > 0 then
+                CurrentWeight = CurrentWeight + Weight
+                if RandomChoice < CurrentWeight then
+                    return GMM_S.Anomaly[List[i][2]]
+                end
             end
         end
 
@@ -442,6 +447,31 @@ if SERVER then
 
         local Ok, Text = GMM_S.Func.FireAnomalyByKey(Entry[2], Who)
         return Entry[2], Ok, Text
+    end
+
+    GMM_S.Func.SkipAnomalyTimer = function()
+        local State = GMM_S.AnomalyState
+        if State == nil then return false end
+
+        local Now = CurTime()
+        State.FastAnomaly = nil
+        State.FastEndTime = 0
+
+        if GMM_S.Func.IsRegularAnomalies() then
+            local Interval  = GMM_S.Func.GetAnomalyInterval()
+            State.NextTick  = Now
+            State.NextTotal = Interval
+        elseif GMM_S.Func.IsRareAnomalies() then
+            local RareDelay = GMM_S.Func.GetRareDelay()
+            State.NextRare  = Now
+            State.NextTick  = Now
+            State.NextTotal = RareDelay
+        else
+            return false
+        end
+
+        GMM_S.Func.SendAnomalyState(nil, false)
+        return true
     end
 
     local SilenceEntry = { 0, "Silence", GMM.Anomaly.SilenceTitle }
@@ -602,7 +632,7 @@ if SERVER then
             for i = 1, Count do
                 net.WriteString(List[i][2])
                 net.WriteString(List[i][3])
-                net.WriteUInt(GMM.Anomaly.GetEntryWeight(List[i]), 16)
+                net.WriteFloat(GMM.Anomaly.GetEntryWeight(List[i]))
             end
             net.WriteUInt(GMM.Anomaly.GetDisabledMask(), 32)
         end
@@ -795,6 +825,12 @@ if SERVER then
         local Now = CurTime()
         if Now < (Player.__GMM_NextFire or 0) then return end
         Player.__GMM_NextFire = Now + 0.20
+
+        if Action == 3 then
+            local Ok = GMM_S.Func.SkipAnomalyTimer()
+            print("[GMM] [STATUS] " .. Player:Nick() .. (Ok and " SKIPPED ANOMALY TIMER." or " FAILED TO SKIP ANOMALY TIMER."))
+            return
+        end
 
         if Action == 2 then
             local Ok, StoppedKey = GMM_S.Func.StopFastAnomaly()
@@ -1252,7 +1288,7 @@ if CLIENT then
         for i = 1, Count do
             local EntryKey    = net.ReadString()
             local EntryTitle  = net.ReadString()
-            local EntryWeight = net.ReadUInt(16)
+            local EntryWeight = net.ReadFloat()
             List[i] = {Key = EntryKey, Title = EntryTitle, Weight = EntryWeight}
             AnomalyState.KnownTitles[EntryKey] = EntryTitle
         end

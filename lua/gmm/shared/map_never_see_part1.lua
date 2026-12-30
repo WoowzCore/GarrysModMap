@@ -3301,12 +3301,17 @@ if SERVER then
         end
         if not Found then
             local OldID, OldBorn = nil, math.huge
+            local FallbackID, FallbackBorn = nil, math.huge
             for Id, OldE in pairs(GMM.Maze.Entities) do
-                if (OldE.Born or 0) < OldBorn then
-                    OldID, OldBorn = Id, OldE.Born or 0
+                local Born = OldE.Born or 0
+                if OldE.Type ~= ENT_WITHER and Born < OldBorn then
+                    OldID, OldBorn = Id, Born
+                end
+                if Born < FallbackBorn then
+                    FallbackID, FallbackBorn = Id, Born
                 end
             end
-            NewID = OldID or 1
+            NewID = OldID or FallbackID or 1
             GMM.Maze.Entities[NewID] = nil
             net.Start("GMM_Maze_EntGone")
             net.WriteUInt(NewID, 8)
@@ -3352,6 +3357,46 @@ if SERVER then
     local SpawnRoster = { ENT_PISECHNIK, ENT_TABLET, ENT_SKULL, ENT_SPIKES, ENT_PAVEL, ENT_TABLET, ENT_SHADOW, ENT_GLITCHPILL, ENT_TOILET, ENT_TABLET, ENT_CARDBOARD, ENT_SPONGE, ENT_CRYBIRD, ENT_TABLET, ENT_PHASE, ENT_GLITCHPILL, ENT_SPIKES, ENT_GOLU, ENT_PHASE, ENT_VOIDG }
     local SpawnSpeeds = { [ENT_PISECHNIK] = 150, [ENT_PAVEL] = 200, [ENT_CRYBIRD] = 0, [ENT_SHADOW] = 260, [ENT_SPONGE] = 420, [ENT_SPIKES] = 0, [ENT_TOILET] = 0, [ENT_CARDBOARD] = 0, [ENT_SKULL] = 300, [ENT_GOLU] = 0, [ENT_TABLET] = 0, [ENT_PHASE] = 0, [ENT_GLITCHPILL] = 0, [ENT_VOIDG] = 0, [ENT_WITHER] = 600 }
     local SpawnCursor = 0
+
+    local EnsureWither = function()
+        local M = GMM.Maze.Current
+        if not M then return nil end
+        if not (M.Super == true or M.W >= 512) then return nil end
+        for _, E in pairs(GMM.Maze.Entities) do
+            if E.Type == ENT_WITHER then return E end
+        end
+        local Sp = M.Spawns and M.Spawns[1]
+        local SpX = Sp and Sp[1] or (M.W * CellSize * 0.5)
+        local SpY = Sp and Sp[2] or (M.H * CellSize * 0.5)
+        local SpanX, SpanY = M.W * CellSize, M.H * CellSize
+        local Best, BestD = nil, -1
+        for _ = 1, 80 do
+            local CX = math.random(0, M.W - 1)
+            local CY = math.random(0, M.H - 1)
+            local Occupied = M.ObjCells ~= nil and M.ObjCells[CX .. "," .. CY] == true
+            if not Occupied then
+                local X, Y = CellCenter(CX, CY)
+                local DX = X - SpX
+                local DY = Y - SpY
+                DX = DX - SpanX * math.Round(DX / SpanX)
+                DY = DY - SpanY * math.Round(DY / SpanY)
+                local D = DX * DX + DY * DY
+                if D > BestD then
+                    BestD = D
+                    Best = { CX, CY, X, Y }
+                end
+            end
+        end
+        local WCX, WCY, WX, WY
+        if Best then
+            WCX, WCY, WX, WY = Best[1], Best[2], Best[3], Best[4]
+        else
+            WCX, WCY, WX, WY = RandomFarCell(M, SpX, SpY, CellSize * 128)
+        end
+        local Wither = SpawnEntity(ENT_WITHER, WX, WY, math.random(0, 3) * 90, SpawnSpeeds[ENT_WITHER] or 600, 0)
+        print("[GMM] WITHER SPAWNED AT CELL [" .. tostring(WCX) .. "," .. tostring(WCY) .. "] FAR FROM SPAWN (512X512)")
+        return Wither
+    end
 
     local MinDistToEnts = function(X, Y)
         local Best = 1e12
@@ -3488,41 +3533,7 @@ if SERVER then
             end
         end
 
-        -- WITHER ("увядание"): ровно одна сущность сразу при генерации, только
-        -- на лабиринте 512x512. Спавн в случайной клетке максимально далеко от
-        -- стартовой точки (с учётом тора), без TTL - она не исчезает.
-        if M.Super == true or M.W >= 512 then
-            local Sp = M.Spawns and M.Spawns[1]
-            local SpX = Sp and Sp[1] or (M.W * CellSize * 0.5)
-            local SpY = Sp and Sp[2] or (M.H * CellSize * 0.5)
-            local SpanX, SpanY = M.W * CellSize, M.H * CellSize
-            local Best, BestD = nil, -1
-            for _ = 1, 80 do
-                local CX = math.random(0, M.W - 1)
-                local CY = math.random(0, M.H - 1)
-                local Occupied = M.ObjCells ~= nil and M.ObjCells[CX .. "," .. CY] == true
-                if not Occupied then
-                    local X, Y = CellCenter(CX, CY)
-                    local DX = X - SpX
-                    local DY = Y - SpY
-                    DX = DX - SpanX * math.Round(DX / SpanX)
-                    DY = DY - SpanY * math.Round(DY / SpanY)
-                    local D = DX * DX + DY * DY
-                    if D > BestD then
-                        BestD = D
-                        Best = { CX, CY, X, Y }
-                    end
-                end
-            end
-            local WCX, WCY, WX, WY
-            if Best then
-                WCX, WCY, WX, WY = Best[1], Best[2], Best[3], Best[4]
-            else
-                WCX, WCY, WX, WY = RandomFarCell(M, SpX, SpY, CellSize * 128)
-            end
-            SpawnEntity(ENT_WITHER, WX, WY, math.random(0, 3) * 90, SpawnSpeeds[ENT_WITHER] or 600, 0)
-            print("[GMM] WITHER spawned at cell [" .. tostring(WCX) .. "," .. tostring(WCY) .. "] far from spawn (512x512)")
-        end
+        EnsureWither()
 
         -- интервал спавна короче на большой карте: площадь в 16 раз больше,
         -- при прежних 12 с лабиринт оставался бы пустым очень долго
@@ -3734,6 +3745,7 @@ if SERVER then
         GMM.Maze.UpdateFlicker(M)
         local Now = CurTime()
         local Dt  = 0.15
+        EnsureWither()
 
         for ID, E in pairs(GMM.Maze.Entities) do
             -- удаление GOLU по TTL
@@ -3866,6 +3878,8 @@ if SERVER then
                     -- WITHER ("увядание"): всегда знает ближайшего живого игрока
                     -- (без LOS), быстро идёт к нему по BFS БЕЗ порталов.
                     local Ply = NearestPlayer(E.X, E.Y, 1e9)
+                    local WitherMul = (#player.GetAll() > 1) and 2 or 1
+                    E.Speed = (SpawnSpeeds[ENT_WITHER] or 600) * WitherMul
                     if Ply then
                         E.Target = Ply
                         E.State = 1

@@ -704,7 +704,7 @@ GMM.Achievements.Register(
     "darkmaze_super_completed",
     "SUPERPROMEGADARKMAZEEEER!!!!!!!",
     "Я ЕБАЛ ЭТОТ ХАОССС!!!!!!!!! ТЫ СУКА ЭТО СДЕЛАЛ!!!! ТЫ УБИЛ НАХУЙ РАЗРАБОТЧИКА ПОБЕДИВ ЕГО НАХУЙ!",
-    "Ппойдите i_will_never_see_it_again.bsp, но на... СУПЕР редкой вариации... это будет сложно!!! (512x512)",
+    "Пройдите i_will_never_see_it_again.bsp, но на... СУПЕР редкой вариации... это будет сложно!!! (512x512)",
     "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/darkmaze_super.png",
     nil
 )
@@ -745,4 +745,13 @@ GMM.Achievements.Register(
         return Silence.Active == true or (tonumber(Silence.FogAmount) or 0) > 0.05
     end,
     true
+)
+
+GMM.Achievements.Register(
+    "terminal",
+    "CMD.exe",
+    "Попробуйте: home",
+    "Введите нужную команду в терминал на карте",
+    "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/png/achievements/terminal.png",
+    nil
 )

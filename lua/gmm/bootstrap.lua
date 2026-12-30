@@ -319,6 +319,10 @@ IncludeBoth("gmm/shared/map_woowzcore_java.lua")
 IncludeBoth("gmm/shared/map_f5099cd.lua")
 IncludeBoth("gmm/shared/map_horror.lua")
 
+if GMM.Maps.Default then
+    IncludeBoth("gmm/shared/terminal.lua")
+end
+
 if SERVER then
     for _, ScriptName in ipairs(file.Find("gmm/client/*.lua", "LUA")) do
         AddCSLuaFile("gmm/client/" .. ScriptName)

@@ -1,0 +1,176 @@
+{
+  "source": "https://github.com/Woowz11/Woowzcore-very-very-very-old (main)",
+  "sceneManager": {
+    "startupScene": "!!!Тест скриптов!!!",
+    "registrationOrder": [
+      { "id": 0, "name": "!!!Тестовая сцена!!!", "class": "FirstScene" },
+      { "id": 1, "name": "!!!Проверка оптимизации!!!", "class": "CheckingGraphicsPerformanceScene" },
+      { "id": 2, "name": "!!!Тест света!!!", "class": "LightTestScene" },
+      { "id": 3, "name": "!!!Тест физики!!!", "class": "PhysicTestScene" },
+      { "id": 4, "name": "!!!Тест скриптов!!!", "class": "ScriptTestScene" }
+    ],
+    "sceneSwitch": "Scene.Clear removes all props + all rigid bodies, resets TotalPropsID; UpdateCacheAfterSet adds UI + standard props + GetStartupProps; Camera.Reset() (pos 0,0,0 / rot 0,0 / FOV 60); ApplySettings sets background color",
+    "commands": { "list": "scenes", "set": "setscene" }
+  },
+  "scenePropertiesDefaults": {
+    "fog": { "color": [0, 0, 0, -1], "enabled": false },
+    "ambient": [1, 1, 1, 1],
+    "backgroundColor": [0.5, 0.5, 0.5, 1],
+    "gravity": [0, -10, 0],
+    "disableFPSLimit": false,
+    "overrideNote": "FirstScene.Ambient helper returns (198/255, 221/255, 255/255, 0.3); note Color.set32 stores /255 and a(0.3)"
+  },
+  "scenes": [
+    {
+      "id": 0,
+      "name": "!!!Тестовая сцена!!!",
+      "class": "FirstScene",
+      "detailsFile": "OTHER/AITRASH/context/java_first_scene.json",
+      "ambient": "FirstScene.DefaultAmbientLight() = (198,221,255, a=0.3)",
+      "background": "default 0.5 gray (Set commented)",
+      "fog": "none (commented)",
+      "sun": "DefaultSunLight, direction (-1,-1,-1), color (255,255,236, 0.45), rotates (sin t,-1,cos t)",
+      "skybox": "skybox/default.cubemap, scale 100",
+      "cycle": "sun direction only"
+    },
+    {
+      "id": 1,
+      "name": "!!!Проверка оптимизации!!!",
+      "class": "CheckingGraphicsPerformanceScene",
+      "ambient": "default white (1,1,1,1)",
+      "background": "default 0.5 gray",
+      "fog": "none",
+      "disableFPSLimit": true,
+      "frustumCulling": "disabled (RenderManager.DisableFrustum = true)",
+      "sun": null,
+      "skybox": null,
+      "props": {
+        "cubes": {
+          "count": 64000,
+          "params": "40*40*40 (Total=40), cube.mesh, position ((x-20)*5, (y-20)*5, (z-20)*5) for x,y,z in 0..39",
+          "texture": "random from GetAllTextures per cube",
+          "color": "random RGB each",
+          "name": "\"<x> : <y> : <z>\"",
+          "cycle": "every cube Transform.AddRotation(DT, DT*4, DT*6)"
+        },
+        "lights": {
+          "count": 90,
+          "params": "LightScript.MaxLights-10; point light; color random rgb, alpha = Total*8.3 = 332",
+          "position": "random inside (-200..200)^3 (=(rand-0.5)*2*40*5)",
+          "moveEvery": "5 seconds (all repositioned randomly to new random positions)",
+          "note": "commented-out block refers to AmbientLight/ScriptLight that no longer exists"
+        }
+      },
+      "compileError": "contains invalid bare Russian text line 'Измерялось в дефолтном окошке 800x600' and dangling commented code -> file does not compile"
+    },
+    {
+      "id": 2,
+      "name": "!!!Тест света!!!",
+      "class": "LightTestScene",
+      "ambient": "black (0,0,0,0)",
+      "background": "black (0,0,0,1)",
+      "fog": "none (commented)",
+      "sun": "FirstScene.DefaultSunLight()",
+      "skybox": null,
+      "helptext": "Wall(pos, wallpos, rot, size): CreateCube, Scale(size,1,size), Position = pos + wallpos*(size/2), Rotation=rot",
+      "props": {
+        "boxes": [
+          {
+            "center": [0, 0, 0], "size": 100,
+            "walls": [
+              { "pos": [0, -50, 0], "rotation": [0, 0, 0] },
+              { "pos": [0, 50, 0], "rotation": [0, 0, 0] },
+              { "pos": [0, 0, 50], "rotation": [90, 0, 0] },
+              { "pos": [0, 0, -50], "rotation": [90, 0, 0] },
+              { "pos": [50, 0, 0], "rotation": [0, 0, 90] },
+              { "pos": [-50, 0, 0], "rotation": [0, 0, 90] }
+            ],
+            "wallScale": [100, 1, 100],
+            "mesh": "cube.mesh", "texture": "default.png"
+          },
+          {
+            "center": [25, 25, 25], "size": 10,
+            "wallScale": [10, 1, 10],
+            "wallsDerived": "pos = center + (0,±1,0 or 0,0,±1 or ±1,0,0)*5; rotations same pattern (0,0,0) / (90,0,0) / (0,0,90)",
+            "mesh": "cube.mesh", "texture": "default.png"
+          }
+        ],
+        "spheres": [
+          { "mesh": "sphere.obj", "position": [-100, 0, 0], "scale": 30, "texture": "default.png" },
+          { "mesh": "sphere_flat.obj", "position": [-100, -30, 0], "scale": 30, "texture": "default.png" },
+          { "mesh": "sphere_wireframe.obj", "position": [-100, 30, 0], "scale": 30, "texture": "default.png" }
+        ],
+        "rotatedCube": { "mesh": "cube.mesh", "position": [100, 0, 0], "scale": 30, "rotation": [45, 45, 45], "texture": "default.png" },
+        "models": [
+          { "mesh": "test2.obj", "position": [0, 0, -100], "scale": 0.1, "rotation": [0, 0, 0], "texture": "default.png" },
+          { "mesh": "test3.obj", "position": [50, 0, -100], "scale": 0.3, "rotation": [0, 0, 0], "texture": "default.png" },
+          { "mesh": "131.obj", "position": [-50, 0, -100], "scale": 0.3, "rotation": [0, 0, 0], "texture": "default.png" }
+        ],
+        "rgbLights": [
+          { "list": "SinLightR", "color": [1, 0, 0, 500], "orbit": "pos = (sin(t)*40, 10, cos(t)*40)" },
+          { "list": "SinLightG", "color": [0, 1, 0, 500], "orbit": "pos = (sin(t)*40, 0, cos(t)*40)" },
+          { "list": "SinLightB", "color": [0, 0, 1, 500], "orbit": "pos = (sin(t)*40, -10, cos(t)*40)" }
+        ],
+        "rgbLightVisuals": {
+          "createdBy": "L(pos,color) adds light prop + sphere prop at same pos",
+          "sphere": { "mesh": "sphere.obj", "texture": "white.png", "scale": "color.a/80 = 6.25", "color": "same as light", "interactLight": "NOTHING" },
+          "movesTogetherWithLight": true
+        },
+        "tables": [
+          { "name": "TableAmbient", "origin": [0, 0, 100], "count": 100, "grid": "10x10", "sphereScale": 5, "positionStep": 100, "materialChannel": "Ambient.set(1, j, j, i*2) where i=x/10, j=y/10" },
+          { "name": "TableDiffuse", "origin": [0, 0, 150], "count": 100, "grid": "10x10", "sphereScale": 5, "positionStep": 100, "materialChannel": "Diffuse.set(1, j, j, i*2)" },
+          { "name": "TableSpecular", "origin": [0, 0, 200], "count": 100, "grid": "10x10", "sphereScale": 5, "positionStep": 100, "materialChannel": "Specular.set(1, j, j, i*2)" }
+        ]
+      },
+      "cycle": "moves rgb light lists and their spheres around orbit circles"
+    },
+    {
+      "id": 3,
+      "name": "!!!Тест физики!!!",
+      "class": "PhysicTestScene",
+      "ambient": "FirstScene.DefaultAmbientLight() = (198,221,255, 0.3)",
+      "background": "default 0.5 gray",
+      "fog": "none",
+      "sun": "FirstScene.DefaultSunLight()",
+      "skybox": "skybox/test.cubemap (base skybox/skybox_bak2.png 192x128, pixelated=true), scale 100",
+      "props": {
+        "platform": { "position": [0, -3, 10], "scale": [300, 1, 300], "static": true, "physics": true, "color": "random", "mesh": "default (cube.mesh)" },
+        "fallingBoxes": {
+          "count": 49,
+          "params": "i = 1..49 (float); position (i/5, 18*i, 10); scale 6 (uniform); static=false; mass=1; physics=true; color random; mesh default cube.mesh",
+          "note": "x = 0.2*i (0.2..9.8), y = 18*i (18..882), one column spacing 18"
+        },
+        "randomCubes": {
+          "count": 50,
+          "params": "name 'кубик <i>'; static=true; physics=true; color random; position ((rand-0.5)*500, rand*500, (rand-0.5)*500); scale (rand*100+1, rand*100+1, rand*100+1); mesh cube.mesh"
+        }
+      },
+      "cycle": "none (physics stepped by engine gravity -10)"
+    },
+    {
+      "id": 4,
+      "name": "!!!Тест скриптов!!!",
+      "class": "ScriptTestScene",
+      "startup": true,
+      "ambient": "FirstScene.DefaultAmbientLight() = (198,221,255, 0.3)",
+      "background": "default 0.5 gray",
+      "fog": "none",
+      "sun": "FirstScene.DefaultSunLight()",
+      "skybox": "skybox/default.cubemap, scale 100",
+      "props": {
+        "TestProp": { "count": 1, "name": "test propec", "mesh": "cube.mesh (CreateCube default)", "position": [0, 0, 0], "scale": 1, "texture": "default.png" }
+      },
+      "cycle": "none",
+      "experement": "ID 1 toggles TestProp active, ID 2 logs TestProp.GetShortName()",
+      "compileError": "contains invalid bare Russian text line 'ДОДЕЛАЙ EVENTS ...' -> file does not compile"
+    }
+  ],
+  "compileState": {
+    "buildable": false,
+    "reasons": [
+      "ScriptTestScene.java: bare Russian text without comment inside Experement()",
+      "CheckingGraphicsPerformanceScene.java: bare Russian text without comment, plus commented legacy code referencing removed classes (AmbientLight, ScriptLight, SceneManager.SetAmbientLight)"
+    ],
+    "prebuiltArtifacts": ["libs/woowzcore.jar (42.5 MB)", "libs/Woowzcore.exe (42.9 MB)", "build/docs/javadoc (generated docs of older classes like SkyboxScript/Render2DScript/Render3DScript)"]
+  }
+}

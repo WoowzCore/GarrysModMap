@@ -1,0 +1,239 @@
+{
+  "repo": {
+    "url": "https://github.com/Woowz11/Woowzcore-very-very-very-old",
+    "branch": "main",
+    "clonePath": "C:/Users/Woowz11/AppData/Local/Temp/opencode/woowz/Woowzcore-very-very-very-old (shallow clone)",
+    "engine": "Java + LWJGL (OpenGL) + JOML + JBullet + Assimp + STBImage + image4j (ICO)",
+    "version": "0.14.928 (Release=0, Commit=14, Patch=928; + ' DEV' when run in IDE)",
+    "versionDescription": "Строка 6 🧐",
+    "window": {
+      "title": "Woowzcore <version> | <description> (MainWindowTitle())",
+      "defaultSize": [800, 600],
+      "fullscreen": false
+    },
+    "artifactNotes": [
+      "build/libs/woowzcore.jar and libs/Woowzcore.exe + libs/run.bat exist in repo",
+      "build/docs/javadoc is stale (mentions removed classes Render2DScript/Render3DScript/SkyboxScript)"
+    ],
+    "buildableFromSource": false,
+    "compileErrors": [
+      "ScriptTestScene.java line ~60: bare Russian text 'ДОДЕЛАЙ EVENTS И ТЫ ХОТЕЛ ИХ ПРИВЯЗАТЬ ...' inside Experement()",
+      "CheckingGraphicsPerformanceScene.java line ~22: bare Russian text 'Измерялось в дефолтном окошке 800x600' inside class body; also legacy commented code referencing removed AmbientLight/ScriptLight"
+    ],
+    "sourceCounts": { "javaFiles": 125, "meshFiles": 22, "textureFiles": 22, "shaderFiles": 9, "fontFiles": 1 }
+  },
+  "entryAndLoop": {
+    "start": "woowzcore/Start.java -> Game.RunGame()",
+    "installOrder": [
+      "ChaosManager.Install (SHA-256 personal seed from <gameFolder>/Chaos/Seed, generates 100..10000-char random string if missing)",
+      "ResourceManager.ReadResources (shaders, textures, meshes, fonts; each stored into TreeMap => alphabetically sorted)",
+      "LWJGL init (GLFW + GL, window 800x600)",
+      "PhysicManager.Install (JBullet DiscreteDynamicsWorld, gravity (0,-10,0))",
+      "Controls.Install",
+      "SceneManager.Install (register 5 scenes, select StartupScene)",
+      "Discord.Install (RPC)",
+      "Cycle.Install (main loop)"
+    ],
+    "sceneSwitchPerFrame": "SceneManager.UpdateSceneBeforeCycle applies pending ChangeToThisScene; Scene.Clear removes props/rigidbodies; UpdateCacheAfterSet rebuilds props (UI + standard + startup); Camera.Reset; ApplySettings sets background color; updates FPS limiter",
+    "cyclePerFrame": [
+      "UIManager.Cycle (compass rotation, FPS text/color, clock hand angles from local time, clock text HH:MM, debug texts)",
+      "StandardPropsCycle (flashlight light position = camera, rotation lerp to camera, direction from rotation)",
+      "PhysicManager.Cycle (World.stepSimulation(DT, 5))",
+      "ScriptsCycle (hover enter/inside/exit on UI scripts; for each active prop: enabled scripts Cycle(DT); scene.Cycle(DT))"
+    ]
+  },
+  "camera": {
+    "defaultFOV": 60,
+    "fovLimits": [1, 179],
+    "clippingDistance": [0.01, 10000],
+    "positionOnReset": [0, 0, 0],
+    "rotationOnReset": [0, 0],
+    "defaultMoveSpeed": 0.1,
+    "moveKeys": "W/S forward/back, A/D strafe, SPACE up, LEFT_CONTROL down; arrows rotate; mouse rotates when captured",
+    "speedMultipliers": { "SHIFT": 4, "SHIFT+TAB": 80, "TAB": 20, "SHIFT+CAPS_LOCK": 0.25, "CAPS_LOCK": 0.05 },
+    "fovKeys": "= decrease, - increase (rate 0.01 * speed * DT); mouse wheel: pow(|y|,2)/20 multiplier",
+    "mouseSensitivity": 0.2,
+    "projection": "perspective(FOV, aspect, clip) * FlipZ * view; view = rotate(X) * rotate(Y) * translate(-pos)"
+  },
+  "physics": {
+    "library": "JBullet",
+    "gravity": [0, -10, 0],
+    "friction": 10,
+    "restitution": 0,
+    "defaultMass": 1,
+    "staticMass": 0,
+    "collider": "Collider3D.Box(1) scaled by Transform.Scale (unit cube collider)",
+    "bounceFloor": "if Transform.Position.y < -300 then reverse velocity.y",
+    "knownBugs": [
+      "PhysicScript.SetRotation calls SetPositionClear instead of SetRotationClear",
+      "bugs.md: invisible jbullet collision at origin (0,0,0)",
+      "PhysicScript.Install creates rigidbody with collider before scale applied; SetScale rebuilds body"
+    ]
+  },
+  "lighting": {
+    "maxLights": 100,
+    "types": ["AMBIENT (1)", "POINT (2)", "SPOT (3)", "SUN (4)"],
+    "defaults": {
+      "type": "POINT",
+      "color": [1, 1, 1, 1],
+      "constant": 0,
+      "linear": 1,
+      "exponent": 2,
+      "direction": [0, 0, 1],
+      "cutOff": 45,
+      "spotExponent": 1
+    },
+    "sunDefaultsFromFirstScene": { "direction": [-1, -1, -1], "color32": [255, 255, 236], "alpha": 0.45 },
+    "sceneAmbientDefault": [1, 1, 1, 1],
+    "alphaConvention": "light alpha is intensity (e.g. 45, 500, 332)"
+  },
+  "transformAndMesh": {
+    "matrix": "translate(pos) * rotateX(rx) * rotateY(ry) * rotateZ(rz) * scale(scale) * scale(0.5)",
+    "defaultScale": [1, 1, 1],
+    "scaleSemantics": "final size = meshBounds * Scale * 0.5; e.g. cube.mesh 2^3 at Scale 1 = 1^3 world units",
+    "meshDiameter": "Mesh.Diameter = max(abs(vertex)) computed at load (used for frustum culling radius = Mesh.Diameter * Transform.GetDiameter())",
+    "meshChaos": "Mesh constructor adds ChaosManager.BrokenDoubleN1_1RareBig(100)*10 to every vertex component and BrokenDoubleN1_1RareBig(100) to every UV; disabled when Stable or Brokenness=0"
+  },
+  "chaos": {
+    "purpose": "Personal-seed driven 'brokenness' that corrupts meshes/UVs and UI text/font rendering",
+    "seedFile": "<gameFolder>/Chaos/Seed",
+    "brokenness": "Brokenness = CustomBrokenness>0 ? CustomBrokenness : (Stable ? 0 : GetRandom0_1RareBig(PersonalSeedL,100))",
+    "buildDefaults": "Game.CustomBrokenness = 0; Game.Stable = false (flag set by launch argument); bugs.md notes brokenness is always 0 in build",
+    "api": ["Broken()", "Broken(seed)", "BrokenX(d)", "BrokenDouble0_1", "BrokenDoubleN1_1", "BrokenDoubleN1_1RareBig(Rare)"]
+  },
+  "materials": {
+    "class": "woowzcore.object.Material",
+    "defaults": {
+      "texture": "default.png",
+      "shader": "default.shader (fallback error.shader)",
+      "color": [1, 1, 1, 1],
+      "ambient": [0, 0, 0, 1],
+      "diffuse": [1, 1, 1, 1],
+      "specular": [1, 1, 1, 1],
+      "reflectance": 0.0,
+      "interactLight": "NORMAL (NOTHING skips lighting)"
+    },
+    "note": "Color fields are Color(r,g,b,a) scalars; Setters like Ambient.set(1,j,j,i*2) pass raw floats (alpha can exceed 1, used as light attenuation/strength)"
+  },
+  "shaders": {
+    "files": ["default.shader/.vert/.frag (default material)", "test.shader/.frag", "default2D.shader/.vert (UI)", "error.shader/.frag"],
+    "refs": "Shaders.DEFAULT2D, Shaders.DefaultShader, Shaders.ErrorShader"
+  },
+  "textures": {
+    "detailsFile": "OTHER/AITRASH/context/java_repo_assets.json",
+    "registryCount": 190,
+    "loadOrder": "PNG sorted -> ICO sorted (as PNG, name keeps .ico) -> CUBEMAP sorted (3x2 atlas split into faces) -> crops sorted (.crops children via HashMap, unordered) -> .crop files sorted",
+    "cropFiles": {
+      "test_crop.crop": { "base": "test4.png", "pixel": true, "x": 476, "y": 451, "w": 34, "h": 28 },
+      "test_crop2.crop": { "base": "test4.png", "normalized": true, "x": 0.671875, "y": 0.748046875, "w": 0.25390625, "h": 0.205078125, "pixels": [344, 383, 130, 105] }
+    },
+    "pixelatedFlag": ["windowgui.png", "test4.png", "default.png", "error.png", "buttons.png", "skybox/test.cubemap"],
+    "animatedTexture": { "test6.png": { "size": 64, "speed": 10 } },
+    "cubemaps": {
+      "skybox/default.cubemap": "base skybox/skybox.png 3072x2048 -> faces 1024x1024",
+      "skybox/empty.cubemap": "base skybox/empty.png 3x2 -> faces 1x1 (null cubemap)",
+      "skybox/test.cubemap": "base skybox/skybox_bak2.png 192x128 -> faces 64x64"
+    }
+  },
+  "fonts": {
+    "file": "assets/fonts/default.font",
+    "atlas": "font.png 2048x512, 32x8 grid, 158 crop entries in font.png.crops (156 active + commented duplicates), glyph cell 64x64, names font_<char> (e.g. font_0, font_ц, font_unknown)",
+    "buttonsCrops": "buttons.png 171x44 grid 3x2, 6 crops 57x22: button_hide/window/close (+ _h hover)"
+  },
+  "ui": {
+    "standardGUI": {
+      "overlay": "windowgui.png full-window 2D sprite (SetScaleFull = windowW/100, windowH/100)",
+      "title": "window title text at (-0.95, 0.89, 0)",
+      "fps": "text at (-0.9, 0.6, 0), red when FPS<20",
+      "debugTexts": "TotalObjects at (-0.9,0.5), HoverUI at (-0.9,0.4), hidden unless DebugGUI (SwitchDebugGUI)",
+      "compass": "arrow.obj mesh + test5.png, pos (0.8,0.6,-50), scale 0.5, rotation = camera rotation (x,y,0)",
+      "buttons": [
+        { "texture": "button_hide.crop / button_hide_h.crop", "positionPx": [622, 23], "scalePx": [57, 22] },
+        { "texture": "button_window.crop / button_window_h.crop", "positionPx": [691, 23], "scalePx": [57, 22] },
+        { "texture": "button_close.crop / button_close_h.crop", "positionPx": [760, 23], "scalePx": [57, 22] }
+      ],
+      "clock": {
+        "pivotPx": [38, 562],
+        "second": { "scale": [0.05, -1], "z": 1 },
+        "minute": { "scale": [0.1, -1], "z": 1 },
+        "hour": { "scale": [0.15, -0.6], "z": 1 },
+        "handsTexture": "white.png",
+        "rotations": "hour = -(hour%12 + min/60 + sec/3600)*30; minute = -(min + sec/60)*6; second = -sec*6",
+        "text": "HH:MM text at pivotPx, scale 0.25"
+      }
+    },
+    "uiPropCreation": "CreateUI = CreateSprite (Mesh2D default sprite mesh, DEFAULT2D shader) + ScaleWithScreen + ZLayering + UIScript; CreateText = TextScript + sprite mesh + DEFAULT2D; CreateButton = sprite + UIButtonScript (HoverTexture + Action IntConsumer; no actions bound in AddStandardGUI)"
+  },
+  "commands": [
+    { "name": "arguments", "description": "Показывает аргументы для запуска игры" },
+    { "name": "chromakey", "description": "Установить цвет на задний фон" },
+    { "name": "clear", "description": "Очищает консоль" },
+    { "name": "crash", "description": "Вызвать краш" },
+    { "name": "echo", "description": "Пишет в консоли написанный аргумент (\\n для новой строки)" },
+    { "name": "error", "description": "Отправляет ошибку в консоль" },
+    { "name": "exit", "description": "Выйти из игры" },
+    { "name": "freeze", "description": "Замедлить игру, каждый кадр" },
+    { "name": "help", "description": "Пишет информацию об всех командах" },
+    { "name": "helpcontrols", "description": "Показывает управление в игре" },
+    { "name": "info", "description": "Пишет общую информацию" },
+    { "name": "inforesource", "description": "Пишет общую информацию об ресурсах" },
+    { "name": "scenes", "description": "Выводит список всех сцен" },
+    { "name": "seedpersonal", "description": "Пишет ваш персональный сид" },
+    { "name": "setscene", "description": "Установить сцену" },
+    { "name": "setscreensize", "description": "Установить размер окну" },
+    { "name": "testmessage", "description": "Пишет в консоли разные тестовые сообщения" }
+  ],
+  "resources": {
+    "meshesDetailsFile": "OTHER/AITRASH/context/java_repo_assets.json",
+    "meshSingles": "cube.mesh, cube_invert.mesh, line.mesh, polygon.mesh, skybox.mesh, sprite.mesh, square.mesh, square_hard.mesh (all custom .mesh JSON with /* comments */)",
+    "meshObjs": "131.obj (teapot), arrow.obj (HUD compass), neyznaha.obj (humanoid), sphere.obj, sphere_flat.obj, sphere_wireframe.obj, test.obj (Alfa 147; 20 groups, 28 materials, mtllib ./Alfa147_bymaterial.mtl NOT in repo), test1.obj (plain 2x2x2 cube, unused), test2.obj (rock), test3.obj (pear), test4.obj (blocky prop)",
+    "meshFbx": "point.fbx, skysphere.fbx, test5.fbx",
+    "meshInfoFiles": { "131.obj.info": { "double_side": true, "invert_normals": true }, "skysphere.fbx.info": { "double_side": true }, "sprite.mesh.info": { "double_side": true } },
+    "meshDiskCountNote": "meshes directory has 22 payload files + .info files",
+    "fonts": "assets/fonts/default.font",
+    "shaders": "assets/shaders/*.shader/.vert/.frag"
+  },
+  "bugsAndRoadmap": {
+    "bugsMd": [
+      "copying from console produces HTML-like spaces instead of normal spaces",
+      "when personal seed is small, brokenness seems small too",
+      "brokenness is always 0 in the build",
+      "invisible jbullet collision at world origin (0,0,0)",
+      "collider2D check note",
+      "'Рендерится: ? (?)' debug label breaks after entering checking-performance scene (frustum disable not restored)"
+    ],
+    "roadmapOpenHighlights": [
+      "fix scripts only addable/removable at scene init",
+      "fix fog / return fog",
+      "fix all bugs.md items",
+      "nicer shaders/presets",
+      "finish/rename console commands",
+      "debug window; texture dump command; resizable window; loading screen; main menu; settings",
+      "animated textures and more texture formats (jpg/gif) + reload on scene change",
+      "frutiger-aero style interface",
+      "mouse center/capture rework",
+      "launch arguments polish; hide console except dev mode",
+      "custom cursor; normal maps; post-processing; shadows; AO; grass shader",
+      "3D-2D sprites/rotating sprites; mirror/reflective surfaces/portals; particles; sound; internet; music; JBullet polish + raycasts"
+    ],
+    "codeSmells": [
+      "Scene.UpdateCacheAfterSet adds UI + standard props to every scene",
+      "Two scene classes contain raw Russian text not in comments (source does not compile)",
+      "test.obj references missing MTL file; textures for car absent",
+      "ResourceManager uses TreeMap => load order alphabetical; .crops children use HashMap => order unstable",
+      "MeshManager fallback for missing mesh returns Meshes.DefaultMesh (cube.mesh) with Console.Warn"
+    ]
+  },
+  "scenePortRelevantFacts": {
+    "firstSceneLiteralFile": "OTHER/AITRASH/context/java_first_scene.json",
+    "allScenesFile": "OTHER/AITRASH/context/java_repo_scenes.json",
+    "assetsFile": "OTHER/AITRASH/context/java_repo_assets.json",
+    "startupSceneIsScriptTestScene": true,
+    "firstSceneNameForSetScene": "!!!Тестовая сцена!!!",
+    "sizes": "Java unit -> 64 GMod units derived from cube 1 unit = 64-unit MDL; FirstScene coordinates are literal with values up to 2000 (test4) and row x*100 up to 1900",
+    "worldFitWarning": "map_woowzcore_java world is sphere radius 15000 GMod units (234 Java units at 64/unit); far FirstScene objects need rescale/compression decision",
+    "physicTestSceneExists": true,
+    "textureWallCount": 190,
+    "textureWallOrder": "see loadOrder array in java_repo_assets.json"
+  }
+}

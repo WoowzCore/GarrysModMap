@@ -401,6 +401,14 @@ Shift+Caps ×0.25, `=`/`-`, колесо. Не хватает:
 
 ### Сцена (в работе)
 
+- Подробная раскладка `FirstScene` (позиции/поворот/масштаб/модель/материал каждого блока):
+  `OTHER/AITRASH/context/java_first_scene.json`.
+- Полный разбор клона Java-репозитория (`Woowz11/Woowzcore-very-very-very-old`):
+  `OTHER/AITRASH/context/java_repo_overview.json` (движок, камера, физика, свет,
+  материалы, шейдеры, UI, команды, баги, roadmap),
+  `OTHER/AITRASH/context/java_repo_scenes.json` (все 5 сцен и менеджер сцен),
+  `OTHER/AITRASH/context/java_repo_assets.json` (все 26 текстур с размерами, 190
+  зарегистрированных текстур в порядке загрузки, кропы, 22 меша с габаритами).
 - Границы мира подтверждены по `maps/woowzcore_java.vmf`: 6 нодро-солидов,
   пустая коробка `-15328..15328` по X/Y/Z, оболочка 32 юнита (`15328..15360`).
 - Сцена из `preview.png` — это скайбокс + большая плоскость пола + куб.

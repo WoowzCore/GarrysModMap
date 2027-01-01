@@ -1,0 +1,1971 @@
+{
+  "generatedAt": "2027-01-01T13:16:41.220Z",
+  "tool": "OTHER/tools/compare_models.js",
+  "javaAssetsDir": "C:/Users/Woowz11/AppData/Local/Temp/opencode/woowz/Woowzcore-very-very-very-old/src/main/resources/assets/meshes",
+  "addonRoot": "W:\\Programs\\Steam\\steamapps\\common\\GarrysMod\\garrysmod\\addons\\GarrysModMap",
+  "notes": [
+    "Source coordinates are Java mesh-space coordinates as returned by Assimp (Java mesh files: OBJ verbatim; .mesh JSON with z negated like MeshManager.Load; FBX with node transform baked like aiProcess_PreTransformVertices).",
+    "MDL coordinates are VVD LOD0 vertex positions from the compiled ported model (includes blender export, $scale and $autocenter).",
+    "Fit model: mdl_point = scale * R * src_point + offset, R is a proper signed axis permutation (det +1).",
+    "Java renders a prop as: world_java = P + Rj * (Sj .* 0.5 * src_point). Rj = Rx(deg) * Ry(deg) * Rz(deg), Sj is per-axis Transform.Scale.",
+    "GMod world mapping used by the port: gmod = 64 * C * java, C(x,y,z) = (x, -z, y).",
+    "Spawn correction in GMod for a Java prop placed at (P, Rj, Sj): pos_g = 64*C(P) - scale_g * Rg * offset; Rg = C * Rj * R^T; scale_g = 32 * Sj_uniform / scale (SetModelScale)."
+  ],
+  "models": [
+    {
+      "id": "cube",
+      "javaMesh": "cube.mesh",
+      "mdl": "models/woowz11/other/woowzcore/cube.mdl",
+      "note": "user called it woowzcore_cube.obj (source is cube.mesh)",
+      "source": {
+        "file": "cube.mesh",
+        "format": "mesh",
+        "vertices": 24,
+        "bounds": {
+          "min": [
+            -1,
+            -1,
+            -1
+          ],
+          "max": [
+            1,
+            1,
+            1
+          ],
+          "size": [
+            2,
+            2,
+            2
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "mdlInfo": {
+        "headerName": "woowz11/other/woowzcore/cube.mdl",
+        "mdlVersion": 48,
+        "hullMin": [
+          -32.25,
+          -32.25,
+          -32.25
+        ],
+        "hullMax": [
+          32.25,
+          32.25,
+          32.25
+        ],
+        "viewBbMin": [
+          0,
+          0,
+          0
+        ],
+        "viewBbMax": [
+          0,
+          0,
+          0
+        ],
+        "vvdVertices": 24,
+        "bounds": {
+          "min": [
+            -32,
+            -32,
+            -32
+          ],
+          "max": [
+            32,
+            32,
+            32
+          ],
+          "size": [
+            64,
+            64,
+            64
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fit": {
+        "model": "mdl = scale * R * src + offset",
+        "scale": 32.00000254,
+        "rotationMatrix": [
+          [
+            0,
+            0,
+            -1
+          ],
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "axisMap": "mdlX=-srcZ, mdlY=-srcX, mdlZ=+srcY",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "offsetNote": "point added to every scaled+rotated source vertex to get MDL local coordinates (MDL is $autocenter-ed, normally offset = -scale*R*srcCenter)",
+        "sourceCenterMappedIntoMdl": [
+          0,
+          0,
+          0
+        ],
+        "bboxResidual": {
+          "maxRelPct": 0,
+          "rmsRelPct": 0,
+          "axisRatios": {
+            "x": 32.000004,
+            "y": 32,
+            "z": 32.000004
+          },
+          "nonUniformSpreadPct": 0
+        },
+        "shapeCheck": {
+          "samples": 24,
+          "outsideGrid": 0,
+          "mean": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "meanPctDiag": 0,
+          "p95PctDiag": 0,
+          "maxPctDiag": 0,
+          "diagonal": 110.8513
+        },
+        "shapeStatus": "exact",
+        "attributeCheck": {
+          "sampled": 24,
+          "posMatched": 24,
+          "normalMatchFrac": 1,
+          "normalMeanDot": 1,
+          "uvModes": {
+            "same": {
+              "meanErr": 0,
+              "checked": 24,
+              "mismatchFrac": 0
+            },
+            "vflip": {
+              "meanErr": 1,
+              "checked": 24,
+              "mismatchFrac": 1
+            }
+          },
+          "bestMode": "same",
+          "bestMeanErr": 0,
+          "uvChecked": 24
+        },
+        "resolvedBy": "shape+normal+uv",
+        "bboxCandidates": 24,
+        "shapePassingCandidates": 24,
+        "ambiguous": false,
+        "ambiguityNote": null
+      },
+      "spawnCorrection": {
+        "gmodScaleForJavaScale1": 1,
+        "formula": "gmod scale = 32 * javaScale / fit.scale; gmod angles = C * Rj * R^T; gmod pos = 64*C(P) - gmodScale * Rg * offset",
+        "gmodEntityOriginOffset": "MDL origin sits at offset/scale in Java source coordinates",
+        "addonJavaToGmod": "C(x,y,z) = (x, -z, y), 64 GMod units per Java world unit"
+      }
+    },
+    {
+      "id": "square",
+      "javaMesh": "square.mesh",
+      "mdl": "models/woowz11/other/woowzcore/square.mdl",
+      "note": "user called it woowzcore_square.obj (source is square.mesh); symmetric plate: 2 axis maps give identical textured geometry",
+      "source": {
+        "file": "square.mesh",
+        "format": "mesh",
+        "vertices": 4,
+        "bounds": {
+          "min": [
+            -1,
+            -1,
+            0
+          ],
+          "max": [
+            1,
+            1,
+            0
+          ],
+          "size": [
+            2,
+            2,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "mdlInfo": {
+        "headerName": "woowz11/other/woowzcore/square.mdl",
+        "mdlVersion": 48,
+        "hullMin": [
+          -0.053,
+          -32,
+          -32
+        ],
+        "hullMax": [
+          0.053,
+          32,
+          32
+        ],
+        "viewBbMin": [
+          0,
+          0,
+          0
+        ],
+        "viewBbMax": [
+          0,
+          0,
+          0
+        ],
+        "vvdVertices": 24,
+        "bounds": {
+          "min": [
+            -0.053,
+            -32,
+            -32
+          ],
+          "max": [
+            0.053,
+            32,
+            32
+          ],
+          "size": [
+            0.1059,
+            64,
+            64
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fit": {
+        "model": "mdl = scale * R * src + offset",
+        "scale": 32,
+        "rotationMatrix": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "axisMap": "mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "offsetNote": "point added to every scaled+rotated source vertex to get MDL local coordinates (MDL is $autocenter-ed, normally offset = -scale*R*srcCenter)",
+        "sourceCenterMappedIntoMdl": [
+          0,
+          0,
+          0
+        ],
+        "bboxResidual": {
+          "maxRelPct": 0.166,
+          "rmsRelPct": 0,
+          "axisRatios": {
+            "x": {
+              "thicknessAdded": 0.105928
+            },
+            "y": 32,
+            "z": 32
+          },
+          "nonUniformSpreadPct": 0
+        },
+        "shapeCheck": {
+          "samples": 4,
+          "outsideGrid": 0,
+          "mean": 0.053,
+          "p50": 0.053,
+          "p95": 0.053,
+          "max": 0.053,
+          "meanPctDiag": 0.059,
+          "p95PctDiag": 0.059,
+          "maxPctDiag": 0.059,
+          "diagonal": 90.5097
+        },
+        "shapeStatus": "exact",
+        "attributeCheck": {
+          "sampled": 4,
+          "posMatched": 4,
+          "normalMatchFrac": 1,
+          "normalMeanDot": 1,
+          "uvModes": {
+            "same": {
+              "meanErr": 0,
+              "checked": 4,
+              "mismatchFrac": 0
+            },
+            "vflip": {
+              "meanErr": 1,
+              "checked": 4,
+              "mismatchFrac": 1
+            }
+          },
+          "bestMode": "same",
+          "bestMeanErr": 0,
+          "uvChecked": 4
+        },
+        "resolvedBy": "pipeline-rotation (symmetric plate)",
+        "assumedRotation": "mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY",
+        "bboxCandidates": 8,
+        "shapePassingCandidates": 8,
+        "ambiguous": true,
+        "ambiguityNote": "2 axis mappings fit geometrically (symmetric geometry). Rotation assumed equal to the port pipeline (mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY); user changed only scale/position. All candidates: mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY | mdlX=-srcZ, mdlY=+srcX, mdlZ=-srcY"
+      },
+      "spawnCorrection": {
+        "gmodScaleForJavaScale1": 1,
+        "formula": "gmod scale = 32 * javaScale / fit.scale; gmod angles = C * Rj * R^T; gmod pos = 64*C(P) - gmodScale * Rg * offset",
+        "gmodEntityOriginOffset": "MDL origin sits at offset/scale in Java source coordinates",
+        "addonJavaToGmod": "C(x,y,z) = (x, -z, y), 64 GMod units per Java world unit"
+      }
+    },
+    {
+      "id": "car",
+      "javaMesh": "test.obj",
+      "mdl": "models/woowz11/other/woowzcore/car.mdl",
+      "note": null,
+      "source": {
+        "file": "test.obj",
+        "format": "obj",
+        "vertices": 53012,
+        "bounds": {
+          "min": [
+            -38.0473,
+            -94.8719,
+            0.108
+          ],
+          "max": [
+            38.0473,
+            69.2858,
+            64.9415
+          ],
+          "size": [
+            76.0945,
+            164.1577,
+            64.8334
+          ],
+          "center": [
+            0,
+            -12.793,
+            32.5247
+          ]
+        }
+      },
+      "mdlInfo": {
+        "headerName": "woowz11/other/woowzcore/car.mdl",
+        "mdlVersion": 48,
+        "hullMin": [
+          -82.0788,
+          -38.0473,
+          -32.4167
+        ],
+        "hullMax": [
+          82.0788,
+          38.0473,
+          32.4167
+        ],
+        "viewBbMin": [
+          0,
+          0,
+          0
+        ],
+        "viewBbMax": [
+          0,
+          0,
+          0
+        ],
+        "vvdVertices": 52424,
+        "bounds": {
+          "min": [
+            -82.0788,
+            -38.0473,
+            -32.4167
+          ],
+          "max": [
+            82.0788,
+            38.0473,
+            32.4167
+          ],
+          "size": [
+            164.1577,
+            76.0945,
+            64.8334
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fit": {
+        "model": "mdl = scale * R * src + offset",
+        "scale": 1,
+        "rotationMatrix": [
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "axisMap": "mdlX=-srcY, mdlY=+srcX, mdlZ=+srcZ",
+        "offset": [
+          -12.793,
+          0,
+          -32.5247
+        ],
+        "offsetNote": "point added to every scaled+rotated source vertex to get MDL local coordinates (MDL is $autocenter-ed, normally offset = -scale*R*srcCenter)",
+        "sourceCenterMappedIntoMdl": [
+          12.793,
+          0,
+          32.5247
+        ],
+        "bboxResidual": {
+          "maxRelPct": 0,
+          "rmsRelPct": 0,
+          "axisRatios": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "nonUniformSpreadPct": 0
+        },
+        "shapeCheck": {
+          "samples": 603,
+          "outsideGrid": 0,
+          "mean": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "meanPctDiag": 0,
+          "p95PctDiag": 0,
+          "maxPctDiag": 0,
+          "diagonal": 192.2017
+        },
+        "shapeStatus": "exact",
+        "attributeCheck": {
+          "sampled": 3007,
+          "posMatched": 3007,
+          "normalMatchFrac": 1,
+          "normalMeanDot": 1,
+          "uvModes": {
+            "same": {
+              "meanErr": 0.6894,
+              "checked": 3007,
+              "mismatchFrac": 0.697
+            },
+            "vflip": {
+              "meanErr": 38.9921,
+              "checked": 3007,
+              "mismatchFrac": 0.98
+            }
+          },
+          "bestMode": "same",
+          "bestMeanErr": 0.6894,
+          "uvChecked": 3007
+        },
+        "resolvedBy": "shape",
+        "bboxCandidates": 4,
+        "shapePassingCandidates": 1,
+        "ambiguous": false,
+        "ambiguityNote": null
+      },
+      "spawnCorrection": {
+        "gmodScaleForJavaScale1": 32,
+        "formula": "gmod scale = 32 * javaScale / fit.scale; gmod angles = C * Rj * R^T; gmod pos = 64*C(P) - gmodScale * Rg * offset",
+        "gmodEntityOriginOffset": "MDL origin sits at offset/scale in Java source coordinates",
+        "addonJavaToGmod": "C(x,y,z) = (x, -z, y), 64 GMod units per Java world unit"
+      }
+    },
+    {
+      "id": "teapot",
+      "javaMesh": "131.obj",
+      "mdl": "models/woowz11/other/woowzcore/teapot.mdl",
+      "note": null,
+      "source": {
+        "file": "131.obj",
+        "format": "obj",
+        "vertices": 530,
+        "bounds": {
+          "min": [
+            -84.4453,
+            -39.8754,
+            -57.9589
+          ],
+          "max": [
+            98.2769,
+            49.6647,
+            55.7428
+          ],
+          "size": [
+            182.7222,
+            89.5401,
+            113.7017
+          ],
+          "center": [
+            6.9158,
+            4.8947,
+            -1.108
+          ]
+        }
+      },
+      "mdlInfo": {
+        "headerName": "woowz11/other/woowzcore/teapot.mdl",
+        "mdlVersion": 48,
+        "hullMin": [
+          -14.4627,
+          -23.0903,
+          -11.4425
+        ],
+        "hullMax": [
+          14.4627,
+          23.0904,
+          11.4425
+        ],
+        "viewBbMin": [
+          0,
+          0,
+          0
+        ],
+        "viewBbMax": [
+          0,
+          0,
+          0
+        ],
+        "vvdVertices": 530,
+        "bounds": {
+          "min": [
+            -14.2127,
+            -22.8403,
+            -11.1925
+          ],
+          "max": [
+            14.2127,
+            22.8403,
+            11.1925
+          ],
+          "size": [
+            28.4254,
+            45.6805,
+            22.385
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fit": {
+        "model": "mdl = scale * R * src + offset",
+        "scale": 0.25,
+        "rotationMatrix": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "axisMap": "mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY",
+        "offset": [
+          0.277,
+          -1.729,
+          -1.2237
+        ],
+        "offsetNote": "point added to every scaled+rotated source vertex to get MDL local coordinates (MDL is $autocenter-ed, normally offset = -scale*R*srcCenter)",
+        "sourceCenterMappedIntoMdl": [
+          -0.277,
+          1.729,
+          1.2237
+        ],
+        "bboxResidual": {
+          "maxRelPct": 0,
+          "rmsRelPct": 0,
+          "axisRatios": {
+            "x": 0.25,
+            "y": 0.25,
+            "z": 0.25
+          },
+          "nonUniformSpreadPct": 0
+        },
+        "shapeCheck": {
+          "samples": 530,
+          "outsideGrid": 0,
+          "mean": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "meanPctDiag": 0,
+          "p95PctDiag": 0,
+          "maxPctDiag": 0,
+          "diagonal": 58.2736
+        },
+        "shapeStatus": "exact",
+        "attributeCheck": null,
+        "resolvedBy": "shape",
+        "bboxCandidates": 4,
+        "shapePassingCandidates": 1,
+        "ambiguous": false,
+        "ambiguityNote": null
+      },
+      "spawnCorrection": {
+        "gmodScaleForJavaScale1": 127.999999,
+        "formula": "gmod scale = 32 * javaScale / fit.scale; gmod angles = C * Rj * R^T; gmod pos = 64*C(P) - gmodScale * Rg * offset",
+        "gmodEntityOriginOffset": "MDL origin sits at offset/scale in Java source coordinates",
+        "addonJavaToGmod": "C(x,y,z) = (x, -z, y), 64 GMod units per Java world unit"
+      }
+    },
+    {
+      "id": "pear",
+      "javaMesh": "test3.obj",
+      "mdl": "models/woowz11/other/woowzcore/pear.mdl",
+      "note": null,
+      "source": {
+        "file": "test3.obj",
+        "format": "obj",
+        "vertices": 928,
+        "bounds": {
+          "min": [
+            -83.2333,
+            8.4287,
+            -141.1419
+          ],
+          "max": [
+            112.3369,
+            280.0435,
+            64.2234
+          ],
+          "size": [
+            195.5701,
+            271.6147,
+            205.3653
+          ],
+          "center": [
+            14.5518,
+            144.2361,
+            -38.4592
+          ]
+        }
+      },
+      "mdlInfo": {
+        "headerName": "woowz11/other/woowzcore/pear.mdl",
+        "mdlVersion": 48,
+        "hullMin": [
+          -105.4434,
+          -97.7851,
+          -144.4068
+        ],
+        "hullMax": [
+          104.6523,
+          98.2674,
+          135.8074
+        ],
+        "viewBbMin": [
+          0,
+          0,
+          0
+        ],
+        "viewBbMax": [
+          0,
+          0,
+          0
+        ],
+        "vvdVertices": 928,
+        "bounds": {
+          "min": [
+            -102.6827,
+            -97.7851,
+            -135.8074
+          ],
+          "max": [
+            102.6827,
+            97.7851,
+            135.8074
+          ],
+          "size": [
+            205.3653,
+            195.5701,
+            271.6147
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fit": {
+        "model": "mdl = scale * R * src + offset",
+        "scale": 1,
+        "rotationMatrix": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "axisMap": "mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY",
+        "offset": [
+          38.4592,
+          -14.5518,
+          -144.2361
+        ],
+        "offsetNote": "point added to every scaled+rotated source vertex to get MDL local coordinates (MDL is $autocenter-ed, normally offset = -scale*R*srcCenter)",
+        "sourceCenterMappedIntoMdl": [
+          -38.4592,
+          14.5518,
+          144.2361
+        ],
+        "bboxResidual": {
+          "maxRelPct": 0,
+          "rmsRelPct": 0,
+          "axisRatios": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "nonUniformSpreadPct": 0
+        },
+        "shapeCheck": {
+          "samples": 928,
+          "outsideGrid": 0,
+          "mean": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "meanPctDiag": 0,
+          "p95PctDiag": 0,
+          "maxPctDiag": 0,
+          "diagonal": 392.6794
+        },
+        "shapeStatus": "exact",
+        "attributeCheck": {
+          "sampled": 4584,
+          "posMatched": 4584,
+          "normalMatchFrac": 1,
+          "normalMeanDot": 1,
+          "uvModes": {
+            "same": {
+              "meanErr": 0,
+              "checked": 4584,
+              "mismatchFrac": 0
+            },
+            "vflip": {
+              "meanErr": 0.4375,
+              "checked": 4584,
+              "mismatchFrac": 0.92
+            }
+          },
+          "bestMode": "same",
+          "bestMeanErr": 0,
+          "uvChecked": 4584
+        },
+        "resolvedBy": "shape",
+        "bboxCandidates": 4,
+        "shapePassingCandidates": 1,
+        "ambiguous": false,
+        "ambiguityNote": null
+      },
+      "spawnCorrection": {
+        "gmodScaleForJavaScale1": 32,
+        "formula": "gmod scale = 32 * javaScale / fit.scale; gmod angles = C * Rj * R^T; gmod pos = 64*C(P) - gmodScale * Rg * offset",
+        "gmodEntityOriginOffset": "MDL origin sits at offset/scale in Java source coordinates",
+        "addonJavaToGmod": "C(x,y,z) = (x, -z, y), 64 GMod units per Java world unit"
+      }
+    },
+    {
+      "id": "platonic",
+      "javaMesh": "test2.obj",
+      "mdl": "models/woowz11/other/woowzcore/platonic.mdl",
+      "note": null,
+      "source": {
+        "file": "test2.obj",
+        "format": "obj",
+        "vertices": 930,
+        "bounds": {
+          "min": [
+            -289.0112,
+            -284.2239,
+            -276.0809
+          ],
+          "max": [
+            289.0132,
+            284.2231,
+            276.0838
+          ],
+          "size": [
+            578.0244,
+            568.447,
+            552.1647
+          ],
+          "center": [
+            0.001,
+            -0.0004,
+            0.0014
+          ]
+        }
+      },
+      "mdlInfo": {
+        "headerName": "woowz11/other/woowzcore/platonic.mdl",
+        "mdlVersion": 48,
+        "hullMin": [
+          -69.2706,
+          -72.5031,
+          -71.3071
+        ],
+        "hullMax": [
+          69.2787,
+          72.5151,
+          71.3059
+        ],
+        "viewBbMin": [
+          0,
+          0,
+          0
+        ],
+        "viewBbMax": [
+          0,
+          0,
+          0
+        ],
+        "vvdVertices": 1315,
+        "bounds": {
+          "min": [
+            -69.0206,
+            -72.2531,
+            -71.0559
+          ],
+          "max": [
+            69.0206,
+            72.2531,
+            71.0559
+          ],
+          "size": [
+            138.0412,
+            144.5061,
+            142.1118
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fit": {
+        "model": "mdl = scale * R * src + offset",
+        "scale": 0.25,
+        "rotationMatrix": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "axisMap": "mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY",
+        "offset": [
+          -0.0004,
+          -0.0002,
+          0.0001
+        ],
+        "offsetNote": "point added to every scaled+rotated source vertex to get MDL local coordinates (MDL is $autocenter-ed, normally offset = -scale*R*srcCenter)",
+        "sourceCenterMappedIntoMdl": [
+          0.0004,
+          0.0002,
+          -0.0001
+        ],
+        "bboxResidual": {
+          "maxRelPct": 0,
+          "rmsRelPct": 0,
+          "axisRatios": {
+            "x": 0.25,
+            "y": 0.25,
+            "z": 0.25
+          },
+          "nonUniformSpreadPct": 0
+        },
+        "shapeCheck": {
+          "samples": 930,
+          "outsideGrid": 0,
+          "mean": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "meanPctDiag": 0,
+          "p95PctDiag": 0,
+          "maxPctDiag": 0,
+          "diagonal": 245.2206
+        },
+        "shapeStatus": "exact",
+        "attributeCheck": {
+          "sampled": 3904,
+          "posMatched": 3904,
+          "normalMatchFrac": 1,
+          "normalMeanDot": 1,
+          "uvModes": {
+            "same": {
+              "meanErr": 0,
+              "checked": 3904,
+              "mismatchFrac": 0
+            },
+            "vflip": {
+              "meanErr": 0.4543,
+              "checked": 3904,
+              "mismatchFrac": 0.859
+            }
+          },
+          "bestMode": "same",
+          "bestMeanErr": 0,
+          "uvChecked": 3904
+        },
+        "resolvedBy": "shape",
+        "bboxCandidates": 4,
+        "shapePassingCandidates": 1,
+        "ambiguous": false,
+        "ambiguityNote": null
+      },
+      "spawnCorrection": {
+        "gmodScaleForJavaScale1": 127.999998,
+        "formula": "gmod scale = 32 * javaScale / fit.scale; gmod angles = C * Rj * R^T; gmod pos = 64*C(P) - gmodScale * Rg * offset",
+        "gmodEntityOriginOffset": "MDL origin sits at offset/scale in Java source coordinates",
+        "addonJavaToGmod": "C(x,y,z) = (x, -z, y), 64 GMod units per Java world unit"
+      }
+    },
+    {
+      "id": "statue",
+      "javaMesh": "neyznaha.obj",
+      "mdl": "models/woowz11/other/woowzcore_statue.mdl",
+      "note": null,
+      "source": {
+        "file": "neyznaha.obj",
+        "format": "obj",
+        "vertices": 273,
+        "bounds": {
+          "min": [
+            -0.4888,
+            0,
+            -0.157
+          ],
+          "max": [
+            0.4888,
+            1.8059,
+            0.1617
+          ],
+          "size": [
+            0.9775,
+            1.8059,
+            0.3187
+          ],
+          "center": [
+            0,
+            0.903,
+            0.0023
+          ]
+        }
+      },
+      "mdlInfo": {
+        "headerName": "woowz11/other/woowzcore_statue.mdl",
+        "mdlVersion": 48,
+        "hullMin": [
+          -6.4729,
+          -19.4141,
+          -36.0981
+        ],
+        "hullMax": [
+          6.3293,
+          19.4141,
+          35.8672
+        ],
+        "viewBbMin": [
+          0,
+          0,
+          0
+        ],
+        "viewBbMax": [
+          0,
+          0,
+          0
+        ],
+        "vvdVertices": 1098,
+        "bounds": {
+          "min": [
+            -6.3293,
+            -19.4141,
+            -35.8672
+          ],
+          "max": [
+            6.3293,
+            19.4141,
+            35.8672
+          ],
+          "size": [
+            12.6586,
+            38.8283,
+            71.7344
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fit": {
+        "model": "mdl = scale * R * src + offset",
+        "scale": 39.72184972,
+        "rotationMatrix": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "axisMap": "mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY",
+        "offset": [
+          -0.0926,
+          0,
+          -35.8672
+        ],
+        "offsetNote": "point added to every scaled+rotated source vertex to get MDL local coordinates (MDL is $autocenter-ed, normally offset = -scale*R*srcCenter)",
+        "sourceCenterMappedIntoMdl": [
+          0.0926,
+          0,
+          35.8672
+        ],
+        "bboxResidual": {
+          "maxRelPct": 0,
+          "rmsRelPct": 0,
+          "axisRatios": {
+            "x": 39.721857,
+            "y": 39.721845,
+            "z": 39.721851
+          },
+          "nonUniformSpreadPct": 0
+        },
+        "shapeCheck": {
+          "samples": 273,
+          "outsideGrid": 0,
+          "mean": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "meanPctDiag": 0,
+          "p95PctDiag": 0,
+          "maxPctDiag": 0,
+          "diagonal": 82.5451
+        },
+        "shapeStatus": "exact",
+        "attributeCheck": {
+          "sampled": 1126,
+          "posMatched": 1126,
+          "normalMatchFrac": 0.996,
+          "normalMeanDot": 1,
+          "uvModes": {
+            "same": {
+              "meanErr": 0,
+              "checked": 1122,
+              "mismatchFrac": 0
+            },
+            "vflip": {
+              "meanErr": 0.7117,
+              "checked": 1122,
+              "mismatchFrac": 0.868
+            }
+          },
+          "bestMode": "same",
+          "bestMeanErr": 0,
+          "uvChecked": 1126
+        },
+        "resolvedBy": "shape",
+        "bboxCandidates": 4,
+        "shapePassingCandidates": 1,
+        "ambiguous": false,
+        "ambiguityNote": null
+      },
+      "spawnCorrection": {
+        "gmodScaleForJavaScale1": 0.805602,
+        "formula": "gmod scale = 32 * javaScale / fit.scale; gmod angles = C * Rj * R^T; gmod pos = 64*C(P) - gmodScale * Rg * offset",
+        "gmodEntityOriginOffset": "MDL origin sits at offset/scale in Java source coordinates",
+        "addonJavaToGmod": "C(x,y,z) = (x, -z, y), 64 GMod units per Java world unit"
+      }
+    },
+    {
+      "id": "blocky",
+      "javaMesh": "test4.obj",
+      "mdl": "models/woowz11/other/woowzcore/blocky.mdl",
+      "note": null,
+      "source": {
+        "file": "test4.obj",
+        "format": "obj",
+        "vertices": 64,
+        "bounds": {
+          "min": [
+            0.601,
+            -3.96,
+            3.05
+          ],
+          "max": [
+            3.47,
+            3.95,
+            17.4
+          ],
+          "size": [
+            2.869,
+            7.91,
+            14.35
+          ],
+          "center": [
+            2.0355,
+            -0.005,
+            10.225
+          ]
+        }
+      },
+      "mdlInfo": {
+        "headerName": "woowz11/other/woowzcore/blocky.mdl",
+        "mdlVersion": 48,
+        "hullMin": [
+          -72,
+          -14.595,
+          -39.8
+        ],
+        "hullMax": [
+          72,
+          14.595,
+          39.8
+        ],
+        "viewBbMin": [
+          0,
+          0,
+          0
+        ],
+        "viewBbMax": [
+          0,
+          0,
+          0
+        ],
+        "vvdVertices": 192,
+        "bounds": {
+          "min": [
+            -71.75,
+            -14.345,
+            -39.55
+          ],
+          "max": [
+            71.75,
+            14.345,
+            39.55
+          ],
+          "size": [
+            143.5,
+            28.69,
+            79.1
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fit": {
+        "model": "mdl = scale * R * src + offset",
+        "scale": 10.00000019,
+        "rotationMatrix": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "axisMap": "mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY",
+        "offset": [
+          -102.25,
+          -20.355,
+          0.05
+        ],
+        "offsetNote": "point added to every scaled+rotated source vertex to get MDL local coordinates (MDL is $autocenter-ed, normally offset = -scale*R*srcCenter)",
+        "sourceCenterMappedIntoMdl": [
+          102.25,
+          20.355,
+          -0.05
+        ],
+        "bboxResidual": {
+          "maxRelPct": 0,
+          "rmsRelPct": 0,
+          "axisRatios": {
+            "x": 10,
+            "y": 10.000001,
+            "z": 10.000001
+          },
+          "nonUniformSpreadPct": 0
+        },
+        "shapeCheck": {
+          "samples": 64,
+          "outsideGrid": 0,
+          "mean": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "meanPctDiag": 0,
+          "p95PctDiag": 0,
+          "maxPctDiag": 0,
+          "diagonal": 166.3496
+        },
+        "shapeStatus": "exact",
+        "attributeCheck": null,
+        "resolvedBy": "shape",
+        "bboxCandidates": 4,
+        "shapePassingCandidates": 2,
+        "ambiguous": false,
+        "ambiguityNote": null
+      },
+      "spawnCorrection": {
+        "gmodScaleForJavaScale1": 3.2,
+        "formula": "gmod scale = 32 * javaScale / fit.scale; gmod angles = C * Rj * R^T; gmod pos = 64*C(P) - gmodScale * Rg * offset",
+        "gmodEntityOriginOffset": "MDL origin sits at offset/scale in Java source coordinates",
+        "addonJavaToGmod": "C(x,y,z) = (x, -z, y), 64 GMod units per Java world unit"
+      }
+    },
+    {
+      "id": "orb",
+      "javaMesh": "test5.fbx",
+      "mdl": "models/woowz11/other/woowzcore/orb.mdl",
+      "note": "source FBX is much denser than ported model (decimated in Blender); geometry close, scale ~1",
+      "source": {
+        "file": "test5.fbx",
+        "format": "fbx",
+        "vertices": 178060,
+        "bounds": {
+          "min": [
+            -97.5868,
+            -99.6608,
+            -97.6105
+          ],
+          "max": [
+            100.0972,
+            100.2343,
+            97.926
+          ],
+          "size": [
+            197.684,
+            199.8951,
+            195.5366
+          ],
+          "center": [
+            1.2552,
+            0.2868,
+            0.1577
+          ]
+        },
+        "fbxModels": [
+          "Cube\u0000\u0001Model"
+        ]
+      },
+      "mdlInfo": {
+        "headerName": "woowz11/other/woowzcore/orb.mdl",
+        "mdlVersion": 48,
+        "hullMin": [
+          -97.4536,
+          -98.6862,
+          -99.85
+        ],
+        "hullMax": [
+          97.7037,
+          98.4361,
+          99.85
+        ],
+        "viewBbMin": [
+          0,
+          0,
+          0
+        ],
+        "viewBbMax": [
+          0,
+          0,
+          0
+        ],
+        "vvdVertices": 5468,
+        "bounds": {
+          "min": [
+            -97.4536,
+            -98.4361,
+            -99.85
+          ],
+          "max": [
+            97.4536,
+            98.4361,
+            99.85
+          ],
+          "size": [
+            194.9073,
+            196.8723,
+            199.7
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fit": {
+        "model": "mdl = scale * R * src + offset",
+        "scale": 0.99724976,
+        "rotationMatrix": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "axisMap": "mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY",
+        "offset": [
+          -0.1573,
+          -1.2517,
+          -0.286
+        ],
+        "offsetNote": "point added to every scaled+rotated source vertex to get MDL local coordinates (MDL is $autocenter-ed, normally offset = -scale*R*srcCenter)",
+        "sourceCenterMappedIntoMdl": [
+          0.1573,
+          1.2517,
+          0.286
+        ],
+        "bboxResidual": {
+          "maxRelPct": 0.178,
+          "rmsRelPct": 0.132,
+          "axisRatios": {
+            "x": 0.996782,
+            "y": 0.995894,
+            "z": 0.999024
+          },
+          "nonUniformSpreadPct": 0.313
+        },
+        "shapeCheck": {
+          "samples": 602,
+          "outsideGrid": 0,
+          "mean": 2.2751,
+          "p50": 2.293,
+          "p95": 3.8012,
+          "max": 5.2138,
+          "meanPctDiag": 0.666,
+          "p95PctDiag": 1.113,
+          "maxPctDiag": 1.527,
+          "diagonal": 341.5078
+        },
+        "shapeStatus": "close",
+        "attributeCheck": null,
+        "resolvedBy": "shape",
+        "bboxCandidates": 4,
+        "shapePassingCandidates": 1,
+        "ambiguous": false,
+        "ambiguityNote": null,
+        "scaleNote": "scale 0.997 due to mesh decimation (178060 control points in FBX vs 5468 VVD verts); true authored scale is 1"
+      },
+      "spawnCorrection": {
+        "gmodScaleForJavaScale1": 32.08825,
+        "formula": "gmod scale = 32 * javaScale / fit.scale; gmod angles = C * Rj * R^T; gmod pos = 64*C(P) - gmodScale * Rg * offset",
+        "gmodEntityOriginOffset": "MDL origin sits at offset/scale in Java source coordinates",
+        "addonJavaToGmod": "C(x,y,z) = (x, -z, y), 64 GMod units per Java world unit"
+      }
+    },
+    {
+      "id": "skysphere",
+      "javaMesh": "skysphere.fbx",
+      "mdl": "models/woowz11/other/skysphere.mdl",
+      "note": "sphere: geometry is rotation-symmetric, rotation cannot be derived from positions; user changed only scale/position -> same pipeline rotation as other FBX/OBJ models",
+      "source": {
+        "file": "skysphere.fbx",
+        "format": "fbx",
+        "vertices": 218,
+        "bounds": {
+          "min": [
+            -129.7012,
+            -129.7012,
+            -129.7012
+          ],
+          "max": [
+            129.7012,
+            129.7012,
+            129.7012
+          ],
+          "size": [
+            259.4024,
+            259.4024,
+            259.4024
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        "fbxModels": [
+          "Cube\u0000\u0001Model"
+        ]
+      },
+      "mdlInfo": {
+        "headerName": "woowz11/other/skysphere.mdl",
+        "mdlVersion": 48,
+        "hullMin": [
+          -65.1006,
+          -65.1006,
+          -65.1006
+        ],
+        "hullMax": [
+          65.1006,
+          65.1006,
+          65.1006
+        ],
+        "viewBbMin": [
+          0,
+          0,
+          0
+        ],
+        "viewBbMax": [
+          0,
+          0,
+          0
+        ],
+        "vvdVertices": 296,
+        "bounds": {
+          "min": [
+            -64.8506,
+            -64.8506,
+            -64.8506
+          ],
+          "max": [
+            64.8506,
+            64.8506,
+            64.8506
+          ],
+          "size": [
+            129.7012,
+            129.7012,
+            129.7012
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fit": {
+        "model": "mdl = scale * R * src + offset",
+        "scale": 0.49999997,
+        "rotationMatrix": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "axisMap": "mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "offsetNote": "point added to every scaled+rotated source vertex to get MDL local coordinates (MDL is $autocenter-ed, normally offset = -scale*R*srcCenter)",
+        "sourceCenterMappedIntoMdl": [
+          0,
+          0,
+          0
+        ],
+        "bboxResidual": {
+          "maxRelPct": 0,
+          "rmsRelPct": 0,
+          "axisRatios": {
+            "x": 0.5,
+            "y": 0.5,
+            "z": 0.5
+          },
+          "nonUniformSpreadPct": 0
+        },
+        "shapeCheck": {
+          "samples": 218,
+          "outsideGrid": 0,
+          "mean": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "meanPctDiag": 0,
+          "p95PctDiag": 0,
+          "maxPctDiag": 0,
+          "diagonal": 224.6491
+        },
+        "shapeStatus": "exact",
+        "attributeCheck": null,
+        "resolvedBy": "assumed-pipeline-rotation (symmetric geometry)",
+        "assumedRotation": "mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY",
+        "symmetricGeometry": true,
+        "bboxCandidates": 24,
+        "shapePassingCandidates": 24,
+        "ambiguous": true,
+        "ambiguityNote": "24 axis mappings fit geometrically (symmetric geometry). Rotation assumed equal to the port pipeline (mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY); user changed only scale/position. All candidates: mdlX=+srcX, mdlY=+srcY, mdlZ=+srcZ | mdlX=-srcX, mdlY=-srcY, mdlZ=+srcZ | mdlX=-srcX, mdlY=+srcY, mdlZ=-srcZ | mdlX=+srcX, mdlY=-srcY, mdlZ=-srcZ | mdlX=+srcY, mdlY=+srcZ, mdlZ=+srcX | mdlX=-srcY, mdlY=-srcZ, mdlZ=+srcX | mdlX=-srcY, mdlY=+srcZ, mdlZ=-srcX | mdlX=+srcY, mdlY=-srcZ, mdlZ=-srcX | mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY | mdlX=-srcZ, mdlY=-srcX, mdlZ=+srcY | mdlX=-srcZ, mdlY=+srcX, mdlZ=-srcY | mdlX=+srcZ, mdlY=-srcX, mdlZ=-srcY | mdlX=-srcX, mdlY=+srcZ, mdlZ=+srcY | mdlX=+srcX, mdlY=-srcZ, mdlZ=+srcY | mdlX=+srcX, mdlY=+srcZ, mdlZ=-srcY | mdlX=-srcX, mdlY=-srcZ, mdlZ=-srcY | mdlX=-srcZ, mdlY=+srcY, mdlZ=+srcX | mdlX=+srcZ, mdlY=-srcY, mdlZ=+srcX | mdlX=+srcZ, mdlY=+srcY, mdlZ=-srcX | mdlX=-srcZ, mdlY=-srcY, mdlZ=-srcX | mdlX=-srcY, mdlY=+srcX, mdlZ=+srcZ | mdlX=+srcY, mdlY=-srcX, mdlZ=+srcZ | mdlX=+srcY, mdlY=+srcX, mdlZ=-srcZ | mdlX=-srcY, mdlY=-srcX, mdlZ=-srcZ"
+      },
+      "spawnCorrection": {
+        "gmodScaleForJavaScale1": 64.000003,
+        "formula": "gmod scale = 32 * javaScale / fit.scale; gmod angles = C * Rj * R^T; gmod pos = 64*C(P) - gmodScale * Rg * offset",
+        "gmodEntityOriginOffset": "MDL origin sits at offset/scale in Java source coordinates",
+        "addonJavaToGmod": "C(x,y,z) = (x, -z, y), 64 GMod units per Java world unit"
+      }
+    },
+    {
+      "id": "compass",
+      "javaMesh": "arrow.obj",
+      "mdl": "models/woowz11/other/woowzcore_compass.mdl",
+      "note": null,
+      "source": {
+        "file": "arrow.obj",
+        "format": "obj",
+        "vertices": 15,
+        "bounds": {
+          "min": [
+            -1.1181,
+            -0.1637,
+            -1.1249
+          ],
+          "max": [
+            1.1181,
+            0.1637,
+            1.1114
+          ],
+          "size": [
+            2.2363,
+            0.3275,
+            2.2363
+          ],
+          "center": [
+            0,
+            0,
+            -0.0067
+          ]
+        }
+      },
+      "mdlInfo": {
+        "headerName": "woowz11/other/woowzcore_compass.mdl",
+        "mdlVersion": 48,
+        "hullMin": [
+          -22.6129,
+          -22.6129,
+          -3.5246
+        ],
+        "hullMax": [
+          22.6129,
+          22.6129,
+          3.5246
+        ],
+        "viewBbMin": [
+          0,
+          0,
+          0
+        ],
+        "viewBbMax": [
+          0,
+          0,
+          0
+        ],
+        "vvdVertices": 50,
+        "bounds": {
+          "min": [
+            -22.3629,
+            -22.3629,
+            -3.2746
+          ],
+          "max": [
+            22.3629,
+            22.3629,
+            3.2746
+          ],
+          "size": [
+            44.7258,
+            44.7258,
+            6.5493
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fit": {
+        "model": "mdl = scale * R * src + offset",
+        "scale": 20.00000086,
+        "rotationMatrix": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "axisMap": "mdlX=+srcZ, mdlY=+srcX, mdlZ=+srcY",
+        "offset": [
+          0.1349,
+          0,
+          0
+        ],
+        "offsetNote": "point added to every scaled+rotated source vertex to get MDL local coordinates (MDL is $autocenter-ed, normally offset = -scale*R*srcCenter)",
+        "sourceCenterMappedIntoMdl": [
+          -0.1349,
+          0,
+          0
+        ],
+        "bboxResidual": {
+          "maxRelPct": 0,
+          "rmsRelPct": 0,
+          "axisRatios": {
+            "x": 20.000002,
+            "y": 20,
+            "z": 20.000001
+          },
+          "nonUniformSpreadPct": 0
+        },
+        "shapeCheck": {
+          "samples": 15,
+          "outsideGrid": 0,
+          "mean": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "meanPctDiag": 0,
+          "p95PctDiag": 0,
+          "maxPctDiag": 0,
+          "diagonal": 63.59
+        },
+        "shapeStatus": "exact",
+        "attributeCheck": {
+          "sampled": 50,
+          "posMatched": 50,
+          "normalMatchFrac": 1,
+          "normalMeanDot": 1,
+          "uvModes": {
+            "same": {
+              "meanErr": 0,
+              "checked": 50,
+              "mismatchFrac": 0
+            },
+            "vflip": {
+              "meanErr": 0.3541,
+              "checked": 50,
+              "mismatchFrac": 0.88
+            }
+          },
+          "bestMode": "same",
+          "bestMeanErr": 0,
+          "uvChecked": 50
+        },
+        "resolvedBy": "shape+normal+uv",
+        "bboxCandidates": 8,
+        "shapePassingCandidates": 2,
+        "ambiguous": false,
+        "ambiguityNote": null
+      },
+      "spawnCorrection": {
+        "gmodScaleForJavaScale1": 1.6,
+        "formula": "gmod scale = 32 * javaScale / fit.scale; gmod angles = C * Rj * R^T; gmod pos = 64*C(P) - gmodScale * Rg * offset",
+        "gmodEntityOriginOffset": "MDL origin sits at offset/scale in Java source coordinates",
+        "addonJavaToGmod": "C(x,y,z) = (x, -z, y), 64 GMod units per Java world unit"
+      }
+    },
+    {
+      "id": "sphere",
+      "javaMesh": "sphere.obj",
+      "mdl": "models/woowz11/other/sphere.mdl",
+      "note": "not in user list; ported sphere.mdl is a separate quad-sphere ($scale 4), while Java sphere.obj is an icosphere: different mesh/UV, only usable as a substitute",
+      "source": {
+        "file": "sphere.obj",
+        "format": "obj",
+        "vertices": 162,
+        "bounds": {
+          "min": [
+            -1,
+            -1,
+            -1
+          ],
+          "max": [
+            1,
+            1,
+            1
+          ],
+          "size": [
+            2,
+            2,
+            2
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "mdlInfo": {
+        "headerName": "woowz11/other/sphere.mdl",
+        "mdlVersion": 48,
+        "hullMin": [
+          -128.25,
+          -128,
+          -128.25
+        ],
+        "hullMax": [
+          128.25,
+          128,
+          128.25
+        ],
+        "viewBbMin": [
+          0,
+          0,
+          0
+        ],
+        "viewBbMax": [
+          0,
+          0,
+          0
+        ],
+        "vvdVertices": 682,
+        "bounds": {
+          "min": [
+            -128,
+            -128,
+            -128
+          ],
+          "max": [
+            128,
+            128,
+            128
+          ],
+          "size": [
+            256,
+            256,
+            256
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fit": {
+        "model": "mdl = scale * R * src + offset",
+        "scale": 128,
+        "rotationMatrix": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        "axisMap": "mdlX=+srcY, mdlY=+srcZ, mdlZ=+srcX",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "offsetNote": "point added to every scaled+rotated source vertex to get MDL local coordinates (MDL is $autocenter-ed, normally offset = -scale*R*srcCenter)",
+        "sourceCenterMappedIntoMdl": [
+          0,
+          0,
+          0
+        ],
+        "bboxResidual": {
+          "maxRelPct": 0,
+          "rmsRelPct": 0,
+          "axisRatios": {
+            "x": 128,
+            "y": 128,
+            "z": 128
+          },
+          "nonUniformSpreadPct": 0
+        },
+        "shapeCheck": {
+          "samples": 162,
+          "outsideGrid": 0,
+          "mean": 5.4061,
+          "p50": 5.3792,
+          "p95": 10.2968,
+          "max": 10.7588,
+          "meanPctDiag": 1.219,
+          "p95PctDiag": 2.322,
+          "maxPctDiag": 2.426,
+          "diagonal": 443.405
+        },
+        "shapeStatus": "different",
+        "attributeCheck": {
+          "sampled": 960,
+          "posMatched": 104,
+          "normalMatchFrac": 0.108,
+          "normalMeanDot": 0.108,
+          "uvModes": {
+            "same": {
+              "meanErr": 0.5562,
+              "checked": 104,
+              "mismatchFrac": 0.971
+            },
+            "vflip": {
+              "meanErr": 0.3659,
+              "checked": 104,
+              "mismatchFrac": 0.971
+            }
+          },
+          "bestMode": "vflip",
+          "bestMeanErr": 0.3659,
+          "uvChecked": 104
+        },
+        "resolvedBy": "shape+normal+uv",
+        "bboxCandidates": 24,
+        "shapePassingCandidates": 24,
+        "ambiguous": true,
+        "ambiguityNote": "2 axis mappings fit (symmetric/ambiguous geometry): mdlX=+srcY, mdlY=+srcZ, mdlZ=+srcX | mdlX=-srcY, mdlY=+srcZ, mdlZ=-srcX",
+        "portNote": "not in the user list; Java sphere.obj (icosphere, 162 verts) and ported sphere.mdl (quad-sphere, 602 positions, $scale 4) are different meshes, UV/normal checks are expected to fail; fit scale 128 = 32 * $scale 4"
+      },
+      "spawnCorrection": {
+        "gmodScaleForJavaScale1": 0.25,
+        "formula": "gmod scale = 32 * javaScale / fit.scale; gmod angles = C * Rj * R^T; gmod pos = 64*C(P) - gmodScale * Rg * offset",
+        "gmodEntityOriginOffset": "MDL origin sits at offset/scale in Java source coordinates",
+        "addonJavaToGmod": "C(x,y,z) = (x, -z, y), 64 GMod units per Java world unit"
+      }
+    }
+  ],
+  "notPorted": [
+    {
+      "java": "woowzcore_floor.obj",
+      "note": "no source mesh in Java repo either; floor is a port addition"
+    }
+  ]
+}

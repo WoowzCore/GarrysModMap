@@ -113,6 +113,17 @@
         3D PASS. DRAWS THE SPHERE CENTERED ON THE CAMERA.
     GMM.Java.ResetSkybox()
         CLEARS THE CACHED PNG MATERIAL AND THE SKY SPHERE CACHE.
+    GMM.Java.Models
+        ENUM OF PORTED SCENE MODELS FOR GMM.Java.SpawnObject.
+    GMM.Java.SpawnObject(Model, Pos, Size, Rotation)
+        SERVER. SPAWNS A SCENE MODEL AT JAVA WORLD POSITION Pos WITH JAVA
+        Transform.Scale Size AND OPTIONAL JAVA EULER Rotation IN DEGREES.
+        APPLIES THE PORT TRANSFORM TABLE: SCALE, ROTATION AND ORIGIN OFFSET
+        CORRECTION. NON-UNIFORM Size VECTORS USE THE GEOMETRIC MEAN SCALE.
+    GMM.Java.HasScene()
+        SERVER. TRUE WHEN ANY GMMJavaScene PROP EXISTS.
+    GMM.Java.CreateScene()
+        SERVER. REMOVES PREVIOUS SCENE PROPS AND BUILDS THE FIRST SCENE.
 
     CAMERA
         MOUSE ROTATION IS TAKEN FROM THE ENGINE Cmd VIEW ANGLES, SO
@@ -3237,8 +3248,376 @@ end
 -- ----------------------------------------------------------------------
 
 if SERVER then
-    util.PrecacheModel(GMM.Java.SphereModel)
-    util.PrecacheModel("models/woowz11/other/woowzcore_compass.mdl")
+    GMM.Java.Models = {
+        Cube      = 1,
+        Square    = 2,
+        Car       = 3,
+        Teapot    = 4,
+        Pear      = 5,
+        Platonic  = 6,
+        Statue    = 7,
+        Blocky    = 8,
+        Orb       = 9,
+        SkySphere = 10,
+        Compass   = 11,
+        Sphere    = 12
+    }
+
+    local ModelInfo__ = {
+        [GMM.Java.Models.Cube] = {
+            Path = "models/woowz11/other/woowzcore/cube.mdl",
+            FitScale = 32,
+            Angle = Angle(0, 90, 0),
+            Offset = Vector(0, 0, 0),
+            Rot = {{0, -1, 0}, {1, 0, 0}, {0, 0, 1}},
+            Perm = {3, 1, 2}
+        },
+        [GMM.Java.Models.Square] = {
+            Path = "models/woowz11/other/woowzcore/square.mdl",
+            FitScale = 32,
+            Angle = Angle(0, -90, 0),
+            Offset = Vector(0, 0, 0),
+            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
+            Perm = {3, 1, 2}
+        },
+        [GMM.Java.Models.Car] = {
+            Path = "models/woowz11/other/woowzcore/car.mdl",
+            FitScale = 1,
+            Angle = Angle(90, -90, 0),
+            Offset = Vector(-12.793, 0, -32.5247),
+            Rot = {{0, 1, 0}, {0, 0, -1}, {-1, 0, 0}},
+            Perm = {2, 1, 3}
+        },
+        [GMM.Java.Models.Teapot] = {
+            Path = "models/woowz11/other/woowzcore/teapot.mdl",
+            FitScale = 0.25,
+            Angle = Angle(0, -90, 0),
+            Offset = Vector(0.277, -1.729, -1.2237),
+            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
+            Perm = {3, 1, 2}
+        },
+        [GMM.Java.Models.Pear] = {
+            Path = "models/woowz11/other/woowzcore/pear.mdl",
+            FitScale = 1,
+            Angle = Angle(0, -90, 0),
+            Offset = Vector(38.4592, -14.5518, -144.2361),
+            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
+            Perm = {3, 1, 2}
+        },
+        [GMM.Java.Models.Platonic] = {
+            Path = "models/woowz11/other/woowzcore/platonic.mdl",
+            FitScale = 0.25,
+            Angle = Angle(0, -90, 0),
+            Offset = Vector(-0.0004, -0.0002, 0.0001),
+            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
+            Perm = {3, 1, 2}
+        },
+        [GMM.Java.Models.Statue] = {
+            Path = "models/woowz11/other/woowzcore_statue.mdl",
+            FitScale = 39.72185,
+            Angle = Angle(0, -90, 0),
+            Offset = Vector(-0.0926, 0, -35.8672),
+            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
+            Perm = {3, 1, 2}
+        },
+        [GMM.Java.Models.Blocky] = {
+            Path = "models/woowz11/other/woowzcore/blocky.mdl",
+            FitScale = 10,
+            Angle = Angle(0, -90, 0),
+            Offset = Vector(-102.25, -20.355, 0.05),
+            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
+            Perm = {3, 1, 2}
+        },
+        [GMM.Java.Models.Orb] = {
+            Path = "models/woowz11/other/woowzcore/orb.mdl",
+            FitScale = 0.99725,
+            Angle = Angle(0, -90, 0),
+            Offset = Vector(-0.1573, -1.2517, -0.286),
+            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
+            Perm = {3, 1, 2}
+        },
+        [GMM.Java.Models.SkySphere] = {
+            Path = "models/woowz11/other/skysphere.mdl",
+            FitScale = 0.5,
+            Angle = Angle(0, -90, 0),
+            Offset = Vector(0, 0, 0),
+            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
+            Perm = {3, 1, 2}
+        },
+        [GMM.Java.Models.Compass] = {
+            Path = "models/woowz11/other/woowzcore_compass.mdl",
+            FitScale = 20,
+            Angle = Angle(0, -90, 0),
+            Offset = Vector(0.1349, 0, 0),
+            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
+            Perm = {3, 1, 2}
+        },
+        [GMM.Java.Models.Sphere] = {
+            Path = "models/woowz11/other/sphere.mdl",
+            FitScale = 128,
+            Angle = Angle(-90, -180, 0),
+            Offset = Vector(0, 0, 0),
+            Rot = {{0, 0, 1}, {0, -1, 0}, {1, 0, 0}},
+            Perm = {2, 3, 1}
+        }
+    }
+
+    GMM.Java.ModelTransforms = ModelInfo__
+
+    local JavaToGmod__ = {
+        {1, 0, 0},
+        {0, 0, -1},
+        {0, 1, 0}
+    }
+
+    local GmodToJava__ = {
+        {1, 0, 0},
+        {0, 0, 1},
+        {0, -1, 0}
+    }
+
+    local function MatMul__(A__, B__)
+        local R__ = {}
+
+        for I__ = 1, 3 do
+            R__[I__] = {}
+            for J__ = 1, 3 do
+                R__[I__][J__] = A__[I__][1] * B__[1][J__] + A__[I__][2] * B__[2][J__] + A__[I__][3] * B__[3][J__]
+            end
+        end
+
+        return R__
+    end
+
+    local function JavaRotationMatrix__(Deg__)
+        if not isvector(Deg__) then
+            return {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
+        end
+
+        local X__ = math.rad(Deg__.x or 0)
+        local Y__ = math.rad(Deg__.y or 0)
+        local Z__ = math.rad(Deg__.z or 0)
+        local Cx__, Sx__ = math.cos(X__), math.sin(X__)
+        local Cy__, Sy__ = math.cos(Y__), math.sin(Y__)
+        local Cz__, Sz__ = math.cos(Z__), math.sin(Z__)
+        local Rx__ = {{1, 0, 0}, {0, Cx__, -Sx__}, {0, Sx__, Cx__}}
+        local Ry__ = {{Cy__, 0, Sy__}, {0, 1, 0}, {-Sy__, 0, Cy__}}
+        local Rz__ = {{Cz__, -Sz__, 0}, {Sz__, Cz__, 0}, {0, 0, 1}}
+
+        return MatMul__(Rx__, MatMul__(Ry__, Rz__))
+    end
+
+    local function MatrixToAngle__(M__)
+        local SinPitch__ = -M__[3][1]
+
+        if SinPitch__ > 1 then
+            SinPitch__ = 1
+        elseif SinPitch__ < -1 then
+            SinPitch__ = -1
+        end
+
+        local Pitch__ = math.asin(SinPitch__)
+        local CosPitch__ = math.sqrt(math.max(0, 1 - SinPitch__ * SinPitch__))
+        local Yaw__
+        local Roll__
+
+        if CosPitch__ > 0.0001 then
+            Yaw__  = math.atan2(M__[2][1], M__[1][1])
+            Roll__ = math.atan2(M__[3][2], M__[3][3])
+        elseif M__[3][1] < 0 then
+            Yaw__  = math.atan2(-M__[1][2], M__[1][3])
+            Roll__ = 0
+        else
+            Yaw__  = math.atan2(-M__[1][2], -M__[1][3])
+            Roll__ = 0
+        end
+
+        return Angle(math.deg(Pitch__), math.deg(Yaw__), math.deg(Roll__))
+    end
+
+    local function SizeComponent__(Size__, Axis__)
+        if Axis__ == 1 then
+            return Size__.x
+        elseif Axis__ == 2 then
+            return Size__.y
+        end
+        return Size__.z
+    end
+
+    function GMM.Java.SpawnObject(Model__, Pos__, Size__, Rotation__)
+        local Info__ = ModelInfo__[Model__]
+
+        if Info__ == nil or not isvector(Pos__) then
+            return nil
+        end
+
+        if Size__ == nil then
+            Size__ = 1
+        end
+
+        local Uniform__ = nil
+
+        if isvector(Size__) then
+            local Perm__ = Info__.Perm
+            local Sx__ = 32 * math.abs(SizeComponent__(Size__, Perm__[1])) / Info__.FitScale
+            local Sy__ = 32 * math.abs(SizeComponent__(Size__, Perm__[2])) / Info__.FitScale
+            local Sz__ = 32 * math.abs(SizeComponent__(Size__, Perm__[3])) / Info__.FitScale
+
+            if math.abs(Sx__ - Sy__) <= 0.000001 and math.abs(Sy__ - Sz__) <= 0.000001 then
+                Uniform__ = Sx__
+            else
+                Uniform__ = (Sx__ * Sy__ * Sz__) ^ (1 / 3)
+            end
+        else
+            Uniform__ = 32 * math.abs(Size__) / Info__.FitScale
+        end
+
+        if Uniform__ == nil or Uniform__ <= 0 then
+            return nil
+        end
+
+        local G__ = Info__.Rot
+
+        if isvector(Rotation__) then
+            local JavaRot__ = JavaRotationMatrix__(Rotation__)
+            local GmodRot__ = MatMul__(JavaToGmod__, MatMul__(JavaRot__, GmodToJava__))
+            G__ = MatMul__(GmodRot__, Info__.Rot)
+        end
+
+        local Angles__ = MatrixToAngle__(G__)
+        local Offset__ = Info__.Offset
+        local OffX__ = G__[1][1] * Offset__.x + G__[1][2] * Offset__.y + G__[1][3] * Offset__.z
+        local OffY__ = G__[2][1] * Offset__.x + G__[2][2] * Offset__.y + G__[2][3] * Offset__.z
+        local OffZ__ = G__[3][1] * Offset__.x + G__[3][2] * Offset__.y + G__[3][3] * Offset__.z
+        local WorldPos__ = Vector(
+            Pos__.x * 64 - Uniform__ * OffX__,
+            -Pos__.z * 64 - Uniform__ * OffY__,
+            Pos__.y * 64 - Uniform__ * OffZ__
+        )
+
+        local Ent__ = ents.Create("prop_dynamic_override")
+
+        if not IsValid(Ent__) then
+            return nil
+        end
+
+        Ent__:SetModel(Info__.Path)
+        Ent__:SetPos(WorldPos__)
+        Ent__:SetAngles(Angles__)
+        Ent__:Spawn()
+        Ent__:Activate()
+        Ent__:SetCollisionGroup(COLLISION_GROUP_WORLD)
+        Ent__:SetMoveType(MOVETYPE_NONE)
+        Ent__:DrawShadow(true)
+        Ent__:SetModelScale(Uniform__, 0)
+        Ent__.GMMJavaScene = true
+        Ent__.GMMJavaKeep = true
+        Ent__.GMMJavaModel = Model__
+
+        return Ent__
+    end
+
+    function GMM.Java.HasScene()
+        for _, Ent__ in ipairs(ents.GetAll()) do
+            if IsValid(Ent__) and Ent__.GMMJavaScene then
+                return true
+            end
+        end
+
+        return false
+    end
+
+    function GMM.Java.CreateScene()
+        local AllEnts__ = ents.GetAll()
+
+        for I__ = #AllEnts__, 1, -1 do
+            local Ent__ = AllEnts__[I__]
+
+            if IsValid(Ent__) and Ent__.GMMJavaScene then
+                Ent__:Remove()
+            end
+        end
+
+        local Models__ = GMM.Java.Models
+        local Spawn__  = GMM.Java.SpawnObject
+
+        for X__ = 0, 9 do
+            for Y__ = 0, 9 do
+                for Z__ = 0, 9 do
+                    Spawn__(Models__.Cube, Vector(X__ * 4, Y__ * 4, Z__ * 4), 1)
+                end
+            end
+        end
+
+        do
+            local CarRot__ = Vector(90, 0, 0)
+
+            for X__ = 0, 19 do
+                Spawn__(Models__.Car, Vector(X__ * 100, 0, 100), 1, CarRot__)
+            end
+        end
+
+        Spawn__(Models__.Teapot, Vector(0, 300, 0), 1)
+
+        Spawn__(Models__.Square, Vector(10, -100, 0), 1)
+        Spawn__(Models__.Cube, Vector(15, -100, 0), 1)
+        Spawn__(Models__.Statue, Vector(20, -100, 0), 1)
+        Spawn__(Models__.Platonic, Vector(0, -500, 0), 1)
+        Spawn__(Models__.Pear, Vector(0, -1000, 0), 1)
+        Spawn__(Models__.Blocky, Vector(200, -100, 0), 1)
+        Spawn__(Models__.Blocky, Vector(500, -100, 0), 100)
+        Spawn__(Models__.Blocky, Vector(500, -500, 0), 500)
+        Spawn__(Models__.Blocky, Vector(2000, -2000, 0), 1000)
+        Spawn__(Models__.Orb, Vector(0, 0, 0), 100)
+
+        local PhysicsPositions__ = {
+            {0, -100, 10}, {1, -100, 10}, {2, -100, 10},
+            {0, -100, 11}, {2, -100, 11},
+            {0, -100, 12}, {1, -100, 12}, {2, -100, 12},
+            {0, -99, 10}, {2, -99, 10},
+            {0, -99, 12}, {2, -99, 12},
+            {0, -98, 10}, {1, -98, 10}, {2, -98, 10},
+            {0, -98, 11}, {2, -98, 11},
+            {0, -98, 12}, {1, -98, 12}, {2, -98, 12}
+        }
+
+        for I__ = 1, #PhysicsPositions__ do
+            local P__ = PhysicsPositions__[I__]
+            Spawn__(Models__.Cube, Vector(P__[1], P__[2], P__[3]), 1)
+        end
+
+        for X__ = 0, 9 do
+            for Y__ = 0, 9 do
+                for Z__ = 0, 9 do
+                    Spawn__(Models__.Sphere, Vector(X__ * 2 - 100, Y__ * 2 - 100, Z__ * 2 + 100), 1)
+                end
+            end
+        end
+
+        for I__ = 0, 9 do
+            Spawn__(Models__.Sphere, Vector(I__ * 10 - 100, -100, -100), 5)
+        end
+    end
+
+    for _, Info__ in pairs(ModelInfo__) do
+        util.PrecacheModel(Info__.Path)
+    end
+
+    hook.Add("InitPostEntity", "gmm_java_scene_init", function()
+        if not GMM.Java.HasScene() then
+            GMM.Java.CreateScene()
+        end
+    end)
+
+    hook.Add("PlayerInitialSpawn", "gmm_java_scene_player", function()
+        if not GMM.Java.HasScene() then
+            GMM.Java.CreateScene()
+        end
+    end)
+
+    hook.Add("PostCleanupMap", "gmm_java_scene_cleanup", function()
+        GMM.Java.CreateScene()
+    end)
 
     GMM.Java.WorldCleanupAt = 0
 

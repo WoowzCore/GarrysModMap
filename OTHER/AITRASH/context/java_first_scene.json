@@ -1,0 +1,233 @@
+{
+  "source": "https://github.com/Woowz11/Woowzcore-very-very-very-old/blob/main/src/main/java/woowzcore/object/created/scene/FirstScene.java",
+  "class": "woowzcore.object.created.scene.FirstScene",
+  "sceneId": 0,
+  "name": "!!!Тестовая сцена!!!",
+  "isStartupScene": false,
+  "startupScene": "!!!Тест скриптов!!! (ScriptTestScene, id 4)",
+  "howToOpenInJava": "console: scenes / setscene <name-or-id>",
+  "coordinateSystem": {
+    "up": "Y",
+    "rotationUnit": "degrees",
+    "rotationOrder": "X then Y then Z",
+    "meshScaleMultiplier": 0.5,
+    "effectiveSizeExample": "cube.mesh bounds 2x2x2 * 0.5 * Scale(1) = 1x1x1 Java world units",
+    "gmodUnitRatio": 64,
+    "gmodNote": "Java world unit = 64 GMod units if cube.mesh (1 unit) maps to woowzcore_cube.mdl (64 units); GMod(X,Y,Z) ~ (JavaX, -JavaZ, JavaY)"
+  },
+  "cameraAndEngine": {
+    "startPosition": [0, 0, 0],
+    "startRotation": [0, 0],
+    "defaultFOV": 60,
+    "clippingDistance": [0.01, 10000],
+    "defaultWindowSize": [800, 600],
+    "gravity": [0, -10, 0],
+    "physicsFriction": 10,
+    "physicsRestitution": 0,
+    "physicsCollider": "unit box scaled by Transform.Scale",
+    "physicsBounceLine": "if position.y < -300 reverse velocity.y",
+    "maxLights": 100,
+    "materialDefaults": {
+      "texture": "default.png",
+      "shader": "default.shader",
+      "color": [1, 1, 1, 1],
+      "ambient": [0, 0, 0, 1],
+      "diffuse": [1, 1, 1, 1],
+      "specular": [1, 1, 1, 1],
+      "reflectance": 0,
+      "interactLight": "NORMAL"
+    },
+    "sceneSwitchResetsCamera": true
+  },
+  "environment": {
+    "ambient": { "r": 198, "g": 221, "b": 255, "a": 0.3, "note": "DefaultAmbientLight(), set as float RGB 0..1: (198/255,221/255,255/255,0.3)" },
+    "background": null,
+    "backgroundNote": "settings.BackgroundColor.set(0,0,0,1) is commented out; SceneProperties default is gray 0.5,0.5,0.5,1",
+    "fog": null,
+    "fogNote": "settings.Fog.set(1,0,0,0.01) is commented out; disabled",
+    "sun": {
+      "type": "SUN",
+      "direction": [-1, -1, -1],
+      "color": { "r": 255, "g": 255, "b": 236, "a": 0.45 },
+      "note": "set32(255,255,236), alpha 0.45; prop has LightScript only, no mesh",
+      "animated": true,
+      "cycle": "every frame t += DT; Direction = (sin(t), -1, cos(t))",
+      "inEveryScene": "DefaultSunLight() is also added by LightTestScene, PhysicTestScene, ScriptTestScene"
+    },
+    "skybox": {
+      "texture": "Textures.SKYBOX = skybox/default.cubemap (base skybox/skybox.png 3072x2048)",
+      "mesh": "skysphere.fbx (double_side=true)",
+      "script": "SkysphereScript",
+      "scale": 100,
+      "scaleFormula": "Camera.ClippingDistance.y / 100 = 10000/100",
+      "position": "camera position every Cycle",
+      "interactLight": "NOTHING"
+    }
+  },
+  "objects": [
+    {
+      "type": "cube_grid",
+      "count": 1000,
+      "mesh": "cube.mesh",
+      "bounds": [2, 2, 2],
+      "texture": "windowgui.png",
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "position": "(x*4, y*4, z*4) for x,y,z in 0..9",
+      "boundsWorld": { "min": [0, 0, 0], "max": [36, 36, 36], "step": 4 },
+      "name": "kaakaa <x> - <y> - <z>",
+      "commentedOut": ["rotation (x,y,z)", "random TEST/TEST2/ICON texture", "random SQUARE/OBJ/CUBE mesh", "random color"]
+    },
+    {
+      "type": "test_obj_row",
+      "count": 540,
+      "grid": { "x": 20, "j": 27 },
+      "mesh": "test.obj (<j>)",
+      "meshNote": "MeshManager names sub-meshes 'test.obj (i)' from Assimp aiScene.mMeshes index. test.obj has 20 unique g-groups and 28 materials (71 group*material pairs); exact Assimp mesh count depends on version. j>=count -> GetMesh warning + DefaultMesh (cube.mesh).",
+      "texture": "TextureManager.GetRandomTexture() = random of 190 registered textures (including crops and cubemaps)",
+      "rotation": [90, 0, 0],
+      "scale": [1, 1, 1],
+      "position": "(x*100, 0, 100) for x in 0..19",
+      "groups": [
+        "Alfa_147.0Mtl", "Alfa_147.1Mtl", "Alfa_147.2Mtl", "Alfa_147.3Mtl", "Alfa_147.4Mtl",
+        "Alfa-logo", "Alfa_147.6Mtl", "Alfa_147.7Mtl", "FIAT_INTERIOR", "Alfa_147.9Mtl",
+        "Alfa-wheel-inside", "FelgeMtl", "Felge.2Mtl", "Felge.3Mtl", "Felge.4Mtl",
+        "ReifenMtl", "Reifen.2Mtl", "Reifen.3Mtl", "Reifen.4Mtl", "Alfa-alu"
+      ]
+    },
+    {
+      "type": "single_model",
+      "name": "Ggogogo",
+      "mesh": "131.obj",
+      "meshInfo": { "double_side": true, "invert_normals": true },
+      "texture": "default.png (Material default, no SetTexture call)",
+      "position": [0, 300, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "commentedOut": "neyznaha.obj at (100,100,0)"
+    },
+    {
+      "type": "model_gallery",
+      "texture": "test_crop2.crop",
+      "textureDefinition": {
+        "base": "test4.png (512x512)",
+        "normalized": { "x": 0.671875, "y": 0.748046875, "w": 0.25390625, "h": 0.205078125 },
+        "pixels": { "x": 344, "y": 383, "w": 130, "h": 105 }
+      },
+      "rotation": [0, 0, 0],
+      "entries": [
+        { "mesh": "polygon.mesh", "position": [0, -100, 0], "scale": 1 },
+        { "mesh": "square_hard.mesh", "position": [5, -100, 0], "scale": 1 },
+        { "mesh": "square.mesh", "position": [10, -100, 0], "scale": 1 },
+        { "mesh": "cube.mesh", "position": [15, -100, 0], "scale": 1 },
+        { "mesh": "neyznaha.obj", "position": [20, -100, 0], "scale": 1 },
+        { "mesh": "test2.obj", "position": [0, -500, 0], "scale": 1 },
+        { "mesh": "test3.obj", "position": [0, -1000, 0], "scale": 1 },
+        { "mesh": "test4.obj", "position": [200, -100, 0], "scale": 1 },
+        { "mesh": "test4.obj", "position": [500, -100, 0], "scale": 100 },
+        { "mesh": "test4.obj", "position": [500, -500, 0], "scale": 500 },
+        { "mesh": "test4.obj", "position": [2000, -2000, 0], "scale": 1000 },
+        { "mesh": "test5.fbx", "position": [0, 0, 0], "scale": 100, "reflectance": 1 }
+      ]
+    },
+    {
+      "type": "physics_cubes",
+      "count": 20,
+      "mesh": "cube.mesh",
+      "texture": "test_crop2.crop",
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "physics": "PhysicScript",
+      "static": true,
+      "mass": 0,
+      "friction": 10,
+      "restitution": 0,
+      "positions": [
+        [0, -100, 10], [1, -100, 10], [2, -100, 10],
+        [0, -100, 11], [2, -100, 11],
+        [0, -100, 12], [1, -100, 12], [2, -100, 12],
+        [0, -99, 10], [2, -99, 10],
+        [0, -99, 12], [2, -99, 12],
+        [0, -98, 10], [1, -98, 10], [2, -98, 10],
+        [0, -98, 11], [2, -98, 11],
+        [0, -98, 12], [1, -98, 12], [2, -98, 12]
+      ],
+      "shape": "hollow 3x3x3 shell: 8-ring on Y=-100, 4 corners on Y=-99, 8-ring on Y=-98"
+    },
+    {
+      "type": "material_test_cube",
+      "count": 1000,
+      "mesh": "sphere.obj (Meshes.SPHERE)",
+      "texture": "default.png (Material default)",
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "position": "(x*2 - 100, y*2 - 100, z*2 + 100) for x,y,z in 0..9",
+      "boundsWorld": { "x": [-100, -82], "y": [-100, -82], "z": [100, 118], "step": 2 },
+      "material": {
+        "color": "(1, y/10, y/10)",
+        "specular": "x/10",
+        "diffuse": "z/10"
+      }
+    },
+    {
+      "type": "reflect_table",
+      "count": 10,
+      "mesh": "sphere.obj (Meshes.SPHERE)",
+      "texture": "default.png (Material default)",
+      "rotation": [0, 0, 0],
+      "scale": 5,
+      "position": "(-100 + i*100, -100, -100) for i = 0, 0.1, ..., 0.9",
+      "reflectance": "i (0, 0.1, ..., 0.9)",
+      "note": "LightTestScene.Sphere(pos, 5) = CreateCube + SPHERE mesh + SetScale(5)"
+    },
+    {
+      "type": "texture_wall",
+      "count": 190,
+      "countNote": "TextureManager.GetAllTextures().size() = exact registry order (see java_repo_assets.json loadOrder)",
+      "mesh": "square.mesh",
+      "texture": "one per registered texture T (PNG, ICO-converted, cubemaps, .crops children, .crop files)",
+      "rotation": [0, 0, 0],
+      "scale": "(8, 8 * T.Height / T.Width, 1)",
+      "position": "(p*8, 100, -250) for p in 0..189"
+    }
+  ],
+  "extraPropsAddedToEveryScene": {
+    "standardProps": [
+      {
+        "name": "Фонарик",
+        "script": "LightScript",
+        "type": "SPOT",
+        "color": "white a=500",
+        "cutOff": 30,
+        "active": false,
+        "position": "camera position, rotation lerped to camera rotation (lerp DT*20)",
+        "direction": "SetDirectionFromRotation"
+      }
+    ],
+    "standardGUI": "UIManager.AddStandardGUI(): window overlay windowgui.png, title text, FPS text, debug texts, compass (arrow.obj + test5.png), 3 buttons (buttons.png crops), 4 clock hands + clock text; drawn as 2D props"
+  },
+  "totals": {
+    "sceneProps": {
+      "sun": 1,
+      "cube_grid": 1000,
+      "test_obj_row": 540,
+      "teapot": 1,
+      "model_gallery": 12,
+      "physics_cubes": 20,
+      "material_test_cube": 1000,
+      "reflect_table": 10,
+      "skybox": 1,
+      "texture_wall": 190
+    },
+    "scenePropsTotal": 2775,
+    "plusStandardProps": 1,
+    "plusStandardGUI": true
+  },
+  "notes": [
+    "No floor prop exists in FirstScene; woowzcore_floor.mdl is a port addition",
+    "Only 20 physics cubes are physical (static); every other prop has no PhysicScript",
+    "Random textures per prop in test_obj_row make each load non-deterministic",
+    "Reflectance is a scalar material parameter 0..1 (no texture/env map defined in first scene)",
+    "PhysicTestScene, ScriptTestScene, LightTestScene, CheckingGraphicsPerformanceScene also exist in repo"
+  ]
+}

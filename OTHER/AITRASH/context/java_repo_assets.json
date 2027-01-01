@@ -1,0 +1,3056 @@
+{
+  "source": "https://github.com/Woowz11/Woowzcore-very-very-very-old (src/main/resources/assets)",
+  "clone": "C:/Users/Woowz11/AppData/Local/Temp/opencode/woowz/Woowzcore-very-very-very-old",
+  "textureSystem": {
+    "loader": "ResourceManager.ReadTextures reads files into TreeMap<String,MemoryFile> (keys sorted alphabetically in Java UTF-16 order)",
+    "loadOrderPhases": [
+      "1. *.png sorted by relative path (TextureManager.CreateTexturePNG)",
+      "2. *.png converted from *.ico sorted by path (CreateTextureICO, max-area icon chosen, re-encoded as PNG, name keeps .ico)",
+      "3. *.cubemap sorted by path (CreateTextureCUBEMAP, base png split as 3x2 atlas, face order: +X,-X,+Z,-Z,+Y,-Y)",
+      "4. entries of *.crops sorted by path (CreateTextureCROPS; children iterated from java HashMap -> order unspecified)",
+      "5. *.crop sorted by path (CreateTextureCROP)"
+    ],
+    "totalRegisteredTextures": 190,
+    "defaultTexture": "default.png",
+    "errorTexture": "error.png",
+    "whiteTexture": "white.png",
+    "nullCubemap": "skybox/empty.cubemap",
+    "randomTexture": "TextureManager.GetRandomTexture() = REGISTERED_TEXTURES.get(floor(random()*size)) (any registered texture, including crops/cubemaps)",
+    "childCropNaming": ".crops entries registered as \"<key>.crop\"",
+    "loadOrder": [
+      "buttons.png",
+      "default.png",
+      "empty.png",
+      "error.png",
+      "font.bak.png",
+      "font.bak2.png",
+      "font.png",
+      "skybox/broken.png",
+      "skybox/empty.png",
+      "skybox/skybox.png",
+      "skybox/skybox_bak.png",
+      "skybox/skybox_bak1.png",
+      "skybox/skybox_bak2.png",
+      "test.png",
+      "test2.png",
+      "test3.png",
+      "test4.png",
+      "test5.png",
+      "test6.png",
+      "white.png",
+      "windowgui.png",
+      "icon-bad.ico",
+      "icon.ico",
+      "skybox/default.cubemap",
+      "skybox/empty.cubemap",
+      "skybox/test.cubemap",
+      "button_hide.crop",
+      "button_window.crop",
+      "button_close.crop",
+      "button_hide_h.crop",
+      "button_window_h.crop",
+      "button_close_h.crop",
+      "font_unknown.crop",
+      "font_0.crop",
+      "font_1.crop",
+      "font_2.crop",
+      "font_3.crop",
+      "font_4.crop",
+      "font_5.crop",
+      "font_6.crop",
+      "font_7.crop",
+      "font_8.crop",
+      "font_9.crop",
+      "font_as.crop",
+      "font_-.crop",
+      "font_+.crop",
+      "font_=.crop",
+      "font_~~.crop",
+      "font_%.crop",
+      "font_+-.crop",
+      "font_1/4.crop",
+      "font_1/2.crop",
+      "font_3/4.crop",
+      "font_..crop",
+      "font_,.crop",
+      "font_'.crop",
+      "font_''.crop",
+      "font_`.crop",
+      "font_^.crop",
+      "font_la.crop",
+      "font_ra.crop",
+      "font__.crop",
+      "font_vl.crop",
+      "font_/.crop",
+      "font_//.crop",
+      "font_!.crop",
+      "font_qu.crop",
+      "font_(.crop",
+      "font_).crop",
+      "font_[.crop",
+      "font_].crop",
+      "font_{.crop",
+      "font_}.crop",
+      "font_{{.crop",
+      "font_}}.crop",
+      "font_~.crop",
+      "font_co.crop",
+      "font_;.crop",
+      "font_@.crop",
+      "font_№.crop",
+      "font_&.crop",
+      "font_$.crop",
+      "font_#.crop",
+      "font_not.crop",
+      "font_A.crop",
+      "font_B.crop",
+      "font_C.crop",
+      "font_D.crop",
+      "font_E.crop",
+      "font_F.crop",
+      "font_G.crop",
+      "font_H.crop",
+      "font_I.crop",
+      "font_J.crop",
+      "font_K.crop",
+      "font_L.crop",
+      "font_M.crop",
+      "font_N.crop",
+      "font_O.crop",
+      "font_P.crop",
+      "font_Q.crop",
+      "font_R.crop",
+      "font_S.crop",
+      "font_T.crop",
+      "font_U.crop",
+      "font_V.crop",
+      "font_W.crop",
+      "font_X.crop",
+      "font_Y.crop",
+      "font_Z.crop",
+      "font_a.crop",
+      "font_b.crop",
+      "font_c.crop",
+      "font_d.crop",
+      "font_e.crop",
+      "font_f.crop",
+      "font_g.crop",
+      "font_h.crop",
+      "font_i.crop",
+      "font_j.crop",
+      "font_k.crop",
+      "font_l.crop",
+      "font_m.crop",
+      "font_n.crop",
+      "font_o.crop",
+      "font_p.crop",
+      "font_q.crop",
+      "font_r.crop",
+      "font_s.crop",
+      "font_t.crop",
+      "font_u.crop",
+      "font_v.crop",
+      "font_w.crop",
+      "font_x.crop",
+      "font_y.crop",
+      "font_z.crop",
+      "font_cop.crop",
+      "font_Б.crop",
+      "font_В.crop",
+      "font_Г.crop",
+      "font_Д.crop",
+      "font_Ё.crop",
+      "font_Ж.crop",
+      "font_reg.crop",
+      "font_И.crop",
+      "font_Й.crop",
+      "font_par.crop",
+      "font_Л.crop",
+      "font_П.crop",
+      "font_У.crop",
+      "font_Ф.crop",
+      "font_Ц.crop",
+      "font_Ч.crop",
+      "font_Ш.crop",
+      "font_Щ.crop",
+      "font_Ъ.crop",
+      "font_Ы.crop",
+      "font_Ь.crop",
+      "font_Э.crop",
+      "font_Ю.crop",
+      "font_Я.crop",
+      "font_а.crop",
+      "font_б.crop",
+      "font_в.crop",
+      "font_г.crop",
+      "font_д.crop",
+      "font_ё.crop",
+      "font_ж.crop",
+      "font_з.crop",
+      "font_и.crop",
+      "font_й.crop",
+      "font_к.crop",
+      "font_л.crop",
+      "font_м.crop",
+      "font_н.crop",
+      "font_п.crop",
+      "font_т.crop",
+      "font_ф.crop",
+      "font_ц.crop",
+      "font_ч.crop",
+      "font_ш.crop",
+      "font_щ.crop",
+      "font_ъ.crop",
+      "font_ы.crop",
+      "font_ь.crop",
+      "font_э.crop",
+      "font_ю.crop",
+      "font_я.crop",
+      "test_crop.crop",
+      "test_crop2.crop"
+    ],
+    "textureWallSpacing": 8,
+    "textureWallScaleFormula": "(8, 8 * tex.Height / tex.Width, 1)"
+  },
+  "textures": [
+    {
+      "name": "buttons.png",
+      "kind": "png",
+      "width": 171,
+      "height": 44,
+      "bytes": 619,
+      "meta": {
+        "pixelated": true
+      }
+    },
+    {
+      "name": "default.png",
+      "kind": "png",
+      "width": 64,
+      "height": 64,
+      "bytes": 2772,
+      "meta": {
+        "pixelated": true
+      }
+    },
+    {
+      "name": "empty.png",
+      "kind": "png",
+      "width": 1,
+      "height": 1,
+      "bytes": 120,
+      "meta": null
+    },
+    {
+      "name": "error.png",
+      "kind": "png",
+      "width": 64,
+      "height": 64,
+      "bytes": 3106,
+      "meta": {
+        "pixelated": true
+      }
+    },
+    {
+      "name": "font.bak.png",
+      "kind": "png",
+      "width": 2048,
+      "height": 512,
+      "bytes": 21353,
+      "meta": null
+    },
+    {
+      "name": "font.bak2.png",
+      "kind": "png",
+      "width": 2048,
+      "height": 512,
+      "bytes": 112569,
+      "meta": null
+    },
+    {
+      "name": "font.png",
+      "kind": "png",
+      "width": 2048,
+      "height": 512,
+      "bytes": 125130,
+      "meta": null
+    },
+    {
+      "name": "skybox/broken.png",
+      "kind": "png",
+      "width": 3,
+      "height": 2,
+      "bytes": 134,
+      "meta": null
+    },
+    {
+      "name": "skybox/empty.png",
+      "kind": "png",
+      "width": 3,
+      "height": 2,
+      "bytes": 119,
+      "meta": null
+    },
+    {
+      "name": "skybox/skybox.png",
+      "kind": "png",
+      "width": 3072,
+      "height": 2048,
+      "bytes": 7941794,
+      "meta": null
+    },
+    {
+      "name": "skybox/skybox_bak.png",
+      "kind": "png",
+      "width": 192,
+      "height": 128,
+      "bytes": 8623,
+      "meta": null
+    },
+    {
+      "name": "skybox/skybox_bak1.png",
+      "kind": "png",
+      "width": 3072,
+      "height": 2048,
+      "bytes": 7941794,
+      "meta": null
+    },
+    {
+      "name": "skybox/skybox_bak2.png",
+      "kind": "png",
+      "width": 192,
+      "height": 128,
+      "bytes": 17519,
+      "meta": null
+    },
+    {
+      "name": "test.png",
+      "kind": "png",
+      "width": 199,
+      "height": 209,
+      "bytes": 73941,
+      "meta": null
+    },
+    {
+      "name": "test2.png",
+      "kind": "png",
+      "width": 199,
+      "height": 209,
+      "bytes": 45926,
+      "meta": null
+    },
+    {
+      "name": "test3.png",
+      "kind": "png",
+      "width": 199,
+      "height": 209,
+      "bytes": 18699,
+      "meta": null
+    },
+    {
+      "name": "test4.png",
+      "kind": "png",
+      "width": 512,
+      "height": 512,
+      "bytes": 630655,
+      "meta": {
+        "pixelated": true
+      }
+    },
+    {
+      "name": "test5.png",
+      "kind": "png",
+      "width": 224,
+      "height": 224,
+      "bytes": 71181,
+      "meta": null
+    },
+    {
+      "name": "test6.png",
+      "kind": "png",
+      "width": 64,
+      "height": 512,
+      "bytes": 80549,
+      "meta": {
+        "animation": {
+          "size": 64,
+          "speed": 10
+        }
+      }
+    },
+    {
+      "name": "white.png",
+      "kind": "png",
+      "width": 1,
+      "height": 1,
+      "bytes": 119,
+      "meta": null
+    },
+    {
+      "name": "windowgui.png",
+      "kind": "png",
+      "width": 800,
+      "height": 600,
+      "bytes": 165018,
+      "meta": {
+        "pixelated": true
+      }
+    },
+    {
+      "name": "icon-bad.ico",
+      "kind": "ico->png",
+      "width": 256,
+      "height": 256,
+      "bytes": 244671,
+      "sizes": 13
+    },
+    {
+      "name": "icon.ico",
+      "kind": "ico->png",
+      "width": 256,
+      "height": 256,
+      "bytes": 280133,
+      "sizes": 13
+    },
+    {
+      "name": "skybox/default.cubemap",
+      "kind": "cubemap",
+      "base": "skybox/skybox.png",
+      "width": 3072,
+      "height": 2048,
+      "faceWidth": 1024,
+      "faceHeight": 1024,
+      "meta": null
+    },
+    {
+      "name": "skybox/empty.cubemap",
+      "kind": "cubemap",
+      "base": "skybox/empty.png",
+      "width": 3,
+      "height": 2,
+      "faceWidth": 1,
+      "faceHeight": 1,
+      "meta": null
+    },
+    {
+      "name": "skybox/test.cubemap",
+      "kind": "cubemap",
+      "base": "skybox/skybox_bak2.png",
+      "width": 192,
+      "height": 128,
+      "faceWidth": 64,
+      "faceHeight": 64,
+      "meta": {
+        "pixelated": true
+      }
+    }
+  ],
+  "cropsFromCropsFiles": [
+    {
+      "source": "buttons.png.crops",
+      "base": "buttons.png",
+      "grid": [
+        3,
+        2
+      ],
+      "count": 6,
+      "order": "java_hashmap_unspecified",
+      "entries": [
+        {
+          "name": "button_hide.crop",
+          "width": 57,
+          "height": 22,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 57,
+            "h": 22
+          }
+        },
+        {
+          "name": "button_window.crop",
+          "width": 57,
+          "height": 22,
+          "rect": {
+            "x": 57,
+            "y": 0,
+            "w": 57,
+            "h": 22
+          }
+        },
+        {
+          "name": "button_close.crop",
+          "width": 57,
+          "height": 22,
+          "rect": {
+            "x": 114,
+            "y": 0,
+            "w": 57,
+            "h": 22
+          }
+        },
+        {
+          "name": "button_hide_h.crop",
+          "width": 57,
+          "height": 22,
+          "rect": {
+            "x": 0,
+            "y": 22,
+            "w": 57,
+            "h": 22
+          }
+        },
+        {
+          "name": "button_window_h.crop",
+          "width": 57,
+          "height": 22,
+          "rect": {
+            "x": 57,
+            "y": 22,
+            "w": 57,
+            "h": 22
+          }
+        },
+        {
+          "name": "button_close_h.crop",
+          "width": 57,
+          "height": 22,
+          "rect": {
+            "x": 114,
+            "y": 22,
+            "w": 57,
+            "h": 22
+          }
+        }
+      ]
+    },
+    {
+      "source": "font.png.crops",
+      "base": "font.png",
+      "grid": [
+        32,
+        8
+      ],
+      "count": 156,
+      "order": "java_hashmap_unspecified",
+      "entries": [
+        {
+          "name": "font_unknown.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_0.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 64,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_1.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 128,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_2.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 192,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_3.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 256,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_4.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 320,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_5.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 384,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_6.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 448,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_7.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 512,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_8.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 576,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_9.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 640,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_as.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 704,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_-.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 768,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_+.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 832,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_=.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 896,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_~~.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 960,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_%.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1024,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_+-.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1088,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_1/4.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1152,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_1/2.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1216,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_3/4.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1280,
+            "y": 0,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_..crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 0,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_,.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 64,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_'.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 128,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_''.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 192,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_`.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 256,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_^.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 320,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_la.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 384,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_ra.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 448,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font__.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 512,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_vl.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 576,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_/.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 640,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_//.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 704,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_!.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 768,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_qu.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 832,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_(.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 896,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_).crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 960,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_[.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1024,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_].crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1088,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_{.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1152,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_}.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1216,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_{{.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1280,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_}}.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1344,
+            "y": 64,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_~.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 0,
+            "y": 128,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_co.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 64,
+            "y": 128,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_;.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 128,
+            "y": 128,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_@.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 192,
+            "y": 128,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_№.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 256,
+            "y": 128,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_&.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 320,
+            "y": 128,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_$.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 384,
+            "y": 128,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_#.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 448,
+            "y": 128,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_not.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 512,
+            "y": 128,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_A.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 0,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_B.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 64,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_C.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 128,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_D.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 192,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_E.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 256,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_F.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 320,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_G.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 384,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_H.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 448,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_I.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 512,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_J.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 576,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_K.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 640,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_L.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 704,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_M.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 768,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_N.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 832,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_O.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 896,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_P.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 960,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Q.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1024,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_R.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1088,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_S.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1152,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_T.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1216,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_U.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1280,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_V.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1344,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_W.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1408,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_X.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1472,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Y.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1536,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Z.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1600,
+            "y": 192,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_a.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 0,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_b.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 64,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_c.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 128,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_d.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 192,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_e.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 256,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_f.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 320,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_g.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 384,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_h.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 448,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_i.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 512,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_j.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 576,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_k.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 640,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_l.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 704,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_m.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 768,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_n.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 832,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_o.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 896,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_p.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 960,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_q.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1024,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_r.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1088,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_s.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1152,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_t.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1216,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_u.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1280,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_v.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1344,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_w.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1408,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_x.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1472,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_y.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1536,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_z.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1600,
+            "y": 256,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_cop.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 0,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Б.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 64,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_В.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 128,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Г.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 192,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Д.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 256,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Ё.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 320,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Ж.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 384,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_reg.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 448,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_И.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 512,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Й.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 576,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_par.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 640,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Л.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 704,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_П.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 896,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_У.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 960,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Ф.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1024,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Ц.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1088,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Ч.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1152,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Ш.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1216,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Щ.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1280,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Ъ.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1344,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Ы.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1408,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Ь.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1472,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Э.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1536,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Ю.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1600,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_Я.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1664,
+            "y": 320,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_а.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 0,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_б.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 64,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_в.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 128,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_г.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 192,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_д.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 256,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_ё.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 320,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_ж.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 384,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_з.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 448,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_и.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 512,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_й.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 576,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_к.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 640,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_л.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 704,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_м.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 768,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_н.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 832,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_п.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 896,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_т.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 960,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_ф.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1024,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_ц.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1088,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_ч.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1152,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_ш.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1216,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_щ.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1280,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_ъ.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1344,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_ы.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1408,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_ь.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1472,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_э.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1536,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_ю.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1600,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        },
+        {
+          "name": "font_я.crop",
+          "width": 64,
+          "height": 64,
+          "rect": {
+            "x": 1664,
+            "y": 384,
+            "w": 64,
+            "h": 64
+          }
+        }
+      ]
+    }
+  ],
+  "cropFiles": [
+    {
+      "name": "test_crop.crop",
+      "base": "test4.png",
+      "inPixel": true,
+      "normalized": {
+        "x": 0.9296875,
+        "y": 0.880859375,
+        "w": 0.06640625,
+        "h": 0.0546875
+      },
+      "pixels": {
+        "x": 476,
+        "y": 451,
+        "w": 34,
+        "h": 28
+      },
+      "width": 34,
+      "height": 28
+    },
+    {
+      "name": "test_crop2.crop",
+      "base": "test4.png",
+      "inPixel": false,
+      "normalized": {
+        "x": 0.671875,
+        "y": 0.748046875,
+        "w": 0.25390625,
+        "h": 0.205078125
+      },
+      "pixels": {
+        "x": 344,
+        "y": 383,
+        "w": 130,
+        "h": 105
+      },
+      "width": 130,
+      "height": 105
+    }
+  ],
+  "meshes": [
+    {
+      "file": "131.obj",
+      "bytes": 53583,
+      "format": "obj",
+      "info": {
+        "double_side": true,
+        "invert_normals": true
+      },
+      "verts": 530,
+      "faces": 1024,
+      "uv": 0,
+      "normals": 530,
+      "bounds": {
+        "min": [
+          -84.4453,
+          -39.8754,
+          -57.9589
+        ],
+        "max": [
+          98.2769,
+          49.6647,
+          55.7428
+        ]
+      },
+      "size": [
+        182.7222,
+        89.5401,
+        113.7017
+      ],
+      "uniqueMaterials": 0
+    },
+    {
+      "file": "arrow.obj",
+      "bytes": 1675,
+      "format": "obj",
+      "verts": 15,
+      "faces": 12,
+      "uv": 20,
+      "normals": 12,
+      "bounds": {
+        "min": [
+          -1.1181,
+          -0.1637,
+          -1.1249
+        ],
+        "max": [
+          1.1181,
+          0.1637,
+          1.1114
+        ]
+      },
+      "size": [
+        2.2363,
+        0.3275,
+        2.2363
+      ],
+      "uniqueMaterials": 0
+    },
+    {
+      "file": "cube.mesh",
+      "bytes": 2808,
+      "format": "mesh",
+      "verts": 24,
+      "indices": 36,
+      "tris": 12,
+      "bounds": {
+        "min": [
+          -1,
+          -1,
+          -1
+        ],
+        "max": [
+          1,
+          1,
+          1
+        ]
+      },
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "doubleSidedFromInfo": false
+    },
+    {
+      "file": "cube_invert.mesh",
+      "bytes": 2808,
+      "format": "mesh",
+      "verts": 24,
+      "indices": 36,
+      "tris": 12,
+      "bounds": {
+        "min": [
+          -1,
+          -1,
+          -1
+        ],
+        "max": [
+          1,
+          1,
+          1
+        ]
+      },
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "doubleSidedFromInfo": false
+    },
+    {
+      "file": "line.mesh",
+      "bytes": 199,
+      "format": "mesh",
+      "verts": 2,
+      "indices": 2,
+      "tris": 0.6666666666666666,
+      "bounds": {
+        "min": [
+          0,
+          -1,
+          0
+        ],
+        "max": [
+          0,
+          1,
+          0
+        ]
+      },
+      "size": [
+        0,
+        2,
+        0
+      ],
+      "doubleSidedFromInfo": false
+    },
+    {
+      "file": "neyznaha.obj",
+      "bytes": 28364,
+      "format": "obj",
+      "verts": 273,
+      "faces": 292,
+      "uv": 24,
+      "normals": 287,
+      "bounds": {
+        "min": [
+          -0.4888,
+          0,
+          -0.157
+        ],
+        "max": [
+          0.4888,
+          1.8059,
+          0.1617
+        ]
+      },
+      "size": [
+        0.9775,
+        1.8059,
+        0.3187
+      ],
+      "uniqueMaterials": 0
+    },
+    {
+      "file": "point.fbx",
+      "bytes": 13692,
+      "format": "fbx",
+      "verts": 42,
+      "tris": 80,
+      "size": [
+        1.9,
+        2,
+        2
+      ],
+      "measuredEarlier": true,
+      "pretransformed": {
+        "vertScale": 100,
+        "bboxSize": [
+          190.2116,
+          200,
+          200
+        ],
+        "assimpVerts": 52,
+        "assimpTris": 80
+      }
+    },
+    {
+      "file": "polygon.mesh",
+      "bytes": 391,
+      "format": "mesh",
+      "verts": 3,
+      "indices": 3,
+      "tris": 1,
+      "bounds": {
+        "min": [
+          -1,
+          -1,
+          0
+        ],
+        "max": [
+          1,
+          1,
+          0
+        ]
+      },
+      "size": [
+        2,
+        2,
+        0
+      ],
+      "doubleSidedFromInfo": false
+    },
+    {
+      "file": "skybox.mesh",
+      "bytes": 2906,
+      "format": "mesh",
+      "verts": 24,
+      "indices": 36,
+      "tris": 12,
+      "bounds": {
+        "min": [
+          -1,
+          -1,
+          -1
+        ],
+        "max": [
+          1,
+          1,
+          1
+        ]
+      },
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "doubleSidedFromInfo": false
+    },
+    {
+      "file": "skysphere.fbx",
+      "bytes": 26892,
+      "format": "fbx",
+      "info": {
+        "double_side": true
+      },
+      "verts": 218,
+      "tris": 216,
+      "size": [
+        2.59,
+        2.59,
+        2.59
+      ],
+      "measuredEarlier": true,
+      "pretransformed": {
+        "vertScale": 100,
+        "bboxSize": [
+          259.4024,
+          259.4024,
+          259.4024
+        ],
+        "assimpVerts": 297,
+        "assimpTris": 432
+      }
+    },
+    {
+      "file": "sphere.obj",
+      "bytes": 24087,
+      "format": "obj",
+      "verts": 162,
+      "faces": 320,
+      "uv": 182,
+      "normals": 162,
+      "bounds": {
+        "min": [
+          -1,
+          -1,
+          -1
+        ],
+        "max": [
+          1,
+          1,
+          1
+        ]
+      },
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "uniqueMaterials": 0
+    },
+    {
+      "file": "sphere_flat.obj",
+      "bytes": 28570,
+      "format": "obj",
+      "verts": 162,
+      "faces": 320,
+      "uv": 182,
+      "normals": 320,
+      "bounds": {
+        "min": [
+          -1,
+          -1,
+          -1
+        ],
+        "max": [
+          1,
+          1,
+          1
+        ]
+      },
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "uniqueMaterials": 0
+    },
+    {
+      "file": "sphere_wireframe.obj",
+      "bytes": 169657,
+      "format": "obj",
+      "verts": 1284,
+      "faces": 1920,
+      "uv": 182,
+      "normals": 1242,
+      "bounds": {
+        "min": [
+          -1.005,
+          -1.005,
+          -1.005
+        ],
+        "max": [
+          1.005,
+          1.005,
+          1.005
+        ]
+      },
+      "size": [
+        2.0101,
+        2.0101,
+        2.0101
+      ],
+      "uniqueMaterials": 0
+    },
+    {
+      "file": "sprite.mesh",
+      "bytes": 553,
+      "format": "mesh",
+      "info": {
+        "double_side": true
+      },
+      "verts": 4,
+      "indices": 6,
+      "tris": 2,
+      "bounds": {
+        "min": [
+          -1,
+          -1,
+          0
+        ],
+        "max": [
+          1,
+          1,
+          0
+        ]
+      },
+      "size": [
+        2,
+        2,
+        0
+      ],
+      "doubleSidedFromInfo": true
+    },
+    {
+      "file": "square.mesh",
+      "bytes": 553,
+      "format": "mesh",
+      "verts": 4,
+      "indices": 6,
+      "tris": 2,
+      "bounds": {
+        "min": [
+          -1,
+          -1,
+          0
+        ],
+        "max": [
+          1,
+          1,
+          0
+        ]
+      },
+      "size": [
+        2,
+        2,
+        0
+      ],
+      "doubleSidedFromInfo": false
+    },
+    {
+      "file": "square_hard.mesh",
+      "bytes": 849,
+      "format": "mesh",
+      "verts": 6,
+      "indices": 6,
+      "tris": 2,
+      "bounds": {
+        "min": [
+          -1,
+          -1,
+          0
+        ],
+        "max": [
+          1,
+          1,
+          0
+        ]
+      },
+      "size": [
+        2,
+        2,
+        0
+      ],
+      "doubleSidedFromInfo": false
+    },
+    {
+      "file": "test.obj",
+      "bytes": 10399940,
+      "format": "obj",
+      "verts": 53012,
+      "faces": 97214,
+      "uv": 42179,
+      "normals": 53012,
+      "bounds": {
+        "min": [
+          -38.0473,
+          -94.8719,
+          0.108
+        ],
+        "max": [
+          38.0473,
+          69.2858,
+          64.9415
+        ]
+      },
+      "size": [
+        76.0945,
+        164.1577,
+        64.8334
+      ],
+      "uniqueMaterials": 28,
+      "materialList": [
+        "Alfa-3stop",
+        "Alfa-black",
+        "Alfa-red",
+        "Alfa-fl-lens",
+        "Alfa-fl-mirror",
+        "Alfa-fl-frame",
+        "Alfa-chrome",
+        "Alfa-shields",
+        "Alfa-fl-bulb",
+        "Alfa-sidelight",
+        "Alfa-fl-glass",
+        "Alfa-small_red",
+        "Alfa-glass_black",
+        "HONDAbody",
+        "Alfa-inside",
+        "FIAT_WINDOWS",
+        "Alfa-rubber",
+        "Alfa-glass",
+        "Alfa-mirror",
+        "Alfa-logo",
+        "Alfa-grid",
+        "Alfa-plate",
+        "FIAT_INTERIOR",
+        "Alfa-wheel-inside",
+        "Alfa-alu",
+        "Alfa-wheel-discs",
+        "Alfa-tire",
+        "Alfa-tire-rel"
+      ],
+      "groupsInOrder": [
+        {
+          "group": "Alfa_147.0Mtl",
+          "materials": 12
+        },
+        {
+          "group": "Alfa_147.1Mtl",
+          "materials": 6
+        },
+        {
+          "group": "Alfa_147.2Mtl",
+          "materials": 8
+        },
+        {
+          "group": "Alfa_147.3Mtl",
+          "materials": 5
+        },
+        {
+          "group": "Alfa_147.4Mtl",
+          "materials": 4
+        },
+        {
+          "group": "Alfa-logo",
+          "materials": 1
+        },
+        {
+          "group": "Alfa_147.6Mtl",
+          "materials": 2
+        },
+        {
+          "group": "Alfa_147.7Mtl",
+          "materials": 2
+        },
+        {
+          "group": "FIAT_INTERIOR",
+          "materials": 1
+        },
+        {
+          "group": "Alfa_147.9Mtl",
+          "materials": 4
+        },
+        {
+          "group": "Alfa-wheel-inside",
+          "materials": 1
+        },
+        {
+          "group": "FelgeMtl",
+          "materials": 4
+        },
+        {
+          "group": "Felge.2Mtl",
+          "materials": 4
+        },
+        {
+          "group": "Felge.3Mtl",
+          "materials": 4
+        },
+        {
+          "group": "Felge.4Mtl",
+          "materials": 4
+        },
+        {
+          "group": "ReifenMtl",
+          "materials": 2
+        },
+        {
+          "group": "Reifen.2Mtl",
+          "materials": 2
+        },
+        {
+          "group": "Reifen.3Mtl",
+          "materials": 2
+        },
+        {
+          "group": "Reifen.4Mtl",
+          "materials": 2
+        },
+        {
+          "group": "Alfa-alu",
+          "materials": 1
+        }
+      ],
+      "assimpSubmeshName": "test.obj (<i>)",
+      "assimpNote": "MeshManager names multi-mesh OBJ parts \"test.obj (i)\" by aiScene.mMeshes index; 20 groups exist, group*material pairs = 71; exact Assimp splitting depends on Assimp version"
+    },
+    {
+      "file": "test1.obj",
+      "bytes": 304,
+      "format": "obj",
+      "verts": 8,
+      "faces": 6,
+      "uv": 0,
+      "normals": 0,
+      "bounds": {
+        "min": [
+          0,
+          0,
+          0
+        ],
+        "max": [
+          2,
+          2,
+          2
+        ]
+      },
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "uniqueMaterials": 0
+    },
+    {
+      "file": "test2.obj",
+      "bytes": 158641,
+      "format": "obj",
+      "verts": 930,
+      "faces": 1024,
+      "uv": 79,
+      "normals": 1004,
+      "bounds": {
+        "min": [
+          -289.0112,
+          -284.2239,
+          -276.0809
+        ],
+        "max": [
+          289.0132,
+          284.2231,
+          276.0838
+        ]
+      },
+      "size": [
+        578.0244,
+        568.447,
+        552.1647
+      ],
+      "uniqueMaterials": 1
+    },
+    {
+      "file": "test3.obj",
+      "bytes": 135969,
+      "format": "obj",
+      "verts": 928,
+      "faces": 1528,
+      "uv": 928,
+      "normals": 762,
+      "bounds": {
+        "min": [
+          -83.2333,
+          8.4287,
+          -141.1419
+        ],
+        "max": [
+          112.3369,
+          280.0435,
+          64.2234
+        ]
+      },
+      "size": [
+        195.5701,
+        271.6147,
+        205.3653
+      ],
+      "uniqueMaterials": 1
+    },
+    {
+      "file": "test4.obj",
+      "bytes": 3081,
+      "format": "obj",
+      "verts": 64,
+      "faces": 48,
+      "uv": 0,
+      "normals": 0,
+      "bounds": {
+        "min": [
+          0.601,
+          -3.96,
+          3.05
+        ],
+        "max": [
+          3.47,
+          3.95,
+          17.4
+        ]
+      },
+      "size": [
+        2.869,
+        7.91,
+        14.35
+      ],
+      "uniqueMaterials": 0
+    },
+    {
+      "file": "test5.fbx",
+      "bytes": 10255932,
+      "format": "fbx",
+      "verts": 178060,
+      "tris": 178176,
+      "size": [
+        1.98,
+        1.96,
+        2
+      ],
+      "measuredEarlier": true,
+      "pretransformed": {
+        "vertScale": 100,
+        "bboxSize": [
+          197.684,
+          199.895,
+          195.537
+        ],
+        "assimpVerts": 186012,
+        "assimpTris": 356352
+      }
+    }
+  ],
+  "fbxSizesMeasuredEarlier": {
+    "point.fbx": {
+      "verts": 42,
+      "tris": 80,
+      "size": [
+        1.9,
+        2,
+        2
+      ],
+      "pretransformed": {
+        "vertScale": 100,
+        "bboxSize": [
+          190.2116,
+          200,
+          200
+        ],
+        "assimpVerts": 52,
+        "assimpTris": 80
+      }
+    },
+    "skysphere.fbx": {
+      "verts": 218,
+      "tris": 216,
+      "size": [
+        2.59,
+        2.59,
+        2.59
+      ],
+      "pretransformed": {
+        "vertScale": 100,
+        "bboxSize": [
+          259.4024,
+          259.4024,
+          259.4024
+        ],
+        "assimpVerts": 297,
+        "assimpTris": 432
+      }
+    },
+    "test5.fbx": {
+      "verts": 178060,
+      "tris": 178176,
+      "size": [
+        1.98,
+        1.96,
+        2
+      ],
+      "pretransformed": {
+        "vertScale": 100,
+        "bboxSize": [
+          197.684,
+          199.895,
+          195.537
+        ],
+        "assimpVerts": 186012,
+        "assimpTris": 356352
+      }
+    }
+  },
+  "fbxPretransformedNote": "Java MeshManager uses aiProcess_PreTransformVertices: Lcl Rotation (-90,0,0) and Lcl Scaling 100 are baked into vertices, so Java mesh-space sizes are 100x the raw FBX bounding boxes. skysphere.fbx 216 quads -> 432 tris; test5.fbx 178176 quads -> 356352 tris."
+}

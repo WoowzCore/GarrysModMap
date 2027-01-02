@@ -10,7 +10,7 @@
     GMM.Java.TogglePlayerNormal(Ply)
         TOGGLES THE MODE AND RETURNS THE NEW VALUE.
     GMM.Java.ApplyPlayerNormal(Ply)
-        SERVER. APPLIES WALK MODE OR THE FREE FLYING OBSERVER CAMERA.
+        SERVER. APPLIES PLAYER MODE OR THE FREE CAMERA.
     GMM.Java.SendNormalState(Ply)
         SERVER. SENDS THE MODE TO ONE PLAYER.
     GMM.Java.GiveEmptyHands(Ply, Select)
@@ -25,11 +25,17 @@
     GMM.Java.GetMouseSensitivity()
         CLIENT. RETURNS sensitivity, m_yaw AND m_pitch.
     GMM.Java.GetCameraSpeedMultiplier()
-        CLIENT. SHIFT 4, SHIFT+CAPSLOCK 0.25, CAPSLOCK 0.05, ELSE 1.
+        CLIENT. ARROWS AND FOV: SHIFT 4, SHIFT+CAPSLOCK 0.25, CAPSLOCK 0.05, ELSE 1.
+    GMM.Java.CameraBaseSpeed
+        SHARED. CAMERA FLIGHT SPEED IN SOURCE UNITS PER SECOND.
+    GMM.Java.CameraBoostSpeed
+        SHARED. SHIFT+CTRL FLIGHT SPEED IN UNITS PER SECOND, CAMERA MODE ONLY.
+    GMM.Java.CameraHomeYaw
+        SHARED. SOURCE HEADING FOR THE JAVA CAMERA LOOKING ALONG +Z.
     GMM.Java.MoveFOV(Delta, Multiply)
         CLIENT. CHANGES THE FOV WITH THE 1..179 CLAMP.
     GMM.Java.CanRotateCamera(Ply)
-        CLIENT. FALSE WHILE THE PHYSGUN IS HELD WITH E PRESSED.
+        CLIENT. FALSE IN THE BRUSH WINDOW OR WHILE HOLDING E WITH THE PHYSGUN.
     GMM.Java.IsWeaponHeld()
         CLIENT. TRUE WHEN A REAL WEAPON IS ACTIVE.
     GMM.Java.ClearCameraRecoil(Ply)
@@ -69,24 +75,23 @@
         CLIENT. ASKS THE SERVER TO MOVE THE BODY TO ZERO.
     GMM.Java.UpdateCamera()
         CLIENT. Think PASS. HANDLES WHEEL AND KEY FOV CHANGES.
+    GMM.Java.ApplyViewClip(View)
+        CLIENT. SETS THE CLIP PLANES OF THE CURRENT MAP VIEW.
     GMM.Java.CalcCameraView(Ply, Pos, Angles, Fov)
         CLIENT. CalcView PASS. ADDS THE UPSIDE DOWN ROLL AND THE
         SMOOTH ViewFOV.
     GMM.Hud.WoowzCoreJava()
         CLIENT. DRAWS THE WOOWZCORE JAVA WINDOW HUD: THE WINDOWGUI
         FRAME, BITMAP TITLE, FPS, DECORATIVE WINDOW BUTTONS, REAL TIME
-        CLOCK, AND THE COMPASS MODEL. DRAWN ONLY WHEN THE JAVA HUD IS THE
-        ACTIVE HUD (CONVAR hud OR THE MAP DEFAULT).
-    GMM.Java.WorldRadius
-        SHARED. RADIUS OF THE PLAYABLE SPHERE, 15000 UNITS FROM THE ORIGIN.
-    GMM.Java.WorldWalkMargin
-        SHARED. WALK MODE WRAPS THIS CLOSE TO THE SPHERE BECAUSE THE
-        PLAYER HULL STOPS SHORT OF THE BOUNDARY.
-    GMM.Java.WorldCleanMargin
-        SERVER. PROPS AND NPCS WITHIN THIS DISTANCE OF THE SPHERE ARE
-        DELETED INSTEAD OF WRAPPED.
-    GMM.Java.WrapWorldPosition(Pos, WishX, WishY, Walking)
-        SHARED. RETURNS THE OPPOSITE SIDE POSITION OR NIL WHEN INSIDE.
+        CLOCK, THE COMPASS AND CONTROLS FOR THE ACTIVE !NULL BRUSH.
+        DRAWN ONLY WHEN THE JAVA HUD IS THE ACTIVE HUD (CONVAR hud OR MAP DEFAULT).
+    GMM.Java.CubeSize
+        SHARED. ONE JAVA UNIT IS ONE NATIVE WOOWZCORE CUBE, 64 SOURCE UNITS.
+    GMM.Java.GetWorldPos(Ent)
+        SHARED. ABSOLUTE SOURCE POSITION OF A PLAYER OR WORLD OBJECT ACROSS
+        ORIGIN SHIFTS. THE ENGINE HANDLES ONLY THE LOCAL PHYSICS SPACE.
+    GMM.Java.SphereRadius
+        SHARED. CAMERA-CENTERED SKY RADIUS, LARGER THAN FIRSTSCENE.
     GMM.Hud.WoowzCoreJava_ShouldDraw(Name)
         RETURNS FALSE FOR SUPPRESSED DEFAULT HUD ELEMENTS.
     GMM.Hud.WoowzCoreJava_DrawDeathNotice()
@@ -114,16 +119,33 @@
     GMM.Java.ResetSkybox()
         CLEARS THE CACHED PNG MATERIAL AND THE SKY SPHERE CACHE.
     GMM.Java.Models
-        ENUM OF PORTED SCENE MODELS FOR GMM.Java.SpawnObject.
-    GMM.Java.SpawnObject(Model, Pos, Size, Rotation)
-        SERVER. SPAWNS A SCENE MODEL AT JAVA WORLD POSITION Pos WITH JAVA
-        Transform.Scale Size AND OPTIONAL JAVA EULER Rotation IN DEGREES.
-        APPLIES THE PORT TRANSFORM TABLE: SCALE, ROTATION AND ORIGIN OFFSET
-        CORRECTION. NON-UNIFORM Size VECTORS USE THE GEOMETRIC MEAN SCALE.
+        ENUM OF PORTED SCENE MODELS AND NATIVE BRUSH PROPS FOR GMM.Java.SpawnObject.
+    GMM.Java.ModelTransforms
+        MODEL PATHS, IMPORT SCALES, LOCAL AXES AND ORIGIN OFFSETS.
+        OPTIONAL Skin AND Material FIELDS SET THE DEFAULTS FOR EACH MODEL.
+    GMM.Java.MaxModelScale
+        SERVER. OPTIONAL MAXIMUM GMOD MODEL SCALE APPLIED BY
+        GMM.Java.SpawnObject, DEFAULT NIL (NO CLAMP) SO JAVA SIZES MATCH
+        EXACTLY. SET A NUMBER TO LIMIT EXTREME MODEL SCALES.
+    GMM.Java.SpawnObject(Model, Pos, Size, Rotation, Skin, Material)
+        SERVER. SPAWNS A FROZEN PROP OR STATIC MAP GEOMETRY AT JAVA Pos WITH
+        SCALAR OR PER-AXIS Size AND OPTIONAL JAVA XYZ ROTATION IN DEGREES.
+        SIDES OVER 512 SOURCE UNITS USE CELL-LOCAL STATIC COLLISION,
+        EXCEPT FOR CARS AND TEAPOTS WHICH STAY PHYSICS PROPS.
+        MAPS JAVA (X, Y, Z) TO SOURCE (-X, -Z, Y) IN NATIVE CUBE UNITS.
+        CORRECTS THE IMPORT SCALE, HANDEDNESS AND ORIGIN OFFSET.
+        OPTIONAL Skin IS ZERO-BASED. Material IS A MODEL MATERIAL PATH
+        OR A TABLE OF PATHS BY SLOT (0..31). IT CAN REPLACE Skin IN ARG 5.
     GMM.Java.HasScene()
-        SERVER. TRUE WHEN ANY GMMJavaScene PROP EXISTS.
+        SERVER. TRUE WHEN ANY SCENE OBJECT EXISTS.
+    GMM.Java.ClearScene()
+        SERVER. REMOVES ALL SCENE OBJECTS AND THEIR COLLISION SURFACES.
+    GMM.Java.SendScene(Ply)
+        SERVER. SENDS EXACT SCENE TRANSFORMS TO ONE PLAYER OR TO ALL
+        PLAYERS WHEN Ply IS NIL.
     GMM.Java.CreateScene()
-        SERVER. REMOVES PREVIOUS SCENE PROPS AND BUILDS THE FIRST SCENE.
+        SERVER. REMOVES PREVIOUS OBJECTS AND BUILDS THE FIRST SCENE.
+        CLIENT. TWO-SIDED PROPS WITH FIRSTSCENE AMBIENT AND ROTATING SUNLIGHT.
 
     CAMERA
         MOUSE ROTATION IS TAKEN FROM THE ENGINE Cmd VIEW ANGLES, SO
@@ -135,12 +157,15 @@
         REFLECTED PITCH, 270..360 IS UPRIGHT AGAIN. THE SEAM IS
         HANDLED BY KEEPING THE ACCUMULATED ANGLE AND SWITCHING TO RAW
         MOUSE COUNTS FOR ONE TICK AFTER EVERY FLIP.
-        WASD FLY. SPACE UP. LEFT CONTROL DOWN. SHIFT 4X.
-        SHIFT+CAPSLOCK 0.25X. CAPSLOCK 0.05X.
+        WASD FLY. SPACE UP. CTRL DOWN. SHIFT 4X. SHIFT+CTRL 50X WITHOUT DESCENT.
+        ARROWS AND FOV: SHIFT 4X. SHIFT+CAPSLOCK 0.25X. CAPSLOCK 0.05X.
         EQUAL DECREASES FOV. MINUS INCREASES FOV AT 45 DEGREES PER
         SECOND, SCALED BY THE SPEED MULTIPLIER. THE WHEEL ZOOMS WITH
         POWER = |STEPS|^2 / 20 AND ONLY WHEN NO REAL WEAPON IS HELD.
         HOME WORKS ONLY IN CAMERA MODE AND RESETS POSITION AND VIEW.
+        !NULL: SECONDARY OPENS THE 3D CATALOG AND WORLD SETTINGS.
+        DRAG TO ORBIT, WHEEL TO ZOOM. CLEAN OWN SPAWNS OR EMPTY THE WORLD.
+        PRIMARY PLACES ONE OBJECT AT THE CAMERA, THEN REPEATS AFTER A HALF-SECOND HOLD.
 
     VIEW MODEL
         PLAYER FOV IS NEVER TOUCHED. viewmodel_fov IS INVERTED AGAINST
@@ -188,10 +213,18 @@
         gmm_wcj_normal: BOOL SUBJECT MODE SENT TO ONE PLAYER.
         gmm_wcj_normal_request: BOOL REQUEST SENT TO THE SERVER.
         gmm_wcj_reset: RESET REQUEST SENT TO THE SERVER.
+        gmm_wcj_brush: CAMERA BRUSH SELECTION FOR !NULL.
+        gmm_wcj_cleanup: PERSONAL CLEANUP OR HOST/ADMIN WORLD WIPE.
+        gmm_wcj_scene: BATCHED OBJECT SCALES AND FULL-PRECISION TRANSFORMS.
+        gmm_wcj_scene_request: REQUEST THE CURRENT SCENE AFTER JOINING.
+        gmm_wcj_cell: NW2 LOCAL ORIGIN IN WHOLE CELLS, NOT SOURCE UNITS.
 ====================================================================== ]]
 
 GMM     = GMM or {}
 GMM.Hud = GMM.Hud or {}
+
+local HudPath__ = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/java/"
+local JavaHud__ = {}
 
 local SuppressedHud = {
     CHudHealth          = true,
@@ -207,8 +240,6 @@ local SuppressedHud = {
 }
 
 if CLIENT then
-    local HudPath__ = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/java/"
-
     local WoowzUnknownGlyph = { 0, 0, 1 }
 
     local WoowzGlyphs = {
@@ -585,7 +616,10 @@ if CLIENT then
         )
     end
 
-    local function DrawWindowFrame__(Mat__, ScreenW__, ScreenH__)
+    function JavaHud__.Window(ScreenW__, ScreenH__)
+        local Mat__ = GetHudMaterial__("windowgui.png")
+        if not Mat__ then return end
+
         local Scale__ = ScreenH__ / 600
         local Left__ = 80 * Scale__
         local Right__ = 80 * Scale__
@@ -639,6 +673,22 @@ if CLIENT then
                 (Index__ + 1) / 3,
                 0.5
         )
+    end
+
+    function JavaHud__.CloseButton(W__, H__)
+        local Mat__ = GetHudMaterial__("buttons.png")
+        if not Mat__ then return false end
+
+        DrawHudButton__(Mat__, 2, W__ / 2, H__ / 2, W__, H__)
+        return true
+    end
+
+    function JavaHud__.Label(Text__, X__, Y__, Size__, Color__, Align__)
+        Align__ = Align__ or TEXT_ALIGN_CENTER
+
+        if DrawBitmapText__(Text__, X__, Y__, Size__, Color__, Align__, TEXT_ALIGN_CENTER) == 0 then
+            draw.SimpleText(Text__, "DermaDefaultBold", X__, Y__, Color__, Align__, TEXT_ALIGN_CENTER)
+        end
     end
 
     local function DrawClockHand__(CenterX__, CenterY__, Length__, Width__, Rotation__, Color__)
@@ -770,6 +820,13 @@ if CLIENT then
     local HudFpsBadColor__     = Color(255, 0, 0, 255)
     local HudClockHandColor__  = Color(20, 20, 25, 255)
     local HudClockSecondColor__ = Color(205, 45, 45, 255)
+    local HintColor__ = Color(255, 232, 100)
+    local HintShadow__ = Color(0, 0, 0, 220)
+
+    local function BrushHint__(Text__, X__, Y__, S__, Color__)
+        JavaHud__.Label(Text__, X__ + S__, Y__ + S__, 14 * S__, HintShadow__, TEXT_ALIGN_RIGHT)
+        JavaHud__.Label(Text__, X__, Y__, 14 * S__, Color__, TEXT_ALIGN_RIGHT)
+    end
 
     GMM.Hud.WoowzCoreJava = function()
         local Ply__ = LocalPlayer()
@@ -810,11 +867,7 @@ if CLIENT then
             ClockSecond__ = Time__.sec or 0
         end
 
-        local WindowMat__ = GetHudMaterial__("windowgui.png")
-
-        if WindowMat__ ~= nil then
-            DrawWindowFrame__(WindowMat__, W__, H__)
-        end
+        JavaHud__.Window(W__, H__)
 
         DrawBitmapText__(
                 "Woowzcore GMM EDITION",
@@ -899,10 +952,24 @@ if CLIENT then
             end
         end
 
+        if GMM.Maps ~= nil and GMM.Maps.WoowzCoreJava then
+            Yaw__ = Yaw__ - GMM.Java.CameraHomeYaw
+        end
+
         DrawCompass__(W__ * 0.9, H__ * 0.2, 54 * S__, Yaw__, Pitch__)
 
         local NormalMode__ = not (GMM.Java ~= nil and GMM.Java.IsPlayerNormal ~= nil
                 and not GMM.Java.IsPlayerNormal())
+        local Wep__ = Ply__:GetActiveWeapon()
+        local BrushHeld__ = GMM.Java and IsValid(Wep__) and Wep__:GetClass() == GMM.Java.EmptyHandsClass
+
+        if BrushHeld__ and Ply__:Alive() then
+            local Right__ = W__ - 48 * S__
+            local Mode__ = NormalMode__ and "[T] Игрок > Камера" or "[T] Камера > Игрок"
+            local Actions__ = NormalMode__ and "В камере: [ПКМ] Меню  [ЛКМ] Спавн" or "[ПКМ] Меню  [ЛКМ] Спавн"
+            BrushHint__(Mode__, Right__, H__ - 60 * S__, S__, HintColor__)
+            BrushHint__(Actions__, Right__, H__ - 39 * S__, S__, HudTextColor__)
+        end
 
         if NormalMode__ and Ply__:Alive() then
             local function FormatAmmoPair__(Clip__, Reserve__)
@@ -943,9 +1010,8 @@ if CLIENT then
 
             local PrimaryText__ = nil
             local SecondaryText__ = nil
-            local Wep__ = Ply__:GetActiveWeapon()
 
-            if IsValid(Wep__) then
+            if IsValid(Wep__) and not BrushHeld__ then
                 local PriType__ = Wep__:GetPrimaryAmmoType()
                 local PriReserve__ = (PriType__ ~= nil and PriType__ > -1) and Ply__:GetAmmoCount(PriType__) or -1
                 PrimaryText__ = FormatAmmoPair__(Wep__:Clip1(), PriReserve__)
@@ -1036,6 +1102,10 @@ end
 
 GMM.Java = GMM.Java or {}
 
+local CubeFit__ = 32
+GMM.Java.CubeSize = CubeFit__ * 2
+GMM.Java.SphereRadius = 2097152
+
 GMM.Java.PlayerNormal         = false
 GMM.Java.NormalState          = GMM.Java.NormalState or {}
 GMM.Java.CameraScroll         = 0
@@ -1044,6 +1114,8 @@ GMM.Java.CameraDefaultFOV     = 90
 GMM.Java.CameraMinFOV         = 1
 GMM.Java.CameraMaxFOV         = 179
 GMM.Java.CameraBaseSpeed      = 300
+GMM.Java.CameraBoostSpeed     = GMM.Java.CameraBaseSpeed * 50
+GMM.Java.CameraHomeYaw        = -90
 GMM.Java.CameraBaseRotateSpeed = 90
 GMM.Java.CameraFOVRate        = 45
 GMM.Java.CameraSpeedMultiplier = 1
@@ -1069,114 +1141,168 @@ GMM.Java.MousePitchConVar  = nil
 GMM.Java.EmptyHandsClass      = "gmm_empty_hands"
 GMM.Java.EmptyHandsRegistered = false
 GMM.Java.CameraFireDelay      = 0.05
+GMM.Java.ViewFarZ             = GMM.Java.SphereRadius * 1.25
+GMM.Java.ViewNearZ            = 4
 
-GMM.Java.WorldRadius      = 15000
-GMM.Java.WorldRadiusSqr   = GMM.Java.WorldRadius * GMM.Java.WorldRadius
-GMM.Java.WorldWalkMargin  = 24
-GMM.Java.WorldCleanMargin = 8
-
-function GMM.Java.WrapWorldPosition(Pos__, WishX__, WishY__, Walking__)
-    if not isvector(Pos__) then
-        return nil
+hook.Add("Move", "gmm_java_flight_boost", function(Ply__, Mv__)
+    if GMM.Java.IsPlayerNormal(Ply__) or Ply__:GetMoveType() ~= MOVETYPE_NOCLIP then
+        return
     end
 
-    local Radius__    = GMM.Java.WorldRadius
-    local RadiusSqr__ = GMM.Java.WorldRadiusSqr
-    local X__         = Pos__.x
-    local Y__         = Pos__.y
-    local Z__         = Pos__.z
-    local HorizSqr__  = X__ * X__ + Y__ * Y__
-    local DistSqr__   = HorizSqr__ + Z__ * Z__
-
-    WishX__ = WishX__ or 0
-    WishY__ = WishY__ or 0
-
-    local Wrap__ = DistSqr__ >= RadiusSqr__
-
-    if not Wrap__ and Walking__ then
-        local Limit__   = Radius__ - GMM.Java.WorldWalkMargin
-        local Outward__ = X__ * WishX__ + Y__ * WishY__
-
-        if DistSqr__ >= Limit__ * Limit__ and Outward__ > 0 then
-            Wrap__ = true
-        end
+    if not Ply__:Alive() or Ply__:IsFrozen() or Ply__:InVehicle() then
+        return
     end
 
-    if not Wrap__ then
-        return nil
+    local Fast__ = Mv__:KeyDown(IN_SPEED)
+    local Down__ = Mv__:KeyDown(IN_DUCK)
+    local Boost__ = Fast__ and Down__
+    local Speed__ = Boost__ and GMM.Java.CameraBoostSpeed or GMM.Java.CameraBaseSpeed * (Fast__ and 4 or 1)
+    local Forward__ = Mv__:GetForwardSpeed()
+    local Side__ = Mv__:GetSideSpeed()
+    local Up__ = (Mv__:KeyDown(IN_JUMP) and 1 or 0) - (Down__ and not Boost__ and 1 or 0)
+
+    Mv__:SetVelocity(vector_origin)
+
+    if Forward__ ~= 0 or Side__ ~= 0 or Up__ ~= 0 then
+        local Step__ = Vector(Forward__, -Side__, 0)
+        Step__:Rotate(Mv__:GetMoveAngles())
+        Step__.z = Step__.z + Up__ * math.max(1, math.abs(Forward__), math.abs(Side__))
+        Step__:Normalize()
+        Step__:Mul(Speed__ * engine.TickInterval())
+        Step__:Add(Mv__:GetOrigin())
+        Mv__:SetOrigin(Step__)
     end
 
-    local SafeRadius__ = Radius__
+    return true
+end)
 
-    if DistSqr__ >= RadiusSqr__ then
-        SafeRadius__ = Radius__ - 1
-    end
+hook.Remove("FinishMove", "gmm_java_world_wrap")
+hook.Remove("Think", "gmm_java_world_cleanup")
 
-    local MaxHorizSqr__ = SafeRadius__ * SafeRadius__ - Z__ * Z__
+local World__ = {
+    Key = "gmm_wcj_cell",
+    Step = 16384,
+    Shift = 10240,
+    Edge = 14336,
+    Objects = GMM.Java.WorldObjects or {},
+    RefreshAt = 0
+}
 
-    if MaxHorizSqr__ < 0 then
-        MaxHorizSqr__ = 0
-    end
+local Geometry__ = { Class = "gmm_java_geometry", PropLimit = 512, TileSize = World__.Edge / 2 }
+local Brush__ = { Icon = HudPath__ .. "null" }
 
-    local NewX__ = -X__
-    local NewY__ = -Y__
-    local NewZ__ = Z__
+GMM.Java.WorldObjects = World__.Objects
 
-    if HorizSqr__ > MaxHorizSqr__ and HorizSqr__ > 0 then
-        local Scale__ = math.sqrt(MaxHorizSqr__ / HorizSqr__)
-        NewX__ = NewX__ * Scale__
-        NewY__ = NewY__ * Scale__
-    end
-
-    if math.abs(NewZ__) > SafeRadius__ then
-        local MaxZ__ = SafeRadius__ - 1
-
-        if NewZ__ < 0 then
-            NewZ__ = -MaxZ__
-        else
-            NewZ__ = MaxZ__
-        end
-    end
-
-    return Vector(NewX__, NewY__, NewZ__)
+local function Inside__(Pos__, Limit__)
+    return math.abs(Pos__.x) < Limit__ and math.abs(Pos__.y) < Limit__ and math.abs(Pos__.z) < Limit__
 end
 
-hook.Add("FinishMove", "gmm_java_world_wrap", function(Ply__, Mv__)
-    if not IsValid(Ply__) or Mv__ == nil then
+local function SameCell__(A__, B__)
+    return A__.x == B__.x and A__.y == B__.y and A__.z == B__.z
+end
+
+local function InCell__(Pos__, From__, To__)
+    if SameCell__(From__, To__) then
+        return Pos__
+    end
+
+    return Pos__ + (From__ - To__) * World__.Step
+end
+
+local function SetCell__(Ent__, Cell__)
+    local Old__ = Ent__.GMMJavaCell
+
+    if Old__ ~= nil and SameCell__(Old__, Cell__) then
         return
     end
 
-    if CLIENT and Ply__ ~= LocalPlayer() then
-        return
+    Ent__.GMMJavaCell = Cell__
+
+    if Old__ == nil then
+        Ent__:SetCustomCollisionCheck(true)
     end
 
-    local Walking__ = GMM.Java.IsPlayerNormal(Ply__)
-    local WishX__   = 0
-    local WishY__   = 0
+    Ent__:CollisionRulesChanged()
 
-    if Walking__ then
-        local Angles__ = Mv__:GetAngles()
+    if SERVER then
+        Ent__:SetNW2Vector(World__.Key, Cell__)
+    else
+        World__.Objects[Ent__] = true
+    end
+end
 
-        if isangle(Angles__) then
-            local Pitch__ = math.rad(Angles__.p or 0)
-            local Yaw__   = math.rad(Angles__.y or 0)
-            local CosYaw__   = math.cos(Yaw__)
-            local SinYaw__   = math.sin(Yaw__)
-            local CosPitch__ = math.cos(Pitch__)
-            local ForwardSpeed__ = Mv__:GetForwardSpeed() or 0
-            local SideSpeed__    = Mv__:GetSideSpeed() or 0
+function GMM.Java.GetWorldPos(Ent__)
+    if not IsValid(Ent__) then
+        return nil
+    end
 
-            WishX__ = CosPitch__ * CosYaw__ * ForwardSpeed__ + SinYaw__ * SideSpeed__
-            WishY__ = CosPitch__ * SinYaw__ * ForwardSpeed__ - CosYaw__ * SideSpeed__
+    local Data__ = Ent__.GMMJavaData
+
+    if Data__ and Data__.Remote then
+        return Data__.Position
+    end
+
+    local Pos__ = CLIENT and Ent__.GMMJavaTranslated and Ent__:GetNetworkOrigin() or Ent__:GetPos()
+    return InCell__(Pos__, Ent__.GMMJavaCell or vector_origin, vector_origin)
+end
+
+local function SeparateCells__(A__, B__)
+    if A__.GMMJavaSurface and B__.GMMJavaSurface then
+        return false
+    end
+
+    if A__.GMMJavaCell and B__.GMMJavaCell and not SameCell__(A__.GMMJavaCell, B__.GMMJavaCell) then
+        return false
+    end
+end
+
+hook.Add("ShouldCollide", "gmm_java_world_collision", SeparateCells__)
+
+local function BlockGeometry__(_, Ent__)
+    if IsValid(Ent__) and Ent__:GetClass() == Geometry__.Class then
+        return false
+    end
+end
+
+hook.Add("PhysgunPickup", "gmm_java_world_pickup", function(Ply__, Ent__)
+    if BlockGeometry__(Ply__, Ent__) == false then
+        return false
+    end
+
+    return SeparateCells__(Ply__, Ent__)
+end)
+
+for _, Name__ in ipairs({"GravGunPickupAllowed", "GravGunPunt", "AllowPlayerPickup", "CanPlayerUnfreeze", "CanDrive"}) do
+    hook.Add(Name__, "gmm_java_geometry_block", BlockGeometry__)
+end
+
+hook.Add("CanProperty", "gmm_java_geometry_property", function(Ply__, _, Ent__)
+    return BlockGeometry__(Ply__, Ent__)
+end)
+
+hook.Add("CanTool", "gmm_java_geometry_tool", function(Ply__, Trace__)
+    return BlockGeometry__(Ply__, Trace__.Entity)
+end)
+
+if CLIENT and properties and properties.GetHovered and not GMM.Java.OriginalGetHovered then
+    GMM.Java.OriginalGetHovered = properties.GetHovered
+
+    function properties.GetHovered(Pos__, Dir__)
+        local Ent__, Trace__ = GMM.Java.OriginalGetHovered(Pos__, Dir__)
+
+        if BlockGeometry__(nil, Ent__) ~= false then
+            return Ent__, Trace__
         end
     end
+end
 
-    local Wrapped__ = GMM.Java.WrapWorldPosition(Mv__:GetOrigin(), WishX__, WishY__, Walking__)
-
-    if Wrapped__ ~= nil then
-        Mv__:SetOrigin(Wrapped__)
+hook.Add("EntityRemoved", "gmm_java_world_remove", function(Ent__)
+    if World__.Objects[Ent__] then
+        World__.Objects[Ent__] = nil
     end
 end)
+
+-- ----------------------------------------------------------------------
 
 GMM.Java.HandsWrappedGamemode      = nil
 GMM.Java.OriginalPreDrawPlayerHands = nil
@@ -1186,6 +1312,8 @@ GMM.Java.HandsCheckTime            = 0
 GMM.Java.HiddenHands               = {}
 GMM.Java.PickupNoticesSuppressed   = nil
 
+local SphereHomeAngle__ = Angle(0, GMM.Java.CameraHomeYaw + 180, 0)
+
 GMM.Java.SkyboxMaterialPathPNG = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/java/desktop.png"
 GMM.Java.SkyboxMaterialFlags   = "noclamp smooth"
 GMM.Java.SkyboxColor           = Color(255, 255, 255, 255)
@@ -1194,7 +1322,7 @@ GMM.Java.SkyboxMaterial        = nil
 GMM.Java.SkyboxMaterialTried   = false
 GMM.Java.SphereModel           = "models/woowz11/other/skysphere.mdl"
 GMM.Java.SphereScale           = 1
-GMM.Java.SphereAngle           = Angle(0, 180, 0)
+GMM.Java.SphereAngle           = SphereHomeAngle__
 GMM.Java.SphereMaterialPathPNG = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/java/sky2.png"
 GMM.Java.SphereMaterialFlags   = "noclamp smooth"
 GMM.Java.SphereMaterialName    = "gmm_java_sky2"
@@ -1205,7 +1333,6 @@ GMM.Java.SphereMaterialApplied = false
 GMM.Java.SphereEntity          = nil
 GMM.Java.SphereMissingLogged   = false
 GMM.Java.SphereAutoScale       = true
-GMM.Java.SphereRadius          = 8000
 GMM.Java.SphereBaseRadius      = nil
 GMM.Java.SphereRetries         = 0
 GMM.Java.SphereMaxRetries      = 120
@@ -1215,8 +1342,23 @@ GMM.Java.SphereRender          = nil
 local NetNormal        = "gmm_wcj_normal"
 local NetNormalRequest = "gmm_wcj_normal_request"
 local NetReset         = "gmm_wcj_reset"
+local NetBrush         = "gmm_wcj_brush"
+local NetCleanup       = "gmm_wcj_cleanup"
+local NetScene         = "gmm_wcj_scene"
+local NetSceneRequest  = "gmm_wcj_scene_request"
 
 -- ----------------------------------------------------------------------
+
+local function CanUseBrush__(Ply__, Weapon__)
+    return IsValid(Ply__) and Ply__:IsPlayer() and Ply__:Alive() and not Ply__:InVehicle()
+        and not Ply__:IsFrozen() and not GMM.Java.IsPlayerNormal(Ply__)
+        and IsValid(Weapon__) and Weapon__:GetClass() == GMM.Java.EmptyHandsClass
+        and Ply__:GetActiveWeapon() == Weapon__
+end
+
+local function CanClearWorld__(Ply__)
+    return game.SinglePlayer() or Ply__:IsListenServerHost() or Ply__:IsAdmin()
+end
 
 local function RegisterEmptyHands__()
     if GMM.Java.EmptyHandsRegistered then
@@ -1225,11 +1367,6 @@ local function RegisterEmptyHands__()
 
     if weapons == nil or weapons.Register == nil then
         return false
-    end
-
-    if weapons.GetStored ~= nil and weapons.GetStored(GMM.Java.EmptyHandsClass) ~= nil then
-        GMM.Java.EmptyHandsRegistered = true
-        return true
     end
 
     local BaseTable__ = nil
@@ -1250,7 +1387,7 @@ local function RegisterEmptyHands__()
     Empty__.PrintName       = "!NULL"
     Empty__.Author          = "GMM"
     Empty__.Contact         = ""
-    Empty__.Purpose         = "Оружие по умолчанию. Его нельзя выбросить или удалить."
+    Empty__.Purpose         = "Woowzcore 3D / Кисть !NULL"
     Empty__.Category        = "GMM"
     Empty__.Slot            = 0
     Empty__.SlotPos         = 0
@@ -1267,8 +1404,15 @@ local function RegisterEmptyHands__()
     Empty__.NeverDrop       = true
     Empty__.DrawAmmo        = false
     Empty__.DrawCrosshair   = false
+    Empty__.IconOverride    = Brush__.Icon
+    Empty__.DrawWeaponInfoBox = false
+    Empty__.BounceWeaponIcon = false
     Empty__.Primary         = { Ammo = "", ClipSize = -1, Automatic = false }
     Empty__.Secondary       = { Ammo = "", ClipSize = -1, Automatic = false }
+
+    if CLIENT then
+        Empty__.WepSelectIcon = surface.GetTextureID(Brush__.Icon)
+    end
 
     function Empty__:Initialize()
     end
@@ -1278,13 +1422,59 @@ local function RegisterEmptyHands__()
     end
 
     function Empty__:Holster()
+        if SERVER then
+            Brush__.Finish(self)
+        end
+
         return true
     end
 
     function Empty__:PrimaryAttack()
+        if not SERVER or self.GMMJavaStroke then
+            return
+        end
+
+        local Ply__ = self:GetOwner()
+
+        if CanUseBrush__(Ply__, self) then
+            self.GMMJavaStroke = { Owner = Ply__, Next = CurTime() + 0.5 }
+            Brush__.Place(self)
+        end
     end
 
     function Empty__:SecondaryAttack()
+        if not SERVER then
+            return
+        end
+
+        Brush__.Finish(self)
+        local Ply__ = self:GetOwner()
+
+        if CanUseBrush__(Ply__, self) then
+            self:SetNextSecondaryFire(CurTime() + 0.2)
+            Brush__.Open(Ply__)
+        end
+    end
+
+    function Empty__:Think()
+        local Stroke__ = self.GMMJavaStroke
+
+        if not SERVER or not Stroke__ then
+            return
+        end
+
+        if not CanUseBrush__(Stroke__.Owner, self) or not Stroke__.Owner:KeyDown(IN_ATTACK) then
+            Brush__.Finish(self)
+        elseif CurTime() >= Stroke__.Next then
+            Stroke__.Next = CurTime() + GMM.Java.CameraFireDelay
+            Brush__.Place(self)
+        end
+    end
+
+    function Empty__:OnRemove()
+        if SERVER then
+            Brush__.Finish(self)
+        end
     end
 
     function Empty__:Reload()
@@ -1305,6 +1495,10 @@ local function RegisterEmptyHands__()
     end
 
     function Empty__:OnDrop()
+        if SERVER then
+            Brush__.Finish(self)
+        end
+
         local Owner__ = nil
 
         if self.GetOwner ~= nil then
@@ -1460,12 +1654,30 @@ function GMM.Java.ForgetNpcEnemy(Ply__)
     return true
 end
 
+local function ApplyViewOffset__(Ply__, Normal__)
+    local Offset__ = Ply__:GetViewOffset()
+
+    if Normal__ and Ply__:Crouching() then
+        Offset__ = Ply__:GetViewOffsetDucked()
+    end
+
+    Ply__:SetCurrentViewOffset(Offset__)
+end
+
 function GMM.Java.ApplyPlayerNormal(Ply__)
     if not SERVER or not IsValid(Ply__) then
         return
     end
 
-    if GMM.Java.IsPlayerNormal(Ply__) then
+    local Normal__ = GMM.Java.IsPlayerNormal(Ply__)
+
+    if Normal__ then
+        local Weapon__ = Ply__:GetActiveWeapon()
+
+        if IsValid(Weapon__) and Weapon__.GMMJavaStroke then
+            Brush__.Finish(Weapon__)
+        end
+
         if Ply__:GetObserverMode() ~= OBS_MODE_NONE then
             Ply__:UnSpectate()
             Ply__:Spectate(OBS_MODE_NONE)
@@ -1514,6 +1726,7 @@ function GMM.Java.ApplyPlayerNormal(Ply__)
         GMM.Java.ForgetNpcEnemy(Ply__)
     end
 
+    ApplyViewOffset__(Ply__, Normal__)
     GMM.Java.SendNormalState(Ply__)
 end
 
@@ -1667,12 +1880,15 @@ if SERVER then
             return
         end
 
-        Ply__:SetPos(Vector(0, 0, 0))
-        Ply__:SetVelocity(Vector(0, 0, 0))
-        Ply__:SetEyeAngles(Angle(0, 0, 0))
+        SetCell__(Ply__, vector_origin)
+        World__.RefreshAt = 0
+        Ply__:SetPos(vector_origin)
+        Ply__:SetLocalVelocity(vector_origin)
+        Ply__:SetEyeAngles(Angle(0, GMM.Java.CameraHomeYaw, 0))
     end)
 
     hook.Add("PlayerInitialSpawn", "gmm_java_mode_initial", function(Ply__)
+        World__.RefreshAt = 0
         local Key__ = NormalKey(Ply__)
 
         if Key__ ~= nil then
@@ -1688,6 +1904,9 @@ if SERVER then
     end)
 
     hook.Add("PlayerSpawn", "gmm_java_mode_spawn", function(Ply__)
+        SetCell__(Ply__, vector_origin)
+        World__.RefreshAt = 0
+
         timer.Simple(0, function()
             if not IsValid(Ply__) then
                 return
@@ -1696,6 +1915,7 @@ if SERVER then
             Ply__:StripWeapons()
             GMM.Java.ApplyPlayerNormal(Ply__)
             GMM.Java.GiveEmptyHands(Ply__, true)
+            Ply__:SetEyeAngles(Angle(0, GMM.Java.CameraHomeYaw, 0))
 
             net.Start(NetReset)
             net.Send(Ply__)
@@ -1804,11 +2024,11 @@ if SERVER then
     end)
 
     hook.Add("PlayerSpawnedProp", "gmm_java_camera_prop_spawn", function(Ply__, _, Prop__)
-        if not IsValid(Ply__) or not IsValid(Prop__) then
+        if not IsValid(Ply__) or not IsValid(Prop__) or Prop__.GMMJavaScene then
             return
         end
 
-        if GMM.Java.IsPlayerNormal(Ply__) then
+        if GMM.Java.IsPlayerNormal(Ply__) and Inside__(Prop__:GetPos(), World__.Edge) then
             return
         end
 
@@ -1823,7 +2043,7 @@ if SERVER then
         end
 
         local Forward__ = Ply__:EyeAngles():Forward()
-        local Size__ = Prop__:OBBMaxs():Distance(Prop__:OBBMins()) * 0.5
+        local Size__ = math.sqrt(Prop__:OBBMaxs():DistToSqr(Prop__:OBBMins())) * 0.5
 
         if not isnumber(Size__) or Size__ < 1 then
             Size__ = 32
@@ -1841,6 +2061,7 @@ if SERVER then
     end)
 
     hook.Add("PlayerDisconnected", "gmm_java_mode_leave", function(Ply__)
+        World__.RefreshAt = 0
         local Key__ = NormalKey(Ply__)
 
         if Key__ ~= nil then
@@ -1853,24 +2074,6 @@ end
 
 if CLIENT then
     GMM.Java.CamState = GMM.Java.CamState or {}
-
-    local Cam__ = GMM.Java.CamState
-
-    Cam__.Init             = false
-    Cam__.ForceZero        = false
-    Cam__.Yaw              = 0
-    Cam__.Pitch            = 0
-    Cam__.RenderPitch      = 0
-    Cam__.RenderYaw        = 0
-    Cam__.Roll             = 0
-    Cam__.Inverted         = false
-    Cam__.WrittenYaw       = 0
-    Cam__.WrittenPitch     = 0
-    Cam__.PitchPerCount    = nil
-    Cam__.YawPerCount      = nil
-    Cam__.NextRaw          = false
-    Cam__.RawMouseX        = 0
-    Cam__.RawMouseY        = 0
 
     net.Receive(NetNormal, function()
         local IsNormal__ = net.ReadBool()
@@ -1898,6 +2101,7 @@ if CLIENT then
         local Ply__ = LocalPlayer()
 
         if IsValid(Ply__) then
+            ApplyViewOffset__(Ply__, IsNormal__)
             Ply__:SetVelocity(Vector(0, 0, 0))
         end
     end)
@@ -2111,6 +2315,10 @@ if CLIENT then
     end
 
     function GMM.Java.CanRotateCamera(Ply__)
+        if IsValid(Brush__.Window) then
+            return false
+        end
+
         if not IsValid(Ply__) then
             return true
         end
@@ -2183,13 +2391,14 @@ if CLIENT then
         local State__ = GMM.Java.CamState
 
         State__.Init          = false
-        State__.Yaw           = 0
+        State__.ForceZero     = false
+        State__.Yaw           = GMM.Java.CameraHomeYaw
         State__.Pitch         = 0
         State__.RenderPitch   = 0
-        State__.RenderYaw     = 0
+        State__.RenderYaw     = State__.Yaw
         State__.Roll          = 0
         State__.Inverted      = false
-        State__.WrittenYaw    = 0
+        State__.WrittenYaw    = State__.Yaw
         State__.WrittenPitch  = 0
         State__.PitchPerCount = nil
         State__.YawPerCount   = nil
@@ -2197,6 +2406,8 @@ if CLIENT then
         State__.RawMouseY     = 0
         State__.NextRaw       = false
     end
+
+    GMM.Java.CamReset()
 
     function GMM.Java.CamComputeRender()
         local State__ = GMM.Java.CamState
@@ -2242,6 +2453,9 @@ if CLIENT then
         GMM.Java.ViewFOV = GMM.Java.NormalFOV
         GMM.Java.HomeHeld = false
         GMM.Java.LastViewModelFOV = -1
+
+        GMM.Java.CamState.Init = true
+        GMM.Java.CamState.ForceZero = true
     end
 
     function GMM.Java.ResetCamera()
@@ -2251,18 +2465,14 @@ if CLIENT then
 
         GMM.Java.ClientResetView()
         GMM.Java.RequestReset()
+    end
 
-        local State__ = GMM.Java.CamState
+    function GMM.Java.ApplyViewClip(View__)
+        View__ = View__ or {}
+        View__.znear = GMM.Java.ViewNearZ
+        View__.zfar = GMM.Java.ViewFarZ
 
-        State__.Init          = true
-        State__.ForceZero     = true
-        State__.Yaw           = 0
-        State__.Pitch         = 0
-        State__.WrittenYaw    = 0
-        State__.WrittenPitch  = 0
-        State__.PitchPerCount = nil
-
-        GMM.Java.CamComputeRender()
+        return View__
     end
 
     function GMM.Java.UpdateCamera()
@@ -2297,7 +2507,7 @@ if CLIENT then
         end
     end
 
-    function GMM.Java.CalcCameraView(_, Pos__, Angles__, Fov__)
+    function GMM.Java.CalcCameraView(Ply__, Pos__, Angles__, Fov__)
         local State__ = GMM.Java.CamState
 
         if not isvector(Pos__) then
@@ -2305,35 +2515,22 @@ if CLIENT then
         end
 
         if GMM.Java.IsPlayerNormal() then
-            if isangle(Angles__) and isnumber(Fov__) and math.abs(GMM.Java.ViewFOV - Fov__) > 0.35 then
-                -- Базовый вид движка/гамемода (включая camera tool) + дельта FOV,
-                -- чтобы не ломать зум инструментов, меняющих камеру.
-                local Base__ = GAMEMODE:CalcView(_, Pos__, Angles__, Fov__)
+            local Base__ = GAMEMODE:CalcView(Ply__, Pos__, Angles__, Fov__, GMM.Java.ViewNearZ, GMM.Java.ViewFarZ)
+            Base__ = Base__ or { origin = Pos__, angles = Angles__, fov = Fov__ }
 
-                if Base__ == nil then
-                    Base__ = { origin = Pos__, angles = Angles__, fov = Fov__ }
-                end
-
-                return {
-                    origin = Base__.origin or Pos__,
-                    angles = Base__.angles or Angles__,
-                    fov = (Base__.fov or Fov__) + (GMM.Java.ViewFOV - Fov__)
-                }
+            if isnumber(Fov__) and math.abs(GMM.Java.ViewFOV - Fov__) > 0.35 then
+                Base__.fov = (Base__.fov or Fov__) + (GMM.Java.ViewFOV - Fov__)
             end
 
-            return
+            return GMM.Java.ApplyViewClip(Base__)
         end
 
-        if not State__.Init then
-            return
-        end
-
-        return {
+        return GMM.Java.ApplyViewClip({
             origin = Pos__,
-            angles = Angle(State__.RenderPitch, State__.RenderYaw, State__.Roll),
+            angles = State__.Init and Angle(State__.RenderPitch, State__.RenderYaw, State__.Roll) or Angles__,
             fov = GMM.Java.ViewFOV,
             drawviewer = false
-        }
+        })
     end
 
     function GMM.Java.SuppressPickupNotices()
@@ -2517,7 +2714,7 @@ if CLIENT then
             State__.RawMouseX = 0
             State__.RawMouseY = 0
             GMM.Java.CamComputeRender()
-            Cmd__:SetViewAngles(Angle(0, 0, 0))
+            Cmd__:SetViewAngles(Angle(0, State__.RenderYaw, 0))
             State__.WrittenPitch = State__.RenderPitch
             State__.WrittenYaw = State__.RenderYaw
             return
@@ -2641,6 +2838,10 @@ if CLIENT then
     hook.Add("PlayerBindPress", "gmm_java_camera_scroll", function(_, Bind__, Pressed__)
         if not Pressed__ or GMM.Java.IsPlayerNormal() then
             return
+        end
+
+        if IsValid(Brush__.Window) and (Bind__ == "invnext" or Bind__ == "invprev") then
+            return true
         end
 
         if GMM.Java.IsWeaponHeld() then
@@ -2995,7 +3196,7 @@ if CLIENT then
             return
         end
 
-        Sphere__:SetModelScale((GMM.Java.SphereRadius or 8000) / BaseRadius__, 0)
+        Sphere__:SetModelScale(GMM.Java.SphereRadius / BaseRadius__, 0)
     end
 
     function GMM.Java.MeasureSphere(Sphere__)
@@ -3017,7 +3218,10 @@ if CLIENT then
             return false
         end
 
-        local Radius__ = math.max(Mins__:Length(), Maxs__:Length())
+        local Radius__ = math.max(
+            math.abs(Mins__.x), math.abs(Mins__.y), math.abs(Mins__.z),
+            math.abs(Maxs__.x), math.abs(Maxs__.y), math.abs(Maxs__.z)
+        )
 
         if Radius__ <= 0 then
             return false
@@ -3072,7 +3276,7 @@ if CLIENT then
         Sphere__:SetNoDraw(true)
         Sphere__:SetModelScale(1, 0)
         Sphere__:SetRenderMode(RENDERMODE_NORMAL)
-        Sphere__:SetAngles(GMM.Java.SphereAngle or Angle(0, 180, 0))
+        Sphere__:SetAngles(GMM.Java.SphereAngle or SphereHomeAngle__)
 
         GMM.Java.SphereEntity = Sphere__
         GMM.Java.SphereBaseRadius = nil
@@ -3157,14 +3361,14 @@ if CLIENT then
             end
         end
 
-        local Angles__ = GMM.Java.SphereAngle or Angle(0, 180, 0)
+        local Angles__ = GMM.Java.SphereAngle
 
         if not isvector(Origin__) then
             Origin__ = Vector(0, 0, 0)
         end
 
         if not isangle(Angles__) then
-            Angles__ = Angle(0, 180, 0)
+            Angles__ = SphereHomeAngle__
         end
 
         local Render__ = GMM.Java.SphereRender
@@ -3186,7 +3390,8 @@ if CLIENT then
         Sphere__:SetPos(Origin__)
         Sphere__:SetAngles(Angles__)
 
-        cam.Start3D(Origin__, CameraAngles__, math.Clamp(GMM.Java.ViewFOV or 90, 1, 179))
+        cam.Start3D(Origin__, CameraAngles__, math.Clamp(GMM.Java.ViewFOV or 90, 1, 179),
+            nil, nil, nil, nil, GMM.Java.ViewNearZ, GMM.Java.ViewFarZ)
         render.OverrideDepthEnable(true, false)
         render.SetBlend(1)
         render.SetColorModulation(1, 1, 1)
@@ -3214,6 +3419,7 @@ if CLIENT then
         local Mat__ = GMM.Java.GetSkyboxMaterial()
 
         cam.Start2D()
+        render.OverrideDepthEnable(true, false)
         surface.SetDrawColor(0, 0, 0, 255)
         surface.DrawRect(0, 0, W__, H__)
 
@@ -3225,6 +3431,7 @@ if CLIENT then
             surface.DrawTexturedRectUV(0, 0, W__, H__, 0, 0, 1, 1)
         end
 
+        render.OverrideDepthEnable(false)
         cam.End2D()
     end
 
@@ -3247,279 +3454,1808 @@ end
 
 -- ----------------------------------------------------------------------
 
-if SERVER then
-    GMM.Java.Models = {
-        Cube      = 1,
-        Square    = 2,
-        Car       = 3,
-        Teapot    = 4,
-        Pear      = 5,
-        Platonic  = 6,
-        Statue    = 7,
-        Blocky    = 8,
-        Orb       = 9,
-        SkySphere = 10,
-        Compass   = 11,
-        Sphere    = 12
-    }
+GMM.Java.Models = {
+    Cube      = 1,
+    Square    = 2,
+    Car       = 3,
+    Teapot    = 4,
+    Pear      = 5,
+    Platonic  = 6,
+    Statue    = 7,
+    Blocky    = 8,
+    Orb       = 9,
+    SkySphere = 10,
+    Compass   = 11,
+    Sphere    = 12
+}
 
-    local ModelInfo__ = {
-        [GMM.Java.Models.Cube] = {
-            Path = "models/woowz11/other/woowzcore/cube.mdl",
-            FitScale = 32,
-            Angle = Angle(0, 90, 0),
-            Offset = Vector(0, 0, 0),
-            Rot = {{0, -1, 0}, {1, 0, 0}, {0, 0, 1}},
-            Perm = {3, 1, 2}
-        },
-        [GMM.Java.Models.Square] = {
-            Path = "models/woowz11/other/woowzcore/square.mdl",
-            FitScale = 32,
-            Angle = Angle(0, -90, 0),
-            Offset = Vector(0, 0, 0),
-            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
-            Perm = {3, 1, 2}
-        },
-        [GMM.Java.Models.Car] = {
-            Path = "models/woowz11/other/woowzcore/car.mdl",
-            FitScale = 1,
-            Angle = Angle(90, -90, 0),
-            Offset = Vector(-12.793, 0, -32.5247),
-            Rot = {{0, 1, 0}, {0, 0, -1}, {-1, 0, 0}},
-            Perm = {2, 1, 3}
-        },
-        [GMM.Java.Models.Teapot] = {
-            Path = "models/woowz11/other/woowzcore/teapot.mdl",
-            FitScale = 0.25,
-            Angle = Angle(0, -90, 0),
-            Offset = Vector(0.277, -1.729, -1.2237),
-            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
-            Perm = {3, 1, 2}
-        },
-        [GMM.Java.Models.Pear] = {
-            Path = "models/woowz11/other/woowzcore/pear.mdl",
-            FitScale = 1,
-            Angle = Angle(0, -90, 0),
-            Offset = Vector(38.4592, -14.5518, -144.2361),
-            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
-            Perm = {3, 1, 2}
-        },
-        [GMM.Java.Models.Platonic] = {
-            Path = "models/woowz11/other/woowzcore/platonic.mdl",
-            FitScale = 0.25,
-            Angle = Angle(0, -90, 0),
-            Offset = Vector(-0.0004, -0.0002, 0.0001),
-            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
-            Perm = {3, 1, 2}
-        },
-        [GMM.Java.Models.Statue] = {
-            Path = "models/woowz11/other/woowzcore_statue.mdl",
-            FitScale = 39.72185,
-            Angle = Angle(0, -90, 0),
-            Offset = Vector(-0.0926, 0, -35.8672),
-            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
-            Perm = {3, 1, 2}
-        },
-        [GMM.Java.Models.Blocky] = {
-            Path = "models/woowz11/other/woowzcore/blocky.mdl",
-            FitScale = 10,
-            Angle = Angle(0, -90, 0),
-            Offset = Vector(-102.25, -20.355, 0.05),
-            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
-            Perm = {3, 1, 2}
-        },
-        [GMM.Java.Models.Orb] = {
-            Path = "models/woowz11/other/woowzcore/orb.mdl",
-            FitScale = 0.99725,
-            Angle = Angle(0, -90, 0),
-            Offset = Vector(-0.1573, -1.2517, -0.286),
-            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
-            Perm = {3, 1, 2}
-        },
-        [GMM.Java.Models.SkySphere] = {
-            Path = "models/woowz11/other/skysphere.mdl",
-            FitScale = 0.5,
-            Angle = Angle(0, -90, 0),
-            Offset = Vector(0, 0, 0),
-            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
-            Perm = {3, 1, 2}
-        },
-        [GMM.Java.Models.Compass] = {
-            Path = "models/woowz11/other/woowzcore_compass.mdl",
-            FitScale = 20,
-            Angle = Angle(0, -90, 0),
-            Offset = Vector(0.1349, 0, 0),
-            Rot = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
-            Perm = {3, 1, 2}
-        },
-        [GMM.Java.Models.Sphere] = {
-            Path = "models/woowz11/other/sphere.mdl",
-            FitScale = 128,
-            Angle = Angle(-90, -180, 0),
-            Offset = Vector(0, 0, 0),
-            Rot = {{0, 0, 1}, {0, -1, 0}, {1, 0, 0}},
-            Perm = {2, 3, 1}
+local JavaX__ = Vector(-1, 0, 0)
+local JavaY__ = Vector(0, 0, 1)
+local JavaZ__ = Vector(0, -1, 0)
+local MeshAxes__ = { JavaX__, JavaY__, -JavaZ__ }
+
+local function MeshAxis__(Axis__)
+    if Axis__ < 0 then
+        return -MeshAxes__[-Axis__]
+    end
+
+    return MeshAxes__[Axis__]
+end
+
+local function ModelTransform__(Name__, FitScale__, Offset__, FitAxes__, Skin__, Material__)
+    FitAxes__ = FitAxes__ or {3, 1, 2}
+
+    return {
+        Path = "models/woowz11/other/" .. Name__ .. ".mdl",
+        Skin = Skin__,
+        Material = Material__,
+        FitScale = FitScale__,
+        Offset = Offset__,
+        Angle = MeshAxis__(FitAxes__[1]):AngleEx(MeshAxis__(FitAxes__[3])),
+        Perm = {math.abs(FitAxes__[1]), math.abs(FitAxes__[2]), math.abs(FitAxes__[3])}
+    }
+end
+
+local ModelInfo__ = {
+    [GMM.Java.Models.Cube]      = ModelTransform__("woowzcore/cube", CubeFit__, Vector(0, 0, 0), {-3, -1, 2}),
+    [GMM.Java.Models.Square]    = ModelTransform__("woowzcore/square", 32, Vector(0, 0, 0)),
+    [GMM.Java.Models.Car]       = ModelTransform__("woowzcore/car", 1, Vector(-12.793, 0, -32.5247), {-2, 1, 3}),
+    [GMM.Java.Models.Teapot]    = ModelTransform__("woowzcore/teapot", 0.25, Vector(0.277, -1.729, -1.2237)),
+    [GMM.Java.Models.Pear]      = ModelTransform__("woowzcore/pear", 1, Vector(38.4592, -14.5518, -144.2361)),
+    [GMM.Java.Models.Platonic]  = ModelTransform__("woowzcore/platonic", 0.25, Vector(-0.0004, -0.0002, 0.0001)),
+    [GMM.Java.Models.Statue]    = ModelTransform__("woowzcore_statue", 39.72184972, Vector(-0.0926, 0, -35.8672)),
+    [GMM.Java.Models.Blocky]    = ModelTransform__("woowzcore/blocky", 10, Vector(-102.25, -20.355, 0.05)),
+    [GMM.Java.Models.Orb]       = ModelTransform__("woowzcore/orb", 0.99724976, Vector(-0.1573, -1.2517, -0.286)),
+    [GMM.Java.Models.SkySphere] = ModelTransform__("skysphere", 0.5, Vector(0, 0, 0)),
+    [GMM.Java.Models.Compass]   = ModelTransform__("woowzcore_compass", 20, Vector(0.1349, 0, 0)),
+    [GMM.Java.Models.Sphere]    = ModelTransform__("sphere", 128, Vector(0, 0, 0), {2, 3, 1})
+}
+
+Brush__.Names = {
+    "Куб.exe", "Square 2D", "Авто GT", "Чайник PRO", "Груша 98", "Platonic",
+    "Статуя", "Blocky", "Orb №0", "Небо.zip", "Север GPS", "Шар BASIC"
+}
+
+do
+    local function Prop__(Key__, Name__, Path__)
+        local Index__ = #ModelInfo__ + 1
+        GMM.Java.Models[Key__] = Index__
+        Brush__.Names[Index__] = Name__
+        ModelInfo__[Index__] = {
+            Path = "models/" .. Path__ .. ".mdl", FitScale = CubeFit__,
+            Offset = vector_origin, Angle = angle_zero, Perm = {1, 3, 2}
         }
-    }
-
-    GMM.Java.ModelTransforms = ModelInfo__
-
-    local JavaToGmod__ = {
-        {1, 0, 0},
-        {0, 0, -1},
-        {0, 1, 0}
-    }
-
-    local GmodToJava__ = {
-        {1, 0, 0},
-        {0, 0, 1},
-        {0, -1, 0}
-    }
-
-    local function MatMul__(A__, B__)
-        local R__ = {}
-
-        for I__ = 1, 3 do
-            R__[I__] = {}
-            for J__ = 1, 3 do
-                R__[I__][J__] = A__[I__][1] * B__[1][J__] + A__[I__][2] * B__[2][J__] + A__[I__][3] * B__[3][J__]
-            end
-        end
-
-        return R__
     end
 
-    local function JavaRotationMatrix__(Deg__)
-        if not isvector(Deg__) then
-            return {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
-        end
+    Prop__("Barrel",       "Бочка ГОСТ",  "woowz11/barrel_metal")
+    Prop__("Lid",          "Без бочки",   "woowz11/barrel_metal_lid")
+    Prop__("OpenBox",      "Box 0%",      "woowz11/box_cardboard_open")
+    Prop__("Neighbor",     "Сосед 2D",    "woowz11/cardboard_lifesize_person")
+    Prop__("BreadBin",     "Хлеб SAFE",   "woowz11/product_metal_bread_bin")
+    Prop__("Handbrake",    "Ручник",      "woowz11/product_metal_handbrake")
+    Prop__("LongRing",     "Кольцо XL",   "woowz11/product_metal_ring_long")
+    Prop__("BrokenStatue", "Статуя б/у",  "woowz11/other/broken_statue")
+    Prop__("Briefcase",    "Дело №0",     "woowz11/other/source/briefcase001a_exploded")
+    Prop__("Toilet",       "WC DELUXE",   "woowz11/other/source/toilet")
+    Prop__("Skull",        "Череп HUD",   "golu/skull_hud")
+    Prop__("Bird",         "Le птица",    "woowz_map/prikol/le_bird")
 
-        local X__ = math.rad(Deg__.x or 0)
-        local Y__ = math.rad(Deg__.y or 0)
-        local Z__ = math.rad(Deg__.z or 0)
-        local Cx__, Sx__ = math.cos(X__), math.sin(X__)
-        local Cy__, Sy__ = math.cos(Y__), math.sin(Y__)
-        local Cz__, Sz__ = math.cos(Z__), math.sin(Z__)
-        local Rx__ = {{1, 0, 0}, {0, Cx__, -Sx__}, {0, Sx__, Cx__}}
-        local Ry__ = {{Cy__, 0, Sy__}, {0, 1, 0}, {-Sy__, 0, Cy__}}
-        local Rz__ = {{Cz__, -Sz__, 0}, {Sz__, Cz__, 0}, {0, 0, 1}}
+    Prop__("Door",         "Дверь №0",    "props_c17/door01_left")
+    Prop__("TV",           "Канал -1",    "props_c17/tv_monitor01")
+    Prop__("Receiver",     "Алло?",       "props_trainstation/payphone_reciever001a")
+    Prop__("Watermelon",   "Арбуз HD",    "props_junk/watermelon01")
+    Prop__("Egg",          "Egg PLUS",    "props_phx/misc/egg")
+    Prop__("Potato",       "Картошка 3D", "props_phx/misc/potato")
+    Prop__("Shoe",         "Кед LEFT",    "props_junk/shoe001a")
+    Prop__("Bicycle",      "Bike б/у",    "props_junk/bicycle01a")
+    Prop__("Cone",         "Конус VIP",   "props_junk/trafficcone001a")
+    Prop__("Saw",          "Пила CD",     "props_junk/sawblade001a")
+    Prop__("Camera",       "Камера VHS",  "maxofs2d/camera")
+    Prop__("Rock",         "Камень OEM",  "props_junk/rock001a")
+end
 
-        return MatMul__(Rx__, MatMul__(Ry__, Rz__))
-    end
+GMM.Java.ModelTransforms = ModelInfo__
+GMM.Java.MaxModelScale = nil
 
-    local function MatrixToAngle__(M__)
-        local SinPitch__ = -M__[3][1]
+local function ModelMeta__(Info__)
+    if not Info__.Meta then
+        local Meta__ = util.GetModelInfo(Info__.Path)
 
-        if SinPitch__ > 1 then
-            SinPitch__ = 1
-        elseif SinPitch__ < -1 then
-            SinPitch__ = -1
-        end
-
-        local Pitch__ = math.asin(SinPitch__)
-        local CosPitch__ = math.sqrt(math.max(0, 1 - SinPitch__ * SinPitch__))
-        local Yaw__
-        local Roll__
-
-        if CosPitch__ > 0.0001 then
-            Yaw__  = math.atan2(M__[2][1], M__[1][1])
-            Roll__ = math.atan2(M__[3][2], M__[3][3])
-        elseif M__[3][1] < 0 then
-            Yaw__  = math.atan2(-M__[1][2], M__[1][3])
-            Roll__ = 0
-        else
-            Yaw__  = math.atan2(-M__[1][2], -M__[1][3])
-            Roll__ = 0
-        end
-
-        return Angle(math.deg(Pitch__), math.deg(Yaw__), math.deg(Roll__))
-    end
-
-    local function SizeComponent__(Size__, Axis__)
-        if Axis__ == 1 then
-            return Size__.x
-        elseif Axis__ == 2 then
-            return Size__.y
-        end
-        return Size__.z
-    end
-
-    function GMM.Java.SpawnObject(Model__, Pos__, Size__, Rotation__)
-        local Info__ = ModelInfo__[Model__]
-
-        if Info__ == nil or not isvector(Pos__) then
+        if not Meta__ or not Meta__.HullMin or not Meta__.HullMax then
             return nil
         end
 
+        Info__.Meta = { Min = Meta__.HullMin, Max = Meta__.HullMax, Skins = math.max(1, Meta__.SkinCount or 1) }
+    end
+
+    return Info__.Meta
+end
+
+local function ScaledBounds__(Scale__, Min__, Max__)
+    local A__, B__ = Min__ * Scale__, Max__ * Scale__
+
+    Min__ = Vector(math.min(A__.x, B__.x), math.min(A__.y, B__.y), math.min(A__.z, B__.z))
+    Max__ = Vector(math.max(A__.x, B__.x), math.max(A__.y, B__.y), math.max(A__.z, B__.z))
+
+    return Min__, Max__, math.max(Max__.x - Min__.x, Max__.y - Min__.y, Max__.z - Min__.z)
+end
+
+local function ScaleHull__(Ent__, Scale__, Hulls__, Material__)
+    if not Hulls__ or #Hulls__ == 0 then
+        return false
+    end
+
+    local Parts__ = {}
+
+    for I__, Hull__ in ipairs(Hulls__) do
+        if #Hull__ < 3 then return false end
+
+        local Part__ = {}
+
+        for J__, Vertex__ in ipairs(Hull__) do
+            Part__[J__] = Vertex__.pos * Scale__
+        end
+
+        Parts__[I__] = Part__
+    end
+
+    return Ent__:PhysicsInitMultiConvex(Parts__, Material__)
+end
+
+-- ----------------------------------------------------------------------
+
+do
+    local Half__ = Geometry__.TileSize / 2
+    local TileMax__ = Vector(Half__ + 1, Half__ + 1, Half__ + 1)
+    local TileMin__ = -TileMax__
+    local BoxFaces__ = {1,3,2, 2,3,4, 5,6,7, 6,8,7, 1,2,5, 2,6,5, 3,7,4, 4,7,8, 1,5,3, 3,5,7, 2,4,6, 4,8,6}
+
+    local function ModelFaces__(Info__)
+        if Info__.Faces then
+            return Info__.Faces
+        end
+
+        local Faces__ = {}
+        local Meshes__ = util.GetModelMeshes(Info__.Path, 0) or {}
+
+        for _, Mesh__ in ipairs(Meshes__) do
+            local Vertices__ = Mesh__.triangles or Mesh__
+
+            for I__ = 1, #Vertices__ - 2, 3 do
+                Faces__[#Faces__ + 1] = Vertices__[I__].pos
+                Faces__[#Faces__ + 1] = Vertices__[I__ + 1].pos
+                Faces__[#Faces__ + 1] = Vertices__[I__ + 2].pos
+            end
+        end
+
+        if #Faces__ == 0 then
+            local Meta__ = ModelMeta__(Info__)
+            local Corners__ = {}
+
+            for _, X__ in ipairs({Meta__.Min.x, Meta__.Max.x}) do
+                for _, Y__ in ipairs({Meta__.Min.y, Meta__.Max.y}) do
+                    for _, Z__ in ipairs({Meta__.Min.z, Meta__.Max.z}) do
+                        Corners__[#Corners__ + 1] = Vector(X__, Y__, Z__)
+                    end
+                end
+            end
+
+            for I__, Corner__ in ipairs(BoxFaces__) do
+                Faces__[I__] = Corners__[Corner__]
+            end
+        end
+
+        Info__.Faces = Faces__
+        return Faces__
+    end
+
+    local function ClipPlane__(Polygon__, Axis__, Sign__)
+        local Result__ = {}
+        local A__ = Polygon__[#Polygon__]
+        local Da__ = Half__ - Sign__ * A__[Axis__]
+
+        for _, B__ in ipairs(Polygon__) do
+            local Db__ = Half__ - Sign__ * B__[Axis__]
+
+            if (Da__ < 0) ~= (Db__ < 0) then
+                Result__[#Result__ + 1] = A__ + (B__ - A__) * (Da__ / (Da__ - Db__))
+            end
+
+            if Db__ >= 0 then
+                Result__[#Result__ + 1] = B__
+            end
+
+            A__, Da__ = B__, Db__
+        end
+
+        return Result__
+    end
+
+    local function AddFace__(List__, A__, B__, C__)
+        if (B__ - A__):Cross(C__ - A__):DistToSqr(vector_origin) < 0.0001 then
+            return
+        end
+
+        local I__ = #List__
+        List__[I__ + 1], List__[I__ + 2], List__[I__ + 3] = A__, B__, C__
+        List__[I__ + 4], List__[I__ + 5], List__[I__ + 6] = C__, B__, A__
+    end
+
+    local function ClipFace__(Piece__, A__, B__, C__)
+        A__, B__, C__ = A__ - Piece__.Center, B__ - Piece__.Center, C__ - Piece__.Center
+
+        if Inside__(A__, Half__) and Inside__(B__, Half__) and Inside__(C__, Half__) then
+            AddFace__(Piece__.Faces, A__, B__, C__)
+            return
+        end
+
+        local Polygon__ = {A__, B__, C__}
+
+        for Axis__ = 1, 3 do
+            Polygon__ = ClipPlane__(Polygon__, Axis__, 1)
+            if #Polygon__ < 3 then return end
+            Polygon__ = ClipPlane__(Polygon__, Axis__, -1)
+            if #Polygon__ < 3 then return end
+        end
+
+        for I__ = 2, #Polygon__ - 1 do
+            AddFace__(Piece__.Faces, Polygon__[1], Polygon__[I__], Polygon__[I__ + 1])
+        end
+    end
+
+    local function TileRange__(A__, B__, C__, Offset__)
+        local Start__ = math.floor((math.min(A__, B__, C__) + Offset__ + World__.Edge) / Geometry__.TileSize)
+        local End__ = math.floor((math.max(A__, B__, C__) + Offset__ + World__.Edge) / Geometry__.TileSize)
+        return math.max(0, Start__), math.min(3, End__)
+    end
+
+    local function CutTiles__(Data__, Info__, Pos__)
+        local Vertices__ = Data__.Vertices
+
+        if not Vertices__ then
+            Vertices__ = {}
+
+            for I__, Point__ in ipairs(ModelFaces__(Info__)) do
+                local V__ = Point__ * Data__.Scale
+                V__:Rotate(Data__.Angle)
+                Vertices__[I__] = V__
+            end
+
+            Data__.Vertices = Vertices__
+        end
+
+        local Pieces__ = {}
+
+        for I__ = 1, #Vertices__, 3 do
+            local A__, B__, C__ = Vertices__[I__], Vertices__[I__ + 1], Vertices__[I__ + 2]
+            local X1__, X2__ = TileRange__(A__.x, B__.x, C__.x, Pos__.x)
+            local Y1__, Y2__ = TileRange__(A__.y, B__.y, C__.y, Pos__.y)
+            local Z1__, Z2__ = TileRange__(A__.z, B__.z, C__.z, Pos__.z)
+
+            for X__ = X1__, X2__ do
+                for Y__ = Y1__, Y2__ do
+                    for Z__ = Z1__, Z2__ do
+                        local Index__ = 1 + X__ + Y__ * 4 + Z__ * 16
+                        local Piece__ = Pieces__[Index__]
+
+                        if not Piece__ then
+                            local Center__ = Vector(X__ - 1.5, Y__ - 1.5, Z__ - 1.5) * Geometry__.TileSize
+                            Piece__ = {Pos = Center__, Center = Center__ - Pos__, Faces = {}}
+                            Pieces__[Index__] = Piece__
+                        end
+
+                        ClipFace__(Piece__, A__, B__, C__)
+                    end
+                end
+            end
+        end
+
+        return Pieces__
+    end
+
+    function Geometry__.Pieces(Root__, Data__, Cell__)
+        local Info__ = ModelInfo__[Data__.Model]
+        local Meta__ = ModelMeta__(Info__)
+        if not Meta__ then return {} end
+
+        local Pos__ = InCell__(Data__.Position, vector_origin, Cell__)
+
+        if not Data__.Low then
+            Data__.Min, Data__.Max, Data__.Span = ScaledBounds__(Data__.Scale, Meta__.Min, Meta__.Max)
+            Data__.Low, Data__.High = Root__:GetRotatedAABB(Data__.Min, Data__.Max)
+        end
+
+        local Low__, High__ = Pos__ + Data__.Low, Pos__ + Data__.High
+
+        for Axis__ = 1, 3 do
+            if Low__[Axis__] > World__.Edge or High__[Axis__] < -World__.Edge then
+                return {}
+            end
+        end
+
+        if Data__.Span <= Geometry__.TileSize and Inside__(Low__, World__.Edge) and Inside__(High__, World__.Edge) then
+            return {[0] = {Pos = Pos__, Angle = Data__.Angle}}
+        end
+
+        return CutTiles__(Data__, Info__, Pos__)
+    end
+
+    local function SurfacePhysics__(Ent__, Faces__, Material__)
+        if Ent__:PhysicsFromMesh(Faces__, Material__) then
+            return true
+        end
+
+        local Hulls__ = {}
+
+        for I__ = 1, #Faces__, 6 do
+            local A__, B__, C__ = Faces__[I__], Faces__[I__ + 1], Faces__[I__ + 2]
+            local N__ = (B__ - A__):Cross(C__ - A__)
+            N__:Normalize()
+            N__:Mul(0.25)
+            Hulls__[#Hulls__ + 1] = {A__ + N__, B__ + N__, C__ + N__, A__ - N__, B__ - N__, C__ - N__}
+        end
+
+        return #Hulls__ > 0 and Ent__:PhysicsInitMultiConvex(Hulls__, Material__)
+    end
+
+    function Geometry__.Build(Ent__, Data__, Cell__, Piece__)
+        local Min__, Max__ = TileMin__, TileMax__
+        local Faces__ = Piece__.Faces
+        Ent__:SetSolid(SOLID_VPHYSICS)
+
+        if not Faces__ then
+            Min__, Max__ = Data__.Min, Data__.Max
+            local Points__ = ModelFaces__(ModelInfo__[Data__.Model])
+            Faces__ = {}
+
+            for I__ = 1, #Points__, 3 do
+                AddFace__(Faces__, Points__[I__] * Data__.Scale, Points__[I__ + 1] * Data__.Scale, Points__[I__ + 2] * Data__.Scale)
+            end
+        end
+
+        if #Faces__ == 0 or not SurfacePhysics__(Ent__, Faces__, "default") then
+            return false
+        end
+
+        local Phys__ = Ent__:GetPhysicsObject()
+        if not IsValid(Phys__) then return false end
+
+        Ent__.GMMJavaSurface = true
+        Ent__.GMMJavaCell = Cell__
+        Ent__:SetSolid(SOLID_VPHYSICS)
+        Ent__:SetMoveType(MOVETYPE_NONE)
+        Ent__:SetCollisionBounds(Min__, Max__)
+        Ent__:EnableCustomCollisions(true)
+        Ent__:SetCustomCollisionCheck(true)
+        Ent__:CollisionRulesChanged()
+        Phys__:EnableMotion(false)
+
+        return true
+    end
+
+    local MapPart__ = {
+        Type = "anim", Base = "base_anim", PrintName = "Woowzcore",
+        Spawnable = false, DisableDuplicator = true, DoNotDuplicate = true,
+        PhysgunDisabled = true, m_tblToolsAllowed = {}
+    }
+
+    function MapPart__:SetupDataTables()
+        self:NetworkVar("Entity", 0, "MapSource")
+        self:NetworkVar("Vector", 0, "MapCell")
+        self:NetworkVar("Int", 0, "MapPiece")
+    end
+
+    function MapPart__:Initialize()
+        self:DrawShadow(false)
+
+        if SERVER then
+            self:SetUnFreezable(true)
+            self:SetMoveType(MOVETYPE_NONE)
+            self:SetSolid(SOLID_NONE)
+        end
+    end
+
+    if CLIENT then
+        MapPart__.RenderGroup = RENDERGROUP_OPAQUE
+
+        function MapPart__:Draw(Flags__)
+            if self.GMMJavaScene and not self.RenderOverride then
+                self:DrawModel(Flags__)
+            end
+        end
+
+        function MapPart__:Think()
+            if self.GMMJavaSurface or self.GMMJavaScene or self:IsDormant() then return end
+
+            local Root__ = self:GetMapSource()
+            local Data__ = IsValid(Root__) and Root__.GMMJavaData
+            if not Data__ then return end
+
+            local Cell__ = self:GetMapCell()
+
+            if not Data__.PieceCell or not SameCell__(Cell__, Data__.PieceCell) then
+                Data__.PieceCell = Cell__
+                Data__.Pieces = Geometry__.Pieces(Root__, Data__, Cell__)
+            end
+
+            local Piece__ = Data__.Pieces[self:GetMapPiece()]
+
+            if Piece__ and not Geometry__.Build(self, Data__, Cell__, Piece__) then
+                self:SetSolid(SOLID_NONE)
+                self:SetNextClientThink(CurTime() + 1)
+                return true
+            end
+        end
+    end
+
+    scripted_ents.Register(MapPart__, Geometry__.Class)
+end
+
+-- ----------------------------------------------------------------------
+
+local function BrushSize__(Info__)
+    local Meta__ = ModelMeta__(Info__)
+    if not Meta__ then return 1 end
+
+    local Span__ = Meta__.Max - Meta__.Min
+    local Side__ = math.max(Span__.x, Span__.y, Span__.z) * CubeFit__ / Info__.FitScale
+    return Side__ > Geometry__.PropLimit and GMM.Java.CubeSize / Side__ or 1
+end
+
+local function WriteBrush__(Choice__)
+    net.WriteUInt(Choice__.Model, 8)
+    net.WriteUInt(Choice__.Skin, 8)
+    net.WriteUInt(Choice__.Material, 8)
+    net.WriteBool(Choice__.Native)
+end
+
+local function ReadBrush__()
+    return {
+        Model = net.ReadUInt(8),
+        Skin = net.ReadUInt(8),
+        Material = net.ReadUInt(8),
+        Native = net.ReadBool()
+    }
+end
+
+if CLIENT then
+    local Label__ = JavaHud__.Label
+    local TabNames__ = {"01 JAVA", "02 СКЛАД", "03 TV SHOP", "Настройки мира"}
+    local PageSize__ = 12
+    local Ink__ = Color(241, 247, 255)
+    local Dim__ = Color(164, 192, 224)
+    local Back__ = Color(24, 32, 53, 250)
+    local Face__ = Color(39, 52, 83)
+    local Hover__ = Color(66, 84, 126)
+    local Chosen__ = Color(57, 121, 172)
+    local Line__ = Color(126, 164, 214)
+    local Stage__ = Color(7, 10, 37)
+    local GridColor__ = Color(45, 82, 161)
+    local Ambient__ = Color(143, 158, 187)
+    local Grid__ = {}
+
+    for I__ = -96, 96, 12 do
+        Grid__[#Grid__ + 1] = Vector(I__, -96, -48)
+        Grid__[#Grid__ + 1] = Vector(I__, 96, -48)
+        Grid__[#Grid__ + 1] = Vector(-96, I__, -48)
+        Grid__[#Grid__ + 1] = Vector(96, I__, -48)
+    end
+
+    local function LayoutView__(View__)
+        if View__.Spin or View__.Tile and View__.Tile:IsHovered() then
+            View__.Orbit.y = (View__.Orbit.y + RealFrameTime() * (View__.Tile and 80 or 24)) % 360
+        end
+
+        local Eye__ = View__.Eye
+        Eye__.x, Eye__.y, Eye__.z = -150 * View__.Zoom, 0, 0
+        Eye__:Rotate(View__.Orbit)
+    end
+
+    local function BeforeView__(View__)
+        if not View__.Tile then
+            for I__ = 1, #Grid__, 2 do
+                render.DrawLine(Grid__[I__], Grid__[I__ + 1], GridColor__)
+            end
+        end
+
+        render.CullMode(MATERIAL_CULLMODE_NONE)
+    end
+
+    local function AfterView__()
+        render.CullMode(MATERIAL_CULLMODE_CCW)
+    end
+
+    local function View__(Parent__, X__, Y__, W__, H__, S__, Tile__)
+        local Panel__ = vgui.Create("DModelPanel", Parent__)
+        Panel__:SetPos(X__ * S__, Y__ * S__)
+        Panel__:SetSize(W__ * S__, H__ * S__)
+        Panel__:SetMouseInputEnabled(not Tile__)
+        Panel__:SetKeyboardInputEnabled(false)
+        Panel__:SetAmbientLight(Ambient__)
+        Panel__:SetFOV(Tile__ and 40 or 45)
+        Panel__.Tile = Tile__ and Parent__ or nil
+        Panel__.Eye = Vector()
+        Panel__.Orbit = Angle(18, -145, 0)
+        Panel__.Zoom = 1
+        Panel__:SetCamPos(Panel__.Eye)
+        Panel__:SetLookAng(Panel__.Orbit)
+        Panel__.LayoutEntity = LayoutView__
+        Panel__.PreDrawModel = BeforeView__
+        Panel__.PostDrawModel = AfterView__
+        return Panel__
+    end
+
+    local function ShowModel__(Panel__, Index__)
+        if Panel__.Item == Index__ and IsValid(Panel__:GetEntity()) then return Panel__:GetEntity() end
+
+        Panel__.Item = Index__
+        Panel__:SetModel(ModelInfo__[Index__].Path)
+        local Ent__ = Panel__:GetEntity()
+        if not IsValid(Ent__) then return end
+
+        local Min__, Max__ = Ent__:GetModelBounds()
+        local Scale__ = 96 / math.max(math.sqrt(Min__:DistToSqr(Max__)), 0.01)
+        Ent__:SetModelScale(Scale__, 0)
+        Ent__:SetPos((Min__ + Max__) * (-0.5 * Scale__))
+        Panel__.Orbit.p, Panel__.Orbit.y, Panel__.Zoom = 18, -145, 1
+        return Ent__
+    end
+
+    local function OpenBrush__(Ply__, Weapon__, Choice__, Materials__)
+        if IsValid(Brush__.Window) then Brush__.Window:Remove() end
+
+        local S__ = math.min(ScrW() / 864, ScrH() / 648, 1.5)
+        local Title__ = "!NULL / Woowzcore   " .. #ModelInfo__ .. " IN 1"
+        local Selected__
+        local Frame__ = vgui.Create("DFrame")
+        Brush__.Window = Frame__
+        Frame__:SetSize(800 * S__, 600 * S__)
+        Frame__:SetTitle("")
+        Frame__:ShowCloseButton(false)
+        Frame__:SetDraggable(false)
+        Frame__:Center()
+        Frame__:MakePopup()
+
+        function Frame__:Think()
+            if not CanUseBrush__(Ply__, Weapon__) then self:Close() end
+        end
+
+        function Frame__:Paint(W__, H__)
+            surface.SetDrawColor(Back__)
+            surface.DrawRect(0, 0, W__, H__)
+            JavaHud__.Window(W__, H__)
+            Label__(Title__, 20 * S__, 22 * S__, 20 * S__, Ink__, TEXT_ALIGN_LEFT)
+        end
+
+        local function Button__(Parent__, Text__, X__, Y__, W__, H__, Click__)
+            local Btn__ = vgui.Create("DButton", Parent__)
+            Btn__:SetPos(X__ * S__, Y__ * S__)
+            Btn__:SetSize(W__ * S__, H__ * S__)
+            Btn__:SetText("")
+            Btn__:SetDoubleClickingEnabled(false)
+            Btn__.Caption = Text__
+            Btn__.DoClick = Click__
+
+            function Btn__:Paint(Width__, Height__)
+                if self.CloseIcon and JavaHud__.CloseButton(Width__, Height__) then return end
+
+                local Enabled__ = self:IsEnabled()
+                local Active__ = self.Chosen or Enabled__ and self:IsDown()
+                surface.SetDrawColor(Active__ and Chosen__ or Enabled__ and self:IsHovered() and Hover__ or Face__)
+                surface.DrawRect(0, 0, Width__, Height__)
+                surface.SetDrawColor(Line__)
+                surface.DrawOutlinedRect(0, 0, Width__, Height__)
+                Label__(self.Caption, Width__ / 2, self.View and Height__ - 14 * S__ or Height__ / 2, 14 * S__, Enabled__ and Ink__ or Dim__)
+            end
+
+            return Btn__
+        end
+
+        Button__(Frame__, "X", 731, 12, 57, 22, function() Frame__:Close() end).CloseIcon = true
+
+        local function Pane__()
+            local Area__ = vgui.Create("DPanel", Frame__)
+            Area__:SetPos(36 * S__, 104 * S__)
+            Area__:SetSize(728 * S__, 446 * S__)
+            return Area__
+        end
+
+        local Catalog__, Settings__ = Pane__(), Pane__()
+        local CanClear__ = CanClearWorld__(Ply__)
+
+        function Settings__:Paint(W__)
+            Label__("WORLD / Очистка", W__ / 2, 64 * S__, 20 * S__, Ink__)
+            Label__("Твои предметы из !NULL и Sandbox", W__ / 2, 180 * S__, 14 * S__, Dim__)
+            Label__("Вся сцена и предметы всех игроков", W__ / 2, 314 * S__, 14 * S__, Dim__)
+            if not CanClear__ then
+                Label__("Только для хоста и администраторов", W__ / 2, 338 * S__, 14 * S__, Dim__)
+            end
+        end
+
+        local function Cleanup__(All__)
+            if not CanUseBrush__(Ply__, Weapon__) or All__ and not CanClear__ then return end
+            net.Start(NetCleanup)
+            net.WriteBool(All__)
+            net.SendToServer()
+            Frame__:Close()
+        end
+
+        Button__(Settings__, "Очистить заспавненное", 164, 114, 400, 46, function() Cleanup__(false) end)
+        Button__(Settings__, "Полная очистка мира", 164, 248, 400, 46, function() Cleanup__(true) end):SetEnabled(CanClear__)
+
+        function Catalog__:Paint()
+            Label__(Selected__, 404 * S__, 15 * S__, 16 * S__, Ink__, TEXT_ALIGN_LEFT)
+            surface.SetDrawColor(Stage__)
+            surface.DrawRect(404 * S__, 36 * S__, 324 * S__, 284 * S__)
+        end
+
+        local Preview__ = View__(Catalog__, 406, 38, 320, 280, S__)
+        Preview__:SetCursor("sizeall")
+        Preview__:SetTooltip("Тяни для поворота. Колесо: zoom.")
+        Preview__.Spin = true
+
+        local Auto__ = Button__(Catalog__, "AUTO", 578, 0, 70, 30, function(Self__)
+            Preview__.Spin = not Preview__.Spin
+            Self__.Chosen = Preview__.Spin
+            if Preview__.Spin then
+                Preview__.Orbit.p, Preview__.Zoom = 18, 1
+            end
+        end)
+        Auto__.Chosen = true
+        Auto__:SetTooltip("Автоповорот и сброс zoom")
+
+        function Preview__:OnMousePressed(Key__)
+            if Key__ ~= MOUSE_LEFT then return end
+            self.Spin, Auto__.Chosen = false, false
+            self.DragX, self.DragY = self:CursorPos()
+            self:MouseCapture(true)
+        end
+
+        function Preview__:OnCursorMoved(X__, Y__)
+            if not self.DragX then return end
+            self.Orbit.y = (self.Orbit.y - (X__ - self.DragX) * 0.7 / S__) % 360
+            self.Orbit.p = math.Clamp(self.Orbit.p + (Y__ - self.DragY) * 0.6 / S__, -89, 89)
+            self.DragX, self.DragY = X__, Y__
+        end
+
+        function Preview__:OnMouseReleased(Key__)
+            if Key__ ~= MOUSE_LEFT then return end
+            self.DragX, self.DragY = nil, nil
+            self:MouseCapture(false)
+        end
+
+        function Preview__:OnMouseWheeled(Delta__)
+            self.Zoom = math.Clamp(self.Zoom * 0.85 ^ Delta__, 0.45, 2.5)
+            return true
+        end
+
+        local Tiles__, Tabs__, Skins__ = {}, {}, 1
+        local Skin__, Material__, Size__, Wire__
+
+        local function Refresh__()
+            local Ent__ = Preview__:GetEntity()
+            local Path__ = Materials__[Choice__.Material]
+
+            if IsValid(Ent__) then
+                Ent__:SetSkin(Choice__.Skin)
+                Ent__:SetMaterial(Wire__.Chosen and "models/wireframe" or Path__ or "")
+            end
+
+            local Name__ = Path__ and string.match(Path__, "[^/]+$") or "Родной"
+            if #Name__ > 18 then Name__ = string.sub(Name__, 1, 15) .. "..." end
+            Material__.Caption = "MAT: " .. Name__
+            Material__:SetTooltip(Path__ or "Без замены материала")
+            Skin__.Caption = "SKIN: " .. Choice__.Skin
+            Skin__:SetEnabled(Skins__ > 1)
+            Skin__.Prev:SetEnabled(Skins__ > 1)
+            Skin__.Next:SetEnabled(Skins__ > 1)
+            local Large__ = BrushSize__(ModelInfo__[Choice__.Model]) < 1
+            Size__:SetEnabled(Large__)
+            Size__.Caption = Large__ and not Choice__.Native and "SIZE: 64" or "SIZE: 1:1"
+        end
+
+        Wire__ = Button__(Catalog__, "X-RAY", 654, 0, 74, 30, function(Self__)
+            Self__.Chosen = not Self__.Chosen
+            Refresh__()
+        end)
+        Wire__:SetTooltip("Сетка только в просмотре")
+
+        local function Page__(Bank__)
+            for I__, Tab__ in ipairs(Tabs__) do Tab__.Chosen = I__ == Bank__ end
+
+            local WorldPage__ = Bank__ == #TabNames__
+            Settings__:SetVisible(WorldPage__)
+            Catalog__:SetVisible(not WorldPage__)
+            if WorldPage__ then return end
+
+            for I__, Btn__ in ipairs(Tiles__) do
+                local Index__ = (Bank__ - 1) * PageSize__ + I__
+                Btn__.Item = Index__
+                Btn__.Caption = Brush__.Names[Index__]
+                Btn__.Chosen = Index__ == Choice__.Model
+                ShowModel__(Btn__.View, Index__)
+            end
+        end
+
+        local function Select__(Index__)
+            if Choice__.Model ~= Index__ then Choice__.Skin = 0 end
+            Choice__.Model = Index__
+            Selected__ = string.format("№%02d  %s", Index__, Brush__.Names[Index__])
+            Page__(math.ceil(Index__ / PageSize__))
+
+            local Ent__ = ShowModel__(Preview__, Index__)
+            Skins__ = IsValid(Ent__) and math.Clamp(Ent__:SkinCount(), 1, 256) or 1
+
+            Choice__.Skin = Choice__.Skin % Skins__
+            Refresh__()
+        end
+
+        for I__, Name__ in ipairs(TabNames__) do
+            Tabs__[I__] = Button__(Frame__, Name__, 36 + (I__ - 1) * 184, 55, 176, 33, function() Page__(I__) end)
+        end
+
+        for I__ = 1, PageSize__ do
+            local X__, Y__ = (I__ - 1) % 3, math.floor((I__ - 1) / 3)
+            local Btn__ = Button__(Catalog__, "", X__ * 132, Y__ * 113, 128, 107, function(Self__) Select__(Self__.Item) end)
+            Btn__.View = View__(Btn__, 26, 3, 76, 76, S__, true)
+            Tiles__[I__] = Btn__
+        end
+
+        local function Selector__(Field__, X__, Y__, W__)
+            local function Step__(Delta__)
+                local Count__ = Field__ == "Skin" and Skins__ or #Materials__ + 1
+                Choice__[Field__] = (Choice__[Field__] + Delta__) % Count__
+                Wire__.Chosen = false
+                Refresh__()
+            end
+
+            local Value__ = Button__(Catalog__, "", X__ + 34, Y__, W__ - 68, 32, function() Step__(1) end)
+            Value__.Prev = Button__(Catalog__, "<", X__, Y__, 30, 32, function() Step__(-1) end)
+            Value__.Next = Button__(Catalog__, ">", X__ + W__ - 30, Y__, 30, 32, function() Step__(1) end)
+            Value__.OnMouseWheeled = function(_, Delta__) Step__(-Delta__) return true end
+            return Value__
+        end
+
+        Material__ = Selector__("Material", 404, 328, 324)
+        Skin__ = Selector__("Skin", 404, 366, 198)
+        Size__ = Button__(Catalog__, "", 608, 366, 120, 32, function()
+            Choice__.Native = not Choice__.Native
+            Refresh__()
+        end)
+        Size__:SetTooltip("Крупные объекты: размер кисти или исходный масштаб")
+
+        Button__(Catalog__, "???", 404, 406, 70, 40, function()
+            Select__((Choice__.Model - 1 + math.random(1, #ModelInfo__ - 1)) % #ModelInfo__ + 1)
+        end):SetTooltip("Случайная вещь")
+
+        local function Apply__()
+            if CanUseBrush__(Ply__, Weapon__) then
+                net.Start(NetBrush)
+                WriteBrush__(Choice__)
+                net.SendToServer()
+            end
+
+            Frame__:Close()
+        end
+
+        Button__(Catalog__, "ЗАБРАТЬ / OK", 480, 406, 248, 40, Apply__).Chosen = true
+
+        function Frame__:OnKeyCodePressed(Key__)
+            if Key__ == KEY_ESCAPE then self:Close() end
+            if Key__ == KEY_ENTER and Catalog__:IsVisible() then Apply__() end
+        end
+
+        Select__(Choice__.Model)
+    end
+
+    net.Receive(NetBrush, function()
+        local Ply__ = LocalPlayer()
+        local Weapon__ = IsValid(Ply__) and Ply__:GetActiveWeapon()
+        if not CanUseBrush__(Ply__, Weapon__) then return end
+
+        local Choice__, Materials__ = ReadBrush__(), {}
+        for I__ = 1, net.ReadUInt(8) do Materials__[I__] = net.ReadString() end
+        OpenBrush__(Ply__, Weapon__, Choice__, Materials__)
+    end)
+end
+
+-- ----------------------------------------------------------------------
+
+if CLIENT then
+    local SceneData__ = {}
+    local WorldMax__ = Vector(World__.Edge, World__.Edge, World__.Edge)
+    local WorldMin__ = -WorldMax__
+    local SunAxis__ = 1 / math.sqrt(2)
+    local SunDirection__ = Vector(0, -SunAxis__, -SunAxis__)
+    local SceneLights__ = {
+        {
+            type = MATERIAL_LIGHT_DIRECTIONAL,
+            color = Vector(255, 255, 236) * (0.45 / (255 * SunAxis__)),
+            dir = SunDirection__
+        }
+    }
+
+    hook.Add("PreRender", "gmm_java_scene_sun", function()
+        local Phase__ = CurTime() * (62.5 / 50)
+        SunDirection__.x = -math.sin(Phase__) * SunAxis__
+        SunDirection__.y = -math.cos(Phase__) * SunAxis__
+    end)
+
+    local function DrawBothSides__(Ent__, Flags__)
+        render.CullMode(MATERIAL_CULLMODE_NONE)
+        Ent__:DrawModel(Flags__)
+        render.CullMode(MATERIAL_CULLMODE_CCW)
+    end
+
+    local function DrawSceneProp__(Ent__, Flags__)
+        render.SuppressEngineLighting(true)
+        render.ResetModelLighting(198 * 0.3 / 255, 221 * 0.3 / 255, 0.3)
+        render.SetLocalModelLights(SceneLights__)
+
+        DrawBothSides__(Ent__, Flags__)
+
+        render.SetLocalModelLights()
+        render.ResetModelLighting(1, 1, 1)
+        render.SuppressEngineLighting(false)
+    end
+
+    local function SkipLocalDraw__() end
+
+    local function UpdateRenderSpace__(Ent__, ViewCell__)
+        local Data__ = Ent__.GMMJavaData
+        local Cell__ = Ent__.GMMJavaCell or vector_origin
+        local Parked__ = Data__ and Data__.Remote
+        local Translated__ = Parked__ or not SameCell__(Cell__, ViewCell__)
+
+        if Translated__ then
+            if Parked__ then
+                if Data__.ViewCell ~= ViewCell__ then
+                    Data__.ViewCell = ViewCell__
+                    Ent__:SetRenderOrigin(InCell__(Data__.Position, vector_origin, ViewCell__))
+                    Ent__:SetRenderAngles(Data__.Angle)
+                end
+            else
+                Ent__:SetRenderOrigin(InCell__(Ent__:GetNetworkOrigin(), Cell__, ViewCell__))
+
+                if Data__ then
+                    Ent__:SetRenderAngles(nil)
+                end
+            end
+
+            if not Data__ then
+                Ent__.GMMJavaBounds = Ent__.GMMJavaBounds or {Ent__:GetRenderBounds()}
+                Ent__:SetRenderBoundsWS(WorldMin__, WorldMax__)
+            end
+
+            Ent__.GMMJavaTranslated = true
+        elseif Ent__.GMMJavaTranslated then
+            Ent__:SetRenderOrigin(nil)
+
+            if Data__ then
+                Ent__:SetRenderAngles(nil)
+            end
+
+            local Bounds__ = Ent__.GMMJavaBounds
+
+            if Bounds__ then
+                Ent__:SetRenderBounds(Bounds__[1], Bounds__[2])
+                Ent__.GMMJavaBounds = nil
+            end
+
+            Ent__.GMMJavaTranslated = nil
+        end
+
+        if Data__ then
+            local Manual__ = Translated__
+
+            if Ent__.GMMJavaManual ~= Manual__ then
+                Ent__.GMMJavaManual = Manual__
+                Ent__.RenderOverride = Manual__ and SkipLocalDraw__ or DrawSceneProp__
+            end
+        end
+    end
+
+    hook.Add("EntityNetworkedVarChanged", "gmm_java_world_cell", function(Ent__, Key__, _, Value__)
+        if Key__ == World__.Key and isvector(Value__) and IsValid(Ent__) then
+            SetCell__(Ent__, Value__)
+        end
+    end)
+
+    hook.Add("PreRender", "gmm_java_world_view", function()
+        local Ply__ = LocalPlayer()
+
+        if not IsValid(Ply__) then
+            return
+        end
+
+        local ViewCell__ = Ply__.GMMJavaCell or vector_origin
+
+        for Ent__ in pairs(World__.Objects) do
+            if Ent__ ~= Ply__ and IsValid(Ent__) then
+                UpdateRenderSpace__(Ent__, ViewCell__)
+            end
+        end
+    end)
+
+    hook.Add("PostDrawOpaqueRenderables", "gmm_java_scene_distant", function(Depth__, _, Sky3D__)
+        if Depth__ or Sky3D__ then
+            return
+        end
+
+        for Ent__ in pairs(World__.Objects) do
+            if IsValid(Ent__) and Ent__.GMMJavaManual and not Ent__:GetNoDraw() then
+                Ent__:SetupBones()
+                Ent__.RenderOverride = nil
+                DrawSceneProp__(Ent__, STUDIO_RENDER)
+                Ent__.RenderOverride = SkipLocalDraw__
+            end
+        end
+    end)
+
+    local function BindSceneProp__(Ent__)
+        if not IsValid(Ent__) then
+            return
+        end
+
+        local Class__ = Ent__:GetClass()
+        local Static__ = Class__ == Geometry__.Class
+        local Cell__ = not Static__ and Ent__:GetNW2Var(World__.Key)
+
+        if isvector(Cell__) then
+            SetCell__(Ent__, Cell__)
+        end
+
+        local Data__ = SceneData__[Ent__:EntIndex()]
+
+        if Data__ == nil or Ent__:GetCreationID() ~= Data__.CreationID or not (Static__ or Class__ == "prop_physics") then
+            if string.sub(Class__, 1, 5) == "prop_" and not Ent__.RenderOverride then
+                Ent__.RenderOverride = DrawBothSides__
+            end
+
+            return
+        end
+
+        if Ent__:GetModel() ~= ModelInfo__[Data__.Model].Path then
+            return
+        end
+
+        Ent__.GMMJavaScene = true
+        Ent__.GMMJavaModel = Data__.Model
+        Ent__.GMMJavaData = Data__
+        Data__.Static = Static__
+        World__.Objects[Ent__] = true
+
+        local Scale__ = Data__.Scale
+        local Uniform__ = Ent__:GetModelScale()
+
+        if not Static__ and Uniform__ ~= Data__.Uniform then
+            Ent__:SetModelScale(Data__.Uniform, 0)
+            Uniform__ = Ent__:GetModelScale()
+        end
+
+        local CustomScale__ = Scale__.x ~= Uniform__ or Scale__.y ~= Uniform__ or Scale__.z ~= Uniform__
+
+        if CustomScale__ then
+            local Mat__ = Matrix()
+            Mat__:Scale(Scale__ / Uniform__)
+            Ent__:EnableMatrix("RenderMultiply", Mat__)
+
+            local Min__, Max__ = ScaledBounds__(Scale__, Ent__:GetModelBounds())
+            Ent__:SetRenderBounds(Min__, Max__)
+        end
+
+        Data__.ViewCell = nil
+        Ent__.GMMJavaManual = nil
+        local Ply__ = LocalPlayer()
+        UpdateRenderSpace__(Ent__, IsValid(Ply__) and Ply__.GMMJavaCell or vector_origin)
+    end
+
+    local function ReadSceneObject__(Index__, CreationID__, Model__)
+        if Model__ == 0 then
+            if SceneData__[Index__] and SceneData__[Index__].CreationID == CreationID__ then
+                SceneData__[Index__] = nil
+            end
+
+            return
+        end
+
+        local Uniform__ = net.ReadFloat()
+        local Scale__ = Vector(net.ReadFloat(), net.ReadFloat(), net.ReadFloat())
+        local Data__ = {
+            CreationID = CreationID__,
+            Model = Model__,
+            Uniform = Uniform__,
+            Scale = Scale__,
+            Remote = net.ReadBool()
+        }
+
+        if Data__.Remote then
+            Data__.Position = Vector(net.ReadFloat(), net.ReadFloat(), net.ReadFloat())
+            Data__.Angle = Angle(net.ReadFloat(), net.ReadFloat(), net.ReadFloat())
+        end
+
+        SceneData__[Index__] = Data__
+        BindSceneProp__(Entity(Index__))
+    end
+
+    net.Receive(NetScene, function()
+        if net.ReadBool() then
+            SceneData__ = {}
+        end
+
+        for I__ = 1, net.ReadUInt(16) do
+            ReadSceneObject__(net.ReadUInt(16), net.ReadUInt(24), net.ReadUInt(8))
+        end
+    end)
+
+    hook.Add("NetworkEntityCreated", "gmm_java_scene_network", BindSceneProp__)
+
+    hook.Add("NotifyShouldTransmit", "gmm_java_scene_transmit", function(Ent__, Transmit__)
+        if Transmit__ then
+            BindSceneProp__(Ent__)
+        elseif Ent__.GMMJavaSurface then
+            Ent__:PhysicsDestroy()
+            Ent__:SetSolid(SOLID_NONE)
+            Ent__.GMMJavaSurface = nil
+            Ent__.GMMJavaCell = nil
+            Ent__:CollisionRulesChanged()
+        end
+    end)
+
+    hook.Add("InitPostEntity", "gmm_java_scene_request", function()
+        net.Start(NetSceneRequest)
+        net.SendToServer()
+    end)
+end
+
+-- ----------------------------------------------------------------------
+
+if SERVER then
+    util.AddNetworkString(NetScene)
+    util.AddNetworkString(NetSceneRequest)
+    util.AddNetworkString(NetBrush)
+    util.AddNetworkString(NetCleanup)
+
+    GMM.Java.SceneObjects = GMM.Java.SceneObjects or {}
+
+    local PhysicsBase__
+
+    for _, Info__ in ipairs(ModelInfo__) do
+        util.PrecacheModel(Info__.Path)
+        Info__.HasPhysics = util.IsValidProp(Info__.Path)
+
+        if Info__.HasPhysics and PhysicsBase__ == nil then
+            PhysicsBase__ = Info__.Path
+        end
+    end
+
+    if PhysicsBase__ == nil then
+        PhysicsBase__ = "models/hunter/blocks/cube1x1x1.mdl"
+        util.PrecacheModel(PhysicsBase__)
+    end
+
+    local function ObjectTransform__(Info__, Pos__, Size__, Rotation__)
         if Size__ == nil then
             Size__ = 1
         end
 
-        local Uniform__ = nil
-
-        if isvector(Size__) then
-            local Perm__ = Info__.Perm
-            local Sx__ = 32 * math.abs(SizeComponent__(Size__, Perm__[1])) / Info__.FitScale
-            local Sy__ = 32 * math.abs(SizeComponent__(Size__, Perm__[2])) / Info__.FitScale
-            local Sz__ = 32 * math.abs(SizeComponent__(Size__, Perm__[3])) / Info__.FitScale
-
-            if math.abs(Sx__ - Sy__) <= 0.000001 and math.abs(Sy__ - Sz__) <= 0.000001 then
-                Uniform__ = Sx__
-            else
-                Uniform__ = (Sx__ * Sy__ * Sz__) ^ (1 / 3)
-            end
-        else
-            Uniform__ = 32 * math.abs(Size__) / Info__.FitScale
+        if isnumber(Size__) then
+            Size__ = Vector(Size__, Size__, Size__)
         end
 
-        if Uniform__ == nil or Uniform__ <= 0 then
+        if not isvector(Size__) or Size__.x == 0 or Size__.y == 0 or Size__.z == 0 then
             return nil
         end
 
-        local G__ = Info__.Rot
+        local WorldUnit__ = GMM.Java.CubeSize
+        local Unit__ = WorldUnit__ * 0.5 / Info__.FitScale
+        local Uniform__ = Unit__ * math.abs(Size__.x * Size__.y * Size__.z) ^ (1 / 3)
+        local Limit__ = GMM.Java.MaxModelScale
 
-        if isvector(Rotation__) then
-            local JavaRot__ = JavaRotationMatrix__(Rotation__)
-            local GmodRot__ = MatMul__(JavaToGmod__, MatMul__(JavaRot__, GmodToJava__))
-            G__ = MatMul__(GmodRot__, Info__.Rot)
+        if Limit__ ~= nil and Limit__ > 0 and Uniform__ > Limit__ then
+            Unit__ = Unit__ * Limit__ / Uniform__
+            Uniform__ = Limit__
         end
 
-        local Angles__ = MatrixToAngle__(G__)
-        local Offset__ = Info__.Offset
-        local OffX__ = G__[1][1] * Offset__.x + G__[1][2] * Offset__.y + G__[1][3] * Offset__.z
-        local OffY__ = G__[2][1] * Offset__.x + G__[2][2] * Offset__.y + G__[2][3] * Offset__.z
-        local OffZ__ = G__[3][1] * Offset__.x + G__[3][2] * Offset__.y + G__[3][3] * Offset__.z
-        local WorldPos__ = Vector(
-            Pos__.x * 64 - Uniform__ * OffX__,
-            -Pos__.z * 64 - Uniform__ * OffY__,
-            Pos__.y * 64 - Uniform__ * OffZ__
-        )
+        local Perm__ = Info__.Perm
+        local Scale__ = Vector(Size__[Perm__[1]], Size__[Perm__[2]], Size__[Perm__[3]]) * Unit__
+        local Angles__ = Angle(Info__.Angle.p, Info__.Angle.y, Info__.Angle.r)
 
-        local Ent__ = ents.Create("prop_dynamic_override")
+        if isvector(Rotation__) then
+            Angles__:RotateAroundAxis(JavaZ__, -Rotation__.z)
+            Angles__:RotateAroundAxis(JavaY__, -Rotation__.y)
+            Angles__:RotateAroundAxis(JavaX__, -Rotation__.x)
+        end
+
+        local Offset__ = Info__.Offset * Scale__
+        Offset__:Rotate(Angles__)
+
+        return {
+            Position = Vector(-Pos__.x, -Pos__.z, Pos__.y) * WorldUnit__ - Offset__,
+            Angle = Angles__,
+            Scale = Scale__,
+            Uniform = Uniform__
+        }
+    end
+
+    local function FreezeObject__(Ent__, Data__)
+        local Min__, Max__ = ScaledBounds__(Data__.Scale, Ent__:GetModelBounds())
+        local Car__ = Data__.Model == GMM.Java.Models.Car
+        local Phys__ = Ent__:GetPhysicsObject()
+        local Native__ = Data__.Scale.x == 1 and Data__.Scale.y == 1 and Data__.Scale.z == 1
+        local Built__ = IsValid(Phys__) and (Native__ or ScaleHull__(Ent__, Data__.Scale, Phys__:GetMeshConvexes(), Phys__:GetMaterial()))
+
+        if not Built__ then
+            if Data__.Model == GMM.Java.Models.Sphere and math.abs(Data__.Scale.x) == math.abs(Data__.Scale.y)
+                    and math.abs(Data__.Scale.x) == math.abs(Data__.Scale.z) then
+                Ent__:PhysicsInitSphere(Max__.x)
+            else
+                Ent__:PhysicsInitBox(Min__, Max__, Car__ and "metal" or "default")
+            end
+        end
+
+        Phys__ = Ent__:GetPhysicsObject()
+
+        if not IsValid(Phys__) then
+            return false
+        end
+
+        Ent__:SetCollisionBounds(Min__ / Data__.Uniform, Max__ / Data__.Uniform)
+        Ent__:SetModelScale(Data__.Uniform, 0)
+        Ent__:SetSolid(SOLID_VPHYSICS)
+        Ent__:SetMoveType(MOVETYPE_VPHYSICS)
+        Ent__:EnableCustomCollisions(true)
+        Ent__:SetAngles(Data__.Angle)
+
+        if Car__ then
+            Phys__:SetMass(1200)
+            Phys__:EnableDrag(false)
+            Ent__:DrawShadow(false)
+        end
+
+        Phys__:EnableMotion(false)
+        return true
+    end
+
+    local Pending__ = {}
+
+    local function PruneScene__()
+        local List__ = GMM.Java.SceneObjects
+
+        for I__ = #List__, 1, -1 do
+            if List__[I__].Removed or not IsValid(List__[I__].Ent) or List__[I__].Ent:IsMarkedForDeletion() then
+                table.remove(List__, I__)
+            end
+        end
+    end
+
+    local function WriteSceneObject__(Data__)
+        local Ent__ = Data__.Ent
+        net.WriteUInt(Data__.Index or Ent__:EntIndex(), 16)
+        net.WriteUInt(Data__.CreationID or Ent__:GetCreationID(), 24)
+
+        if Data__.Removed or not IsValid(Ent__) or Ent__:IsMarkedForDeletion() then
+            net.WriteUInt(0, 8)
+            return
+        end
+
+        net.WriteUInt(Data__.Model, 8)
+        net.WriteFloat(Data__.Uniform)
+        net.WriteFloat(Data__.Scale.x)
+        net.WriteFloat(Data__.Scale.y)
+        net.WriteFloat(Data__.Scale.z)
+        net.WriteBool(Data__.Remote)
+
+        if Data__.Remote then
+            net.WriteFloat(Data__.Position.x)
+            net.WriteFloat(Data__.Position.y)
+            net.WriteFloat(Data__.Position.z)
+            net.WriteFloat(Data__.Angle.p)
+            net.WriteFloat(Data__.Angle.y)
+            net.WriteFloat(Data__.Angle.r)
+        end
+    end
+
+    local function SendObjects__(List__, Ply__, Full__)
+        for Start__ = 1, math.max(1, #List__), 512 do
+            local Last__ = math.min(#List__, Start__ + 511)
+            net.Start(NetScene)
+            net.WriteBool(Full__ and Start__ == 1)
+            net.WriteUInt(Last__ - Start__ + 1, 16)
+
+            for I__ = Start__, Last__ do
+                WriteSceneObject__(List__[I__])
+            end
+
+            if Ply__ == nil then
+                net.Broadcast()
+            else
+                net.Send(Ply__)
+            end
+        end
+    end
+
+    function GMM.Java.SendScene(Ply__)
+        PruneScene__()
+        SendObjects__(GMM.Java.SceneObjects, Ply__, true)
+    end
+
+    local function FlushChanges__()
+        if Pending__.Prune then
+            PruneScene__()
+        end
+
+        for _, Data__ in ipairs(Pending__) do
+            Data__.Queued = nil
+        end
+
+        SendObjects__(Pending__, nil, false)
+        Pending__ = {}
+    end
+
+    local function QueueSceneSync__(Data__)
+        if not Data__.Queued then
+            Data__.Queued = true
+            Pending__[#Pending__ + 1] = Data__
+        end
+
+        if not timer.Exists("gmm_java_scene_sync") then
+            timer.Create("gmm_java_scene_sync", 0, 1, FlushChanges__)
+        end
+    end
+
+    -- ----------------------------------------------------------------------
+
+    local function NearestCell__(Pos__)
+        return Vector(
+            math.floor(Pos__.x / World__.Step + 0.5),
+            math.floor(Pos__.y / World__.Step + 0.5),
+            math.floor(Pos__.z / World__.Step + 0.5)
+        )
+    end
+
+    local function ObjectSpace__(Pos__, Cell__, Players__, Holder__)
+        local BestCell__, BestPos__, BestDist__
+
+        for I__ = 1, math.max(1, #Players__) do
+            local Ply__ = Players__[I__]
+            local Target__ = Ply__ and Ply__.GMMJavaCell or vector_origin
+            local Relative__ = InCell__(Pos__, Cell__, Target__)
+
+            if Inside__(Relative__, World__.Edge) then
+                if #Players__ <= 1 or Ply__ == Holder__ then
+                    return Target__, Relative__, false
+                end
+
+                local Dist__ = Relative__:DistToSqr(Ply__:GetPos())
+
+                if BestDist__ == nil or Dist__ < BestDist__ then
+                    BestCell__, BestPos__, BestDist__ = Target__, Relative__, Dist__
+                end
+            end
+        end
+
+        if BestCell__ ~= nil then
+            return BestCell__, BestPos__, false
+        end
+
+        local Offset__ = NearestCell__(Pos__)
+        return Cell__ + Offset__, Pos__ - Offset__ * World__.Step, true
+    end
+
+    local function ActiveCells__(Players__)
+        local Cells__ = {}
+
+        for I__ = 1, math.max(1, #Players__) do
+            local Cell__ = Players__[I__] and Players__[I__].GMMJavaCell or vector_origin
+            Cells__[Cell__.x .. ":" .. Cell__.y .. ":" .. Cell__.z] = Cell__
+        end
+
+        return Cells__
+    end
+
+    local function SpawnSurface__(Data__, Cell__, Index__, Piece__)
+        local Ent__ = ents.Create(Geometry__.Class)
+        if not IsValid(Ent__) then return end
+
+        Ent__.GMMJavaKeep = true
+        Ent__:SetModel(ModelInfo__[Data__.Model].Path)
+        Ent__:SetPos(Piece__.Pos)
+        Ent__:SetAngles(Piece__.Angle or angle_zero)
+        Ent__:Spawn()
+        Ent__:Activate()
+        Ent__:SetMapSource(Data__.Ent)
+        Ent__:SetMapCell(Cell__)
+        Ent__:SetMapPiece(Index__)
+        Ent__:AddEFlags(EFL_IN_SKYBOX)
+
+        if not Geometry__.Build(Ent__, Data__, Cell__, Piece__) then
+            Ent__:Remove()
+            return
+        end
+
+        return Ent__
+    end
+
+    local function RefreshSurfaces__(Data__, Cells__, Players__)
+        local Surfaces__ = Data__.Surfaces
+
+        for Key__, List__ in pairs(Surfaces__) do
+            if not Cells__[Key__] then
+                for _, Ent__ in ipairs(List__) do
+                    if IsValid(Ent__) then Ent__:Remove() end
+                end
+
+                Surfaces__[Key__] = nil
+            end
+        end
+
+        for Key__, Cell__ in pairs(Cells__) do
+            local List__ = Surfaces__[Key__]
+
+            if not List__ then
+                List__ = {}
+                Surfaces__[Key__] = List__
+
+                for Index__, Piece__ in pairs(Geometry__.Pieces(Data__.Ent, Data__, Cell__)) do
+                    if not Piece__.Faces or #Piece__.Faces > 0 then
+                        List__[#List__ + 1] = SpawnSurface__(Data__, Cell__, Index__, Piece__)
+                    end
+                end
+            end
+
+            for _, Ent__ in ipairs(List__) do
+                if IsValid(Ent__) then
+                    for _, Ply__ in ipairs(Players__) do
+                        Ent__:SetPreventTransmit(Ply__, not SameCell__(Cell__, Ply__.GMMJavaCell or vector_origin))
+                    end
+                end
+            end
+        end
+    end
+
+    local function RemoveSceneObject__(_, Data__)
+        if Data__.Surfaces then
+            RefreshSurfaces__(Data__, {})
+        end
+
+        Data__.Removed = true
+        Pending__.Prune = true
+        QueueSceneSync__(Data__)
+    end
+
+    local function ParkObject__(Ent__, Data__)
+        local State__ = {
+            Solid = Ent__:IsSolid(),
+            Shadow = not Ent__:IsEffectActive(EF_NOSHADOW),
+            Move = Ent__:GetMoveType()
+        }
+
+        Data__.Parked = State__
+        Ent__:SetNotSolid(true)
+        Ent__:DrawShadow(false)
+
+        if State__.Move ~= MOVETYPE_VPHYSICS then
+            Ent__:SetMoveType(MOVETYPE_NONE)
+        end
+
+        for I__ = 0, Ent__:GetPhysicsObjectCount() - 1 do
+            local Phys__ = Ent__:GetPhysicsObjectNum(I__)
+
+            if IsValid(Phys__) then
+                local Body__ = { Motion = Phys__:IsMotionEnabled(), Collisions = Phys__:IsCollisionEnabled() }
+                State__[I__] = Body__
+
+                if Body__.Motion then
+                    Body__.Velocity = Phys__:GetVelocity()
+                    Body__.Spin = Phys__:GetAngleVelocity()
+                    Phys__:EnableMotion(false)
+                end
+
+                Phys__:EnableCollisions(false)
+            end
+        end
+    end
+
+    local function ResumeObject__(Ent__, Data__)
+        local State__ = Data__.Parked
+        Data__.Parked = nil
+
+        Ent__:SetNotSolid(not State__.Solid)
+        Ent__:DrawShadow(State__.Shadow)
+
+        if State__.Move ~= MOVETYPE_VPHYSICS then
+            Ent__:SetMoveType(State__.Move)
+        end
+
+        for I__ = 0, Ent__:GetPhysicsObjectCount() - 1 do
+            local Body__ = State__[I__]
+            local Phys__ = Ent__:GetPhysicsObjectNum(I__)
+
+            if Body__ and IsValid(Phys__) then
+                Phys__:EnableCollisions(Body__.Collisions)
+
+                if Body__.Motion then
+                    Phys__:EnableMotion(true)
+                    Phys__:SetVelocity(Body__.Velocity)
+                    Phys__:SetAngleVelocity(Body__.Spin)
+                    Phys__:Wake()
+                end
+            end
+        end
+    end
+
+    local function TrackObject__(Ent__, Cell__, Data__)
+        World__.Objects[Ent__] = Data__
+        Ent__:AddEFlags(EFL_IN_SKYBOX)
+        SetCell__(Ent__, Cell__)
+
+        if Data__.Remote then
+            ParkObject__(Ent__, Data__)
+        end
+    end
+
+    local function MoveObject__(Ent__, Pos__, Target__)
+        local Count__ = Ent__:GetPhysicsObjectCount()
+
+        if Count__ <= 1 then
+            Ent__:SetPos(Target__)
+            return
+        end
+
+        local Delta__ = Target__ - Pos__
+
+        for I__ = 0, Count__ - 1 do
+            local Phys__ = Ent__:GetPhysicsObjectNum(I__)
+
+            if IsValid(Phys__) then
+                Phys__:SetPos(Phys__:GetPos() + Delta__, true)
+            end
+        end
+    end
+
+    local function UpdateObjectSpace__(Ent__, Data__, Players__)
+        local Cell__ = Ent__.GMMJavaCell
+        local Pos__ = Ent__:GetPos()
+        local Target__, Relative__, Remote__ = ObjectSpace__(Pos__, Cell__, Players__, Data__.Holder)
+
+        if Remote__ and not Data__.Remote then
+            Data__.Position = InCell__(Pos__, Cell__, vector_origin)
+            Data__.Angle = Ent__:GetAngles()
+            ParkObject__(Ent__, Data__)
+        end
+
+        if not SameCell__(Cell__, Target__) then
+            SetCell__(Ent__, Target__)
+            MoveObject__(Ent__, Pos__, Relative__)
+        end
+
+        if Remote__ ~= Data__.Remote then
+            if not Remote__ then
+                ResumeObject__(Ent__, Data__)
+            end
+
+            Data__.Remote = Remote__
+
+            if Ent__.GMMJavaScene then
+                QueueSceneSync__(Data__)
+            end
+        end
+    end
+
+    local function ShiftPlayers__(Players__)
+        local Changed__ = false
+
+        for I__ = 1, #Players__ do
+            local Ply__ = Players__[I__]
+
+            if Ply__:Alive() and not Ply__:InVehicle() then
+                local Pos__ = Ply__:GetPos()
+                local Cell__ = Ply__.GMMJavaCell or vector_origin
+                local Target__ = Cell__
+
+                if not Inside__(Pos__, World__.Shift) then
+                    Target__ = Cell__ + NearestCell__(Pos__)
+                end
+
+                for J__ = 1, I__ - 1 do
+                    local Other__ = Players__[J__]
+                    local Nearby__ = Other__.GMMJavaCell
+
+                    if Nearby__ and not SameCell__(Nearby__, Target__) then
+                        local Relative__ = InCell__(Pos__, Cell__, Nearby__)
+
+                        if Inside__(Relative__, World__.Shift) and Relative__:DistToSqr(Other__:GetPos()) < 3072 * 3072 then
+                            Target__ = Nearby__
+                            break
+                        end
+                    end
+                end
+
+                if not SameCell__(Cell__, Target__) then
+                    Ply__:SetPos(InCell__(Pos__, Cell__, Target__))
+                    Changed__ = true
+                end
+
+                SetCell__(Ply__, Target__)
+            end
+        end
+
+        return Changed__
+    end
+
+    hook.Add("Tick", "gmm_java_world_shift", function()
+        local Players__ = player.GetAll()
+        local Refresh__ = ShiftPlayers__(Players__) or World__.RefreshAt == 0
+        local Now__ = CurTime()
+
+        if not Refresh__ and Now__ < World__.RefreshAt then
+            return
+        end
+
+        World__.RefreshAt = Now__ + 0.1
+        local Cells__ = Refresh__ and ActiveCells__(Players__)
+
+        for Ent__, Data__ in pairs(World__.Objects) do
+            if not IsValid(Ent__) or Ent__:IsMarkedForDeletion() then
+                World__.Objects[Ent__] = nil
+            elseif Data__.Static then
+                if Refresh__ then
+                    RefreshSurfaces__(Data__, Cells__, Players__)
+                end
+            elseif Refresh__ or not Data__.Remote then
+                local Parent__ = Ent__:GetParent()
+
+                if IsValid(Parent__) then
+                    SetCell__(Ent__, Parent__.GMMJavaCell or vector_origin)
+                else
+                    UpdateObjectSpace__(Ent__, Data__, Players__)
+                end
+            end
+        end
+    end)
+
+    local function TrackSpawn__(Ply__, ModelOrEnt__, Spawned__)
+        local Ent__ = Spawned__ or ModelOrEnt__
+
+        if IsValid(Ply__) and IsValid(Ent__) and not World__.Objects[Ent__] then
+            if not IsValid(Ent__:GetCreator()) then Ent__:SetCreator(Ply__) end
+            TrackObject__(Ent__, Ply__.GMMJavaCell or vector_origin, {Remote = false})
+        end
+    end
+
+    for _, Name__ in ipairs({"Prop", "Ragdoll", "NPC", "SENT", "Vehicle", "Effect"}) do
+        hook.Add("PlayerSpawned" .. Name__, "gmm_java_world_spawn_" .. string.lower(Name__), TrackSpawn__)
+    end
+
+    hook.Add("OnPhysgunPickup", "gmm_java_world_hold", function(Ply__, Ent__)
+        local Data__ = World__.Objects[Ent__]
+
+        if Data__ then
+            Data__.Holder = Ply__
+        end
+    end)
+
+    hook.Add("PhysgunDrop", "gmm_java_world_drop", function(_, Ent__)
+        local Data__ = World__.Objects[Ent__]
+
+        if Data__ then
+            Data__.Holder = nil
+        end
+    end)
+
+    -- ----------------------------------------------------------------------
+
+    local function ApplyAppearance__(Ent__, Info__, Skin__, Material__)
+        if Material__ == nil and (isstring(Skin__) or istable(Skin__)) then
+            Material__, Skin__ = Skin__, nil
+        end
+
+        Skin__ = Skin__ or Info__.Skin
+        Material__ = Material__ or Info__.Material
+
+        if isnumber(Skin__) and Skin__ >= 0 and Skin__ % 1 == 0 and Skin__ < Ent__:SkinCount() then
+            Ent__:SetSkin(Skin__)
+        end
+
+        if isstring(Material__) then
+            Ent__:SetMaterial(Material__)
+        elseif istable(Material__) then
+            for Slot__, Path__ in pairs(Material__) do
+                if isnumber(Slot__) and Slot__ >= 0 and Slot__ < 32 and Slot__ % 1 == 0 and isstring(Path__) then
+                    Ent__:SetSubMaterial(Slot__, Path__)
+                end
+            end
+        end
+    end
+
+    local function SpawnSceneObject__(Model__, Data__, Skin__, Material__)
+        local Info__ = ModelInfo__[Model__]
+        local Meta__ = ModelMeta__(Info__)
+
+        if not Data__ or not Meta__ then
+            return nil
+        end
+
+        local _, _, Span__ = ScaledBounds__(Data__.Scale, Meta__.Min, Meta__.Max)
+        local Static__ = Span__ > Geometry__.PropLimit and Model__ ~= GMM.Java.Models.Car and Model__ ~= GMM.Java.Models.Teapot
+        local Ent__ = ents.Create(Static__ and Geometry__.Class or "prop_physics")
 
         if not IsValid(Ent__) then
             return nil
         end
 
-        Ent__:SetModel(Info__.Path)
-        Ent__:SetPos(WorldPos__)
-        Ent__:SetAngles(Angles__)
-        Ent__:Spawn()
-        Ent__:Activate()
-        Ent__:SetCollisionGroup(COLLISION_GROUP_WORLD)
-        Ent__:SetMoveType(MOVETYPE_NONE)
-        Ent__:DrawShadow(true)
-        Ent__:SetModelScale(Uniform__, 0)
+        local Players__ = player.GetAll()
+        local Cell__, LocalPos__, Remote__ = ObjectSpace__(Data__.Position, vector_origin, Players__)
+        Data__.Ent = Ent__
+        Data__.Model = Model__
+        Data__.Static = Static__
+        Data__.Remote = Static__ or Remote__
         Ent__.GMMJavaScene = true
         Ent__.GMMJavaKeep = true
         Ent__.GMMJavaModel = Model__
+        Ent__.GMMJavaData = Data__
+        Ent__:SetModel((Static__ or Info__.HasPhysics) and Info__.Path or PhysicsBase__)
+
+        Ent__:SetPos(LocalPos__)
+        Ent__:SetAngles(Data__.Angle)
+        Ent__:Spawn()
+
+        if not IsValid(Ent__) or Ent__:IsMarkedForDeletion() then
+            return nil
+        end
+
+        Ent__:Activate()
+
+        if Static__ then
+            Data__.Surfaces = {}
+            Ent__:AddEFlags(EFL_IN_SKYBOX)
+            World__.Objects[Ent__] = Data__
+            RefreshSurfaces__(Data__, ActiveCells__(Players__), Players__)
+        else
+            if not Info__.HasPhysics then
+                Ent__:SetModel(Info__.Path)
+                Ent__:PhysicsDestroy()
+            end
+
+            if not FreezeObject__(Ent__, Data__) then
+                Ent__:Remove()
+                return nil
+            end
+
+            TrackObject__(Ent__, Cell__, Data__)
+        end
+
+        ApplyAppearance__(Ent__, Info__, Skin__, Material__)
+        Data__.Index = Ent__:EntIndex()
+        Data__.CreationID = Ent__:GetCreationID()
+        Ent__:CallOnRemove("gmm_java_scene_sync", RemoveSceneObject__, Data__)
+        GMM.Java.SceneObjects[#GMM.Java.SceneObjects + 1] = Data__
+        QueueSceneSync__(Data__)
 
         return Ent__
     end
 
+    function GMM.Java.SpawnObject(Model__, Pos__, Size__, Rotation__, Skin__, Material__)
+        local Info__ = ModelInfo__[Model__]
+
+        if not Info__ or not isvector(Pos__) then
+            return nil
+        end
+
+        return SpawnSceneObject__(Model__, ObjectTransform__(Info__, Pos__, Size__, Rotation__), Skin__, Material__)
+    end
+
+    -- ----------------------------------------------------------------------
+
+    local DefaultBrush__ = { Model = GMM.Java.Models.Cube, Skin = 0, Material = 0, Native = false }
+    local Materials__ = {}
+
+    local function LoadMaterials__()
+        local Seen__ = {}
+
+        local function Add__(Path__)
+            if not isstring(Path__) or Path__ == "" or #Materials__ >= 255 then return end
+            Path__ = string.lower(string.gsub(Path__, "\\", "/"))
+            Path__ = string.gsub(Path__, "%.vmt$", "")
+
+            if not Seen__[Path__] and file.Exists("materials/" .. Path__ .. ".vmt", "GAME") then
+                Seen__[Path__] = true
+                Materials__[#Materials__ + 1] = Path__
+            end
+        end
+
+        local Cube__ = ModelInfo__[GMM.Java.Models.Cube]
+        local Meta__ = ModelMeta__(Cube__)
+
+        if Meta__ then
+            for Skin__ = 0, math.min(Meta__.Skins, 256) - 1 do
+                for _, Mesh__ in ipairs(util.GetModelMeshes(Cube__.Path, 0, 0, Skin__) or {}) do
+                    Add__(Mesh__.material)
+                end
+            end
+        end
+
+        Add__(HudPath__ .. "test8")
+        Add__("models/debug/debugwhite")
+        Add__("models/wireframe")
+        Add__("models/shiny")
+    end
+
+    function Brush__.Open(Ply__)
+        if #Materials__ == 0 then LoadMaterials__() end
+
+        net.Start(NetBrush)
+        WriteBrush__(Ply__.GMMJavaBrush or DefaultBrush__)
+        net.WriteUInt(#Materials__, 8)
+
+        for _, Path__ in ipairs(Materials__) do
+            net.WriteString(Path__)
+        end
+
+        net.Send(Ply__)
+    end
+
+    net.Receive(NetBrush, function(_, Ply__)
+        if not IsValid(Ply__) or not CanUseBrush__(Ply__, Ply__:GetActiveWeapon()) then return end
+
+        local Choice__ = ReadBrush__()
+        local Info__ = ModelInfo__[Choice__.Model]
+        local Meta__ = Info__ and ModelMeta__(Info__)
+
+        if Meta__ and Choice__.Skin < Meta__.Skins and Choice__.Material <= #Materials__ then
+            Ply__.GMMJavaBrush = Choice__
+        end
+    end)
+
+    function Brush__.Finish(Weapon__)
+        local Stroke__ = Weapon__.GMMJavaStroke
+        Weapon__.GMMJavaStroke = nil
+
+        if not Stroke__ or not IsValid(Stroke__.Owner) or #Stroke__ == 0 then return end
+
+        undo.Create("!NULL")
+        undo.SetPlayer(Stroke__.Owner)
+
+        for _, Ent__ in ipairs(Stroke__) do
+            if IsValid(Ent__) then undo.AddEntity(Ent__) end
+        end
+
+        undo.Finish("!NULL")
+    end
+
+    function Brush__.Place(Weapon__)
+        local Stroke__ = Weapon__.GMMJavaStroke
+        local Ply__ = Stroke__.Owner
+        local Choice__ = Ply__.GMMJavaBrush or DefaultBrush__
+        local Info__ = ModelInfo__[Choice__.Model]
+
+        if hook.Run("PlayerSpawnProp", Ply__, Info__.Path) == false then
+            Brush__.Finish(Weapon__)
+            return
+        end
+
+        local Size__ = Choice__.Native and 1 or BrushSize__(Info__)
+        local Data__ = ObjectTransform__(Info__, vector_origin, Size__)
+        Data__.Position = InCell__(Ply__:GetShootPos(), Ply__.GMMJavaCell or vector_origin, vector_origin)
+        local Ent__ = SpawnSceneObject__(Choice__.Model, Data__, Choice__.Skin, Materials__[Choice__.Material])
+
+        if not IsValid(Ent__) then
+            Brush__.Finish(Weapon__)
+            return
+        end
+
+        Stroke__[#Stroke__ + 1] = Ent__
+        Ent__:SetCreator(Ply__)
+        hook.Run("PlayerSpawnedProp", Ply__, Info__.Path, Ent__)
+        Ply__:AddCleanup("props", Ent__)
+    end
+
+    -- ----------------------------------------------------------------------
+
     function GMM.Java.HasScene()
-        for _, Ent__ in ipairs(ents.GetAll()) do
-            if IsValid(Ent__) and Ent__.GMMJavaScene then
+        for I__ = 1, #GMM.Java.SceneObjects do
+            if IsValid(GMM.Java.SceneObjects[I__].Ent) then
                 return true
             end
         end
@@ -3527,24 +5263,29 @@ if SERVER then
         return false
     end
 
-    function GMM.Java.CreateScene()
-        local AllEnts__ = ents.GetAll()
+    function GMM.Java.ClearScene()
+        for I__ = #GMM.Java.SceneObjects, 1, -1 do
+            local Data__ = GMM.Java.SceneObjects[I__]
 
-        for I__ = #AllEnts__, 1, -1 do
-            local Ent__ = AllEnts__[I__]
-
-            if IsValid(Ent__) and Ent__.GMMJavaScene then
-                Ent__:Remove()
+            if IsValid(Data__.Ent) then
+                Data__.Ent:Remove()
             end
+
+            GMM.Java.SceneObjects[I__] = nil
         end
+    end
+
+    function GMM.Java.CreateScene()
+        GMM.Java.SceneCleared = false
+        GMM.Java.ClearScene()
 
         local Models__ = GMM.Java.Models
         local Spawn__  = GMM.Java.SpawnObject
 
-        for X__ = 0, 9 do
-            for Y__ = 0, 9 do
-                for Z__ = 0, 9 do
-                    Spawn__(Models__.Cube, Vector(X__ * 4, Y__ * 4, Z__ * 4), 1)
+        for X__ = 0, 3 do
+            for Y__ = 0, 3 do
+                for Z__ = 0, 3 do
+                    Spawn__(Models__.Cube, Vector(X__ * 4, Y__ * 4, Z__ * 4), 1, nil, 23)
                 end
             end
         end
@@ -3557,18 +5298,18 @@ if SERVER then
             end
         end
 
-        Spawn__(Models__.Teapot, Vector(0, 300, 0), 1)
+        Spawn__(Models__.Teapot, Vector(0, 300, 0), 1, nil, 2)
 
-        Spawn__(Models__.Square, Vector(10, -100, 0), 1)
-        Spawn__(Models__.Cube, Vector(15, -100, 0), 1)
-        Spawn__(Models__.Statue, Vector(20, -100, 0), 1)
+        Spawn__(Models__.Square, Vector(10, -100, 0), 1, nil, 22)
+        Spawn__(Models__.Cube, Vector(15, -100, 0), 1, nil, 22)
+        Spawn__(Models__.Statue, Vector(20, -100, 0), 1, nil, nil, "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/woowzcore/java/test8")
         Spawn__(Models__.Platonic, Vector(0, -500, 0), 1)
         Spawn__(Models__.Pear, Vector(0, -1000, 0), 1)
-        Spawn__(Models__.Blocky, Vector(200, -100, 0), 1)
-        Spawn__(Models__.Blocky, Vector(500, -100, 0), 100)
-        Spawn__(Models__.Blocky, Vector(500, -500, 0), 500)
-        Spawn__(Models__.Blocky, Vector(2000, -2000, 0), 1000)
-        Spawn__(Models__.Orb, Vector(0, 0, 0), 100)
+        Spawn__(Models__.Blocky, Vector(200, -100, 0), 1, nil, 22)
+        Spawn__(Models__.Blocky, Vector(500, -100, 0), 100, nil, 22)
+        Spawn__(Models__.Blocky, Vector(500, -500, 0), 500, nil, 22)
+        Spawn__(Models__.Blocky, Vector(2000, -2000, 0), 1000, nil, 22)
+        Spawn__(Models__.Orb, Vector(0, 0, 0), 100, nil, nil, "models/screenspace")
 
         local PhysicsPositions__ = {
             {0, -100, 10}, {1, -100, 10}, {2, -100, 10},
@@ -3583,12 +5324,12 @@ if SERVER then
 
         for I__ = 1, #PhysicsPositions__ do
             local P__ = PhysicsPositions__[I__]
-            Spawn__(Models__.Cube, Vector(P__[1], P__[2], P__[3]), 1)
+            Spawn__(Models__.Cube, Vector(P__[1], P__[2], P__[3]), 1, nil, 22)
         end
 
-        for X__ = 0, 9 do
-            for Y__ = 0, 9 do
-                for Z__ = 0, 9 do
+        for X__ = 0, 4 do
+            for Y__ = 0, 4 do
+                for Z__ = 0, 4 do
                     Spawn__(Models__.Sphere, Vector(X__ * 2 - 100, Y__ * 2 - 100, Z__ * 2 + 100), 1)
                 end
             end
@@ -3599,72 +5340,66 @@ if SERVER then
         end
     end
 
-    for _, Info__ in pairs(ModelInfo__) do
-        util.PrecacheModel(Info__.Path)
-    end
-
-    hook.Add("InitPostEntity", "gmm_java_scene_init", function()
-        if not GMM.Java.HasScene() then
-            GMM.Java.CreateScene()
-        end
-    end)
-
-    hook.Add("PlayerInitialSpawn", "gmm_java_scene_player", function()
-        if not GMM.Java.HasScene() then
-            GMM.Java.CreateScene()
-        end
-    end)
-
-    hook.Add("PostCleanupMap", "gmm_java_scene_cleanup", function()
-        GMM.Java.CreateScene()
-    end)
-
-    GMM.Java.WorldCleanupAt = 0
-
-    hook.Add("Think", "gmm_java_world_cleanup", function()
-        local Now__ = CurTime()
-
-        if Now__ < (GMM.Java.WorldCleanupAt or 0) then
+    net.Receive(NetSceneRequest, function(_, Ply__)
+        if not IsValid(Ply__) or (Ply__.GMMJavaSceneRequestAt or 0) > CurTime() then
             return
         end
 
-        GMM.Java.WorldCleanupAt = Now__ + 0.5
+        Ply__.GMMJavaSceneRequestAt = CurTime() + 1
+        GMM.Java.SendScene(Ply__)
+    end)
 
-        local Radius__  = GMM.Java.WorldRadius
-        local Edge__    = Radius__ - GMM.Java.WorldCleanMargin
-        local EdgeSqr__ = Edge__ * Edge__
-
-        local function RemoveOutside__(Class__)
-            for _, Ent__ in ipairs(ents.FindByClass(Class__)) do
-                if IsValid(Ent__) and not Ent__.GMMJavaKeep then
-                    local Min__, Max__
-                    if isfunction(Ent__.WorldSpaceAABB) then
-                        Min__, Max__ = Ent__:WorldSpaceAABB()
-                    elseif isfunction(Ent__.OBBMins) and isfunction(Ent__.OBBMaxs) then
-                        local Pos__ = Ent__:GetPos()
-                        Min__ = Pos__ + Ent__:OBBMins()
-                        Max__ = Pos__ + Ent__:OBBMaxs()
-                    end
-                    local DistSqr__ = nil
-
-                    if Min__ ~= nil and Max__ ~= nil then
-                        local Fx__ = math.max(math.abs(Min__.x), math.abs(Max__.x))
-                        local Fy__ = math.max(math.abs(Min__.y), math.abs(Max__.y))
-                        local Fz__ = math.max(math.abs(Min__.z), math.abs(Max__.z))
-                        DistSqr__ = Fx__ * Fx__ + Fy__ * Fy__ + Fz__ * Fz__
-                    else
-                        local Pos__ = Ent__:GetPos()
-                        DistSqr__ = Pos__.x * Pos__.x + Pos__.y * Pos__.y + Pos__.z * Pos__.z
-                    end
-
-                    if DistSqr__ ~= nil and DistSqr__ > EdgeSqr__ then
-                        Ent__:Remove()
-                    end
-                end
-            end
+    local function ClearPlayerSpawns__(Ply__)
+        local Weapon__ = Ply__:GetActiveWeapon()
+        if IsValid(Weapon__) and Weapon__:GetClass() == GMM.Java.EmptyHandsClass then
+            Weapon__.GMMJavaStroke = nil
         end
 
-        RemoveOutside__("prop_*")
-        RemoveOutside__("npc_*")
+        cleanup.CC_Cleanup(Ply__, "gmod_cleanup", {})
+    end
+
+    net.Receive(NetCleanup, function(_, Ply__)
+        local All__ = net.ReadBool()
+        if World__.Clearing or not IsValid(Ply__) or (Ply__.GMMJavaCleanupAt or 0) > CurTime() then return end
+
+        if not CanUseBrush__(Ply__, Ply__:GetActiveWeapon()) or All__ and not CanClearWorld__(Ply__) then return end
+        Ply__.GMMJavaCleanupAt = CurTime() + 0.25
+
+        if All__ then
+            World__.Clearing = true
+            GMM.Java.SceneCleared = true
+
+            for _, Player__ in ipairs(player.GetAll()) do
+                ClearPlayerSpawns__(Player__)
+            end
+
+            game.CleanUpMap()
+            return
+        end
+
+        ClearPlayerSpawns__(Ply__)
+
+        for Ent__ in pairs(World__.Objects) do
+            if IsValid(Ent__) and not Ent__:IsMarkedForDeletion() and Ent__:GetCreator() == Ply__ then
+                Ent__:Remove()
+            end
+        end
+    end)
+
+    local function EnsureScene__()
+        if not GMM.Java.SceneCleared and not GMM.Java.HasScene() then
+            GMM.Java.CreateScene()
+        end
+    end
+
+    hook.Add("InitPostEntity", "gmm_java_scene_init", EnsureScene__)
+    hook.Add("PlayerInitialSpawn", "gmm_java_scene_player", EnsureScene__)
+    hook.Add("PostCleanupMap", "gmm_java_scene_cleanup", function()
+        if World__.Clearing then
+            GMM.Java.ClearScene()
+            World__.Clearing = nil
+        else
+            GMM.Java.CreateScene()
+        end
     end)
 end

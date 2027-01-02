@@ -211,9 +211,8 @@
         end
 
         -- ----------------------------------------------------------------------
-        -- Портальные образы: объект виден не только напрямую, но и сквозь узлы
-        -- (как лучи). Для точки возвращаем реальную позицию + по одному образу
-        -- на каждую сторону каждого узла, рядом с которым она стоит.
+        -- Для отрисовки нужны только узлы, пересечённые лучами текущего кадра.
+        -- Ближние эффекты ищут узлы по сетке независимо от направления взгляда.
         -- ----------------------------------------------------------------------
         local GhostBuf = {}
         GMM.Maze.__BuildPortalIndex = function(M)
@@ -246,7 +245,7 @@
                 local L = M.Links[i]
                 if L ~= nil then
                     if L.Rainbow then
-                        Rainbow[#Rainbow + 1] = i
+                        Rainbow[i] = L
                     else
                         AddFace(i, L.x2, L.y2, L.dir2, L.x1, L.y1, L.dir1)
                         AddFace(i, L.x1, L.y1, L.dir1, L.x2, L.y2, L.dir2)
@@ -257,28 +256,26 @@
                 Grid = Grid,
                 BucketW = BucketW,
                 BucketH = BucketH,
-                RadBuckets = math.ceil((TraceDistance + CellSize) / CellStep) + 1,
+                CellStep = CellStep,
+                Rainbow = Rainbow,
             }
-            M.__PortalRainbow = Rainbow
         end
-        local GetPortalImages = function(M, X, Y, Yaw)
+        local GetPortalImages = function(M, X, Y, Yaw, EffectRange)
             local N = 0
             local SpanX = M.W * CellSize
             local SpanY = M.H * CellSize
-            local R2 = TraceDistance * TraceDistance
-            local QX = X - ViewX
-            local QY = Y - ViewY
-            QX = QX - SpanX * math.Round(QX / SpanX)
-            QY = QY - SpanY * math.Round(QY / SpanY)
-            local MaxR = TraceDistance * 3 + CellSize
-            if QX * QX + QY * QY > MaxR * MaxR then return GhostBuf, 0 end
+            local Range = EffectRange or TraceDistance
+            local R2 = Range * Range
+            local Links = M.__VisibleLinks
+            if EffectRange or not Links or not next(Links) then
+                local QX, QY = ViewDelta(M, X, Y)
+                local MaxR = EffectRange and Range * 3 + CellSize or Range
+                if QX * QX + QY * QY > MaxR * MaxR then return GhostBuf, 0 end
+            end
             -- каждый образ заворачиваем в ближайший образ тора относительно камеры,
             -- чтобы сущности были видны и через границу лабиринта
             local AddImg = function(AX, AY, AYaw, Ghost)
-                local dx = AX - ViewX
-                local dy = AY - ViewY
-                dx = dx - SpanX * math.Round(dx / SpanX)
-                dy = dy - SpanY * math.Round(dy / SpanY)
+                local dx, dy = ViewDelta(M, AX, AY)
                 if dx * dx + dy * dy > R2 then return end
                 N = N + 1
                 GhostBuf[N] = GhostBuf[N] or {}
@@ -289,81 +286,72 @@
             end
             -- реальный объект (ближайший тора-образ)
             AddImg(X, Y, Yaw, 0)
-            local Idx = M.__PortalIndex
-            if Idx == nil then
-                GMM.Maze.__BuildPortalIndex(M)
-                Idx = M.__PortalIndex
-            end
-            local Grid = Idx.Grid
-            local BucketW = Idx.BucketW
-            local BucketH = Idx.BucketH
-            local CellStep = CellSize * 4
-            local Obx = math.floor(X / CellStep) % BucketW
-            local Oby = math.floor(Y / CellStep) % BucketH
-            if Obx < 0 then Obx = Obx + BucketW end
-            if Oby < 0 then Oby = Oby + BucketH end
-            local RadB = Idx.RadBuckets
-            local SpanW = math.min(BucketW, RadB * 2 + 1)
-            local SpanH = math.min(BucketH, RadB * 2 + 1)
-            local OffW = math.floor(SpanW * 0.5)
-            local OffH = math.floor(SpanH * 0.5)
-            for iy = 0, SpanH - 1 do
-                local By = ((Oby - OffH + iy) % BucketH + BucketH) % BucketH
-                local RowOff = By * BucketW
-                for ix = 0, SpanW - 1 do
-                    local Bx = ((Obx - OffW + ix) % BucketW + BucketW) % BucketW
-                    local List = Grid[RowOff + Bx]
-                    if List ~= nil then
-                        for e = 1, #List do
-                            local Entry = List[e]
-                            local RX = X - Entry[1]
-                            local RY = Y - Entry[2]
-                            RX = RX - SpanX * math.Round(RX / SpanX)
-                            RY = RY - SpanY * math.Round(RY / SpanY)
-                            if RX * RX + RY * RY < R2 then
-                                AddImg(Entry[3] + RX * Entry[6] - RY * Entry[7], Entry[4] + RX * Entry[7] + RY * Entry[6], Yaw - Entry[5], Entry[8])
+            if EffectRange then
+                if not M.__PortalIndex then GMM.Maze.__BuildPortalIndex(M) end
+                local Idx = M.__PortalIndex
+                Links = Idx.Rainbow
+                local Grid = Idx.Grid
+                local BucketW = Idx.BucketW
+                local BucketH = Idx.BucketH
+                local CellStep = Idx.CellStep
+                local Obx = math.floor(X / CellStep) % BucketW
+                local Oby = math.floor(Y / CellStep) % BucketH
+                local RadB = math.ceil((Range + CellSize) / CellStep) + 1
+                local SpanW = math.min(BucketW, RadB * 2 + 1)
+                local SpanH = math.min(BucketH, RadB * 2 + 1)
+                local OffW = math.floor(SpanW * 0.5)
+                local OffH = math.floor(SpanH * 0.5)
+                for iy = 0, SpanH - 1 do
+                    local By = (Oby - OffH + iy) % BucketH
+                    local RowOff = By * BucketW
+                    for ix = 0, SpanW - 1 do
+                        local Bx = (Obx - OffW + ix) % BucketW
+                        local List = Grid[RowOff + Bx]
+                        if List then
+                            for e = 1, #List do
+                                local Entry = List[e]
+                                local RX = X - Entry[1]
+                                local RY = Y - Entry[2]
+                                RX = RX - SpanX * math.Round(RX / SpanX)
+                                RY = RY - SpanY * math.Round(RY / SpanY)
+                                if RX * RX + RY * RY < R2 then
+                                    AddImg(Entry[3] + RX * Entry[6] - RY * Entry[7], Entry[4] + RX * Entry[7] + RY * Entry[6], Yaw - Entry[5], Entry[8])
+                                end
                             end
                         end
                     end
                 end
             end
-            local Rainbow = M.__PortalRainbow
-            if Rainbow ~= nil then
-                for ri = 1, #Rainbow do
-                    local i = Rainbow[ri]
-                    local L = M.Links[i]
-                    if L ~= nil then
-                        for side = 1, 2 do
-                            local ex, ey, ed, nx, ny, nd
-                            if side == 1 then
-                                ex, ey, ed = L.x2, L.y2, L.dir2
-                                nx, ny, nd = L.x1, L.y1, L.dir1
-                            else
-                                ex, ey, ed = L.x1, L.y1, L.dir1
-                                nx, ny, nd = L.x2, L.y2, L.dir2
-                            end
-                            local DL = M.Links[L.DestIdx or 0]
-                            if DL then
-                                if (L.DestSide or 0) == 0 then ex, ey, ed = DL.x1, DL.y1, DL.dir1
-                                else ex, ey, ed = DL.x2, DL.y2, DL.dir2 end
-                                if side == 1 then nx, ny, nd = L.x1, L.y1, L.dir1
-                                else nx, ny, nd = L.x2, L.y2, L.dir2 end
-                            end
-                            local FxX = (ex + 0.5) * CellSize + DirVec[ed].x * CellSize * 0.5
-                            local FxY = (ey + 0.5) * CellSize + DirVec[ed].y * CellSize * 0.5
-                            local RX = X - FxX
-                            local RY = Y - FxY
-                            RX = RX - SpanX * math.Round(RX / SpanX)
-                            RY = RY - SpanY * math.Round(RY / SpanY)
-                            if RX * RX + RY * RY < R2 then
-                                local Delta = Wrap180(DirAngle[DirOpp[ed]] - DirAngle[nd])
-                                local FeX = (nx + 0.5) * CellSize + DirVec[nd].x * CellSize * 0.5
-                                local FeY = (ny + 0.5) * CellSize + DirVec[nd].y * CellSize * 0.5
-                                local Rad  = math.rad(-Delta)
-                                local CosD = math.cos(Rad)
-                                local SinD = math.sin(Rad)
-                                AddImg(FeX + RX * CosD - RY * SinD, FeY + RX * SinD + RY * CosD, Yaw - Delta, i)
-                            end
+            if Links then
+                for i, L in pairs(Links) do
+                    local DL = L.Rainbow and M.Links[L.DestIdx or 0]
+                    for side = 1, 2 do
+                        local ex, ey, ed, nx, ny, nd
+                        if side == 1 then
+                            ex, ey, ed = L.x2, L.y2, L.dir2
+                            nx, ny, nd = L.x1, L.y1, L.dir1
+                        else
+                            ex, ey, ed = L.x1, L.y1, L.dir1
+                            nx, ny, nd = L.x2, L.y2, L.dir2
+                        end
+                        if DL then
+                            if (L.DestSide or 0) == 0 then ex, ey, ed = DL.x1, DL.y1, DL.dir1
+                            else ex, ey, ed = DL.x2, DL.y2, DL.dir2 end
+                        end
+                        local FxX = (ex + 0.5) * CellSize + DirVec[ed].x * CellSize * 0.5
+                        local FxY = (ey + 0.5) * CellSize + DirVec[ed].y * CellSize * 0.5
+                        local RX = X - FxX
+                        local RY = Y - FxY
+                        RX = RX - SpanX * math.Round(RX / SpanX)
+                        RY = RY - SpanY * math.Round(RY / SpanY)
+                        if RX * RX + RY * RY < R2 then
+                            local Delta = Wrap180(DirAngle[DirOpp[ed]] - DirAngle[nd])
+                            local FeX = (nx + 0.5) * CellSize + DirVec[nd].x * CellSize * 0.5
+                            local FeY = (ny + 0.5) * CellSize + DirVec[nd].y * CellSize * 0.5
+                            local Rad  = math.rad(-Delta)
+                            local CosD = math.cos(Rad)
+                            local SinD = math.sin(Rad)
+                            AddImg(FeX + RX * CosD - RY * SinD, FeY + RX * SinD + RY * CosD, Yaw - Delta, i)
                         end
                     end
                 end
@@ -373,7 +361,7 @@
 
         -- ближайшее расстояние до объекта с учётом порталов и тора (для эффектов)
         GMM.Maze.NearestImageDist = function(M, X, Y)
-            local Imgs, N = GetPortalImages(M, X, Y, 0)
+            local Imgs, N = GetPortalImages(M, X, Y, 0, 1100)
             local Best = nil
             for k = 1, N do
                 local dx = Imgs[k][1] - ViewX
@@ -382,18 +370,6 @@
                 if not Best or D < Best then Best = D end
             end
             return Best
-        end
-
-        -- реальная тора-точка объекта БЕЗ портальных призраков: объект за порталом
-        -- не рисуется (иначе «вижу, иду, телепортируюсь - объект исчезает»)
-        local RealTorusImage = function(M, X, Y)
-            local SpanX = M.W * CellSize
-            local SpanY = M.H * CellSize
-            local dx = X - ViewX
-            local dy = Y - ViewY
-            dx = dx - SpanX * math.Round(dx / SpanX)
-            dy = dy - SpanY * math.Round(dy / SpanY)
-            return ViewX + dx, ViewY + dy
         end
 
         local DrawModels3D = function(Now)
@@ -674,10 +650,11 @@
 
             -- Ворота: реальный образ + призраки
             local G = M.Gate
+            local GateSprite = GateActive and SPR_GATE_OPEN or SPR_GATE
             local GImgs, GN = GetPortalImages(M, G.X, G.Y, 0)
             for k = 1, GN do
                 local Im = GImgs[k]
-                DrawSprite(SPR_GATE, Im[1], Im[2], 150, 120, ANIM_GATE, Now, 7, GateActive and 1 or 0, nil, nil, Im[4])
+                DrawSprite(GateSprite, Im[1], Im[2], 150, 120, ANIM_GATE, Now, 7, GateActive and 1 or 0, nil, nil, Im[4])
             end
 
             -- детали: ТОЛЬКО реальная тора-точка (где собираются), без портальных
@@ -705,8 +682,8 @@
                 if RD and not HasModel(E.Type) then
                     if E.Type == ENT_SPIKES or E.Type == ENT_TABLET or E.Type == ENT_RESET or E.Type == ENT_PHASE or E.Type == ENT_GLITCHPILL then
                         -- шипы/таблетки/сброс/фаза: ТОЛЬКО реальная точка (без фантомов)
-                        local AX, AY = RealTorusImage(M, E.X, E.Y)
-                        DrawSprite(RD[1], AX, AY, RD[2], RD[3], RD[4], Now, ID, E.State, RD[6], RD[5], nil, EntFade[ID] or 1)
+                        local DX, DY = ViewDelta(M, E.X, E.Y)
+                        DrawSprite(RD[1], ViewX + DX, ViewY + DY, RD[2], RD[3], RD[4], Now, ID, E.State, RD[6], RD[5], nil, EntFade[ID] or 1)
                     else
                         local Imgs, N = GetPortalImages(M, E.X, E.Y, E.Yaw)
                         for k = 1, N do
@@ -3295,12 +3272,7 @@
                 if E.Type == ENT_WITHER then W = E break end
             end
             if not W then return end
-            local SpanX = M.W * CellSize
-            local SpanY = M.H * CellSize
-            local DX = W.X - ViewX
-            local DY = W.Y - ViewY
-            DX = DX - SpanX * math.Round(DX / SpanX)
-            DY = DY - SpanY * math.Round(DY / SpanY)
+            local DX, DY = ViewDelta(M, W.X, W.Y)
             local Cells = math.max(0, math.floor(math.sqrt(DX * DX + DY * DY) / CellSize + 0.5))
             local Growth = math.Clamp((200 - Cells) / 150, 0, 1)
             local Pulse = 0.5 + 0.5 * math.sin(Now * (4 + 3 * Growth))

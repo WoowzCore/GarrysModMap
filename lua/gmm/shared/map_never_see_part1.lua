@@ -705,8 +705,9 @@ end
       Конвары УДАЛЕНЫ - никаких gmm_maze_* больше нет. Настройки зашиты в коде:
       лабиринт всегда включён, сид случайный, монстры включены;
       клиент: интенсивность авто, timescale 1, рейкаст 192 колонки, 3D-модели вкл.
-      ЕДИНСТВЕННАЯ команда: gmm_darkmaze_generate <seed> - только хост/консоль,
-      сид обязателен; перегенерация у всех игроков, прогресс сбрасывается.
+      gmm_darkmaze_generate <seed|default|big|super> - хост, админ или консоль.
+      По типу подбирается случайный сид: default 32x32, big 128x128, super 512x512.
+      Перегенерация сбрасывает прогресс у всех игроков.
 
     ЛИМИТЫ LUA (GMod = LuaJIT / Lua 5.1) - помнить при правке этого файла:
       * ~200 локальных переменных на функцию/чанк ОДНОВРЕМЕННО (параметры
@@ -997,8 +998,6 @@ local CellSize      = 128
 local WallHeight    = 150
 local EyeHeight     = 88
 local MazeZ         = -16000
-local GW         = 32
-local GH         = 32
 local LoopChance    = 0.07
 local LinkCount     = 34   -- база для 32x32; масштабируется в Generate
 local SpawnCount    = 8    -- база для 32x32; масштабируется в Generate
@@ -1008,8 +1007,8 @@ local SprintSpeed   = 300
 GMM.Maze.WalkSpeed   = WalkSpeed
 GMM.Maze.SprintSpeed = SprintSpeed
 local LinkCooldown  = 0.15
-local MaxRaySteps   = 64
-local TraceDistance = 1100
+local MaxRaySteps   = 128
+local TraceDistance = CellSize * 50
 
 local WALL_N = 1
 local WALL_E = 2
@@ -1111,42 +1110,27 @@ GMM.Maze.BuildSectorMusicSpeeds = function(Seed)
     return Speeds
 end
 
-GMM.Maze.Generate = function(Seed)
-    local Rand  = GMM.Maze.NewRNG(Seed)
+-- Размер не расходует RNG планировки: 1/32 super, 4/32 big, остальные default.
+local MazeSizes = { default = 32, big = 128, super = 512 }
 
-    -- ==================================================================
-    -- РАЗМЕР ЛАБИРИНТА ЗАВИСИТ ОТ СИДА:
-    --   4/32 (1/8)  - редкий 128x128 (Big)
-    --   1/32        - супер-редкий 512x512 (Super, 15 деталей)
-    --   остальное   - обычный 32x32
-    -- ==================================================================
-    -- Хэш считается ОТДЕЛЬНО от основного RNG (Park-Miller) и НЕ расходует
-    -- его розыгрыши - поэтому все существующие сиды дают ту же планировку,
-    -- что и раньше, а размер меняется только у «особых» сидов.
-    -- Детерминизм обязателен: сервер и каждый клиент вызывают Generate(Seed)
-    -- самостоятельно, и при разном размере M.Cells разъехались бы полностью.
-    -- GW/GH используются ТОЛЬКО внутри этой функции, весь остальной код берёт
-    -- размер из M.W / M.H - поэтому больше менять ничего не нужно.
-    -- Только целочисленная арифметика, все значения < 2^53 (точны в double).
-    GW, GH = 32, 32
-    local BigMaze = false
-    local SuperMaze = false
-    do
-        local SzH = (Seed * 20261) % 2147483647
-        SzH = (SzH * 48271) % 2147483647
-        SzH = bit.bxor(SzH, math.floor(SzH / 32768))
-        SzH = (SzH * 69621) % 2147483647
-        SzH = bit.bxor(SzH, math.floor(SzH / 1024))
-        local SzMod = SzH % 32
-        if SzMod == 0 then
-            GW, GH = 512, 512
-            BigMaze = true
-            SuperMaze = true
-        elseif SzMod <= 4 then
-            GW, GH = 128, 128
-            BigMaze = true
-        end
-    end
+local function MazeSizeForSeed(Seed)
+    local SzH = (Seed * 20261) % 2147483647
+    SzH = (SzH * 48271) % 2147483647
+    SzH = bit.bxor(SzH, math.floor(SzH / 32768))
+    SzH = (SzH * 69621) % 2147483647
+    SzH = bit.bxor(SzH, math.floor(SzH / 1024))
+    local SzMod = SzH % 32
+    if SzMod == 0 then return MazeSizes.super end
+    if SzMod <= 4 then return MazeSizes.big end
+    return MazeSizes.default
+end
+
+GMM.Maze.Generate = function(Seed)
+    local Rand = GMM.Maze.NewRNG(Seed)
+    local GW = MazeSizeForSeed(Seed)
+    local GH = GW
+    local BigMaze = GW >= MazeSizes.big
+    local SuperMaze = GW == MazeSizes.super
     local Cells = {}
     local Vis   = {}
 
@@ -2846,28 +2830,6 @@ if SERVER then
         print("[GMM] Maze regenerated: seed [" .. Seed .. "]! Progress reset for all.")
     end
 
-    -- ЕДИНСТВЕННАЯ команда лабиринта: gmm_darkmaze_generate <seed> (только хост
-    -- или консоль сервера). Сид ОБЯЗАТЕЛЕН. Обновляется у всех игроков,
-    -- прогресс сбрасывается. Конваров нет - это единственный пульт управления.
-    concommand.Add("gmm_darkmaze_generate", function(Ply, Cmd, Args)
-        if IsValid(Ply) and not (Ply:IsListenServerHost() or Ply:IsAdmin()) then
-            Ply:ChatPrint("[GMM] Только хост может генерировать лабиринт.")
-            return
-        end
-        local Seed = tonumber(Args[1] or "")
-        if not Seed or Seed <= 0 then
-            if IsValid(Ply) then
-                Ply:ChatPrint("[GMM] Укажи сид: gmm_darkmaze_generate <seed>")
-            else
-                print("[GMM] [DARKMAZE] SEED REQUIRED: gmm_darkmaze_generate <seed>")
-            end
-            return
-        end
-        GMM.Maze.Regenerate(math.floor(Seed))
-    end)
-
-
-
     -- ----------------------------------------------------------------------
     -- Генерация при загрузке карты
     -- ----------------------------------------------------------------------
@@ -4374,6 +4336,66 @@ if SERVER then
     hook.Add("PlayerNoClip", "gmm_Maze_BlockNoclip", Disallow)
 end
 -- <<<< [SECTION:SERVER] <<<<
+
+-- Автодополнение работает на клиенте, проверка прав и подбор сида - на сервере.
+do
+    local Command = "gmm_darkmaze_generate"
+    local Request = "GMM_Maze_Generate"
+    local Types = {}
+    for Name in pairs(MazeSizes) do Types[#Types + 1] = Name end
+    table.sort(Types, function(A, B) return MazeSizes[A] < MazeSizes[B] end)
+    local Usage = Command .. " <seed|" .. table.concat(Types, "|") .. ">"
+
+    local function GenerateMaze(Ply, Arg)
+        if IsValid(Ply) and not (Ply:IsListenServerHost() or Ply:IsAdmin()) then
+            Ply:ChatPrint("[GMM] Только хост или администратор может генерировать лабиринт.")
+            return
+        end
+
+        local Size = MazeSizes[string.Trim(Arg):lower()]
+        local Seed = tonumber(Arg)
+        if Size then
+            repeat
+                Seed = math.random(1, 99999999)
+            until MazeSizeForSeed(Seed) == Size
+        end
+
+        if Seed and Seed >= 1 and Seed < 4294967296 then
+            GMM.Maze.Regenerate(math.floor(Seed))
+        elseif IsValid(Ply) then
+            Ply:ChatPrint("[GMM] Укажи сид или тип: " .. Usage)
+        else
+            print("[GMM] [DARKMAZE] USAGE: " .. string.upper(Usage))
+        end
+    end
+
+    if SERVER then
+        util.AddNetworkString(Request)
+        net.Receive(Request, function(_, Ply)
+            if IsValid(Ply) then GenerateMaze(Ply, net.ReadString()) end
+        end)
+    end
+
+    concommand.Add(Command, function(Ply, Cmd, Args)
+        local Arg = Args[1] or ""
+        if SERVER then
+            GenerateMaze(Ply, Arg)
+            return
+        end
+        net.Start(Request)
+        net.WriteString(Arg)
+        net.SendToServer()
+    end, function(Cmd, ArgStr)
+        local Prefix = string.Trim(ArgStr or ""):lower()
+        local Matches = {}
+        for _, Name in ipairs(Types) do
+            if Name:sub(1, #Prefix) == Prefix then
+                Matches[#Matches + 1] = Cmd .. " " .. Name
+            end
+        end
+        return Matches
+    end, Usage)
+end
 
 -- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 -- КЛИЕНТ - IIFE: рейкаст-рендер, спрайты, миникарта, HUD, музыка]==]

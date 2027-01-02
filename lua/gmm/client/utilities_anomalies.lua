@@ -438,6 +438,7 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
     local Row          = vgui.Create("DPanel")
     Row:SetPaintBackground(false)
     Row:SetTall(52)
+    Row:SetTooltip("× — число вызовов за текущую сессию")
 
     local ActiveTotal = 0
     if AnomalyState.List ~= nil then
@@ -455,11 +456,10 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
     end
     local PercentStr = FormatCompactNumber(Percent)
     local WeightStr  = FormatCompactNumber(Entry.Weight)
-    local StudiedTag = Entry.Key .. " / W: " .. WeightStr .. " / " .. PercentStr .. "%"
-    local LockedTag  = "Шанс появления: " .. PercentStr .. "%"
-
     local Mask = AnomalyState.DisabledMask or 0
     local IsDisabled = bit.band(Mask, bit.lshift(1, Index - 1)) ~= 0
+    local StudiedTag = Entry.Key .. " / W: " .. WeightStr .. " / " .. (IsDisabled and "---" or PercentStr) .. "%"
+    local LockedTag  = "Шанс появления: " .. PercentStr .. "%"
 
     local CheckBtn = vgui.Create("DButton", Row)
     CheckBtn:SetText("")
@@ -527,11 +527,17 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
         elseif IsDisabled then
             TitleCol  = Color(120, 120, 120)
             TagCol    = Color(90, 90, 90)
-            TagText   = Entry.Key .. " / W: " .. WeightStr .. " / ---%"
         end
 
-        draw.SimpleText(TitleText, "gmm_UI_Name" , UI.Pad or 8, 17, TitleCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText(TagText  , "gmm_UI_Small", UI.Pad or 8, 36, TagCol  , TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        local Count = AnomalyState.SessionCounts[Entry.Key] or 0
+        if self.__SessionCount ~= Count or self.__TagBase ~= TagText then
+            self.__SessionCount = Count
+            self.__TagBase = TagText
+            self.__TagText = TagText .. " / ×" .. Count
+        end
+
+        draw.SimpleText(TitleText     , "gmm_UI_Name" , UI.Pad or 8, 17, TitleCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(self.__TagText, "gmm_UI_Small", UI.Pad or 8, 39, TagCol  , TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
 
     FastBtn.Paint = function(self, w, h)
@@ -620,7 +626,7 @@ local function CreateAnomalyRow(Panel, Entry, Index, TotalWeight, CanFire)
 
     Row.PerformLayout = function(self, w, h)
         local ButtonH = 26
-        local ButtonY = math.floor((h - 2 - ButtonH) * 0.5)
+        local ButtonY = 4
         local CheckW  = 20
         local FastW   = 28
         local RunW    = 76

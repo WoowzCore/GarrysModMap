@@ -184,8 +184,8 @@ if CLIENT then
 
         -- Спрайты - это МАТЕРИАЛЫ (PNG/VMT), а не пиксель-сетки. Пути ниже -
         -- единственное место, где их менять. Наружу выходят ENT_RENDER,
-        -- PART_SPRITES и SPR_GATE (уже IMaterial). do-блок освобождает локалы.
-        local ENT_RENDER, PART_SPRITES, SPR_GATE
+        -- PART_SPRITES, SPR_GATE и SPR_GATE_OPEN (уже IMaterial).
+        local ENT_RENDER, PART_SPRITES, SPR_GATE, SPR_GATE_OPEN
         do
             local ANIM_WITHER = 8
             -- ====================================================================
@@ -213,6 +213,7 @@ if CLIENT then
                 Phase      = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/phase",
                 GlitchPill = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/glitchpill",
                 Gate       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/gate",
+                GateOpen   = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/gate_open",
                 Gear       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/gear",
                 Tube       = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/tube",
                 Board      = "woowz_map/gm_garrymod_map_by_woowz_map_garry_game/other/darkmaze/board",
@@ -238,7 +239,7 @@ if CLIENT then
                 if Mat:IsError() then
                     Mat = Material(Path .. ".png", "noclamp smooth")
                 end
-                if Mat:IsError() then
+                if Mat:IsError() and Key ~= "GateOpen" then
                     Mat = Material(FallbackSprite, "noclamp smooth")
                     if Mat:IsError() then
                         Mat = Material(FallbackSprite .. ".png", "noclamp smooth")
@@ -304,7 +305,8 @@ if CLIENT then
                 Mats.Spring, Mats.Key, Mats.Lens, Mats.Wire, Mats.Disc,
                 Mats.Pin, Mats.Filter, Mats.Resonator, Mats.Cathode, Mats.Shard,
             }
-            SPR_GATE     = Mats.Gate
+            SPR_GATE      = Mats.Gate
+            SPR_GATE_OPEN = Mats.GateOpen:IsError() and SPR_GATE or Mats.GateOpen
 
             -- тип -> {материал, мир.высота, мир.ширина, анимация, слёзы?, ZOff?}
             ENT_RENDER = {
@@ -2010,6 +2012,15 @@ if CLIENT then
             }
         end
 
+        -- Смещение до ближайшей точки тора без отражений в порталах.
+        local ViewDelta = function(M, X, Y)
+            local SpanX = M.W * CellSize
+            local SpanY = M.H * CellSize
+            local DX = X - ViewX
+            local DY = Y - ViewY
+            return DX - SpanX * math.Round(DX / SpanX), DY - SpanY * math.Round(DY / SpanY)
+        end
+
         -- аудио/ауры/губка вынесены из Update, чтобы не превышать лимит 60 апвэлью
         local UpdateAudio = function(M, Now, Intensity)
             local MazeAudioOn = GMM.Maze.Active and not (GMM.Limbo and GMM.Limbo.Restricted)
@@ -2022,11 +2033,18 @@ if CLIENT then
             for _, E in pairs(RemoteEnts) do
                 local T = E.Type
                 if T == 4 or T == 6 or T == 3 or T == ENT_WITHER then
-                    local D = GMM.Maze.NearestImageDist(M, E.X, E.Y)
+                    local D
+                    local Range = 700
+                    if T == ENT_WITHER then
+                        local DX, DY = ViewDelta(M, E.X, E.Y)
+                        D = DX * DX + DY * DY
+                        Range = CellSize * 50
+                    else
+                        D = GMM.Maze.NearestImageDist(M, E.X, E.Y)
+                    end
                     if D then
                         if T == 4 and (not SpongeDist or D < SpongeDist) then SpongeDist = D end
                         if T == 6 and (not GoluDist or D < GoluDist) then GoluDist = D end
-                        local Range = 700
                         if D < Range * Range then
                             local K = 1 - math.sqrt(D) / Range
                             local r, g, b
@@ -2451,18 +2469,23 @@ if CLIENT then
                 -- твёрдая глубина: прямые стены без гнутья порталов - по ней
                 -- объекты окклюдятся правильно (иначе «то виден, то нет»)
                 local SDist = GMM.Maze.CastRay(M, ViewX, ViewY, DX, DY, nil, true)
-                SolidDepth[i] = SDist * OffCos[i]
+                SolidDepth[i] = math.min(TraceDistance, SDist * OffCos[i])
             end
 
             -- какие колонки смотрят сквозь портал-эффект: за ним превью инверсии
+            local VisibleLinks = M.__VisibleLinks or {}
+            M.__VisibleLinks = VisibleLinks
+            for ID in pairs(VisibleLinks) do VisibleLinks[ID] = nil end
             for i = 1, RayCount do
                 local Eff = false
                 local Rainbow = false
                 local PL = LinkPasses[i]
                 if PL then
                     for k = 1, PL.n do
-                        local LDef = M.Links[PL[k * 2]]
-                        if LDef then
+                        local ID = PL[k * 2]
+                        local LDef = M.Links[ID]
+                        if LDef and PL[k * 2 - 1] * OffCos[i] < TraceDistance then
+                            VisibleLinks[ID] = LDef
                             if LDef.Effect then Eff = true end
                             if LDef.Rainbow then Rainbow = true end
                         end
@@ -2567,27 +2590,12 @@ if CLIENT then
             for _, E in pairs(RemoteEnts) do
                 GMM.Maze.InterpolateEnt(E, M, Dt)
                 -- плавное появление: виден (впереди + прямая видимость) -> к 1, иначе к 0
-                -- БАГ «НЕ ВИДНО ШИПЫ/ПРЕДМЕТ ЗА ГРАНИЦЕЙ ЛАБИРИНТА».
-                -- Рисует сущность RealTorusImage() - то есть её БЛИЖАЙШИЙ
-                -- ЗАВЁРНУТЫЙ образ тора. А видимость и плавное появление
-                -- считались от НЕзавёрнутой разницы координат: для сущности за
-                -- границей Dv получался ~4000 (весь пролёт карты), проверка
-                -- CastRay >= Dv - 16 при потолке TraceDistance = 1100 всегда
-                -- ложна -> Vis = false -> Fade стекал в 0 -> DrawSprite рисовал
-                -- спрайт с альфой 0. Поэтому за границей не было видно НИЧЕГО,
-                -- хотя геометрически образ стоял прямо перед игроком.
-                -- Заворачиваем разницу ТОЧНО так же, как RealTorusImage/ToMap.
-                -- Span не выносим в local: у Update свой бюджет локалов,
-                -- а арифметика копеечная.
-                local DXv = E.X - ViewX
-                local DYv = E.Y - ViewY
-                DXv = DXv - (M.W * CellSize) * math.Round(DXv / (M.W * CellSize))
-                DYv = DYv - (M.H * CellSize) * math.Round(DYv / (M.H * CellSize))
+                local DXv, DYv = ViewDelta(M, E.X, E.Y)
                 local FwdV = DXv * ViewCos + DYv * ViewSin
                 local Vis = false
                 if FwdV > 20 then
                     local Dv = math.sqrt(DXv * DXv + DYv * DYv)
-                    if Dv > 1 and GMM.Maze.CastRay(M, ViewX, ViewY, DXv / Dv, DYv / Dv, nil, true) >= Dv - 16 then
+                    if Dv <= TraceDistance + 16 and Dv > 1 and GMM.Maze.CastRay(M, ViewX, ViewY, DXv / Dv, DYv / Dv, nil, true) >= Dv - 16 then
                         Vis = true
                     end
                 end
@@ -2616,22 +2624,7 @@ if CLIENT then
             -- плавное появление статических объектов из-за стены (как у сущностей)
             for i = 1, #M.Objects do
                 local O = M.Objects[i]
-                -- БАГ «НЕ ВИДНО ШИПЫ/ПРЕДМЕТ ЗА ГРАНИЦЕЙ ЛАБИРИНТА».
-                -- Рисует сущность RealTorusImage() - то есть её БЛИЖАЙШИЙ
-                -- ЗАВЁРНУТЫЙ образ тора. А видимость и плавное появление
-                -- считались от НЕзавёрнутой разницы координат: для сущности за
-                -- границей Dv получался ~4000 (весь пролёт карты), проверка
-                -- CastRay >= Dv - 16 при потолке TraceDistance = 1100 всегда
-                -- ложна -> Vis = false -> Fade стекал в 0 -> DrawSprite рисовал
-                -- спрайт с альфой 0. Поэтому за границей не было видно НИЧЕГО,
-                -- хотя геометрически образ стоял прямо перед игроком.
-                -- Заворачиваем разницу ТОЧНО так же, как RealTorusImage/ToMap.
-                -- Span не выносим в local: у Update свой бюджет локалов,
-                -- а арифметика копеечная.
-                local DXv = O.X - ViewX
-                local DYv = O.Y - ViewY
-                DXv = DXv - (M.W * CellSize) * math.Round(DXv / (M.W * CellSize))
-                DYv = DYv - (M.H * CellSize) * math.Round(DYv / (M.H * CellSize))
+                local DXv, DYv = ViewDelta(M, O.X, O.Y)
                 local FwdV = DXv * ViewCos + DYv * ViewSin
                 local Vis = false
                 if FwdV > 20 then
@@ -3273,8 +3266,7 @@ if CLIENT then
 
             -- ближайшие порталы (кэш на кадр): следы видны и сквозь узлы
             local NearLinks = {}
-            for li = 1, #M.Links do
-                local L = M.Links[li]
+            for li, L in pairs(M.__VisibleLinks or {}) do
                 if L then
                     for side = 1, 2 do
                         local ex, ey, ed, nx, ny, nd

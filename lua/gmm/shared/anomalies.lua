@@ -18,11 +18,11 @@
         GetAnomalyStatus, SendAnomalyState, SetAnomalyDisabledMask.
         GMM_S.Anomaly: FindEntryOrNil, GetRandom, UnlockAnomaly, CatchAll,
         CatchNear, CatchPlayer, Reset.
-        GMM_S.AnomalyState: TIMER, FAST EVENT AND LAST EVENT STATE.
+        GMM_S.AnomalyState: TIMER, FAST EVENT, LAST EVENT AND SESSION COUNTS.
 
     CLIENT
         GMM_C.Anomaly: GetList, Save, Load, IsDiscovered, Discover, Reset.
-        GMM_C.AnomalyState: TIMER, FAST EVENT, LAST EVENT, LIST AND RESULT.
+        GMM_C.AnomalyState: TIMER, FAST EVENT, LAST EVENT, SESSION COUNTS, LIST AND RESULT.
 
     IMPLEMENTATIONS OF GMM_S.Anomaly.<KEY> LIVE IN OTHER SERVER FILES.
 ====================================================================== ]]
@@ -255,6 +255,7 @@ if SERVER then
     elseif GMM_S.AnomalyState.WaveStart == nil then
         GMM_S.AnomalyState.WaveStart = CurTime()
     end
+    GMM_S.AnomalyState.SessionCounts = GMM_S.AnomalyState.SessionCounts or {}
 
     GMM_S.Func.ResetAnomalyWave = function(Broadcast)
         local State = GMM_S.AnomalyState
@@ -364,6 +365,11 @@ if SERVER then
         State.LastClock   = os.time()
         State.LastCurTime = CurTime()
         State.LastOk      = (Ok == true)
+
+        if State.LastOk then
+            local Counts = State.SessionCounts
+            Counts[State.LastKey] = (Counts[State.LastKey] or 0) + 1
+        end
     end
 
     GMM_S.Func.StopSilence = function()
@@ -625,9 +631,9 @@ if SERVER then
         net.WriteFloat(WaveElapsed)
         net.WriteBool(WithList == true)
 
+        local List  = GMM.Anomaly.List
+        local Count = math.min(#List, 255)
         if WithList then
-            local List  = GMM.Anomaly.List
-            local Count = math.min(#List, 255)
             net.WriteUInt(Count, 8)
             for i = 1, Count do
                 net.WriteString(List[i][2])
@@ -635,6 +641,10 @@ if SERVER then
                 net.WriteFloat(GMM.Anomaly.GetEntryWeight(List[i]))
             end
             net.WriteUInt(GMM.Anomaly.GetDisabledMask(), 32)
+        end
+
+        for i = 1, Count do
+            net.WriteUInt(State.SessionCounts[List[i][2]] or 0, 32)
         end
 
         if IsValid(Player) then
@@ -978,8 +988,8 @@ if SERVER then
         if RealKey == "Silence" then
             GMM_S.Func.FireSilence()
         else
-            GMM_S.Func.StopSilence()
-            GMM_S.Anomaly[RealKey]()
+            local Ok, Text = GMM_S.Func.FireAnomalyByKey(RealKey, IsValid(Ply) and Ply:Nick() or "SERVER")
+            if not Ok then PrintFeedback(Ply, "ERROR: " .. string.upper(Text)) end
         end
     end, AnomalyAutoComplete, "Forces execution of an anomaly by ID (Admins only).")
 
@@ -1044,6 +1054,7 @@ if CLIENT then
     local AnomalyState = GMM_C.AnomalyState
     local SaveFilePath = "gmm/golu_anomaly_archive.dat"
 
+    AnomalyState.SessionCounts = AnomalyState.SessionCounts or {}
     GMM_C.Anomaly.Discovered = GMM_C.Anomaly.Discovered or {}
     GMM_C.Anomaly.List       = GMM.Anomaly.List
     AnomalyState.Unlocked    = GMM_C.Anomaly.Discovered
@@ -1282,21 +1293,27 @@ if CLIENT then
             AnomalyState.KnownTitles[LastKey] = LastTitle
         end
 
-        if not WithList then return end
-        local Count = net.ReadUInt(8)
-        local List  = {}
-        for i = 1, Count do
-            local EntryKey    = net.ReadString()
-            local EntryTitle  = net.ReadString()
-            local EntryWeight = net.ReadFloat()
-            List[i] = {Key = EntryKey, Title = EntryTitle, Weight = EntryWeight}
-            AnomalyState.KnownTitles[EntryKey] = EntryTitle
+        if WithList then
+            local Count = net.ReadUInt(8)
+            local List  = {}
+            for i = 1, Count do
+                local EntryKey    = net.ReadString()
+                local EntryTitle  = net.ReadString()
+                local EntryWeight = net.ReadFloat()
+                List[i] = {Key = EntryKey, Title = EntryTitle, Weight = EntryWeight}
+                AnomalyState.KnownTitles[EntryKey] = EntryTitle
+            end
+            AnomalyState.DisabledMask = net.ReadUInt(32)
+            GMM.Anomaly.DisabledMask  = AnomalyState.DisabledMask
+            AnomalyState.List         = List
+            AnomalyState.ListReceived = true
+            GMM_C.Anomaly.List        = List
         end
-        AnomalyState.DisabledMask = net.ReadUInt(32)
-        GMM.Anomaly.DisabledMask  = AnomalyState.DisabledMask
-        AnomalyState.List         = List
-        AnomalyState.ListReceived = true
-        GMM_C.Anomaly.List        = List
+
+        for i = 1, #AnomalyState.List do
+            local Key = AnomalyState.List[i].Key
+            AnomalyState.SessionCounts[Key] = net.ReadUInt(32)
+        end
     end)
 
     net.Receive("gmm_AnomalyFireResult", function()
